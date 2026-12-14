@@ -629,6 +629,10 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 [data-widget=taches] .rows{margin:0}
 [data-widget=taches]:is([data-widget-model=echeances],[data-widget-model=rapide]) .rows{display:block}
 .tasks-quick-summary{display:none}
+.tasks-notion{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--slate)}
+.tasks-notion-etat{margin-right:auto}
+.tasks-notion-bases{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.tasks-notion-bases li{display:flex;align-items:center;gap:8px}
 [data-widget-model=rapide] .tasks-quick-summary:not([hidden]){display:block;padding:6px 0;border-bottom:1px solid var(--rule);font-size:12px;color:var(--slate)}
 [data-widget-model=rapide] .meta{display:none}
 [data-widget-model=rapide] .rows{max-height:142px}
@@ -1423,6 +1427,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/layout.js"></script>
 <script src="dash/code-slots.js"></script>
 <script src="dash/zvi-outils.js"></script>
+<script src="dash/notion.js"></script>
 <script src="dash/lock.js"></script>
 <script src="dash/spotlight.js"></script>
 <script src="dash/pixelcard.js"></script>
@@ -2442,6 +2447,9 @@ const WIDGETS = [
     render({ body, meta, data, save, peer, user, apercu, instance = 'taches' }) {
       let items = listOf(data?.items);
       const box = body.closest('.widget');
+      // Notion (dash/notion.js) : seulement la liste principale ; chaque changement repart vers la base liée.
+      const notion = instance === 'taches' && !apercu && window.renzviNotion ? tachesNotion() : null;
+      const sauver = () => { save({ items }); notion?.planifier(); };
       const draftKey = apercu ? null : `flowzvi:task-draft:${user.id}${instance === 'taches' ? '' : `:${instance}`}`;
       const keepDraft = value => {
         if (!draftKey) return;
@@ -2460,7 +2468,7 @@ const WIDGETS = [
         }
         items.unshift({ id: crypto.randomUUID(), text, done: false });
         draw();
-        save({ items });
+        sauver();
         keepDraft('');
         return true;
       });
@@ -2474,7 +2482,7 @@ const WIDGETS = [
       const clear = button('link', 'Effacer les terminées', () => {
         items = items.filter(t => !t.done);
         draw();
-        save({ items });
+        sauver();
         input.focus();
       });
       function refresh() {
@@ -2499,7 +2507,7 @@ const WIDGETS = [
           li.classList.toggle('done', task.done);
           li.querySelector('.due').replaceWith(dueButton(task));
           refresh();
-          save({ items });
+          sauver();
         };
         const checkBox = el('span', 'task-check');
         checkBox.append(check);
@@ -2508,7 +2516,7 @@ const WIDGETS = [
         const remove = button('x', '×', () => {
           items = items.filter(t => t !== task);
           draw();
-          save({ items });
+          sauver();
           input.focus();
         });
         remove.ariaLabel = `Supprimer : ${task.text}`;
@@ -2538,7 +2546,7 @@ const WIDGETS = [
         const form = el('form', 'q-form');
         const date = qInput('date', { value: Q.valide(task.due) ? task.due : Q.aujourdhui(), required: true, min: '2000-01-01', max: '2100-12-31' });
         const actions = el('div', 'q-actions');
-        const set = due => { task.due = due; if (!due) delete task.due; draw(); save({ items }); d.close(); };
+        const set = due => { task.due = due; if (!due) delete task.due; draw(); sauver(); d.close(); };
         if (task.due) actions.append(button('ghost q-left', 'Retirer la date', () => set(null)));
         actions.append(button('ghost', 'Annuler', () => d.close()), Object.assign(el('button', 'primary', 'Enregistrer'), { type: 'submit' }));
         form.append(Object.assign(el('p', 'q-texte', task.text), { translate: false }), qChamp('Échéance', date), actions);
@@ -2555,8 +2563,109 @@ const WIDGETS = [
       body.addEventListener('renzvi:widget-model', draw);
       draw();
       body.append(summary, empty, list, form, note, clear);
+      if (notion) body.append(notion.barre);
+      notion?.demarrer();
       // Cochée depuis Aujourd'hui : la même tâche, redessinée ici (aucune copie).
-      if (!apercu && peer) return qEcouter(instance, instance, () => { items = listOf(peer('taches')?.items); draw(); });
+      if (!apercu && peer) {
+        const stop = qEcouter(instance, instance, () => { items = listOf(peer('taches')?.items); draw(); notion?.planifier(); });
+        return () => { stop?.(); notion?.arreter(); };
+      }
+      return () => notion?.arreter();
+
+      function tachesNotion() {
+        const cle = `flowzvi:notion:${user.id}`;
+        const lue = () => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
+        const garder = base => { try { base ? localStorage.setItem(cle, JSON.stringify(base)) : localStorage.removeItem(cle); } catch {} };
+        const barre = el('div', 'tasks-notion');
+        const etat = el('p', 'tasks-notion-etat');
+        etat.setAttribute('aria-live', 'polite');
+        let minuterie = null, enCours = false, encore = false, fini = false;
+        const sansLiens = () => { items = items.map(({ notion: _, ...t }) => t); };
+        function dessinerBarre(message) {
+          const base = lue();
+          const boutons = base
+            ? [button('link', 'Synchroniser', () => synchro()), button('link', 'Délier', delier)]
+            : [button('link', 'Relier à Notion', () => window.renzviNotion.relier().catch(() => dessinerBarre('Notion est indisponible pour le moment.')))];
+          etat.textContent = message ?? (base ? `Synchronisé avec Notion · ${base.nom}` : '');
+          etat.hidden = !etat.textContent;
+          barre.replaceChildren(etat, ...boutons);
+        }
+        async function delier() {
+          if (!await qConfirmer('Délier Notion', 'Tes tâches restent dans Folva et dans Notion, mais ne se synchronisent plus.', 'Délier')) return;
+          try { await window.renzviNotion.appel({ action: 'disconnect' }); } catch { return dessinerBarre('Notion est indisponible pour le moment.'); }
+          garder(null); sansLiens(); draw(); save({ items }); dessinerBarre();
+        }
+        async function choisirBase() {
+          let j;
+          try { j = await window.renzviNotion.appel({ action: 'bases' }); } catch { return dessinerBarre('Notion est indisponible pour le moment.'); }
+          if (j.status === 'missing') { garder(null); return dessinerBarre(); }
+          const box = el('div', 'q-form');
+          box.append(el('p', 'q-texte', 'Choisis la base Notion où vont tes tâches. Elle doit avoir une colonne titre ; une case à cocher (ou un statut) et une date sont reprises si elles existent.'));
+          const ul = el('ul', 'tasks-notion-bases');
+          for (const b of j.bases ?? []) {
+            const choix = button('ghost', b.nom, async () => {
+              choix.disabled = true;
+              let r;
+              try { r = await window.renzviNotion.appel({ action: 'choisir', id: b.id }); } catch { choix.disabled = false; return; }
+              if (r.status !== 'ready') { choix.disabled = false; return; }
+              garder(r.base); sansLiens(); d.close(); dessinerBarre('Première synchronisation…'); synchro();
+            });
+            choix.disabled = !b.ok;
+            const li = el('li');
+            li.append(choix);
+            if (!b.ok) li.append(el('span', 'q-aide', 'Pas de colonne titre'));
+            ul.append(li);
+          }
+          box.append(j.bases?.length ? ul : el('p', 'q-aide', 'Aucune base partagée avec Folva. Dans Notion, crée une base « Tâches », puis relie-la de nouveau en la cochant.'));
+          const actions = el('div', 'q-actions');
+          actions.append(button('ghost', 'Plus tard', () => d.close()));
+          box.append(actions);
+          const d = qFiche('Base Notion', box);
+        }
+        async function synchro() {
+          if (fini || !lue()) return;
+          if (enCours) { encore = true; return; }
+          enCours = true;
+          const avant = JSON.stringify(items);
+          try {
+            const j = await window.renzviNotion.appel({ action: 'sync', items });
+            if (j.status === 'missing') { garder(null); sansLiens(); draw(); save({ items }); return dessinerBarre('Notion a été délié.'); }
+            if (j.status === 'base') { garder(null); dessinerBarre(); return choisirBase(); }
+            if (j.status === 'format') return dessinerBarre('La base Notion n’a plus de colonne titre.');
+            // Une tâche changée pendant la synchro : on ne l'écrase pas, une autre synchro suit.
+            if (JSON.stringify(items) !== avant) encore = true;
+            else if (JSON.stringify(j.items) !== avant) { items = j.items; draw(); save({ items }); }
+            dessinerBarre();
+          } catch { dessinerBarre('Synchronisation Notion impossible pour le moment.'); }
+          finally {
+            enCours = false;
+            if (encore) { encore = false; planifier(); }
+          }
+        }
+        function planifier() {
+          if (!lue() || fini) return;
+          clearTimeout(minuterie);
+          minuterie = setTimeout(synchro, 3000);
+        }
+        // Revenir sur l'onglet après un moment : Notion a pu changer.
+        let derniere = 0;
+        const visible = () => { if (document.visibilityState === 'visible' && Date.now() - derniere > 120000) { derniere = Date.now(); synchro(); } };
+        async function demarrer() {
+          dessinerBarre();
+          document.addEventListener('visibilitychange', visible);
+          const r = window.renzviNotion.retour();
+          if (r?.code) {
+            try {
+              const j = await window.renzviNotion.appel({ action: 'finish', code: r.code, state: r.state });
+              if (j.status === 'ready') return choisirBase();
+            } catch {}
+            return dessinerBarre('La connexion à Notion n’a pas abouti.');
+          }
+          if (lue()) { derniere = Date.now(); synchro(); }
+        }
+        const arreter = () => { fini = true; clearTimeout(minuterie); document.removeEventListener('visibilitychange', visible); };
+        return { barre, planifier, demarrer, arreter };
+      }
     },
   },
   {
