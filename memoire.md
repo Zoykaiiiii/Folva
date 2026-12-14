@@ -171,6 +171,8 @@ Dernier résultat sur `prototype.html` : 1 erreur et 6 alertes (dégradé, verre
 
 ## 6. Prochaines étapes
 
+**Mise à jour du 14 déc. : Whop réel branché, vente encore fermée (`WHOP_ON = false`).** Compte Whop `biz_JXN6HrDXTuvSCP` (Folva, logo F), produit `prod_3uV6dIu2urpiQ`, offres cachées Pro `plan_x3dLZsVlXohiV` (7,99 €) et Worker `plan_exjggY8OrV85d` (14,99 €), TVA incluse, devise locale activée. Whop est vendeur officiel et reverse la TVA de chaque pays. Ancienne offre à 9,95 € cachée, ancien webhook désactivé, nouveau webhook `hook_hECYSgXaAoMnk` actif vers la fonction `whop`. Secrets dans Supabase, fonction déployée, et les 6 migrations qui manquaient en prod sont appliquées (vérificateur : tout OK). Clés dans `supabase/.env` (jamais commité). Reste : retraits Whop (identité + RIB, `standard_payout` inactif), mentions légales (`site/legal.html`), test d'achat réel 7,99 € puis remboursement, puis `WHOP_ON = true`. La carte Whop est réservée aux entreprises américaines : pas pour Damien.
+
 **Mise à jour du 15 nov. :** Damien branche **Whop lui-même** maintenant. Il réfléchit avec Codex au partage gratuit/Pro (aujourd'hui, le seul payant envisagé est Study). Ensuite : sa session de test de Study (fichier de test `.taste-skill/cours-test-biologie.txt`, non commité), puis brancher l'IA via Fal, puis l'import par photo des notes papier. Détails en section 19.
 
 **Priorité de Damien au 14 nov. : remplir la landing (`prototype/`), puis brancher Whop.** Il a dit vouloir brancher Whop lui-même ; aide-le. Pour Whop : prix réglés **TVA incluse**, lien vers les CGV avant le paiement, et une limite gratuit/Pro qui n'existe pas encore dans le code (à décider avec lui). Aucune variable Whop n'est encore définie ; jamais de clé dans le code.

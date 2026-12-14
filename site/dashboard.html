@@ -429,6 +429,7 @@ dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
 .pw-card .primary,.pw-card .ghost,.pw-now{width:100%;min-height:44px}
 .pw-now{display:grid;place-items:center;border-radius:var(--r-control);background:var(--tint);font-size:14px;font-weight:600}
 .pw-note{margin-top:16px;color:var(--slate);font-size:13px;line-height:18px;text-align:center}
+.pw-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .cat-lock{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 8px;border-radius:var(--pill);background:var(--tint);font-size:11px;line-height:16px;font-weight:600;vertical-align:2px}
 .cat-lock svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2}
 dialog.cat{width:min(980px,100vw - 24px);height:min(720px,100dvh - 24px);max-height:none;padding:0;overflow:hidden}
@@ -1440,7 +1441,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 // Clé publique par conception : ce sont les règles de sécurité de la base qui protègent les données.
 const SUPABASE_URL = 'https://xjkmztfsyyccveaeyzov.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_-RJvqWleUNCM9vu5TumV6w_r2SUd8mQ';
-const WHOP_TEST = false;
+// Paiement Whop : à passer à true seulement quand les mentions légales et les CGV (legal.html) sont remplies.
+const WHOP_ON = false;
 // Limites choisies pour rester sous les 64 Ko par widget imposés par la base, même en caractères spéciaux.
 const MAX_TASKS = 100, MAX_TASK_LENGTH = 140, MAX_HABITS = 12, MAX_HABIT_LENGTH = 60, MAX_NOTES_LENGTH = 15000;
 const gmailSource = url => typeof url === 'string' && /^https:\/\/mail\.google\.com\/mail\/u\/[\w.%+@-]+\/#all\/[\w-]+$/.test(url);
@@ -6615,7 +6617,7 @@ if (!sb) {
     const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const quand = !fin ? '' : ab.statut === 'annule' ? ` · résilié, actif jusqu'au ${fin}` : ab.statut === 'essai' ? ` · essai jusqu'au ${fin}` : ` · renouvellement le ${fin}`;
     $('plan-info').textContent = `${prix} TTC par mois${quand}.`;
-    if ((WHOP_TEST || plan.id === 'worker') && ab?.fin) {
+    if ((WHOP_ON || plan.id === 'worker') && ab?.fin) {
       const delay = Date.parse(ab.fin) - Date.now();
       if (delay > 0) planDeadline = setTimeout(loadPlan, Math.min(delay + 500, 2 ** 31 - 1));
     }
@@ -6623,7 +6625,7 @@ if (!sb) {
   }
   $('menu').addEventListener('toggle', e => { if (e.newState === 'open') { loadReferral(); loadPlan(); } });
   loadPlan(); // au démarrage aussi : les cadenas du catalogue en dépendent
-  if (WHOP_TEST) {
+  if (WHOP_ON) {
     addEventListener('focus', loadPlan);
     const returned = new URL(location.href);
     if (returned.searchParams.get('whop') === 'retour') {
@@ -6632,7 +6634,7 @@ if (!sb) {
       notice(renzviT('whopPending'), false);
       (async () => {
         for (let attempt = 0; attempt < 8; attempt++) {
-          if (await loadPlan() === 'pro') {
+          if (['pro', 'worker'].includes(await loadPlan())) {
             notice(renzviT('whopConfirmed'), false);
             break;
           }
@@ -6642,18 +6644,19 @@ if (!sb) {
     }
   }
 
-  async function openWhopTest(button) {
+  async function openWhop(button, plan) {
     button.disabled = true;
     $('pw-note').textContent = renzviT('whopOpening');
     try {
       const { data } = await sb.auth.getSession();
       if (!data.session) throw new Error();
       const response = await fetch(`${SUPABASE_URL}/functions/v1/whop/checkout`, {
-        method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}` },
+        method: 'POST', body: JSON.stringify({ plan }),
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
       });
       if (!response.ok) throw new Error();
       const url = new URL((await response.json()).url);
-      if (url.origin !== 'https://sandbox.whop.com') throw new Error();
+      if (url.origin !== 'https://whop.com') throw new Error();
       location.assign(url);
     } catch {
       $('pw-note').textContent = renzviT('whopUnavailable');
@@ -6668,7 +6671,13 @@ if (!sb) {
     $('add-dialog').close();
     $('settings').close();
     $('pw-why').textContent = raison ? `${raison} fait partie de Pro. Prix TTC, par mois, sans engagement.` : 'Prix TTC, par mois, sans engagement.';
-    $('pw-note').textContent = WHOP_TEST ? renzviT('whopTestNote') : '';
+    $('pw-note').replaceChildren();
+    if (WHOP_ON && planActuel === 'gratuit') {
+      const cgv = el('a', '', renzviT('whopTerms'));
+      cgv.href = 'legal.html#cgv';
+      cgv.target = '_blank';
+      $('pw-note').append(renzviT('whopNote'), ' ', cgv, '.');
+    }
     const check = '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 10.5l3.200 3.200L13 7"/></svg>';
     const cards = Object.entries(PLANS).map(([id, plan]) => {
       const card = el('article', `pw-card pw-${id}`);
@@ -6681,10 +6690,11 @@ if (!sb) {
       for (const f of plan.inclus) { const li = el('li'); li.innerHTML = check; li.append(el('span', '', f)); list.append(li); }
       card.append(nom, el('p', 'pw-tag', plan.tag), prix, list);
       if (id === planActuel) card.append(el('p', 'pw-now', 'Ton plan actuel'));
-      else if (id === 'pro' && WHOP_TEST && planActuel === 'gratuit') {
-        const checkout = button('primary', renzviT('whopTestPro'), () => openWhopTest(checkout));
+      else if (id !== 'gratuit' && WHOP_ON && planActuel === 'gratuit') {
+        const checkout = button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => openWhop(checkout, id));
         card.append(checkout);
       }
+      else if (id !== 'gratuit' && WHOP_ON) card.append(el('p', 'pw-now', renzviT('whopChange')));
       else if (id !== 'gratuit') card.append(button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => { $('pw-note').textContent = "Le paiement n'est pas encore ouvert : rien n'est débité."; }));
       return card;
     });

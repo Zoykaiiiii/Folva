@@ -1,16 +1,18 @@
 import { unwrapWebhook } from 'npm:@whop/sdk@2.8.1/helpers';
 
-const WHOP_URL = 'https://sandbox-api.whop.com/api/v1';
+const WHOP_URL = 'https://api.whop.com/api/v1';
+const CHECKOUT_ORIGIN = 'https://whop.com';
 const API_DATE = '2026-11-20';
-const LIVE_PROJECT = 'xjkmztfsyyccveaeyzov';
-const LIVE_HOSTS = ['renzvi.vercel.app', 'renzvi-site.vercel.app'];
+const PAID = ['pro', 'worker'] as const;
+type Paid = typeof PAID[number];
 const id = (value: unknown, prefix: string): value is string =>
   typeof value === 'string' && value.startsWith(prefix) && /^[a-zA-Z0-9_]{4,128}$/.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
 
 type Config = {
   supabaseUrl: string; publishableKey: string; serviceKey: string;
-  apiKey: string; webhookSecret: string; account: string; variant: string; dashboardUrl: string;
+  apiKey: string; webhookSecret: string; account: string; dashboardUrl: string;
+  variants: Record<Paid, string>;
 };
 
 type Membership = {
@@ -27,16 +29,16 @@ type Event = {
 
 function dashboard(config: Config) {
   const url = new URL(config.dashboardUrl);
-  const supabase = new URL(config.supabaseUrl);
-  if (supabase.hostname.includes(LIVE_PROJECT) || LIVE_HOSTS.includes(url.hostname) ||
-      (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) ||
+  if ((url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) ||
       !['/espace', '/dashboard.html'].includes(url.pathname) || url.username || url.password ||
-      url.search || url.hash) throw new Error('invalid_sandbox_url');
+      url.search || url.hash) throw new Error('invalid_dashboard_url');
   return url;
 }
 
-export function whopSandbox(config: Config, request = fetch) {
-  const configured = Object.values(config).every(Boolean);
+export function whop(config: Config, request = fetch) {
+  const configured = Object.values(config).every(Boolean) &&
+    PAID.every(plan => id(config.variants[plan], 'plan_')) && config.variants.pro !== config.variants.worker;
+  const planOf = (variant: unknown) => PAID.find(plan => config.variants[plan] === variant);
   const origin = configured ? dashboard(config).origin : '';
   const authHeaders = (token: string) => ({ apikey: config.publishableKey, Authorization: `Bearer ${token}` });
   const serviceHeaders = {
@@ -44,7 +46,7 @@ export function whopSandbox(config: Config, request = fetch) {
     ...(!config.serviceKey.startsWith('sb_secret_') && { Authorization: `Bearer ${config.serviceKey}` }),
     'Content-Type': 'application/json',
   };
-  const whop = (path: string, init?: RequestInit) => request(`${WHOP_URL}${path}`, {
+  const api = (path: string, init?: RequestInit) => request(`${WHOP_URL}${path}`, {
     ...init, redirect: 'error', signal: AbortSignal.timeout(3500),
     headers: {
       Authorization: `Bearer ${config.apiKey}`, 'Api-Version-Date': API_DATE, 'Content-Type': 'application/json',
@@ -66,7 +68,7 @@ export function whopSandbox(config: Config, request = fetch) {
     } : undefined;
     const json = (status: number, body: Record<string, string>) =>
       Response.json(body, { status, headers: { ...cors, 'Cache-Control': 'no-store' } });
-    if (!configured || !id(config.account, 'biz_') || !id(config.variant, 'plan_')) return json(503, { error: 'sandbox_unavailable' });
+    if (!configured || !id(config.account, 'biz_')) return json(503, { error: 'unavailable' });
     const route = new URL(req.url).pathname.split('/').at(-1);
     if (req.method === 'OPTIONS' && route === 'checkout' && cors) return new Response(null, { status: 204, headers: cors });
     if (req.method !== 'POST') return json(405, { error: 'method' });
@@ -81,39 +83,43 @@ export function whopSandbox(config: Config, request = fetch) {
         const user = await read<{ id?: string; is_anonymous?: boolean }>(auth, 'auth');
         if (!user.id || user.is_anonymous) return json(401, { error: 'session' });
 
+        // Le navigateur choisit seulement le plan ; la variante, le compte et le prix viennent du serveur.
+        let wanted: unknown;
+        try { wanted = (await req.json())?.plan; } catch { wanted = undefined; }
+        if (!PAID.includes(wanted as Paid)) return json(400, { error: 'plan' });
+        const chosen = wanted as Paid, variantId = config.variants[chosen];
         const [plan, prices] = await Promise.all([
           request(`${config.supabaseUrl}/rest/v1/rpc/renzvi_plan`, { method: 'POST', headers: authHeaders(token) }),
-          request(`${config.supabaseUrl}/rest/v1/plans?id=eq.pro&select=prix_mensuel_ttc_centimes`, { headers: authHeaders(token) }),
+          request(`${config.supabaseUrl}/rest/v1/plans?id=eq.${chosen}&select=prix_mensuel_ttc_centimes`, { headers: authHeaders(token) }),
         ]);
         if (await read<string>(plan, 'current_plan') !== 'gratuit') return json(409, { error: 'already_subscribed' });
-        const [price] = await read<{ prix_mensuel_ttc_centimes: number }[]>(prices, 'pro_price');
+        const [price] = await read<{ prix_mensuel_ttc_centimes: number }[]>(prices, 'plan_price');
 
         const [account, variant] = await Promise.all([
-          whop('/accounts/me').then(r => read<{ id: string; status: string; capabilities?: { accept_card_payments?: string } }>(r, 'whop_account')),
-          whop(`/variants/${config.variant}`).then(r => read<{
+          api('/accounts/me').then(r => read<{ id: string; status: string; capabilities?: { accept_card_payments?: string } }>(r, 'whop_account')),
+          api(`/variants/${variantId}`).then(r => read<{
             id: string; account?: { id: string }; currency: string; billing_type: string; billing_period: number;
             initial_price: number; renewal_price: number; trial_period_days: number | null; tax_type: string;
           }>(r, 'whop_variant')),
         ]);
         if (account.id !== config.account || account.status !== 'active' || account.capabilities?.accept_card_payments !== 'active' ||
-            variant.id !== config.variant || variant.account?.id !== config.account || variant.billing_type !== 'renewal' ||
+            variant.id !== variantId || variant.account?.id !== config.account || variant.billing_type !== 'renewal' ||
             variant.billing_period !== 30 || variant.currency !== 'eur' || variant.tax_type !== 'inclusive' ||
             (variant.trial_period_days ?? 0) !== 0 || variant.initial_price !== 0 ||
             !price || price.prix_mensuel_ttc_centimes <= 0 || variant.renewal_price !== price.prix_mensuel_ttc_centimes / 100) {
-          return json(503, { error: 'sandbox_offer_unavailable' });
+          return json(503, { error: 'offer_unavailable' });
         }
         const returnUrl = new URL(config.dashboardUrl);
         returnUrl.searchParams.set('whop', 'retour');
-        const checkout = await read<{ id?: string; purchase_url?: string }>(await whop('/checkout_configurations', {
+        const checkout = await read<{ id?: string; purchase_url?: string }>(await api('/checkout_configurations', {
           method: 'POST',
-          body: JSON.stringify({ account_id: config.account, variant_id: config.variant, redirect_url: returnUrl.href }),
+          body: JSON.stringify({ account_id: config.account, variant_id: variantId, redirect_url: returnUrl.href }),
         }), 'whop_checkout');
         if (!id(checkout.id, 'ch_') || !checkout.purchase_url) throw new Error('unexpected_checkout');
         const url = new URL(checkout.purchase_url);
-        if (url.origin !== 'https://sandbox.whop.com' || url.username || url.password ||
-            url.pathname.replace(/\/$/, '') !== `/checkout/${checkout.id}`) throw new Error('unexpected_checkout_url');
-        const stored = await request(`${config.supabaseUrl}/rest/v1/whop_test_checkouts`, {
-          method: 'POST', headers: serviceHeaders, body: JSON.stringify({ id: checkout.id, user_id: user.id }),
+        if (url.origin !== CHECKOUT_ORIGIN || url.username || url.password) throw new Error('unexpected_checkout_url');
+        const stored = await request(`${config.supabaseUrl}/rest/v1/whop_checkouts`, {
+          method: 'POST', headers: serviceHeaders, body: JSON.stringify({ id: checkout.id, user_id: user.id, plan: chosen }),
         });
         if (!stored.ok) throw new Error(`checkout_storage_${stored.status}`);
         return json(200, { url: url.href });
@@ -129,7 +135,8 @@ export function whopSandbox(config: Config, request = fetch) {
       }
       if (!eventId || !event || event.api_version !== 'v1' || event.api_version_date !== API_DATE) return json(400, { error: 'event_version' });
       const data = event.data;
-      if (event.account_id !== config.account || data?.variant_id !== config.variant) return json(200, { status: 'ignored' });
+      const bought = planOf(data?.variant_id);
+      if (!data || event.account_id !== config.account || !bought) return json(200, { status: 'ignored' });
 
       let membership: Membership;
       let checkout: string | null = null;
@@ -137,7 +144,7 @@ export function whopSandbox(config: Config, request = fetch) {
         if (data.account_id !== config.account || data.status !== 'paid' || !date(data.paid_at) ||
             !id(data.membership_id, 'mem_')) return json(200, { status: 'ignored' });
         checkout = id(data.checkout_configuration_id, 'ch_') ? data.checkout_configuration_id : null;
-        membership = await read<Membership>(await whop(`/memberships/${data.membership_id}`), 'whop_membership');
+        membership = await read<Membership>(await api(`/memberships/${data.membership_id}`), 'whop_membership');
         if (membership.id !== data.membership_id) throw new Error('unexpected_membership');
       } else if (event.type === 'membership.updated') {
         membership = data;
@@ -145,17 +152,17 @@ export function whopSandbox(config: Config, request = fetch) {
         return json(200, { status: 'ignored' });
       }
 
-      if (membership.variant_id !== config.variant || membership.account?.id !== config.account) return json(200, { status: 'ignored' });
+      if (membership.variant_id !== data.variant_id || membership.account?.id !== config.account) return json(200, { status: 'ignored' });
       if (!id(membership.id, 'mem_') || !date(membership.updated_at) ||
           !['active', 'past_due', 'trialing', 'completed', 'canceled', 'expired', 'unresolved'].includes(membership.status ?? '')) {
         return json(400, { error: 'membership' });
       }
       const end = membership.expires_at ?? membership.current_period_end ?? null;
       const paidPeriod = ['active', 'past_due'].includes(membership.status ?? '') && date(end);
-      const applied = await request(`${config.supabaseUrl}/rest/v1/rpc/whop_test_apply`, {
+      const applied = await request(`${config.supabaseUrl}/rest/v1/rpc/whop_apply`, {
         method: 'POST', headers: serviceHeaders,
         body: JSON.stringify({
-          p_event: eventId, p_membership: membership.id, p_checkout: checkout, p_updated: membership.updated_at,
+          p_event: eventId, p_membership: membership.id, p_checkout: checkout, p_plan: bought, p_updated: membership.updated_at,
           p_statut: paidPeriod ? (membership.cancel_at_period_end ? 'annule' : 'actif') : 'expire',
           p_fin: date(end) ? end : null,
         }),
@@ -163,8 +170,8 @@ export function whopSandbox(config: Config, request = fetch) {
       if (!applied.ok) throw new Error(`membership_storage_${applied.status}`);
       return json(200, { status: 'ok' });
     } catch (error) {
-      console.error('whop_sandbox', error instanceof Error ? error.message : 'unknown');
-      return json(503, { error: 'sandbox_unavailable' });
+      console.error('whop', error instanceof Error ? error.message : 'unknown');
+      return json(503, { error: 'unavailable' });
     }
   };
 }

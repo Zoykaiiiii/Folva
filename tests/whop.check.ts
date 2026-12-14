@@ -1,6 +1,6 @@
 // Au-dessus d'un Supabase local lancé et migré. Seule l'API Whop est simulée.
 import assert from 'node:assert/strict';
-import { whopSandbox } from '../supabase/functions/whop/handler.ts';
+import { whop } from '../supabase/functions/whop/handler.ts';
 
 const supabaseUrl = Deno.env.get('WHOP_TEST_SUPABASE_URL') ?? '';
 const publishableKey = Deno.env.get('WHOP_TEST_SUPABASE_PUBLISHABLE_KEY') ?? '';
@@ -10,7 +10,8 @@ assert.ok(publishableKey && serviceKey);
 
 Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin des droits', async () => {
   const runId = crypto.randomUUID().replaceAll('-', '');
-  const account = 'biz_fixture', variant = 'plan_fixture', checkout = `ch_${runId}`, membershipId = `mem_${runId}`;
+  const account = 'biz_fixture', variant = 'plan_fixture', workerVariant = 'plan_worker_fixture',
+    workerCheckout = `ch_w${runId}`, workerMembership = `mem_w${runId}`, checkout = `ch_${runId}`, membershipId = `mem_${runId}`;
   const webhookSecret = `ws_${crypto.randomUUID()}`;
   const dashboardUrl = 'http://localhost:3000/espace';
   const local = (path: string, token = serviceKey, method = 'GET', data?: unknown) => fetch(`${supabaseUrl}${path}`, {
@@ -45,35 +46,45 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
     id: membershipId, account: { id: account }, variant_id: variant, status: 'active', cancel_at_period_end: false,
     expires_at: null, current_period_end: periodEnd, updated_at: new Date(now).toISOString(),
   };
+  const workerState = { ...state, id: workerMembership, variant_id: workerVariant };
   let whopCalls = 0, wrongPrice = false;
-  const run = whopSandbox({ supabaseUrl, publishableKey, serviceKey, apiKey: 'fixture', webhookSecret, account, variant, dashboardUrl },
+  const run = whop({ supabaseUrl, publishableKey, serviceKey, apiKey: 'fixture', webhookSecret, account, dashboardUrl,
+    variants: { pro: variant, worker: workerVariant } },
     (address, options) => {
       const url = new URL(String(address));
       if (url.origin === new URL(supabaseUrl).origin) return fetch(address, options);
-      assert.equal(url.origin, 'https://sandbox-api.whop.com');
+      assert.equal(url.origin, 'https://api.whop.com');
       assert.equal(new Headers(options?.headers).get('api-version-date'), '2026-11-20');
       whopCalls++;
       switch (url.pathname) {
         case '/api/v1/accounts/me':
           return Promise.resolve(Response.json({ id: account, status: 'active', capabilities: { accept_card_payments: 'active' } }));
         case `/api/v1/variants/${variant}`:
-          return Promise.resolve(Response.json({ id: variant, account: { id: account }, currency: 'eur', tax_type: 'inclusive',
-            initial_price: 0, renewal_price: wrongPrice ? 1 : 9.99, billing_type: 'renewal', billing_period: 30, trial_period_days: 0 }));
-        case '/api/v1/checkout_configurations':
-          assert.deepEqual(JSON.parse(String(options?.body)), {
-            account_id: account, variant_id: variant, redirect_url: `${dashboardUrl}?whop=retour`,
-          });
-          return Promise.resolve(Response.json({ id: checkout, purchase_url: `https://sandbox.whop.com/checkout/${checkout}/` }));
+        case `/api/v1/variants/${workerVariant}`: {
+          const worker = url.pathname.endsWith(workerVariant);
+          return Promise.resolve(Response.json({ id: worker ? workerVariant : variant, account: { id: account }, currency: 'eur',
+            tax_type: 'inclusive', initial_price: 0, renewal_price: wrongPrice ? 1 : worker ? 14.99 : 7.99,
+            billing_type: 'renewal', billing_period: 30, trial_period_days: 0 }));
+        }
+        case '/api/v1/checkout_configurations': {
+          const body = JSON.parse(String(options?.body));
+          assert.deepEqual(body, { account_id: account, variant_id: body.variant_id, redirect_url: `${dashboardUrl}?whop=retour` });
+          const created = body.variant_id === workerVariant ? workerCheckout : checkout;
+          assert.equal(body.variant_id, created === checkout ? variant : workerVariant);
+          return Promise.resolve(Response.json({ id: created, purchase_url: `https://whop.com/checkout/${created}/` }));
+        }
         case `/api/v1/memberships/${membershipId}`:
           return Promise.resolve(Response.json(state));
+        case `/api/v1/memberships/${workerMembership}`:
+          return Promise.resolve(Response.json(workerState));
         default:
           throw new Error('Unexpected Whop request');
       }
     });
-  const startCheckout = (token: string, origin = 'http://localhost:3000') =>
+  const startCheckout = (token: string, origin = 'http://localhost:3000', chosen = 'pro') =>
     run(new Request(`${supabaseUrl}/functions/v1/whop/checkout`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: origin },
-      body: JSON.stringify({ user_id: other.id, variant_id: 'plan_from_browser' }),
+      body: JSON.stringify({ plan: chosen, user_id: other.id, variant_id: 'plan_from_browser' }),
     }));
   const sigKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(webhookSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const delivery = async (message: string, type: string, data: object, options: { stale?: boolean; tamper?: boolean } = {}) => {
@@ -93,14 +104,15 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
     assert.equal((await startCheckout('expired-or-forged')).status, 401);
     assert.equal((await startCheckout(buyer.token, 'https://not-the-test-app.example')).status, 403);
     assert.equal(whopCalls, 0);
+    assert.equal((await startCheckout(buyer.token, 'http://localhost:3000', 'gratuit')).status, 400);
     wrongPrice = true;
     assert.equal((await startCheckout(buyer.token)).status, 503);
     wrongPrice = false;
-    assert.deepEqual(await read(await startCheckout(buyer.token)), { url: `https://sandbox.whop.com/checkout/${checkout}/` });
+    assert.deepEqual(await read(await startCheckout(buyer.token)), { url: `https://whop.com/checkout/${checkout}/` });
     assert.deepEqual(await Promise.all([plan(buyer.token), plan(other.token)]), ['gratuit', 'gratuit']);
-    assert.equal((await local('/rest/v1/whop_test_checkouts', other.token)).status, 403);
-    assert.equal((await local('/rest/v1/rpc/whop_test_apply', other.token, 'POST', {
-      p_event: 'msg_spoof', p_membership: membershipId, p_checkout: checkout, p_statut: 'actif',
+    assert.equal((await local('/rest/v1/whop_checkouts', other.token)).status, 403);
+    assert.equal((await local('/rest/v1/rpc/whop_apply', other.token, 'POST', {
+      p_event: 'msg_spoof', p_membership: membershipId, p_checkout: checkout, p_plan: 'pro', p_statut: 'actif',
       p_fin: periodEnd, p_updated: state.updated_at,
     })).status, 403);
 
@@ -145,6 +157,16 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
     assert.equal((await delivery('msg_late_payment', 'payment.succeeded', payment)).status, 200);
     assert.deepEqual(await Promise.all([plan(buyer.token), plan(other.token)]), ['gratuit', 'gratuit']);
     assert.equal((await subscription(buyer.token))[0].statut, 'expire');
+
+    // Worker : même parcours, le plan vient de la variante payée.
+    assert.deepEqual(await read(await startCheckout(buyer.token, 'http://localhost:3000', 'worker')),
+      { url: `https://whop.com/checkout/${workerCheckout}/` });
+    const workerPayment = { ...payment, membership_id: workerMembership, checkout_configuration_id: workerCheckout, variant_id: workerVariant };
+    // Un paiement Pro qui réutilise le checkout Worker n'accorde rien.
+    assert.equal((await delivery('msg_mixed', 'payment.succeeded', { ...workerPayment, variant_id: variant, membership_id: membershipId })).status, 200);
+    assert.equal(await plan(buyer.token), 'gratuit');
+    assert.equal((await delivery('msg_worker', 'payment.succeeded', workerPayment)).status, 200);
+    assert.deepEqual(await Promise.all([plan(buyer.token), plan(other.token)]), ['worker', 'gratuit']);
   } finally {
     for (const user of [buyer, other]) await local(`/auth/v1/admin/users/${user.id}`, serviceKey, 'DELETE');
   }
