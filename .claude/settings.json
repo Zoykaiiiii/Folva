@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"Règle d'or de Damien : commence ta première réponse de la session par cette phrase de motivation, en italique, seule sur sa ligne : $(shuf -n1 \"$CLAUDE_PROJECT_DIR/.claude/citations.txt\")\""
+          }
+        ]
+      }
+    ]
+  }
+}
