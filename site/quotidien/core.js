@@ -100,8 +100,12 @@ const Q = (() => {
       out.ex = Array.isArray(e.ex) ? [...new Set(e.ex.filter(valide))].sort().slice(-200) : [];
     }
     if (typeof e.de === 'string') out.de = e.de; // copie modifiée d'une occurrence (« ce rendez-vous seulement »)
+    if (typeof e.src === 'string') out.src = e.src; // importé d'un lien .ics : lecture seule
     return out;
   }
+  // Tous les rendez-vous de la ligne « agenda » : saisis à la main + importés (liens .ics), nettoyés.
+  const evenementsAgenda = d => [...(Array.isArray(d?.events) ? d.events : []), ...(Array.isArray(d?.importes) ? d.importes : [])]
+    .map(nettoyerEvenement).filter(Boolean);
   // Les débuts de la série entre deux dates (incluses), sans les exceptions. Mois : un 31 saute les mois sans 31 ;
   // an : un 29 février ne revient que les années bissextiles. Borné pour ne jamais boucler sans fin.
   function debuts(e, de, a) {
@@ -198,7 +202,7 @@ const Q = (() => {
     valide, heureValide, minutes, plus, ecart, jourSemaine, lundi, plusMois, aujourdhui, maintenant,
     jourLabel, dateLongue, dateCourte, moisLabel, majuscule, fmt,
     DEVISES, DEVISE, MAX_CENTIMES, centimes, montantValide, argent, saisie, totaux, totauxTexte,
-    FREQS, nettoyerEvenement, debuts, occurrences, horaire, couperSerie,
+    FREQS, nettoyerEvenement, evenementsAgenda, debuts, occurrences, horaire, couperSerie,
     PERIODES, echeanceSuivante, echeances, equivalentMensuel, prevision,
     UNITES, article, quantite,
   };
