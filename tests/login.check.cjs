@@ -257,14 +257,14 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.getByRole('button', { name: 'Continuer' }).click();
     await shot(page, 'setup-widgets');
     await page.getByRole('button', { name: 'Installer Study et Chill' }).click();
-    assert.equal(await page.locator('.widget:visible').count(), 9, 'Study : le cahier, les révisions, les flashcards et les 6 widgets de travail');
+    assert.equal(await page.locator('.widget:visible').count(), 8, 'Study : le cahier, les révisions, les flashcards et les 5 widgets de travail (8 = plafond Gratuit)');
     assert.deepEqual(await modeNames(page), ['Study', 'Chill']);
     assert.equal(await modeNow(page), 'Study');
     assert.equal(await page.isVisible('#setup'), false);
     await saved(page);
     assert.deepEqual(db.rows.ecran.pages, [{ id: 'study', name: 'Study' }, { id: 'chill', name: 'Chill', wall: 'lac' }]);
     assert.equal(db.rows.ecran.wallpaper, 'foret');
-    assert.equal(db.rows.ecran.widgets.length, 15);
+    assert.equal(db.rows.ecran.widgets.length, 14); // Study 8 + Chill 6
     await shot(page, 'ecran-photo');
     await page.reload();
     await page.waitForSelector('.widget');
@@ -284,7 +284,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await showMenu(page); await page.click('#open-add');
     await page.getByRole('button', { name: 'Installer : Study et Chill' }).click();
     assert.deepEqual(await modeNames(page), ['Mon écran', 'Study', 'Chill']);
-    assert.equal(await page.locator('.widget:visible').count(), 9);
+    assert.equal(await page.locator('.widget:visible').count(), 8);
     assert.ok(await page.locator('[data-widget=taches]', { hasText: 'Déjà là' }).isVisible());
     assert.match(await wall(), /bohinj/);
     await goMode(page, 'Mon écran');

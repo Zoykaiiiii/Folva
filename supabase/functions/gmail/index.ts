@@ -13,7 +13,7 @@ Deno.serve(gmailSession({
   clientId: env('GMAIL_CLIENT_ID'),
   clientSecret: env('GMAIL_CLIENT_SECRET'),
   redirectUri: supabaseUrl === 'https://xjkmztfsyyccveaeyzov.supabase.co'
-    ? 'https://renzvi.vercel.app/gmail-retour.html' : env('GMAIL_REDIRECT_URI'),
+    ? 'https://folva.app/gmail-retour.html' : env('GMAIL_REDIRECT_URI'),
   encryptionKey: env('GMAIL_ENCRYPTION_KEY'),
 }, {
   async plan(_user, authorization) {
