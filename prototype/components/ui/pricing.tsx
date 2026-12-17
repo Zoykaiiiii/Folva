@@ -79,6 +79,8 @@ export interface PricingPlan {
   buttonText: string;
   href: string;
   isPopular?: boolean;
+  /** Bloc en plus sous la liste (ex. logos des intégrations de Worker). */
+  extra?: React.ReactNode;
 }
 
 interface PricingSectionProps {
@@ -255,6 +257,7 @@ function PricingCard({ plan, index, currency, locale }: { plan: PricingPlan; ind
             </li>
           ))}
         </ul>
+        {plan.extra}
 
         <div className="mt-auto pt-8">
           <Button asChild variant={plan.isPopular ? "default" : "outline"} size="lg" className="w-full">

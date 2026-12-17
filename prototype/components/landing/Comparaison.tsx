@@ -13,7 +13,8 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     groupes: [
       { titre: "Ton tableau", lignes: [
         ["Widgets de base : minuteur, tâches, notes, habitudes", true, true, true],
-        ["Modes, pages et fonds d’écran", true, true, true],
+        ["Pages de widgets par mode", "2", "12", "12"],
+        ["Modes et fonds d’écran", true, true, true],
         ["Fond d’écran en vidéo", false, true, true],
         ["Tes propres polices", false, true, true],
         ["Dictée et widgets Chill", false, true, true],
@@ -38,7 +39,8 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     groupes: [
       { titre: "Your board", lignes: [
         ["Core widgets: timer, tasks, notes, habits", true, true, true],
-        ["Modes, pages and wallpapers", true, true, true],
+        ["Widget pages per mode", "2", "12", "12"],
+        ["Modes and wallpapers", true, true, true],
         ["Video wallpaper", false, true, true],
         ["Your own fonts", false, true, true],
         ["Dictation and Chill widgets", false, true, true],

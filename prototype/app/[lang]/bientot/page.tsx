@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import EnTete from "@/components/landing/EnTete";
+import PiedDePage from "@/components/landing/PiedDePage";
 import Orbite, { type Fonction, type TextesOrbite } from "@/components/landing/Orbite";
 import { inter, mona } from "@/components/landing/polices";
 import type { Langue } from "@/lib/langue";
@@ -61,6 +62,7 @@ export default async function BientotPage({ params }: PageProps<"/[lang]/bientot
         <Orbite fonctions={t.fonctions} t={t.orbite} />
         <p className="bt-note">{t.note}</p>
       </main>
+      <PiedDePage lang={lang} />
     </div>
   );
 }

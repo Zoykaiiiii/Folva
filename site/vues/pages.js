@@ -18,6 +18,8 @@ window.vuePages = function vuePages(ctx) {
   const EDGE_PX = 44, DWELL_MS = 650, MAX_PAGES = 12, MAX_NAME = 24;
   // 4 widgets au plus par page (Damien, 17 nov.) : des widgets plus grands, une page qui respire.
   const MAX_PER_PAGE = 4;
+  // Pages permises par l'offre (Gratuit : 2 par mode, Damien 12 déc.) ; jamais moins que celles qui existent déjà.
+  const plafond = () => Math.min(MAX_PAGES, ctx.maxPages?.() ?? MAX_PAGES);
   // Taille minimale utile de chaque widget, en cases (colonnes, rangées), sur la grille de l'ordinateur.
   // Study garde le sélecteur et le bouton visibles même avec une police agrandie à la largeur minimale.
   const MIN = { heure: [3, 1], minuteur: [4, 3], cartes: [4, 3], cahier: [4, 3], etude: [4, 4], vol: [4, 3], semaine: [4, 2], habitudes: [4, 2], ambiance: [4, 3], lecture: [4, 3], inspiration: [4, 3], respiration: [3, 3], playlist: [4, 2], quiz: [4, 3], schemas: [4, 3], repas: [4, 3] };
@@ -343,6 +345,7 @@ window.vuePages = function vuePages(ctx) {
   // ---------- Pages : ajouter, renommer, supprimer, déplacer un widget ----------
   function addPage() {
     if (state.n >= MAX_PAGES) return ctx.say(`${MAX_PAGES} pages au maximum dans un mode.`);
+    if (state.n >= plafond() && ctx.verrou?.(`Une ${state.n + 1}e page dans un mode`)) return;
     state.n++;
     state.t.push('');
     paint();
@@ -494,7 +497,7 @@ window.vuePages = function vuePages(ctx) {
   }
   // Page provisoire au-delà de la dernière : elle n'existe que le temps du glisser.
   function openTemp() {
-    if (temp >= 0 || state.n >= MAX_PAGES) return false;
+    if (temp >= 0 || state.n >= plafond()) return false;
     temp = state.n;
     state.n++;
     state.t.push('');
@@ -579,7 +582,7 @@ window.vuePages = function vuePages(ctx) {
       side = want;
       armX = lastX;
       const edge = edges[want === 'left' ? 0 : 1];
-      edge.firstChild.textContent = want === 'left' ? name(page - 1) : page + 1 < state.n ? name(page + 1) : temp >= 0 || state.n >= MAX_PAGES ? 'Dernière page' : 'Nouvelle page';
+      edge.firstChild.textContent = want === 'left' ? name(page - 1) : page + 1 < state.n ? name(page + 1) : temp >= 0 || state.n >= plafond() ? 'Dernière page' : 'Nouvelle page';
       edge.classList.add('on');
       dwell = setTimeout(() => {
         dwell = null;

@@ -187,3 +187,20 @@
   .fz-faq-cols { grid-template-columns: 1fr; margin-top: 40px; }
   .fz-cta { padding: 88px 24px 104px; }
 }
+
+/* Pied de page (components/landing/PiedDePage.tsx) : liens en haut, « Folva » en pixels qui scintillent en bas (PixelFond). */
+.pied { position: relative; overflow: hidden; padding: 72px max(24px, calc((100% - 1200px) / 2)) 0; border-top: 1px solid var(--frame-line); background: var(--bg); color: var(--ink); }
+.pied-haut { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; gap: 48px; }
+.pied-marque p { margin-top: 12px; max-width: 22ch; color: var(--muted); font-size: 15px; line-height: 1.4; }
+.pied-cols { display: grid; grid-template-columns: repeat(3, minmax(140px, auto)); gap: 48px; }
+.pied-cols h2 { font-family: inherit; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1.3; color: var(--ink); }
+.pied-cols ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pied-cols a { color: var(--muted); font-size: 14px; text-decoration: none; transition: color .15s; }
+.pied-cols a:hover { color: var(--ink); }
+.pied-droits { position: relative; z-index: 1; margin-top: 56px; color: var(--soft); font-size: 13px; }
+.pied-pixels { display: block; width: 100%; height: clamp(150px, 30vw, 440px); margin-top: 8px; font-family: var(--font-mona), sans-serif; }
+@media (max-width: 767px) {
+  .pied { padding-top: 56px; }
+  .pied-haut { grid-template-columns: 1fr; gap: 36px; }
+  .pied-cols { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+}

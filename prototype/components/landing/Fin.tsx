@@ -10,7 +10,7 @@ const TXT: Record<Langue, { surtitre: string; titre: string; intro: string; ques
     surtitre: "FAQ", titre: "Tes questions sur Folva", intro: "Les réponses courtes, avant de créer ton espace.",
     questions: [
       ["C’est quoi, Folva ?", "Un tableau personnel qui réunit tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, sous forme de widgets, sur un seul écran. Zvi, l’assistant IA, agit dedans pour toi."],
-      ["C’est gratuit ?", "L’offre Gratuit ne coûte rien et ne demande pas de carte bancaire : widgets de base, 1 cours dans le Cahier, flashcards et révisions du jour. Pro et Worker ajoutent l’IA et plus de cours."],
+      ["C’est gratuit ?", "L’offre Gratuit ne coûte rien et ne demande pas de carte bancaire : widgets de base sur 2 pages par mode, 1 cours dans le Cahier, flashcards et révisions du jour. Pro et Worker ajoutent l’IA et plus de cours."],
       ["Les abonnements payants sont ouverts ?", "Pas encore : ils ouvriront bientôt, aux prix de lancement affichés sur la page Tarifs. Aujourd’hui, rien n’est débité."],
       ["Que fait Zvi, exactement ?", "Tu lui écris une phrase, il agit sur tes widgets : il ajoute une tâche, lance ton minuteur, note un examen dans l’agenda, complète tes notes ou ouvre le bon cours. Il te dit toujours ce qu’il a fait. Zvi est inclus dans l’offre Worker."],
       ["Comment j’importe mes cours ?", "En PDF, depuis ton appareil ou depuis Google Drive, dans le Cahier. Tu les lis, tu en fais des flashcards et tu révises au bon moment."],
@@ -25,7 +25,7 @@ const TXT: Record<Langue, { surtitre: string; titre: string; intro: string; ques
     surtitre: "FAQ", titre: "Your questions about Folva", intro: "Quick answers before you create your space.",
     questions: [
       ["What is Folva?", "A personal board that brings your classes, study sessions, timer, tasks, notes and music together as widgets on one screen. Zvi, the AI assistant, works inside it for you."],
-      ["Is it free?", "The Free plan costs nothing and needs no credit card: core widgets, 1 class in the Notebook, flashcards and daily review. Pro and Worker add AI and more classes."],
+      ["Is it free?", "The Free plan costs nothing and needs no credit card: core widgets on 2 pages per mode, 1 class in the Notebook, flashcards and daily review. Pro and Worker add AI and more classes."],
       ["Are paid plans open?", "Not yet: they open soon, at the launch prices shown on the Pricing page. Nothing is charged today."],
       ["What does Zvi actually do?", "You write one sentence and he works on your widgets: he adds a task, starts your timer, puts an exam in your calendar, expands your notes or opens the right class. He always tells you what he did. Zvi comes with the Worker plan."],
       ["How do I import my classes?", "As PDFs, from your device or Google Drive, into the Notebook. Read them, turn them into flashcards and review at the right time."],

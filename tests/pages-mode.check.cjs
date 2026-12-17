@@ -21,6 +21,8 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
     const context = await browser.newContext({ viewport, reducedMotion: opts.motion ? 'no-preference' : 'reduce', hasTouch: !!opts.touch, isMobile: !!opts.touch, ...(opts.video && { recordVideo: { dir: opts.video, size: viewport } }) });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
+    // Compte Pro par défaut : en Gratuit, 2 pages au plus par mode (vérifié à la fin).
+    if (opts.plan !== 'gratuit') srv.bac('plein', bac).abonnement = { plan: 'pro', statut: 'actif', fin: null };
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&pages=1`);
     await page.waitForSelector('.board[data-vue=pages] .widget:not([hidden])');
     return { page, context };
@@ -310,6 +312,20 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
       const video = p.video();
       await c.close();
       console.log('vidéo :', await video.path());
+    }
+
+    // ===== Gratuit : pas de 3e page dans un mode, le « + » ouvre les offres =====
+    {
+      const { page: p, context: c } = await open('gratuit', undefined, { plan: 'gratuit' });
+      await saved(p);
+      // Le compte de démo a déjà 9 widgets (3 pages) : un compte existant garde ses pages, mais n'en crée pas d'autre.
+      const n = places('gratuit').n;
+      assert.ok(n >= 2, 'Gratuit : au moins 2 pages');
+      await p.getByRole('button', { name: 'Ajouter une page' }).click();
+      await p.waitForSelector('#paywall[open]');
+      assert.match(await p.locator('#pw-why').textContent(), new RegExp(`${n + 1}e page dans un mode fait partie de Pro`));
+      assert.equal(places('gratuit').n, n, 'Gratuit : aucune page ajoutée');
+      await c.close();
     }
 
     assert.deepEqual(errors, []);

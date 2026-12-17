@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PricingSection, type PricingPlan } from "@/components/ui/pricing";
 import EnTete from "@/components/landing/EnTete";
+import { INTEGRATIONS, LogoIntegration } from "@/components/landing/integrations";
+import PiedDePage from "@/components/landing/PiedDePage";
 import Comparaison from "@/components/landing/Comparaison";
 import { inter, mona } from "@/components/landing/polices";
 import "../accueil.css";
@@ -17,10 +19,10 @@ const TXT = {
     description: "Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
     mois: "mois", creer: "Créer mon espace", commencer: "Commencer gratuitement", gratuit: "Gratuit",
     descGratuit: "Organise ton quotidien.", descPro: "Révise tes cours avec l’IA.", descWorker: "Pour les gros volumes de cours.",
-    fGratuit: ["Minuteur, tâches, notes et habitudes", "Cahier, flashcards et révisions du jour", "Pages, modes et fonds d’écran"],
-    fPro: ["Tout le plan Gratuit", "Cartes, quiz et résumés à partir de tes cours", "Schémas et espace Study", "Polices perso et fond d’écran en vidéo"],
+    fGratuit: ["Minuteur, tâches, notes et habitudes", "2 pages de widgets par mode", "Cahier, flashcards et révisions du jour", "Modes et fonds d’écran"],
+    fPro: ["Tout le plan Gratuit", "Jusqu’à 12 pages de widgets par mode", "Cartes, quiz et résumés à partir de tes cours", "Schémas et espace Study", "Polices perso et fond d’écran en vidéo"],
     fWorker: ["Tout le plan Pro", "Zvi, l’assistant de ton tableau", "4 fois plus de crédits IA que Pro", "PDF jusqu’à 300 pages"],
-    locale: "fr-FR",
+    locale: "fr-FR", integrations: "Intégrations", gmail: "Gmail : bêta, sur demande",
   },
   en: {
     titreOnglet: "Pricing · Folva", resume: "See Folva's Free, Pro and Worker plans.",
@@ -28,16 +30,28 @@ const TXT = {
     description: "Launch prices, tax included.\nPaid plans open soon: nothing is charged today.",
     mois: "month", creer: "Create my space", commencer: "Start for free", gratuit: "Free",
     descGratuit: "Organize your day.", descPro: "Study your classes with AI.", descWorker: "For heavy course loads.",
-    fGratuit: ["Timer, tasks, notes and habits", "Notebook, flashcards and daily review", "Pages, modes and wallpapers"],
-    fPro: ["Everything in Free", "Flashcards, quizzes and summaries from your classes", "Diagrams and Study space", "Custom fonts and video wallpaper"],
+    fGratuit: ["Timer, tasks, notes and habits", "2 widget pages per mode", "Notebook, flashcards and daily review", "Modes and wallpapers"],
+    fPro: ["Everything in Free", "Up to 12 widget pages per mode", "Flashcards, quizzes and summaries from your classes", "Diagrams and Study space", "Custom fonts and video wallpaper"],
     fWorker: ["Everything in Pro", "Zvi, your board's assistant", "4x more AI credits than Pro", "PDFs up to 300 pages"],
-    locale: "en-US",
+    locale: "en-US", integrations: "Integrations", gmail: "Gmail: beta, on request",
   },
 } satisfies Record<Langue, unknown>;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/tarifs">): Promise<Metadata> {
   const t = TXT[(await params).lang as Langue];
   return { title: t.titreOnglet, description: t.resume };
+}
+
+// Carte Worker : les logos de toutes les intégrations (demande de Damien, 12 déc.) ; Gmail marqué bêta, sur demande.
+function Integrations({ t }: { t: (typeof TXT)["fr"] }) {
+  const tous = [...INTEGRATIONS, { nom: "Gmail", src: "/landing/logos/gmail.png" }];
+  return (
+    <div className="prix-integ">
+      <p>{t.integrations}</p>
+      <ul>{tous.map((g) => <li key={g.nom}><LogoIntegration g={g} /><span className="fz-masque">{g.nom === "Emploi du temps" && t.locale === "en-US" ? "Class schedule" : g.nom}</span></li>)}</ul>
+      <small>{t.gmail}</small>
+    </div>
+  );
 }
 
 const offres = (t: (typeof TXT)["fr"]): PricingPlan[] => [
@@ -73,6 +87,7 @@ const offres = (t: (typeof TXT)["fr"]): PricingPlan[] => [
     features: t.fWorker,
     buttonText: t.commencer,
     href: "/login.html",
+    extra: <Integrations t={t} />,
   },
 ];
 
@@ -92,6 +107,7 @@ export default async function TarifsPage({ params }: PageProps<"/[lang]/tarifs">
         />
         <Comparaison lang={lang} />
       </main>
+      <PiedDePage lang={lang} />
     </div>
   );
 }

@@ -76,3 +76,11 @@
   .cmp tbody th[scope="row"] { padding-right: 8px; }
   .cmp td { padding: 12px 4px; }
 }
+
+/* Logos des intégrations dans la carte Worker. */
+.prix-integ { margin-top: 24px; padding-top: 20px; border-top: 1px solid hsl(var(--border)); text-align: left; }
+.prix-integ p { font-size: 13px; font-weight: 500; color: hsl(var(--foreground)); }
+.prix-integ ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.prix-integ li { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fff; color: #000; border: 1px solid hsl(var(--border)); }
+.prix-integ li img, .prix-integ li svg { width: 20px; height: 20px; }
+.prix-integ small { display: block; margin-top: 10px; font-size: 12px; color: hsl(var(--muted-foreground)); }

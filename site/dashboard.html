@@ -1457,7 +1457,8 @@ const SOUNDS = [
 ];
 // Un mode est une page déjà remplie. Study garde le fond choisi au départ, Chill a le sien.
 const MODES = [
-  { id: 'study', name: 'Study', desc: 'Pour travailler', widgets: ['guide', 'cahier', 'revisions', 'cartes', 'quiz', 'schemas', 'vol', 'minuteur', 'taches', 'semaine', 'notes', 'compte'] },
+  // Study tient en 8 widgets hors labo (2 pages de 4 : la limite du Gratuit, Damien 12 déc.) ; « semaine » reste dans le catalogue.
+  { id: 'study', name: 'Study', desc: 'Pour travailler', widgets: ['guide', 'cahier', 'revisions', 'cartes', 'quiz', 'schemas', 'vol', 'minuteur', 'taches', 'notes', 'compte'] },
   { id: 'chill', name: 'Chill', desc: 'Pour décompresser', wall: 'lac', widgets: ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspiration'] },
 ];
 // Accents : hex en clair ; dark, une teinte réglée à la main pour le sombre. Les autres sont ajustés par legible().
@@ -3296,9 +3297,12 @@ const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin'
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
 // shortcut: les cadenas sont côté navigateur seulement ; l'IA est déjà protégée par les crédits du serveur, le reste est cosmétique.
 // À vérifier côté serveur (renzvi_plan) avant d'ouvrir le paiement.
+// Gratuit : 2 pages de widgets par mode (4 widgets par page, vues/pages.js), soit 8 widgets par mode. Pro et Worker : 12 pages.
+// Les pages déjà créées restent : la limite joue seulement à l'ajout.
+const GRATUIT_PAGES = 2, PAR_PAGE = 4;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', `${GRATUIT_PAGES} pages de widgets par mode`, `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
 };
 let planActuel = 'gratuit';
@@ -4084,6 +4088,8 @@ if (!sb) {
           mode: page,
           cancelFavorite,
           addWidget: () => screenUser && openCatalog(screenUser),
+          maxPages: () => debloque() ? Infinity : GRATUIT_PAGES,
+          verrou: raison => verrou(raison),
           remove: id => retirerWidget(id),
         }) };
         drawLayoutPages();
@@ -6086,6 +6092,8 @@ if (!sb) {
     }
     const add = button('primary', 'Ajouter', () => {
       if (!instance || screen.widgets.includes(instance)) return;
+      // Gratuit : 8 widgets par mode au plus (2 pages de 4).
+      if (onPage().length >= GRATUIT_PAGES * PAR_PAGE && verrou(`Un ${GRATUIT_PAGES * PAR_PAGE + 1}e widget dans un mode`)) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
       if (!screen.aide && !onPage().length) screen.aide = {};
       screen.widgets = [...screen.widgets, instance];
