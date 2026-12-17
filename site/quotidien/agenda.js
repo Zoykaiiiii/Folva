@@ -1,19 +1,29 @@
-// Agenda : un calendrier personnel saisi à la main. Données dans widget_state, ligne « agenda » : { events, modeles }.
-// Heures « murales » de l'appareil (voir quotidien/core.js) : pas de synchronisation Google/Apple, pas de rappel ni de
-// notification (rien ne tourne quand l'appli est fermée, donc on n'en promet pas).
+// Agenda : un calendrier personnel. Données dans widget_state, ligne « agenda » : { events, modeles, sources, importes }.
+// Heures « murales » de l'appareil (voir quotidien/core.js). Pas de rappel ni de notification (rien ne tourne quand
+// l'appli est fermée, donc on n'en promet pas).
+// Import en lecture seule par lien .ics (Google, Outlook, Apple, emploi du temps) : la fonction serveur « agenda » lit le
+// lien ; ses rendez-vous vont dans « importes » (champ src), remplacés à chaque mise à jour, jamais modifiés ici.
 // Gratuit : rendez-vous ponctuels, vues jour et semaine, modification. Pro : répétitions et modèles.
 // Utilise Q, qFiche, qConfirmer, qChamp, qInput, qSelect, qPro, qVerrou, qProChip, qEcouter (quotidien/core.js) et el, button (dashboard.html).
 
 const AGENDA_MAX = 400, AGENDA_MAX_MODELES = 12;
+// Une ligne de widget est limitée à 64 Ko : 3 agendas, 400 rendez-vous importés, de J-3 à J+45.
+const AGENDA_MAX_SOURCES = 3, AGENDA_MAX_IMPORTES = 400, AGENDA_IMPORT_AVANT = 3, AGENDA_IMPORT_APRES = 45, AGENDA_IMPORT_PERIODE = 6 * 3600e3;
 
 function agendaWidget({ body, meta, data, save, peer, apercu }) {
-  let events = [], modeles = [];
+  let events = [], modeles = [], sources = [], importes = [];
   const lire = d => {
+    sources = (Array.isArray(d?.sources) ? d.sources : []).filter(x => x && typeof x.id === 'string' && typeof x.url === 'string')
+      .map(x => ({ ...x, nom: String(x.nom ?? '').slice(0, 40) || 'Agenda importé' })).slice(0, AGENDA_MAX_SOURCES);
+    const ids = new Set(sources.map(x => x.id));
+    importes = (Array.isArray(d?.importes) ? d.importes : []).map(Q.nettoyerEvenement).filter(e => e && ids.has(e.src)).slice(0, AGENDA_MAX_IMPORTES);
     events = (Array.isArray(d?.events) ? d.events : []).map(Q.nettoyerEvenement).filter(Boolean).slice(0, AGENDA_MAX);
     modeles = (Array.isArray(d?.modeles) ? d.modeles : []).filter(m => m && typeof m.id === 'string' && typeof m.t === 'string').slice(0, AGENDA_MAX_MODELES);
   };
   lire(data);
-  const persist = () => save({ events, modeles });
+  const persist = () => save({ events, modeles, sources, importes });
+  const tous = () => [...events, ...importes];
+  const nomSource = id => sources.find(x => x.id === id)?.nom ?? 'Agenda importé';
   let vue = 'semaine', ref = Q.aujourdhui();
 
   // ---------- Compact : les prochains rendez-vous ----------
@@ -27,6 +37,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
 
   // ---------- Agrandi : jour ou semaine ----------
   const grand = el('div', 'q-big');
+  const importBox = el('section', 'q-modeles q-imports');
   const barre = el('div', 'q-bar');
   const choix = el('div', 'choices');
   choix.setAttribute('role', 'group');
@@ -45,19 +56,19 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   barre.append(titre, nav, choix, nouveau);
   const grille = el('div', 'q-semaine');
   const modelesBox = el('section', 'q-modeles');
-  grand.append(barre, grille, modelesBox);
+  grand.append(barre, grille, modelesBox, importBox);
   body.append(petit, grand);
 
   function ligne(o, jour, avecJour) {
     const li = el('li', 'q-item');
-    const b = button('q-item-btn', '', () => fiche(o));
+    const b = button('q-item-btn', '', () => o.e.src ? ficheImport(o) : fiche(o));
     const quand = el('span', 'q-when', Q.horaire(o, jour));
     const quoi = el('span', 'q-what');
     quoi.append(el('span', 'q-titre', o.e.t));
-    const sous = [avecJour ? Q.jourLabel(jour) : '', o.e.lieu ?? '', o.e.r ? Q.FREQS[o.e.r.freq] : ''].filter(Boolean).join(' · ');
+    const sous = [avecJour ? Q.jourLabel(jour) : '', o.e.lieu ?? '', o.e.r ? Q.FREQS[o.e.r.freq] : '', o.e.src ? nomSource(o.e.src) : ''].filter(Boolean).join(' · ');
     if (sous) quoi.append(el('span', 'q-sous', sous));
     b.append(quand, quoi);
-    b.ariaLabel = `${o.e.t}, ${Q.jourLabel(jour)}, ${Q.horaire(o, jour)}${o.e.lieu ? `, ${o.e.lieu}` : ''}. Modifier`;
+    b.ariaLabel = `${o.e.t}, ${Q.jourLabel(jour)}, ${Q.horaire(o, jour)}${o.e.lieu ? `, ${o.e.lieu}` : ''}. ${o.e.src ? 'Détails' : 'Modifier'}`;
     li.append(b);
     return li;
   }
@@ -65,7 +76,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   function dessiner() {
     const today = Q.aujourdhui();
     // Compact : 14 jours, au plus 6 lignes ; un rendez-vous de plusieurs jours n'apparaît qu'une fois, à son premier jour visible.
-    const occ = Q.occurrences(events, today, Q.plus(today, 13));
+    const occ = Q.occurrences(tous(), today, Q.plus(today, 13));
     semaine.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
       const jour = Q.plus(today, i);
       const date = el('time');
@@ -100,7 +111,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
       : `Semaine du ${Q.fmt(debut, { day: 'numeric', month: 'long' })} au ${Q.fmt(fin, { day: 'numeric', month: 'long', year: 'numeric' })}`;
     prec.ariaLabel = vue === 'jour' ? 'Jour précédent' : 'Semaine précédente';
     suiv.ariaLabel = vue === 'jour' ? 'Jour suivant' : 'Semaine suivante';
-    const occP = Q.occurrences(events, debut, fin);
+    const occP = Q.occurrences(tous(), debut, fin);
     grille.dataset.vue = vue;
     const jours = [];
     for (let k = debut; k <= fin; k = Q.plus(k, 1)) {
@@ -133,6 +144,131 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
       }
       modelesBox.replaceChildren(el('h3', 'q-h3', 'Mes modèles'), ul);
     }
+    dessinerImports();
+  }
+
+  // ---------- Agendas importés (liens .ics, lecture seule) ----------
+  function dessinerImports() {
+    const enfants = [el('h3', 'q-h3', 'Agendas importés')];
+    if (sources.length) {
+      const ul = el('ul', 'q-list');
+      for (const x of sources) {
+        const li = el('li', 'q-item q-import');
+        const info = el('span', 'q-what');
+        const etat = x.err ?? (x.maj ? `Mis à jour le ${new Date(x.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Mise à jour…');
+        info.append(el('span', 'q-titre', x.nom), el('span', 'q-sous', etat));
+        const maj = button('ghost', 'Actualiser', () => actualiser(x.id, maj));
+        maj.ariaLabel = `Actualiser ${x.nom}`;
+        const retirer = button('ghost', 'Retirer', async () => {
+          if (!await qConfirmer('Retirer l’agenda', `« ${x.nom} » et ses rendez-vous importés disparaissent de Folva. L’agenda d’origine n’est pas touché.`, 'Retirer')) return;
+          sources = sources.filter(y => y.id !== x.id); importes = importes.filter(e => e.src !== x.id); persist(); dessiner();
+        });
+        retirer.ariaLabel = `Retirer ${x.nom}`;
+        li.append(info, maj, retirer);
+        ul.append(li);
+      }
+      enfants.push(ul);
+    } else enfants.push(el('p', 'q-aide', 'Google Agenda, Outlook, Apple ou l’emploi du temps de ton école : colle leur lien .ics, tes cours et rendez-vous s’affichent ici.'));
+    const ajout = button('ghost', 'Importer un agenda', ficheSource);
+    ajout.disabled = sources.length >= AGENDA_MAX_SOURCES;
+    enfants.push(ajout);
+    if (ajout.disabled) enfants.push(el('p', 'q-aide', `${AGENDA_MAX_SOURCES} agendas importés au maximum.`));
+    importBox.replaceChildren(...enfants);
+  }
+
+  async function telechargerSource(url) {
+    const erreur = message => ({ message });
+    const { data } = await sb.auth.getSession().catch(() => ({ data: null }));
+    if (!data?.session) return erreur('Connecte-toi pour importer un agenda.');
+    const today = Q.aujourdhui();
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/agenda`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, de: Q.plus(today, -AGENDA_IMPORT_AVANT), a: Q.plus(today, AGENDA_IMPORT_APRES), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(30000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j.status === 'ok' && Array.isArray(j.rdv)) return j;
+      return erreur({
+        lien: 'Ce lien n’est pas valide : il doit commencer par https:// ou webcal://.',
+        injoignable: 'Impossible de lire ce lien. Vérifie qu’il est complet et toujours partagé.',
+        format: 'Ce lien ne mène pas à un agenda (.ics).',
+      }[j.status] ?? 'Import indisponible pour le moment. Réessaie plus tard.');
+    } catch { return erreur('Import indisponible pour le moment. Réessaie plus tard.'); }
+  }
+  // Remplace les rendez-vous importés d'une source par ceux reçus.
+  function appliquer(x, j) {
+    x.maj = Date.now();
+    delete x.err;
+    const neufs = j.rdv.map((r, i) => Q.nettoyerEvenement({ ...r, id: `${x.id}:${i}`, src: x.id })).filter(Boolean);
+    importes = [...importes.filter(e => e.src !== x.id), ...neufs].slice(0, AGENDA_MAX_IMPORTES);
+  }
+  async function actualiser(id, bouton) {
+    const avant = sources.find(x => x.id === id);
+    if (!avant) return;
+    if (bouton) bouton.disabled = true;
+    const j = await telechargerSource(avant.url);
+    const x = sources.find(y => y.id === id); // la liste a pu être relue entre-temps
+    if (!x) return;
+    if (j.rdv) appliquer(x, j); else { x.err = j.message; x.maj = x.maj ?? Date.now(); }
+    persist();
+    dessiner();
+  }
+
+  function ficheSource() {
+    if (apercu || sources.length >= AGENDA_MAX_SOURCES) return;
+    const form = el('form', 'q-form');
+    form.noValidate = true;
+    const url = qInput('url', { required: true, maxLength: 2000, placeholder: 'https://…  ou  webcal://…' });
+    const nom = qInput('text', { maxLength: 40, placeholder: 'Facultatif : Cours, Travail…' });
+    const aide = el('ul', 'q-aide q-import-aide');
+    for (const ligneAide of [
+      'Google Agenda : Paramètres › ton agenda › « Adresse secrète au format iCal ».',
+      'Outlook : Paramètres › Calendrier › Calendriers partagés › Publier un calendrier › lien ICS.',
+      'Apple : partage l’agenda en public, puis copie le lien webcal://.',
+      'École (ADE, Hyperplanning, Canvas, Blackboard…) : le lien d’export iCal de ton emploi du temps.',
+    ]) aide.append(el('li', '', ligneAide));
+    const prive = el('p', 'q-aide', 'Lecture seule : Folva n’écrit rien dans l’agenda d’origine. Ce lien donne accès à ton agenda, il reste privé dans ton compte.');
+    const erreur = el('p', 'note');
+    erreur.hidden = true;
+    erreur.setAttribute('role', 'alert');
+    const envoyer = Object.assign(el('button', 'primary', 'Importer'), { type: 'submit' });
+    const actions = el('div', 'q-actions');
+    actions.append(button('ghost', 'Annuler', () => dlg.close()), envoyer);
+    form.append(qChamp('Lien de l’agenda', url), qChamp('Nom', nom), aide, prive, erreur, actions);
+    form.onsubmit = async ev => {
+      ev.preventDefault();
+      erreur.hidden = true;
+      if (!url.value.trim()) { erreur.textContent = 'Colle le lien de ton agenda.'; erreur.hidden = false; url.focus(); return; }
+      envoyer.disabled = true;
+      envoyer.textContent = 'Import…';
+      const j = await telechargerSource(url.value.trim());
+      envoyer.disabled = false;
+      envoyer.textContent = 'Importer';
+      if (!j.rdv) { erreur.textContent = j.message; erreur.hidden = false; return; }
+      if (sources.length >= AGENDA_MAX_SOURCES) return dlg.close();
+      const x = { id: crypto.randomUUID(), url: url.value.trim(), nom: nom.value.trim() || j.nom || 'Agenda importé' };
+      sources = [...sources, x];
+      appliquer(x, j);
+      persist();
+      dessiner();
+      dlg.close();
+    };
+    const dlg = qFiche('Importer un agenda', form);
+  }
+
+  function ficheImport(o) {
+    if (apercu) return;
+    const box = el('div', 'q-form');
+    box.append(el('p', 'q-h3', o.e.t), el('p', '', `${Q.dateLongue(o.debut)} · ${Q.horaire(o, o.debut)}`));
+    if (o.e.lieu) box.append(el('p', '', o.e.lieu));
+    box.append(el('p', 'q-aide', `Importé de « ${nomSource(o.e.src)} ». Pour le changer, modifie-le dans l’agenda d’origine : Folva le reprend à la prochaine mise à jour.`));
+    const actions = el('div', 'q-actions');
+    actions.append(button('ghost', 'Fermer', () => dlg.close()));
+    box.append(actions);
+    const dlg = qFiche('Rendez-vous importé', box);
   }
 
   // ---------- La fiche d'un rendez-vous ----------
@@ -333,13 +469,15 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   // Ouvrir un rendez-vous depuis Aujourd'hui.
   const ouvrir = e => {
     const [id, jour] = String(e.detail?.cle ?? '').split('@');
-    const o = Q.occurrences(events, jour, jour).find(x => x.e.id === id);
+    const o = Q.occurrences(tous(), jour, jour).find(x => x.e.id === id);
     if (!o) return;
     ref = jour; vue = 'jour'; dessiner();
-    fiche(o);
+    if (o.e.src) ficheImport(o); else fiche(o);
     e.detail.ok = true;
   };
   document.addEventListener('renzvi:agenda', ouvrir);
+  // Mise à jour des agendas importés à l'ouverture, au plus toutes les 6 heures.
+  for (const x of sources) if (!x.maj || Date.now() - x.maj > AGENDA_IMPORT_PERIODE) actualiser(x.id);
   // Le jour change pendant que l'écran reste ouvert : les « Aujourd'hui » et « Demain » se mettent à jour.
   const minute = setInterval(dessiner, 60000);
   const stop = qEcouter('agenda', 'agenda', () => { lire(peer('agenda')); dessiner(); });

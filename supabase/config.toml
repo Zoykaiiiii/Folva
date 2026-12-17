@@ -4,6 +4,14 @@ project_id = "renzvi"
 # Cette fonction vérifie elle-même la session Supabase ou la signature Whop.
 verify_jwt = false
 
+[functions.agenda]
+# Vérifie la session auprès de Supabase Auth avant de télécharger le lien .ics.
+verify_jwt = false
+
+[functions.notion]
+# Vérifie la session auprès de Supabase Auth avant d’accéder à la connexion Notion.
+verify_jwt = false
+
 [functions.gmail]
 # Vérifie la session auprès de Supabase Auth avant d’accéder à la connexion Gmail.
 verify_jwt = false

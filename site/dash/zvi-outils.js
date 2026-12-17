@@ -15,7 +15,7 @@ const anglaisZvi = texte => /\b(?:open|move|create|add|my|today|instead|first cl
 
 function briefingZvi({jour, minutes, agenda, taches, compte, anglais, trajet, agendaSeul}) {
   const dire = (fr,en) => anglais ? en : fr;
-  const evenements = Q.occurrences(listOf(agenda?.events).map(Q.nettoyerEvenement).filter(Boolean), jour, jour);
+  const evenements = Q.occurrences(Q.evenementsAgenda(agenda), jour, jour);
   const libelle = ({e,debut,fin}) => [e.t, e.all ? dire('toute la journée','all day')
     : debut === jour ? e.h1 : fin === jour ? dire('jusqu’à ','until ') + e.h2 : '', e.lieu].filter(Boolean).join(' · ');
   if (trajet) {

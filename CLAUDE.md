@@ -3,6 +3,7 @@
 **Prochain Claude : lis `memoire.md` en entier avant de commencer.** Il contient l'état du projet, les décisions, les prochaines étapes et les plugins à installer.
 
 ## 1. Comment bosser avec moi
+- **Règle d'or : chaque nouvelle session commence par une phrase de motivation tirée au hasard**, en italique, seule sur sa ligne, avant toute autre chose. Le hook `SessionStart` de `.claude/settings.json` la tire dans `.claude/citations.txt` (ajoute des phrases là). Sans hook, choisis-en une dans ce fichier.
 - Damien, fondateur **non technique** : je pilote tout en langage naturel. Je ne code pas.
 - Réponds en **français simple**. Pour un choix technique : la conséquence concrète (coût, délai, risque), pas un cours.
 - **Premiers euros vite** : priorise ce qui rapproche d'un produit vendable.

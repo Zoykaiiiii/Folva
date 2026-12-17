@@ -109,7 +109,7 @@ function aujourdhuiWidget({ body, meta, data, save, peer, listenPeer, savePeer, 
     const duJour = avecDate.filter(t => t.due === jour && (!t.done || cocheesIci.has(t.id) || quand === 'auj'));
     if (duJour.length) blocs.taches = section('taches', duJour.map(t => ligneTache(t, jour, false)), 'taches', 'Tâches');
 
-    const evts = (Array.isArray(peer('agenda')?.events) ? peer('agenda').events : []).map(Q.nettoyerEvenement).filter(Boolean);
+    const evts = Q.evenementsAgenda(peer('agenda'));
     const rdv = Q.occurrences(evts, jour, jour);
     if (rdv.length) blocs.agenda = section('agenda', rdv.map(o => {
       const li = el('li', 'q-item');

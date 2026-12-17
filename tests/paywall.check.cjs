@@ -79,21 +79,25 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     await context.close();
   }
 
-  // Le retour peut être saisi par n'importe qui. Les droits suivent uniquement la lecture Supabase.
+  // Paiement ouvert. Le retour peut être saisi par n'importe qui. Les droits suivent uniquement la lecture Supabase.
   {
     const { page, context } = await open('whop', null, '&whop-test=1&whop=retour');
     await page.waitForFunction(() => document.querySelector('.retrait-notice').textContent.includes('confirmation'));
     assert.equal(await page.locator('#plan-nom').textContent(), 'Gratuit');
     await openMe(page);
     await page.locator('#plan-nom').click();
-    const url = 'https://sandbox.whop.com/checkout/ch_fixture/';
+    assert.match(await page.textContent('#pw-note'), /conditions de vente/);
+    assert.equal(await page.locator('#pw-note a').getAttribute('href'), 'legal.html#cgv');
+    const url = 'https://whop.com/checkout/ch_fixture/';
     await page.route('**/functions/v1/whop/checkout', async route => {
       assert.match(route.request().headers().authorization, /^Bearer /);
       assert.equal(route.request().method(), 'POST');
+      assert.deepEqual(route.request().postDataJSON(), { plan: 'worker' });
       await route.fulfill({ json: { url } });
     });
     await page.route(url, route => route.fulfill({ body: 'Checkout de test' }));
-    await page.getByRole('button', { name: 'Tester Pro avec Whop' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Choisir Pro' }).count(), 1);
+    await page.getByRole('button', { name: 'Choisir Worker' }).click();
     await page.waitForURL(url);
     await context.close();
   }
