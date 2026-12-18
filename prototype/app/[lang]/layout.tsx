@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import { Instrument_Sans } from "next/font/google";
-import { LANGUES, estLangue } from "@/lib/langue";
+import { LANGUES, SITE, estLangue } from "@/lib/langue";
 import "../globals.css";
 
 // Police de /tarifs et des pages annexes (SIL OFL), hébergée avec le site. La landing charge les siennes (app/[lang]/page.tsx).
@@ -14,6 +14,7 @@ export const generateStaticParams = () => LANGUES.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   return {
+    metadataBase: new URL(SITE),
     title: "Folva",
     applicationName: "Folva",
     appleWebApp: { title: "Folva" },

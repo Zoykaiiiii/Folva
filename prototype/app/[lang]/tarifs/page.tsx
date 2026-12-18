@@ -9,7 +9,7 @@ import "../accueil.css";
 import "./pricing.css";
 
 
-import type { Langue } from "@/lib/langue";
+import { alternes, langueDe, type Langue } from "@/lib/langue";
 
 // Textes de /tarifs en français et en anglais (langue choisie par proxy.ts d'après le navigateur). Prix TTC, en euros dans les deux langues.
 const TXT = {
@@ -38,8 +38,8 @@ const TXT = {
 } satisfies Record<Langue, unknown>;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/tarifs">): Promise<Metadata> {
-  const t = TXT[(await params).lang as Langue];
-  return { title: t.titreOnglet, description: t.resume };
+  const lang = await langueDe(params), t = TXT[lang];
+  return { title: t.titreOnglet, description: t.resume, alternates: { canonical: `/${lang}/tarifs`, languages: alternes("/tarifs") } };
 }
 
 // Carte Worker : les logos de toutes les intégrations (demande de Damien, 12 déc.) ; Gmail marqué bêta, sur demande.
@@ -93,7 +93,7 @@ const offres = (t: (typeof TXT)["fr"]): PricingPlan[] => [
 
 // Même habillage que l'accueil (barre du haut, polices, couleurs) ; sous les cartes, le tableau de comparaison.
 export default async function TarifsPage({ params }: PageProps<"/[lang]/tarifs">) {
-  const lang = (await params).lang as Langue, t = TXT[lang];
+  const lang = await langueDe(params), t = TXT[lang];
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
       <EnTete lang={lang} actif="tarifs" />

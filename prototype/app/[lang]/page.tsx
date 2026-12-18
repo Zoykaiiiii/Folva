@@ -9,7 +9,7 @@ import { INTEGRATIONS, LogoIntegration, type Integration } from "@/components/la
 import PiedDePage from "@/components/landing/PiedDePage";
 import Fin from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
-import type { Langue } from "@/lib/langue";
+import { alternes, langueDe, type Langue } from "@/lib/langue";
 import "./accueil.css";
 
 
@@ -63,9 +63,9 @@ const TXT = {
   },
 } satisfies Record<Langue, unknown>;
 
-export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
-  const t = TXT[(await params).lang as Langue];
-  return { title: t.titreOnglet, description: t.resume };
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const lang = await langueDe(params), t = TXT[lang];
+  return { title: t.titreOnglet, description: t.resume, alternates: { canonical: `/${lang}`, languages: alternes("") } };
 }
 
 // Deuxième partie (d'après la preview Refero de Framer) : liste fixe à gauche, une grande image par élément à droite.
@@ -85,7 +85,7 @@ const COPIES = 2; // deux copies couvrent la largeur ; le défilement avance d'u
 
 
 export default async function Page({ params }: PageProps<"/[lang]">) {
-  const lang = (await params).lang as Langue, t = TXT[lang], TOUR = t.tour;
+  const lang = await langueDe(params), t = TXT[lang], TOUR = t.tour;
   const nom = (g: Integration) => g.nom === "Emploi du temps" ? t.emploi : g.nom;
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>

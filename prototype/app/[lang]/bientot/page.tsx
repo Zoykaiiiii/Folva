@@ -3,7 +3,7 @@ import EnTete from "@/components/landing/EnTete";
 import PiedDePage from "@/components/landing/PiedDePage";
 import Orbite, { type Fonction, type TextesOrbite } from "@/components/landing/Orbite";
 import { inter, mona } from "@/components/landing/polices";
-import type { Langue } from "@/lib/langue";
+import { alternes, langueDe, type Langue } from "@/lib/langue";
 import "../accueil.css";
 import "./bientot.css";
 
@@ -45,12 +45,12 @@ const TXT: Record<Langue, { onglet: string; resume: string; titre: string; lead:
 };
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/bientot">): Promise<Metadata> {
-  const t = TXT[(await params).lang as Langue];
-  return { title: t.onglet, description: t.resume };
+  const lang = await langueDe(params), t = TXT[lang];
+  return { title: t.onglet, description: t.resume, alternates: { canonical: `/${lang}/bientot`, languages: alternes("/bientot") } };
 }
 
 export default async function BientotPage({ params }: PageProps<"/[lang]/bientot">) {
-  const lang = (await params).lang as Langue, t = TXT[lang];
+  const lang = await langueDe(params), t = TXT[lang];
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
       <EnTete lang={lang} actif="bientot" />

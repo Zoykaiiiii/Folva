@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 // Langue de la landing selon le navigateur (en-tête Accept-Language) : français si le navigateur le préfère à l'anglais,
-// sinon anglais (lancement aux États-Unis). L'adresse reste « / » ou « /tarifs » : on réécrit vers /fr/… ou /en/….
+// sinon anglais (lancement aux États-Unis). L'adresse reste « / » ou « /tarifs » : on réécrit vers /fr/… ou /en/…
+// (« / » va vers /fr/racine : même page que /fr, mais canonical « / »). /robots.txt et /sitemap.xml ne passent pas ici (matcher).
 export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
-  url.pathname = `/${langue(request.headers.get("accept-language") ?? "")}${url.pathname === "/" ? "" : url.pathname}`;
+  url.pathname = `/${langue(request.headers.get("accept-language") ?? "")}${url.pathname === "/" ? "/racine" : url.pathname}`;
   return NextResponse.rewrite(url);
 }
 
