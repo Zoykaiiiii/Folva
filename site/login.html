@@ -39,6 +39,8 @@ a{color:inherit}
 .tagline em{font-style:normal} /* même police et même blanc que le reste du titre */
 /* Sur grand écran, les phrases s'écrivent en pixels (dash/auth-pixels.js) : la promesse reste pour les lecteurs d'écran.
    Sur mobile, l'animation est masquée et la promesse reste visible. */
+/* Grand écran : le nom va tout en haut à gauche de la page, au-dessus du formulaire (choix de Damien, 18 déc.). Sur mobile, le panneau est déjà en haut. */
+@media (min-width:861px){.art .mark{position:fixed;top:36px;left:36px;color:var(--ink)}}
 @media (min-width:861px){.art .tagline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .pixels{position:absolute!important;z-index:0!important;inset:0;width:100%;height:100%;display:block}
 /* Le bandeau cookies (ajouté à la fin du body) ne doit pas créer une rangée de grille sous le panneau. */
