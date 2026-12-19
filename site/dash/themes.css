@@ -334,3 +334,5 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 /* Damien (19 déc.) : une barre fine flottait sur le fond. C'était un widget dessiné, écrasé à la hauteur de sa bordure :
    hors de la vue Pages, sa hauteur vient de son contenu, et la face (posée par-dessus) n'en donne pas. */
 :root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .board:not([data-vue=pages]) > .widget:not(.zoomed):has(> .t-face:not([hidden])) {min-height:168px}
+/* Même barre pour un widget replié (Replier) : la face n'a pas de version repliée, la carte garde donc toute sa place. */
+:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .board > .widget[data-collapsed]:not(.zoomed):has(> .t-face:not([hidden])) {align-self:stretch}
