@@ -331,3 +331,6 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=abos] {background:linear-gradient(160deg,#a855f7,#4c1d95)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=repas] {background:radial-gradient(120% 120% at 30% 20%,#f59e0b 0%,#92400e 55%,#2d1403 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=aujourdhui] {background:radial-gradient(120% 120% at 30% 20%,#facc15 0%,#8a6d06 55%,#2a2102 100%)}
+/* Damien (19 déc.) : une barre fine flottait sur le fond. C'était un widget dessiné, écrasé à la hauteur de sa bordure :
+   hors de la vue Pages, sa hauteur vient de son contenu, et la face (posée par-dessus) n'en donne pas. */
+:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .board:not([data-vue=pages]) > .widget:not(.zoomed):has(> .t-face:not([hidden])) {min-height:168px}
