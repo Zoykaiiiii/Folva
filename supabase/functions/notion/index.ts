@@ -10,7 +10,7 @@ Deno.serve(notionSession({
   publishableKey: JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS') || '{}').default ?? env('SUPABASE_ANON_KEY'),
   clientId: env('NOTION_CLIENT_ID'),
   clientSecret: env('NOTION_CLIENT_SECRET'),
-  redirectUri: env('NOTION_REDIRECT_URI') || 'https://renzvi.vercel.app/notion-retour.html',
+  redirectUri: env('NOTION_REDIRECT_URI') || 'https://folva.app/notion-retour.html',
   encryptionKey: env('NOTION_ENCRYPTION_KEY'),
 }, {
   async find(user) {
