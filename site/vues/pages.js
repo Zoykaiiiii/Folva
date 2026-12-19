@@ -285,8 +285,9 @@ window.vuePages = function vuePages(ctx) {
     markDots();
   }
   function markDots() {
-    label.textContent = state.t[page] ? state.t[page] : '';
-    label.hidden = !state.t[page];
+    // Modèle Illustratif (labo) : la pastille dit toujours le nom de la page, même sans nom choisi.
+    label.textContent = state.t[page] || (document.documentElement.dataset.modele === 'illustratif' ? name(page) : '');
+    label.hidden = !label.textContent;
     const where = dots.querySelector('.pg-where');
     if (where) {
       where.textContent = `${name(page)} · ${page + 1} sur ${shownN}`;

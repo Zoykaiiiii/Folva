@@ -1,0 +1,142 @@
+/* Modèle « Illustratif » (labo, ?labo=1) : verre sombre façon widgets Apple, un dessin ou un gros chiffre par widget.
+   Les widgets qui ont une « face » (Chill pour l'instant) la montrent au repos ; leurs vrais réglages restent dans la vue agrandie.
+   Tout est rangé sous :root[data-modele=illustratif] : les autres modèles ne changent pas. */
+:root[data-modele=illustratif] {--ill:color-mix(in oklab,var(--accent) 35%,#fff)}
+:root[data-modele=illustratif] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche),
+.fini-carte[data-apercu-modele=illustratif] {
+  color-scheme:dark;
+  --ink:#fff; --slate:rgb(255 255 255 / .74); --rule:rgb(255 255 255 / .14); --edge:rgb(255 255 255 / .26);
+  --field:rgb(255 255 255 / .10); --tint:rgb(255 255 255 / .10); --press:rgb(255 255 255 / .2); --field-hover:rgb(255 255 255 / .14);
+  --paper:#24262b; --ground:#1b1d21; --glass-solid:#1f2125; --slate-wall:var(--slate);
+  --accent:var(--ill,#9fd9d0); --on-accent:#111;
+  --et-ground:var(--paper); --et-raise:var(--ground); --et-ink:var(--ink); --et-soft:var(--slate); --et-line:var(--rule);
+  background:rgb(20 22 26 / .58); border:0;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .09); /* taste-skill-ignore : bord du verre, décision du 2 nov. */
+  -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6); /* taste-skill-ignore : verre du dashboard */
+  color:var(--ink); font-variant-numeric:tabular-nums;
+}
+/* Sans fond d'écran (ou pendant qu'il se charge), le verre devient presque plein : les étiquettes restent lisibles. */
+:root[data-modele=illustratif] body:not(.has-wall) :is(.topbar,.hello,.widget.glass,.pg-dots) {background:rgb(24 26 30 / .9)}
+:root[data-modele=illustratif] .widget.glass:not(.zoomed,.cahier-open,.etude-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) {border-radius:26px;--r-control:14px}
+:root[data-modele=illustratif] .hello {border-radius:26px}
+:root[data-modele=illustratif] .topbar::before {content:none}
+:root[data-modele=illustratif] .widget.zoomed {background:#1f2125}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root[data-modele=illustratif] :is(.topbar,.hello,.widget.glass) {background:#26282d}
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-modele=illustratif] :is(.topbar,.hello,.widget.glass) {background:#26282d;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* Le titre devient une petite étiquette colorée, avec l'icône du widget. */
+:root[data-modele=illustratif] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {
+  & > .head h2 {font:600 13px/18px var(--sans);color:var(--accent);overflow-wrap:anywhere}
+  &.a-ic > .head h2::before {content:"";display:inline-block;width:15px;height:15px;margin-inline-end:6px;vertical-align:-3px;background:currentColor;mask:var(--ic) center/contain no-repeat}
+  & .meta {font-size:12px;color:var(--slate)}
+  & .primary {background:#fff;color:#111;border-radius:999px;font-weight:600}
+  & .ghost {border-radius:999px}
+  & .choices {border-radius:999px;background:var(--tint)}
+  & .choices button {border-radius:999px}
+  & .choices button[aria-pressed=true] {background:#fff;color:#111}
+  & :focus-visible {outline:2px solid #fff;outline-offset:2px}
+}
+.fini-carte[data-apercu-modele=illustratif] {border-radius:14px}
+.fini-carte[data-apercu-modele=illustratif] strong {font-family:var(--sans);font-size:20px;color:#fff}
+
+/* ——— Faces ——— */
+.widget > .face {display:none}
+:root[data-modele=illustratif] .widget:not(.zoomed) > .face {position:relative;display:flex;flex:1;min-height:0;margin-top:10px;cursor:pointer;color:var(--ink)}
+:root[data-modele=illustratif] .widget:not(.zoomed):has(> .face) > .body {display:none}
+.face button {font:inherit;color:inherit;cursor:pointer}
+.face :is(.f-btn) {min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#111;font-weight:600;font-size:14px}
+.face .f-sub {margin:0;font-size:12px;color:var(--slate)}
+.face .f-vide {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.face .f-vide svg {width:min(96px,40cqi);height:auto;color:var(--slate)}
+
+/* Respiration : trois cercles qui respirent ; au repos un souffle lent, en séance ils suivent l'inspiration et l'expiration. */
+.f-breath {flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.f-bloom {position:relative;flex:1;min-height:96px;display:grid;place-items:center;padding:0;border:0;background:none;container-type:size}
+.f-bloom i {position:absolute;border-radius:50%;background:var(--accent);transform:scale(.7);animation:f-souffle 10s ease-in-out infinite}
+.f-bloom i:nth-child(1) {width:100cqmin;height:100cqmin;opacity:.16}
+.f-bloom i:nth-child(2) {width:78cqmin;height:78cqmin;opacity:.3;animation-delay:.15s}
+.f-bloom i:nth-child(3) {width:56cqmin;height:56cqmin;opacity:.75;animation-delay:.3s}
+.f-bloom.on i {animation:none;transition:transform var(--dur,4s) ease-in-out}
+.f-bloom.on.in i {transform:scale(1)}
+.f-word {position:relative;font-weight:600;font-size:clamp(15px,9cqmin,24px)}
+.f-seg {display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--tint)}
+.f-seg button {flex:1;min-height:44px;border:0;border-radius:999px;background:none;font-size:14px;font-weight:500}
+.f-seg button[aria-pressed=true] {background:#fff;color:#111;font-weight:600}
+.f-seg button:disabled {opacity:.5;cursor:default}
+/* Widget large : le cercle prend toute la hauteur, les durées passent en colonne à droite. */
+@container widget (min-width:380px) {
+  .f-breath {flex-direction:row;align-items:stretch}
+  .f-seg {flex-direction:column;justify-content:center;width:132px;border-radius:22px}
+  .f-seg button {flex:none;min-height:44px}
+}
+@keyframes f-souffle {0%,100%{transform:scale(.7)} 40%{transform:scale(1)}}
+
+/* Ambiance : une pastille par son, comme le centre de contrôle ; celles qui jouent ont un petit égaliseur. */
+.f-sons {flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.f-son {display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--slate)}
+.f-son button {display:grid;place-items:center;width:clamp(44px,13cqi,60px);aspect-ratio:1;border:0;border-radius:50%;background:var(--tint)}
+.f-son button[aria-pressed=true] {background:var(--accent);color:#111}
+.f-son button[aria-pressed=true] + .f-eq + span {color:var(--ink)}
+.f-son svg {width:45%;height:45%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.f-eq {display:flex;align-items:flex-end;gap:2px;height:12px;visibility:hidden}
+.f-son.joue .f-eq {visibility:visible}
+.f-eq i {width:3px;height:12px;border-radius:2px;background:currentColor;color:var(--ink);transform-origin:bottom;animation:f-eq 1s ease-in-out infinite}
+.f-eq i:nth-child(2) {animation-delay:.3s}
+.f-eq i:nth-child(3) {animation-delay:.6s}
+@keyframes f-eq {0%,100%{transform:scaleY(.3)} 50%{transform:scaleY(1)}}
+
+/* Playlist : la pochette (ou un vinyle dessiné tant que la pochette n'est pas permise), le titre, « Écouter ». */
+.f-pl {flex:1;display:flex;align-items:center;gap:14px;min-height:0}
+.f-cover,.f-vinyl {flex:none;height:min(100%,46cqi);max-height:150px;aspect-ratio:1;border-radius:14px;box-shadow:0 8px 20px rgb(0 0 0 / .3)} /* taste-skill-ignore : objet dessiné posé sur le verre */
+.f-cover {object-fit:cover}
+.f-vinyl {border-radius:50%;background:radial-gradient(circle,var(--accent) 0 17%,#111 17.5% 19%,transparent 19.5%),repeating-radial-gradient(circle,#18191c 0 2px,#232428 2px 4px);animation:f-tourne 6s linear infinite} /* taste-skill-ignore : sillons du vinyle dessiné, pas un fond */
+.f-pl-info {flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.f-pl-info .f-titre {margin:0;font-size:16px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.f-pl-info .f-btn {margin-top:8px}
+@keyframes f-tourne {to{transform:rotate(360deg)}}
+
+/* Pause : un horizon lointain, puis les pauses en pastilles. */
+.f-pause {flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+.f-horizon {flex:1;min-height:40px;width:100%;color:var(--accent)}
+.f-breaks {display:flex;gap:6px}
+.f-breaks button {flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:56px;padding:8px 4px;border:0;border-radius:16px;background:var(--tint);font-size:12px;font-variant-numeric:tabular-nums}
+.f-breaks button:hover {background:var(--press)}
+.f-breaks svg {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Lecture : la couverture dessinée avec le titre, le pourcentage en grand, la dernière citation. */
+.f-livre {flex:1;display:flex;align-items:center;gap:18px;min-height:0}
+.f-couv {flex:none;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:min(100%,150px);aspect-ratio:2/3;padding:14px 10px 10px 16px;border-radius:4px 10px 10px 4px;background:#f3efe6;color:#1b1c1f;box-shadow:inset 6px 0 0 rgb(0 0 0 / .12),0 10px 22px rgb(0 0 0 / .35);overflow:hidden} /* taste-skill-ignore : livre dessiné */
+.f-couv b {font:400 clamp(12px,4.5cqi,18px)/1.05 var(--display);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.f-couv small {font-size:9px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-lu {flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.f-pct {margin:0;font-size:clamp(26px,10cqi,40px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.f-barre {height:6px;border-radius:6px;background:var(--tint);overflow:hidden}
+.f-barre i {display:block;height:100%;border-radius:6px;background:var(--accent);transform-origin:left}
+.f-cit {margin:4px 0 0;font:italic 400 16px/1.2 var(--display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Inspiration : jusqu'à trois photos en polaroïds posés de travers. */
+.f-insp {flex:1;position:relative;min-height:0}
+.f-pola {position:absolute;top:calc(8% + var(--i) * 4%);left:calc(var(--i) * 29%);width:40%;margin:0;padding:5px 5px 20px;background:#fff;border-radius:4px;box-shadow:0 8px 18px rgb(0 0 0 / .3);rotate:-7deg} /* taste-skill-ignore : polaroïd posé */
+.f-pola:nth-child(2) {rotate:4deg;z-index:1}
+.f-pola:nth-child(3) {rotate:-3deg}
+.f-pola img {display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.f-pola figcaption {position:absolute;inset:auto 4px 2px;font:italic 400 13px/16px var(--display);color:#333;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (prefers-reduced-motion:reduce) {
+  .f-bloom i,.f-eq i,.f-vinyl {animation:none}
+  .f-bloom.on i {transition:none}
+}
+
+/* Pages : la pastille du bas prend le même verre, et dit toujours le nom de la page. */
+:root[data-modele=illustratif] .pg-dots {
+  --ink:#fff; padding:4px 6px 4px 8px; background:rgb(20 22 26 / .58); color:#fff;
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .09); /* taste-skill-ignore : bord du verre */
+  -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6); /* taste-skill-ignore : verre du dashboard */
+}
+:root[data-modele=illustratif] .pg-dot i {background:rgb(255 255 255 / .4)}
+:root[data-modele=illustratif] .pg-dot[aria-current=page] i {width:22px;background:#fff}
+:root[data-modele=illustratif] .pg-name {order:-1;padding:0 10px 0 4px;font-weight:600;color:#fff}

@@ -184,7 +184,9 @@ body{--side:0px;padding-left:var(--side)}
 .bar-mode{--mode-left:130px;position:fixed;top:calc(20px + env(safe-area-inset-top));left:var(--mode-left);z-index:38;display:inline-flex;align-items:center;max-width:calc(100% - var(--mode-left) - 12px);min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink);font-family:var(--display);font-size:clamp(22px,2vw,32px);font-weight:600;line-height:1.12;text-align:left;transition:background-color .15s}
 .bar-mode__name{display:-webkit-box;min-width:0;overflow:hidden;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .bar-mode:hover{background:var(--tint)}
-body.has-wall .bar-mode{color:#fff;text-shadow:0 1px 2px #000,0 0 6px #0009}
+/* Ombre large et douce : l'ancienne (noir net à 1px) bavait sur les polices fines. Pas de faux gras sur les polices sans 600 (Instrument Serif…). */
+.bar-mode{font-synthesis:none}
+body.has-wall .bar-mode{color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.28)}
 /* Icône d'un favori : celle du widget, en masque. */
 .fav-ic{flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .drawer-open .bar-mode{display:none}
@@ -1078,6 +1080,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/language.js" defer></script>
 <link rel="stylesheet" href="dash/focus-history.css">
 <link rel="stylesheet" href="dash/modeles.css">
+<link rel="stylesheet" href="dash/illustratif.css">
 <link rel="stylesheet" href="dash/motion.css">
 <link rel="stylesheet" href="/cookies.css">
 <script src="/cookies.js" defer></script>
@@ -1462,6 +1465,22 @@ const SOUNDS = [
   { id: 'pluie', name: 'Pluie' }, { id: 'vent', name: 'Vent' }, { id: 'feu', name: 'Feu de bois' },
   { id: 'cabine', name: "Cabine d'avion" }, { id: 'blanc', name: 'Bruit blanc' },
 ];
+// Faces illustrées (modèle Illustratif) : dessins fixes écrits ici, jamais de texte venu de l'utilisateur dans innerHTML.
+const faceSvg = markup => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstElementChild; };
+const FACE_ICON = {
+  pluie: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4 4 0 01-.5-8A5.5 5.5 0 0117 7.5a3.8 3.8 0 01.5 7.5M8 19l-1 2M12 18l-1 3M16 19l-1 2"/></svg>',
+  vent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 10-3-3M3 16h15a3 3 0 11-3 3M3 12h18"/></svg>',
+  feu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-4 5-4 7-1-1-2-2-2-3-2 2-3 5-3 8 0 4 3 7 7 7z"/></svg>',
+  cabine: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12L3 5l3 7-3 7z"/></svg>',
+  blanc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2l2-6 3 12 3-14 3 16 3-10 2 2h2"/></svg>',
+  loin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  epaules: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M3 20c0-5 4-8 9-8s9 3 9 8"/></svg>',
+  etirer: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 3l7 6 7-6M12 9v6l-3 6M12 15l3 6"/></svg>',
+  marcher: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v4M7 12l3-4h4l3 4M12 8l-1 6"/></svg>',
+};
+const FACE_HORIZON = '<svg class="f-horizon" viewBox="0 0 300 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="214" cy="30" r="10" fill="currentColor"/><path d="M0 70 L60 34 L100 50 L150 24 L220 54 L300 38 V70z" fill="rgb(255 255 255 / .28)"/><path d="M0 70 L40 54 L100 64 L160 46 L230 62 L300 52 V70z" fill="rgb(255 255 255 / .55)"/><path d="M56 20q3-3 6 0q3-3 6 0M84 14q2-2 4 0q2-2 4 0" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const FACE_LIVRE_VIDE = '<svg viewBox="0 0 64 80" aria-hidden="true"><rect x="8" y="4" width="48" height="72" rx="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5"/><path d="M32 30v20M22 40h20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+const FACE_PHOTOS_VIDE = '<svg viewBox="0 0 96 72" aria-hidden="true"><rect x="6" y="14" width="44" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-8 28 34)"/><rect x="44" y="10" width="44" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4" transform="rotate(6 66 30)"/><path d="M66 22v16M58 30h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
 // Un mode est une page déjà remplie. Study garde le fond choisi au départ, Chill a le sien.
 const MODES = [
   // Study tient en 8 widgets hors labo (2 pages de 4 : la limite du Gratuit, Damien 12 déc.) ; « semaine » reste dans le catalogue.
@@ -2791,17 +2810,45 @@ const WIDGETS = [
   {
     id: 'respiration', title: 'Respiration guidée', desc: 'Un cercle qui t\'accompagne pour respirer doucement.',
     // La séance est dans chill/chill.js : « J'ai cinq minutes » la réutilise.
-    render({ body, meta }) {
+    render({ body, meta, face }) {
       const session = chillRespiration({ meta });
       body.append(...session.nodes);
-      return session.cleanup;
+      if (!face) return session.cleanup;
+      // Face : les cercles sont le bouton (commencer, arrêter) ; la séance reste celle du widget, la face la suit.
+      const [choices, stage, word] = session.nodes, circle = stage.firstElementChild;
+      const said = el('span', 'f-word');
+      const bloom = button('f-bloom', '', () => (session.running() ? session.stop() : session.start()));
+      bloom.append(el('i'), el('i'), el('i'), said);
+      const seg = el('div', 'f-seg');
+      seg.setAttribute('role', 'group');
+      seg.ariaLabel = 'Durée de la respiration';
+      const pills = [...choices.children].map(c => button('', c.textContent, () => { c.click(); sync(); }));
+      seg.append(...pills);
+      const node = el('div', 'f-breath');
+      node.append(bloom, seg);
+      function sync() {
+        const on = session.running();
+        bloom.classList.toggle('on', on);
+        bloom.classList.toggle('in', on && circle.classList.contains('in'));
+        bloom.style.setProperty('--dur', circle.style.getPropertyValue('--dur') || '4s');
+        said.textContent = on ? word.textContent : 'Commencer';
+        bloom.ariaLabel = on ? 'Arrêter la respiration' : 'Commencer la respiration';
+        pills.forEach((p, i) => { p.setAttribute('aria-pressed', choices.children[i].getAttribute('aria-pressed')); p.disabled = on; });
+      }
+      const watch = new MutationObserver(sync);
+      watch.observe(stage, { attributes: true, subtree: true });
+      watch.observe(word, { childList: true });
+      sync();
+      face(node, sync);
+      return () => { watch.disconnect(); session.cleanup(); };
     },
   },
   {
     id: 'ambiance', title: 'Ambiance sonore', desc: "Pluie, vent, feu de bois, cabine d'avion et bruit blanc, à mélanger.",
     // Le moteur audio est partagé (chill/chill.js) : les préréglages et l'arrêt progressif le pilotent sans en créer un second.
-    render({ body, meta, data, save }) {
+    render({ body, meta, data, save, face, open }) {
       ChillSon.load(data);
+      let drawFace = () => {};
       const note = el('p', 'note');
       note.hidden = true;
       const persist = () => save(ChillSon.settings());
@@ -2842,11 +2889,52 @@ const WIDGETS = [
         meta.textContent = on ? 'En cours' : '';
         if (why === 'mix' || why === 'load') ranges.forEach(f => f());
         if (why === 'mix') persist();
+        drawFace();
       };
       const off = ChillSon.subscribe(sync);
       const ctrl = el('div', 'ctrl');
       ctrl.append(toggle);
       body.append(list, note, ctrl);
+      if (face) {
+        // Face : une pastille par son. Toucher allume le son (et lance l'ambiance) ou l'éteint ; plus aucun son, l'ambiance s'arrête.
+        const SHORT = { feu: 'Feu', cabine: 'Avion', blanc: 'Bruit' };
+        const row = el('div', 'f-sons');
+        const tiles = SOUNDS.map(snd => {
+          const col = el('div', 'f-son');
+          const b = button('', '', async () => {
+            note.hidden = true;
+            ChillSon.setVolume(snd.id, ChillSon.volume(snd.id) > 0 ? 0 : 50);
+            persist();
+            const any = SOUNDS.some(x => ChillSon.volume(x.id) > 0);
+            try {
+              if (any && !ChillSon.playing()) {
+                if (await ChillSon.play() === 'master') { note.textContent = "Monte le volume général pour entendre l'ambiance."; note.hidden = false; open(); }
+              } else if (!any && ChillSon.playing()) await ChillSon.pause();
+            } catch (e) {
+              console.error(e);
+              note.textContent = "Ton navigateur n'a pas pu lancer le son.";
+              note.hidden = false;
+              open();
+            }
+            drawFace();
+          });
+          b.ariaLabel = snd.name;
+          b.append(faceSvg(FACE_ICON[snd.id]));
+          const eq = el('span', 'f-eq');
+          eq.setAttribute('aria-hidden', 'true');
+          eq.append(el('i'), el('i'), el('i'));
+          col.append(b, eq, el('span', '', SHORT[snd.id] ?? snd.name));
+          row.append(col);
+          return { snd, col, b };
+        });
+        drawFace = () => tiles.forEach(({ snd, col, b }) => {
+          const on = ChillSon.volume(snd.id) > 0;
+          b.setAttribute('aria-pressed', on);
+          col.classList.toggle('joue', on && ChillSon.playing());
+        });
+        drawFace();
+        face(row, drawFace);
+      }
       return () => { off(); ChillSon.stop(); };
     },
   },
@@ -2977,7 +3065,7 @@ const WIDGETS = [
   },
   {
     id: 'playlist', title: 'Playlist', desc: 'Ta playlist Spotify ou YouTube, à portée de main.',
-    render({ body, meta, data, save }) {
+    render({ body, meta, data, save, face, open }) {
       const SPOTIFY = ['playlist', 'album', 'track', 'episode', 'show', 'artist'];
       const KIND = { playlist: 'playlist', album: 'album', track: 'titre', episode: 'épisode', show: 'podcast', artist: 'artiste', video: 'vidéo' };
       // Seuls ces deux services et ces formes d'adresse sont acceptés : on ne garde que le type et l'identifiant, jamais l'adresse saisie.
@@ -3040,7 +3128,26 @@ const WIDGETS = [
       const slot = el('div');
 
       let refreshCover;
-      const onCookies = () => refreshCover?.();
+      const onCookies = () => { refreshCover?.(); drawFace(); };
+      // Face : la pochette (si elle est permise), sinon un vinyle dessiné ; « Écouter » ouvre le lecteur dans la vue agrandie.
+      const faceNode = face && el('div', 'f-pl');
+      function drawFace() {
+        if (!faceNode) return;
+        const vinyl = () => { const v = el('div', 'f-vinyl'); v.setAttribute('aria-hidden', 'true'); return v; };
+        const info = el('div', 'f-pl-info');
+        if (!current) {
+          info.append(el('p', 'f-titre', 'Ta playlist'), el('p', 'f-sub', 'Spotify ou YouTube'), button('f-btn', 'Ajouter', open));
+          return faceNode.replaceChildren(vinyl(), info);
+        }
+        let art = vinyl();
+        if (current.thumb && window.flowzviPlaylistCovers?.()) {
+          art = Object.assign(el('img', 'f-cover'), { alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+          art.onerror = () => art.replaceWith(vinyl());
+          art.src = current.thumb;
+        }
+        info.append(el('p', 'f-titre', current.title || NAME[current.provider]), el('p', 'f-sub', `${NAME[current.provider]} · ${KIND[current.kind]}`), button('f-btn', 'Écouter', open));
+        faceNode.replaceChildren(art, info);
+      }
       function drawForm() {
         refreshCover = null;
         const input = Object.assign(el('input'), { type: 'text', placeholder: 'Lien Spotify ou YouTube', ariaLabel: 'Lien de ta playlist Spotify ou YouTube', autocomplete: 'off', maxLength: 300 });
@@ -3125,9 +3232,11 @@ const WIDGETS = [
       function draw() {
         meta.textContent = current && !editing ? NAME[current.provider] : '';
         if (editing) drawForm(); else drawCard();
+        drawFace();
       }
       draw();
       body.append(note, slot);
+      if (faceNode) face(faceNode, drawFace);
       window.addEventListener('flowzvi:cookies', onCookies);
       return () => window.removeEventListener('flowzvi:cookies', onCookies);
     },
@@ -3135,15 +3244,28 @@ const WIDGETS = [
   {
     id: 'pause', title: 'Pause détente', desc: "Une courte pause guidée : regarder au loin, s'étirer, marcher.",
     // Les pauses sont dans chill/chill.js : « J'ai cinq minutes » les lance sans dupliquer leur contenu.
-    render({ body, meta }) {
+    render({ body, meta, face, open }) {
       const session = chillPause({ meta });
       body.append(...session.nodes);
+      if (face) {
+        // Face : un horizon lointain et une pastille par pause ; en choisir une ouvre le décompte dans la vue agrandie.
+        const node = el('div', 'f-pause'), row = el('div', 'f-breaks');
+        for (const b of BREAKS) {
+          const dur = b.seconds < 60 ? `${b.seconds} s` : `${b.seconds / 60} min`;
+          const go = button('', '', () => { open(); session.start(b); });
+          go.ariaLabel = `${b.name}, ${dur}`;
+          go.append(faceSvg(FACE_ICON[b.id]), el('span', '', dur));
+          row.append(go);
+        }
+        node.append(faceSvg(FACE_HORIZON), row);
+        face(node);
+      }
       return session.cleanup;
     },
   },
   {
     id: 'lecture', title: 'Suivi de lecture', desc: 'Ton livre en cours, ta progression et tes citations.',
-    render({ body, meta, data, save }) {
+    render({ body, meta, data, save, face, open }) {
       const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
       const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max ? v : null;
       let book = data?.book && text(data.book.title, MAX_BOOK_TITLE)
@@ -3236,14 +3358,38 @@ const WIDGETS = [
         sync();
         slot.replaceChildren(head, sub, bar, progress, row);
       }
+      // Face : la couverture dessinée avec le titre, le pourcentage en grand, la dernière citation gardée.
+      const faceNode = face && el('div', 'f-livre');
+      function drawFace() {
+        if (!faceNode) return;
+        if (!book) {
+          const vide = el('div', 'f-vide');
+          vide.append(faceSvg(FACE_LIVRE_VIDE), button('f-btn', 'Choisir un livre', open));
+          return faceNode.replaceChildren(vide);
+        }
+        const couv = el('div', 'f-couv');
+        couv.setAttribute('aria-hidden', 'true');
+        couv.append(el('b', '', book.title), el('small', '', book.author));
+        const lu = el('div', 'f-lu'), part = book.pages ? book.page / book.pages : 0;
+        lu.append(el('p', 'f-pct', book.pages ? `${Math.round(part * 100)} %` : `p. ${book.page}`));
+        if (book.pages) {
+          const barre = el('div', 'f-barre'), fill = el('i');
+          fill.style.transform = `scaleX(${part})`;
+          barre.append(fill);
+          lu.append(barre, el('p', 'f-sub', `p. ${book.page} sur ${book.pages}`));
+        }
+        if (quotes[0]) lu.append(el('p', 'f-cit', `« ${quotes[0].text} »`));
+        faceNode.replaceChildren(couv, lu);
+      }
       drawBook();
       drawQuotes();
       body.append(slot, note, quoteForm, quoteList);
+      if (faceNode) { drawFace(); face(faceNode, drawFace); }
     },
   },
   {
     id: 'inspiration', title: "Tableau d'inspiration", desc: 'Quelques photos à toi, avec une légende, pour un écran qui te ressemble.',
-    render({ body, meta, data, save, user, sb }) {
+    render({ body, meta, data, save, user, sb, face, open }) {
       const BUCKET = 'inspiration', pathOf = slot => `${user.id}/${slot}.jpg`;
       // Chaque fichier a un emplacement de 1 à 6 : la base refuse tout autre nom, donc 6 images au plus par personne.
       let items = [];
@@ -3285,6 +3431,24 @@ const WIDGETS = [
         if (error || !blob) { img.replaceWith(el('div', 'blank')); return; }
         urls.set(item.slot, URL.createObjectURL(blob));
         img.src = urls.get(item.slot);
+        drawFace();
+      }
+      // Face : jusqu'à trois photos en polaroïds ; sans photo, « Ajouter une photo » ouvre directement le choix du fichier.
+      const faceNode = face && el('div', 'f-insp');
+      function drawFace() {
+        if (!faceNode) return;
+        if (!items.length) {
+          const vide = el('div', 'f-vide');
+          vide.append(faceSvg(FACE_PHOTOS_VIDE), button('f-btn', 'Ajouter une photo', () => { open(); note.hidden = true; file.click(); }));
+          return faceNode.replaceChildren(vide);
+        }
+        faceNode.replaceChildren(...items.filter(i => urls.has(i.slot)).slice(0, 3).map((item, i) => {
+          const fig = el('figure', 'f-pola');
+          fig.style.setProperty('--i', i);
+          fig.append(Object.assign(el('img'), { src: urls.get(item.slot), alt: item.caption || "Image d'inspiration" }));
+          if (item.caption) fig.append(el('figcaption', '', item.caption));
+          return fig;
+        }));
       }
       function draw() {
         grid.replaceChildren(...items.map(item => {
@@ -3308,6 +3472,7 @@ const WIDGETS = [
           return fig;
         }));
         meta.textContent = `${items.length} / ${INSP_MAX}`;
+        drawFace();
         empty.hidden = items.length > 0;
         grid.hidden = !items.length;
         add.hidden = items.length >= INSP_MAX;
@@ -3339,6 +3504,7 @@ const WIDGETS = [
       };
       draw();
       body.append(empty, grid, note, add, file, info);
+      if (faceNode) face(faceNode, drawFace);
       return () => { gone = true; for (const u of urls.values()) URL.revokeObjectURL(u); };
     },
   },
@@ -3352,6 +3518,8 @@ const LABO = (() => {
     return localStorage.getItem('renzvi:labo') === '1';
   } catch { return false; }
 })();
+// Modèle Illustratif (verre sombre, widgets dessinés façon Apple) : labo seulement, jusqu'à validation de Damien.
+if (LABO) LOOK.modele.push(['illustratif', 'Illustratif']);
 // Labo Chill : un drapeau à part (?chill=1, ?chill=0 pour sortir), pour tester Chill sans montrer les widgets Study en préparation.
 // Ce n'est pas une sécurité : les données restent protégées par la base. Les widgets Chill du labo ne sont dans aucun mode ni premier lancement.
 const CHILL_LABO = (() => {
@@ -3949,10 +4117,21 @@ if (!sb) {
       entry.backBtn = button('ghost zoom-back', 'Retour au tableau', () => zoom(null));
       head.append(entry.zoomBtn, entry.backBtn);
     }
+    // Face illustrée (modèle Illustratif, labo) : montrée au repos à la place du contenu ; un clic hors contrôle ouvre la vue agrandie.
+    const open = () => { if (entry.zoomBtn && zoomed !== entry) zoom(entry); };
+    const face = LABO ? (node, update) => {
+      node.classList.add('face');
+      node.addEventListener('click', e => {
+        if (e.target.closest('button,a,input,label,select') || document.body.matches('.customizing,.pages-editing,.dragging')) return;
+        open();
+      });
+      box.append(node);
+      entry.faceUpdate = update;
+    } : undefined;
     // Un widget qui plante ne doit pas emporter tout l'écran.
     const peerId = id => id === type ? w.id : peerIn(id, pageOf(w.id));
     try { entry.cleanup = w.render({
-      body, meta, user, sb, flush, instance: w.id, data: stored[w.id],
+      body, meta, user, sb, flush, instance: w.id, data: stored[w.id], face, open,
       save: data => queueSave(w.id, data), peer: id => stored[peerId(id)],
       savePeer: (id, data) => queueSave(peerId(id), data, w.id),
       listenPeer: (id, fn) => qEcouter(() => peerId(id), w.id, fn),
@@ -4017,6 +4196,7 @@ if (!sb) {
     }
     if (zoomed && !prev) zoomScroll = scrollY;
     prev?.box.classList.remove('zoomed');
+    prev?.faceUpdate?.();
     prev?.zoomBtn.setAttribute('aria-pressed', 'false');
     zoomed?.box.classList.add('zoomed');
     zoomed?.zoomBtn.setAttribute('aria-pressed', 'true');
