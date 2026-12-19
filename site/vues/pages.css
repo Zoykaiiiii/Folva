@@ -60,7 +60,13 @@
 @media (max-width:727px){.pg-dots{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20}}
 
 /* Édition : le widget se prend par son en-tête, la poignée de taille reste dans le coin. */
-.pages-editing .board[data-vue=pages]>.widget{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)} /* taste-skill-ignore : contour de disposition */
+.pages-editing .board[data-vue=pages]>.widget{overflow:visible}
+/* Damien (19 déc.) : un mode Disposer plus calme. Pas de quadrillage ni de contour : les widgets frémissent comme sur un téléphone. */
+@keyframes pg-tremble{0%,100%{rotate:-.35deg}50%{rotate:.35deg}}
+.pages-editing .board[data-vue=pages]>.widget:not(.lifted){animation:pg-tremble .32s ease-in-out infinite}
+.pages-editing .board[data-vue=pages]>.widget:nth-child(2n):not(.lifted){animation-duration:.36s;animation-direction:reverse}
+.pages-editing .board[data-vue=pages]>.widget.lifted{scale:1.03;transition:scale .15s}
+@media (prefers-reduced-motion:reduce){.pages-editing .board[data-vue=pages]>.widget:not(.lifted){animation:none}}
 .pages-editing .board[data-vue=pages]>.widget>.head{padding-inline-start:32px;cursor:grab;touch-action:none}
 .pages-editing .board[data-vue=pages]>.widget>.head :is(button,a,select){cursor:pointer}
 .pages-editing .board[data-vue=pages]>.widget[data-widget-model]>.edit{
@@ -75,30 +81,35 @@
 .pages-editing .board[data-vue=pages]>.widget[data-widget-model] .edit-panel>:not(.edit-model-field){display:none}
 .pages-editing.dragging .board[data-vue=pages]>.widget>.head{cursor:grabbing}
 .pg-move,.pg-size{display:none}
-.pages-editing .pg-move,.pages-editing .pg-size{position:absolute;z-index:5;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:var(--glass-solid);color:var(--ink);touch-action:none}
+.pages-editing .pg-move,.pages-editing .pg-size{position:absolute;z-index:5;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#fff;color:#111;touch-action:none}
 /* La poignée en pointillés ne sert plus qu'au clavier : invisible, elle apparaît si on y arrive avec Tab. */
 .pages-editing .pg-move{top:6px;left:48px;cursor:grab;clip-path:inset(50%)}
 .pages-editing .pg-move:focus-visible{clip-path:none}
 /* Retirer de la page : une corbeille en haut à gauche, rouge au survol. */
 .pg-remove{display:none}
-.pages-editing .pg-remove{position:absolute;top:6px;left:6px;z-index:5;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:var(--glass-solid);color:var(--ink);cursor:pointer;transition:background-color .15s,color .15s}
-.pg-remove svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.pages-editing .pg-remove{position:absolute;top:-9px;left:-9px;z-index:5;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#2c2c2e;color:#fff;cursor:pointer;transition:background-color .15s,color .15s}
+.pg-remove svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .pg-remove .pg-lid{transition:transform .18s var(--ease,ease);transform-origin:13.5px 4.5px}
 .pages-editing .pg-remove:is(:hover,:focus-visible){background:var(--error);color:#fff}
 .pg-remove:is(:hover,:focus-visible) .pg-lid{transform:rotate(-14deg) translateY(-1px)}
-@media (pointer:coarse){.pages-editing .pg-remove{width:44px;height:44px}.pages-editing .pg-move{left:58px}.pages-editing .board[data-vue=pages]>.widget>.head{padding-inline-start:44px}}
+@media (pointer:coarse){.pages-editing .pg-remove{width:36px;height:36px}.pages-editing .pg-move{left:58px}.pages-editing .board[data-vue=pages]>.widget>.head{padding-inline-start:44px}}
 @media (prefers-reduced-motion:reduce){.pg-remove .pg-lid{transition:none}}
-.pages-editing .pg-size{right:6px;bottom:6px;cursor:nwse-resize}
+.pages-editing .pg-size{right:-9px;bottom:-9px;cursor:nwse-resize}
 .pg-move svg{width:12px;height:12px;fill:currentColor}
-.pg-size svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-size svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pg-move:hover,.pg-size:hover,.resizing .pg-size{background:var(--accent);color:var(--on-accent)}
-@media (pointer:coarse){.pages-editing .pg-move,.pages-editing .pg-size{width:44px;height:44px}}
-.pg-cell{border-radius:12px;background:color-mix(in srgb,var(--glass) 45%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent);pointer-events:none} /* taste-skill-ignore : repère de case, seulement pendant l'édition */
-.pg-drop{z-index:3;display:grid;place-items:center;border:2px dashed var(--accent);border-radius:var(--r-panel);background:color-mix(in srgb,var(--accent) 12%,transparent);font-size:13px;font-weight:600;color:var(--accent);pointer-events:none}
-.pg-drop.bad{border-color:var(--error);background:color-mix(in srgb,var(--error) 12%,transparent);color:var(--error)}
+@media (pointer:coarse){.pages-editing .pg-move,.pages-editing .pg-size{width:36px;height:36px}}
+.pg-cell{position:relative;pointer-events:none} /* repère du mode Disposer : un point au centre de chaque case, pas de quadrillage */
+.pg-cell::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgb(255 255 255/.4);transition:scale .2s,background-color .2s}
+.dragging .pg-cell::after,.resizing .pg-cell::after{scale:1.35;background:rgb(255 255 255/.6)}
+:root[data-theme=light]:not([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .pg-cell::after{background:rgb(0 0 0/.22)}
+.pg-drop{z-index:3;display:grid;place-items:center;border-radius:var(--r-panel);background:rgb(255 255 255/.18);box-shadow:inset 0 0 0 2px rgb(255 255 255/.85);font-size:13px;font-weight:600;color:#fff;pointer-events:none;transition:background-color .15s}
+.pg-drop.bad{background:color-mix(in srgb,var(--error) 30%,transparent);box-shadow:inset 0 0 0 2px var(--error)}
 .pg-drop[hidden]{display:none}
 /* La barre d'édition : en haut, pour ne jamais couvrir les poignées du bas des widgets. */
-.pg-bar{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;z-index:40;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);padding:8px 8px 8px 18px;border-radius:var(--r-panel);background:var(--glass-solid);transform:translateX(-50%);box-shadow:0 1px 2px rgba(23,25,28,.08),0 10px 30px rgba(23,25,28,.16)} /* taste-skill-ignore : la barre flotte au-dessus de l'écran, le temps de disposer */
+.pg-bar{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;z-index:40;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border-radius:999px;background:#1c1c1e;color:#fff;transform:translateX(-50%);box-shadow:0 10px 30px rgb(0 0 0/.25)}
+.pg-bar .pg-hint{margin:0;font-size:13px;color:rgb(255 255 255/.75)}
+.pg-bar .primary{min-height:36px;padding:0 16px;border-radius:999px;background:#fff;color:#111} /* taste-skill-ignore : la barre flotte au-dessus de l'écran, le temps de disposer */
 .pg-bar[hidden]{display:none}
 /* Bords de l'écran pendant un glisser : on y tient le widget pour passer à la page voisine. */
 .pg-edge{position:fixed;top:0;bottom:0;z-index:45;display:grid;place-items:center;width:44px;pointer-events:none;transition:background-color .2s}

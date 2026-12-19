@@ -43,6 +43,7 @@
 :root[data-modele=glow] .widget[data-widget=compte]:not(.zoomed) {background:radial-gradient(120% 120% at 30% 110%,#ff6a4d 0%,#7a1a10 55%,#2a0904 100%)}
 :root[data-modele=glow] .widget[data-widget=taches]:not(.zoomed) {background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
 :root[data-modele=glow] .widget[data-widget=revisions]:not(.zoomed) {background:linear-gradient(155deg,#e0479e,#7a1450)}
+:root[data-modele=glow] .widget[data-widget=etude]:not(.zoomed):has(> .t-face:not([hidden])) {background:radial-gradient(120% 100% at 40% 30%,#3b3486 0%,#17134a 55%,#07061c 100%)}
 :root[data-modele=glow] .widget[data-widget=cartes]:not(.zoomed) {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
 :root[data-modele=glow] .widget[data-widget=habitudes]:not(.zoomed) {background:linear-gradient(160deg,#0fb0d2,#0b5a7a)}
 :root[data-modele=glow] .widget[data-widget=notes]:not(.zoomed) {background:radial-gradient(120% 120% at 50% 30%,#3a3a40,#16161a)}
@@ -50,7 +51,7 @@
 :root[data-modele=glow] .widget[data-widget=raccourcis]:not(.zoomed) {background:radial-gradient(120% 120% at 30% 20%,#3a3a44,#141418)}
 :root[data-modele=glow] .widget[data-widget=heure]:not(.zoomed) {background:radial-gradient(100% 100% at 50% 45%,#1e3a8a,#0b1430)}
 :root[data-modele=glow] .widget[data-widget=guide]:not(.zoomed) {background:radial-gradient(120% 120% at 50% 100%,#84cc16 0%,#2f5208 55%,#111d03 100%)}
-:root[data-modele=glow] .widget[data-widget=cahier]:not(.cahier-open):has(> .t-face:not([hidden])) {background:radial-gradient(130% 90% at 50% 28%,#16b3a2 0%,#0b4f49 52%,#05201d 100%);border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-modele=glow] .widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden])) {background:radial-gradient(130% 90% at 50% 28%,#16b3a2 0%,#0b4f49 52%,#05201d 100%);border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 :root[data-modele=glow] #bonjour-banner.widget {margin:0;padding:0;position:relative;overflow:hidden;min-height:0;background:radial-gradient(120% 140% at 62% 80%,#c9b41c 0%,#5e5309 46%,#1c1904 80%);border:0;border-radius:28px;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 18px 40px -18px rgb(0 0 0/.45)}
 :root[data-modele=glow] #bonjour-banner.widget > div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :root[data-modele=glow] .widget:not(.zoomed) {box-shadow:0 18px 40px -18px rgb(0 0 0/.45)}
@@ -59,7 +60,7 @@
 :root[data-modele=glow] .widget[data-widget=cinq]:not(.zoomed) {background:linear-gradient(160deg,#fb7185,#9f1239)}
 :root[data-modele=glow] .widget[data-widget=puzzle]:not(.zoomed) {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
 :root[data-modele=glow] .widget[data-widget=fenetre]:not(.zoomed) {background:#0b1a2e}
-:root[data-modele=minimal] .widget[data-widget=cahier]:not(.cahier-open):has(> .t-face:not([hidden])) {background:#0d0d0e;border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-modele=minimal] .widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden])) {background:#0d0d0e;border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 :root[data-modele=minimal] #bonjour-banner.widget {margin:0;padding:0;position:relative;overflow:hidden;min-height:0;background:#0d0d0e;border:0;border-radius:28px;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
 :root[data-modele=minimal] #bonjour-banner.widget > div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :root[data-modele=minimal] .widget:not(.zoomed) {box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
@@ -139,7 +140,7 @@
 .t-face .t-tuile-plus .t-lettre {background:none;color:#8a8a87;box-shadow:inset 0 0 0 2px #a9a9a6}
 :root[data-modele=pixel] .widget[data-widget=cahier] .t-tag {top:16px;bottom:auto}
 /* Le cahier garde sa propre vue ouverte ; au repos, il prend la carte du thème. */
-:root[data-modele=pixel] .widget[data-widget=cahier]:not(.cahier-open):has(> .t-face:not([hidden])) {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:3px solid #fff;border-radius:14px;color:#1a1a1a;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-modele=pixel] .widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden])) {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:3px solid #fff;border-radius:14px;color:#1a1a1a;-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Glow */
 .t-face .t-lab {top:18px;right:20px;font:800 12px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#c8ff4c}
 .t-face .t-labl {top:18px;left:20px;font:800 12px var(--sans);letter-spacing:.05em;text-transform:uppercase;opacity:.85}
@@ -186,3 +187,17 @@
 .t-face .t-son div {position:static}
 /* Une face qui porte un bouton en bas à droite remonte son étiquette en haut. */
 :root[data-modele=pixel] .t-face:has(> .t-go) > .t-tag {top:16px;bottom:auto}
+
+/* Une fenêtre ouverte dans un widget (Importer un cours…) : la face s'efface, la fenêtre garde le style normal du tableau. */
+.widget:has(dialog[open]) > .t-face {display:none}
+@keyframes t-scint {50% {opacity:.9;r:12}}
+.t-face .t-scint {animation:t-scint 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce) {.t-face .t-scint {animation:none}}
+/* Pixel : les pixels de couleur respirent en vague (Damien, 19 déc. : des widgets moins statiques). */
+@keyframes t-or {0%,100% {opacity:1} 50% {opacity:.45}}
+.t-face rect.t-or {animation:t-or 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce) {.t-face rect.t-or {animation:none}}
+/* Mode Disposer : les boutons retirer et taille dépassent du coin, la face garde ses bords ; le menu « Modèle » ne sert pas sous une face. */
+:root .pages-editing .board #bonjour-banner.widget {overflow:visible}
+.pages-editing .widget > .t-face:not([hidden]) {border-radius:inherit;overflow:hidden}
+.pages-editing .board[data-vue=pages] > .widget:has(> .t-face:not([hidden])) > .edit {display:none}

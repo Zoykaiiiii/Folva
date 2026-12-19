@@ -136,7 +136,7 @@ const { start } = require('./demo.cjs');
     await page.mouse.up();
     assert.equal(await wheelOpen(page), false, 'jamais les deux gestes');
     assert.equal(await page.getByRole('button', { name: 'Terminer' }).isVisible(), true);
-    assert.ok(await page.locator('.pg-cell').count() > 0, 'les cases apparaissent');
+    assert.ok(await page.locator('.pg-cell').count() > 0, 'les cases existent (invisibles depuis le 19 déc.)');
     await shot(page, 'pages-3-edition');
 
     // Déplacer « Compte à rebours » sur une case libre de sa page (la 2e, en bas à droite ; grille fine de 12 rangées).

@@ -79,9 +79,8 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
     await until(() => places('a').n === startN + 1, 'page ajoutée enregistrée');
     assert.equal(await dots(page).count(), startN + 1);
     assert.equal(await current(page), startN, 'la nouvelle page est affichée');
-    const empty = page.locator('.pg-empty');
-    await empty.waitFor();
-    assert.match(await empty.textContent(), new RegExp(`Page ${startN + 1} est vide`));
+    // Damien (19 déc.) : une page vide n'affiche aucun message.
+    assert.equal(await page.locator('.pg-empty').count(), 0);
     await shot(page, '1-page-vide');
     // Points : aller-retour.
     await dots(page).first().click();
@@ -96,8 +95,8 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
     assert.equal(await current(page), startN - 1);
     await page.keyboard.press('ArrowRight');
     assert.equal(await current(page), startN);
-    // Ajouter un widget sur cette page, depuis son état vide.
-    await empty.getByRole('button', { name: 'Ajouter un widget' }).click();
+    // Ajouter un widget sur cette page, depuis le bouton « + » de la barre.
+    await page.locator('#open-add').click();
     await page.locator('#catalog .cat-item').filter({ has: page.locator('b', { hasText: /^Habitudes$/ }) }).click();
     assert.match(await page.textContent('#cat-view'), new RegExp(`Sera ajouté sur « Page ${startN + 1} »`));
     await page.getByRole('button', { name: 'Ajouter : Habitudes', exact: true }).click();

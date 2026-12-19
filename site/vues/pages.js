@@ -221,22 +221,9 @@ window.vuePages = function vuePages(ctx) {
     viewport.scrollTo({ left: startOf(page), behavior: 'instant' });
   }
 
-  // Une page sans widget le dit, et propose d'en ajouter un ici. Le mode entier vide garde son propre message.
-  function drawEmpties(lay) {
+  // Damien (19 déc. 2026) : une page vide reste vide, sans message ; on la remplit en y glissant des widgets.
+  function drawEmpties() {
     for (const e of empties.splice(0)) e.remove();
-    if (editing || !ctx.ids().length) return;
-    for (let p = 0; p < lay.n; p++) {
-      if (onPageIds(p, lay).length) continue;
-      const box = node('div', 'pg-empty glass');
-      box.style.gridColumn = pageColumn(p);
-      box.style.gridRow = `1 / span ${Math.min(lay.rows, 3)}`;
-      const add = node('button', 'primary', 'Ajouter un widget');
-      add.type = 'button';
-      add.onclick = () => { goTo(p); ctx.addWidget?.(); };
-      box.append(node('p', 'pg-empty-title', `${name(p)} est vide`), node('p', 'pg-empty-text', 'Ajoute un widget ici, ou glisses-en un depuis une autre page en disposant.'), add);
-      empties.push(box);
-      board.append(box);
-    }
   }
 
   // ---------- Points de pagination ----------
@@ -440,7 +427,7 @@ window.vuePages = function vuePages(ctx) {
   const done = node('button', 'primary', 'Terminer');
   done.type = 'button';
   done.onclick = () => edit(false);
-  bar.append(node('p', 'pg-hint', 'Glisse un widget, tiens-le contre un bord pour changer de page, tire son coin pour sa taille.'), done);
+  bar.append(node('p', 'pg-hint', 'Glisse pour déplacer, tire le coin pour agrandir.'), done);
   document.body.append(bar);
   const drop = node('div', 'pg-drop');
   drop.ariaHidden = 'true';
@@ -811,6 +798,9 @@ window.vuePages = function vuePages(ctx) {
   const ring = node('div', 'lp-ring');
   document.body.append(ring);
   function moveSurface(t, box) {
+    // Widget dessiné (Pixel, Glow, Minimal Dark, Illustratif) : la face cache l'en-tête, on l'attrape par la face, hors boutons et liens.
+    const face = t.closest('.t-face, .face');
+    if (face?.parentElement === box) return !t.closest('button,a,input,textarea,[role=button],.pg-move,.pg-size,.pg-remove');
     const head = t.closest('.head');
     return head?.parentElement === box && !head.contains(t.closest(NEVER));
   }

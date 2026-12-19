@@ -11,7 +11,9 @@
   const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text ?? '' });
   const svg = (w, h, markup) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = markup; return s; };
   // Pixel : une grille de cases de 5 px (4 px pleins), calée sur la taille réelle de la face.
-  const px = (w, h, draw) => { let out = ''; const put = (x, y, f) => { out += `<rect x="${Math.round(x) * 5}" y="${Math.round(y) * 5}" width="4" height="4" fill="${f}"/>`; }; draw(put, Math.floor(w / 5), Math.floor(h / 5)); return svg(w, h, out); };
+  // Pixels de couleur (OR) : ils scintillent en vague de gauche à droite. Le retard suit l'horloge, pas le dessin :
+  // une carte redessinée chaque seconde (Heure) ne relance pas l'animation.
+  const px = (w, h, draw) => { let out = ''; const t0 = Date.now() % 3200; const put = (x, y, f) => { x = Math.round(x); y = Math.round(y); out += `<rect x="${x * 5}" y="${y * 5}" width="4" height="4" fill="${f}"${f === OR ? ` class="t-or" style="animation-delay:${-(t0 + (3200 - (x * 90 + y * 40) % 3200)) % 3200}ms"` : ''}/>`; }; draw(put, Math.floor(w / 5), Math.floor(h / 5)); return svg(w, h, out); };
   const anneauPx = (put, cx, cy, r, part, on, off) => { for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const d = Math.hypot(x - cx, y - cy); if (d > r - 1.6 && d <= r) { const a = (Math.atan2(x - cx, -(y - cy)) + 2 * Math.PI) % (2 * Math.PI); put(x, y, a < 2 * Math.PI * part ? on : off); } } };
   let fid = 0;
   const anneau = (cx, cy, r, ep, part, coul, lum) => { const L = 2 * Math.PI * r, id = `fl${++fid}`; return `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgb(255 255 255/.13)" stroke-width="${ep}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${coul}" stroke-width="${ep}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})" filter="url(#${id})" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${lum}" stroke-width="${ep * .6}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})"/>`; };
@@ -31,6 +33,9 @@
   const mono = (text, style) => Object.assign(div('t-mono', text), { style });
   const big = (text, style) => Object.assign(div('t-big', text), style ? { style } : {});
   const bouton = (text, fn, cls = 't-go') => { const b = Object.assign(document.createElement('button'), { type: 'button', className: cls, textContent: text }); b.addEventListener('click', fn); return b; };
+  // Étoiles placées toujours au même endroit (pas de hasard d'un rendu à l'autre), en zigzag de gauche à droite.
+  const etoiles = (n, w, h, m = Math.min(n, 14)) => Array.from({ length: m }, (_, i) => ({ x: Math.round(w * (.08 + .84 * (i + .5) / m)), y: Math.round(h * (.18 + .5 * ((i * 37) % 11) / 10)) }));
+  const relier = (put, a, b, f) => { const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)); for (let i = 2; i < n - 1; i += 2) put(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, f); };
   const nombre = t => parseInt(/\d+/.exec(t || '')?.[0] ?? '0', 10);
   const court = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   const items = (ctx, type) => (Array.isArray(ctx.peer(type)?.items) ? ctx.peer(type).items : []);
@@ -129,6 +134,14 @@
       return {
         etat: () => ({ n: /Crée ta première carte/.test(ctx.body.innerText) ? 0 : nombre(ctx.meta.textContent), meta: ctx.meta.textContent }),
         pixel: s => [px(...S, put => { cadre(put, 6, 3, 21, 17, GRIS[3]); glyphe(put, '?', 11, 5, s.n ? OR : GRIS[1], 2); }), big(String(s.n)), tag('Cartes', s.n ? court(s.meta, 14) : 'à créer')],
+      };
+    },
+    // Mon espace Study : une étoile par chapitre (jusqu'à 14), reliées cours par cours dans l'ordre.
+    etude(ctx) {
+      return {
+        etat: () => { const t = ctx.body.querySelector('.etude-sum')?.textContent ?? ''; const cours = +(/(\d+) cours/.exec(t)?.[1] ?? 0), chap = +(/(\d+) chapitre/.exec(t)?.[1] ?? 0); return { cours, chap, vide: !cours }; },
+        clic: () => ctx.body.querySelector('.etude-foot .primary')?.click(),
+        pixel: s => [px(...L, (put, W, H) => { const pts = etoiles(Math.max(s.chap, 5), W, H - 8); pts.forEach((p, i) => { if (i && i < s.chap) relier(put, pts[i - 1], p, GRIS[1]); }); pts.forEach((p, i) => { const c = i < s.chap ? OR : GRIS[0]; put(p.x, p.y, c); if (i < s.chap) { put(p.x - 1, p.y, c); put(p.x + 1, p.y, c); put(p.x, p.y - 1, c); put(p.x, p.y + 1, c); } }); }), big(String(s.chap)), tag('Mon espace', s.vide ? 'à remplir' : `${s.cours} cours`)],
       };
     },
     habitudes(ctx) {
@@ -328,6 +341,12 @@
       pile.append(el('b', 'position:absolute;inset:0;border-radius:12px;background:#fff;color:#a8236c;display:flex;align-items:center;justify-content:center;font:800 30px var(--sans);box-shadow:0 0 28px rgb(255 160 210/.7)', String(s.n)));
       return [g('t-lab', 'Révisions', 'font-size:11px;top:14px;right:16px;color:#ffc2e2'), pile, g('t-foot', s.n ? 'à revoir' : 'rien à revoir', 'color:#ffc2e2')];
     },
+    etude: (s, w, h) => {
+      const pts = etoiles(Math.max(s.chap, 5), w, h - 60);
+      const lignes = pts.map((p, i) => i && i < s.chap ? `<line x1="${pts[i - 1].x}" y1="${pts[i - 1].y + 20}" x2="${p.x}" y2="${p.y + 20}" stroke="rgb(196 190 255/.5)" stroke-width="1.5"/>` : '').join('');
+      const astres = pts.map((p, i) => i < s.chap ? `<circle class="t-scint" style="animation-delay:${(i * .37) % 2.4}s" cx="${p.x}" cy="${p.y + 20}" r="9" fill="#a5b4fc" opacity=".35"/><circle cx="${p.x}" cy="${p.y + 20}" r="3.5" fill="#fff"/>` : `<circle cx="${p.x}" cy="${p.y + 20}" r="2" fill="rgb(255 255 255/.3)"/>`).join('');
+      return [g('t-lab', 'Mon espace', 'color:#c4beff'), svg(w, h, lignes + astres), g('', s.vide ? 'Ton ciel est vide' : `${s.chap} étoiles`, 'left:20px;bottom:38px;font:700 20px var(--sans)'), g('', s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:20px;bottom:18px;font:400 12px var(--sans);opacity:.8')];
+    },
     cartes: s => [g('t-lab', 'Flashcards', 'font-size:11px;top:14px;right:16px;color:#c4beff'),
       g('', '?', `left:30px;top:42px;width:108px;height:70px;border-radius:12px;background:#fff;color:#2a218f;display:flex;align-items:center;justify-content:center;font:400 44px Georgia,serif;box-shadow:0 0 34px rgb(150 140 255/${s.n ? .8 : .3})`),
       g('t-foot', s.n ? court(`${s.n} · ${s.meta}`, 22) : 'à créer', 'color:#c4beff')],
@@ -399,14 +418,14 @@
     // Playlist : juste la pochette et le titre. La pochette vient du serveur d'images du service, et seulement avec l'accord cookies.
     playlist: (s, w, h, ctx) => {
       if (s.vide) return [g('t-lab', 'Playlist', 'color:#fed7aa'), g('', 'Ta playlist', 'left:20px;top:46px;font:700 20px var(--sans)'), g('', 'Spotify ou YouTube', 'left:20px;top:74px;font:400 12px var(--sans);opacity:.8'), ajouter(ctx)];
-      const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .45);
+      const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .42), fs = w < 260 ? 14 : w < 340 ? 17 : 20;
       const hote = { spotify: 'i.scdn.co', youtube: 'i.ytimg.com' }[d.provider];
       let src = null;
       try { const u = new URL(d.thumb); if (u.protocol === 'https:' && u.hostname === hote) src = u.href; } catch {}
       const cadre = g('', '', `left:16px;top:16px;width:${c}px;height:${c}px;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,rgb(255 255 255/.28),rgb(255 255 255/.06));box-shadow:0 0 30px rgb(255 140 90/.55);display:flex;align-items:center;justify-content:center`);
       if (src && window.flowzviPlaylistCovers?.()) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
       else cadre.append(Object.assign(svg(40, 40, '<path d="M15 30V10l18-4v20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="30" r="4.5" fill="#fff"/><circle cx="29" cy="26" r="4.5" fill="#fff"/>'), { style: 'width:40px;height:40px' }));
-      return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 36}px;right:20px;top:50%;transform:translateY(-50%);font:700 20px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
+      return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 28}px;right:14px;top:50%;transform:translateY(-50%);font:700 ${fs}px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
     },
     lecture: (s, w, h, ctx) => {
       if (!s) return [g('t-lab', 'Lecture', 'color:#fcd34d'), g('', 'Aucun livre', 'left:20px;top:46px;font:700 20px var(--sans)'), ajouter(ctx)];
@@ -488,6 +507,12 @@
       const bas = g('', '', 'left:22px;bottom:18px'); bas.append(el('div', 'font:800 44px/1 var(--sans);letter-spacing:-.03em', String(s.n)), el('div', 'font:400 12px var(--sans);color:#8e8e93', s.n ? 'à revoir' : 'rien à revoir'));
       return [ttl('Révisions'), bas, pile];
     },
+    etude: (s, w, h) => {
+      const pts = etoiles(Math.max(s.chap, 5), w - 110, h - 70);
+      const lignes = pts.map((p, i) => i && i < s.chap ? `<line x1="${pts[i - 1].x}" y1="${pts[i - 1].y + 40}" x2="${p.x}" y2="${p.y + 40}" stroke="#3a3a3e" stroke-width="2"/>` : '').join('');
+      const astres = pts.map((p, i) => `<circle cx="${p.x}" cy="${p.y + 40}" r="${i < s.chap ? 6 : 3}" fill="${i < s.chap ? (i === s.chap - 1 ? V : '#fff') : '#2a2a2d'}"/>`).join('');
+      return [ttl('Mon espace Study'), k(s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:22px;top:46px'), svg(w, h, lignes + astres), bulle(String(s.chap), 'CHAP.', 'right:16px;bottom:16px;width:70px;height:70px;flex-direction:column;font-size:22px')];
+    },
     cartes: s => [ttl('Flashcards'), g('', String(s.n), 'left:22px;top:52px;font:800 40px var(--sans);letter-spacing:-.03em'), k(s.n ? court(s.meta, 22) : 'à créer', 'left:22px;bottom:20px')],
     habitudes: (s, w, h, ctx) => {
       if (!s.l.length) return [ttl('Habitudes'), k('Une habitude par jour', 'left:22px;top:48px'), ajouter(ctx)];
@@ -548,14 +573,14 @@
     },
     playlist: (s, w, h, ctx) => {
       if (s.vide) return [ttl('Playlist'), k('Spotify ou YouTube', 'left:22px;top:46px'), ajouter(ctx)];
-      const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .45);
+      const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .42), fs = w < 260 ? 14 : w < 340 ? 17 : 20;
       const hote = { spotify: 'i.scdn.co', youtube: 'i.ytimg.com' }[d.provider];
       let src = null;
       try { const u = new URL(d.thumb); if (u.protocol === 'https:' && u.hostname === hote) src = u.href; } catch {}
       const cadre = g('', '', `left:16px;top:16px;width:${c}px;height:${c}px;border-radius:18px;overflow:hidden;background:#1c1c1f;display:flex;align-items:center;justify-content:center`);
       if (src && window.flowzviPlaylistCovers?.()) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
       else cadre.append(Object.assign(svg(40, 40, `<path d="M15 30V10l18-4v20" fill="none" stroke="${V}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="30" r="4.5" fill="${V}"/><circle cx="29" cy="26" r="4.5" fill="${V}"/>`), { style: 'width:40px;height:40px' }));
-      return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 36}px;right:20px;top:50%;transform:translateY(-50%);font:700 19px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
+      return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 28}px;right:14px;top:50%;transform:translateY(-50%);font:700 ${fs}px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
     },
     lecture: (s, w, h, ctx) => {
       if (!s) return [ttl('Lecture'), k('Aucun livre', 'left:22px;top:46px'), ajouter(ctx)];
@@ -627,7 +652,7 @@
       germe = 7;
       if (theme() === 'glow') {
         // Glow : le soleil suit l'heure sur un arc (6 h à gauche, 22 h à droite).
-        const { width: w, height: h } = node.getBoundingClientRect();
+        const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
         if (!w || !h) return;
         const t = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16)), u = 1 - t;
         const [x0, y0, x1, y1, x2, y2] = [14, h * .67, w / 2, h * .24, w - 14, h * .67];
@@ -640,7 +665,7 @@
       }
       if (theme() === 'minimal') {
         // Minimal Dark : la date, les tâches (bleu) et le focus du jour (vert) ; les arcs suivent la journée écoulée et le focus (2 h = arc plein).
-        const { width: w, height: h } = node.getBoundingClientRect();
+        const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
         if (!w || !h) return;
         const focus = /· ([^·]+) de focus/.exec(bilan)?.[1];
         const fm = focus ? (+(/(\d+) h/.exec(focus)?.[1] ?? 0) * 60 + +(/(\d+) min/.exec(focus)?.[1] ?? 0)) : 0;
@@ -686,7 +711,7 @@
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
       node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) return node.replaceChildren();
-      const { width: w, height: h } = node.getBoundingClientRect();
+      const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
       if (!w || !h) return;
       node.replaceChildren(...dessin(def.etat(), Math.round(w), Math.round(h)));
     };
