@@ -4827,12 +4827,11 @@ if (!sb) {
     for (const key of ['coins', 'densite']) for (const b of $(`look-${key}`).children) b.setAttribute('aria-pressed', b.dataset.value === screen.look[key]);
     rememberLook();
   }
-  // Premier lancement (labo) : on choisit son thème avant tout. Montré tant que le compte n'a ni Pixel, ni Glow, ni Minimal Dark.
-  // Les tests automatiques (navigator.webdriver) ne le voient pas, sauf avec ?choix=1, pour ne pas bloquer leurs parcours.
+  // Choix du thème : mis de côté par Damien (19 déc.), il viendra avec le parcours des nouveaux utilisateurs (funnel).
+  // En attendant, seulement avec ?choix=1, pour le revoir.
   function choisirTheme() {
     const THEMES = window.FOLVA_THEMES || [];
-    const force = new URLSearchParams(location.search).has('choix');
-    if (!LABO || $('theme-choix') || (!force && (navigator.webdriver || THEMES.some(([id]) => id === screen.look.modele)))) return;
+    if (!LABO || $('theme-choix') || !new URLSearchParams(location.search).has('choix')) return;
     const ECHANT = {
       pixel: ['Rétro, calme, en noir et or.', '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e2a22e"><rect x="10" y="2" width="4" height="4"/><rect x="6" y="6" width="12" height="4"/><rect x="2" y="10" width="20" height="4"/><rect x="6" y="14" width="12" height="4"/><rect x="10" y="18" width="4" height="4"/></g></svg><b>12j</b>'],
       glow: ['Des couleurs vives qui brillent.', '<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="rgb(255 255 255/.15)" stroke-width="16"/><circle cx="75" cy="75" r="58" fill="none" stroke="#ffd6a8" stroke-width="16" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="250" transform="rotate(-90 75 75)"/></svg><b>1/4</b>'],
