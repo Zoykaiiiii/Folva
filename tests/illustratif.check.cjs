@@ -23,8 +23,8 @@ const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspi
     // Chaque widget Chill montre sa face au repos, et cache son contenu.
     for (const id of CHILL) {
       const w = page.locator(`[data-widget=${id}]`);
-      await w.locator('.face').waitFor({ state: 'attached' });
-      const [face, body] = await w.evaluate(el => [getComputedStyle(el.querySelector('.face')).display, getComputedStyle(el.querySelector('.body')).display]);
+      await w.locator('.face:not(.t-face)').waitFor({ state: 'attached' });
+      const [face, body] = await w.evaluate(el => [getComputedStyle(el.querySelector('.face:not(.t-face)')).display, getComputedStyle(el.querySelector('.body')).display]);
       if (await w.isVisible()) { assert.equal(face, 'flex', `${id} : face visible`); assert.equal(body, 'none', `${id} : contenu caché`); }
     }
 
@@ -36,7 +36,7 @@ const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspi
     await breath.getByRole('button', { name: 'Commencer la respiration' }).waitFor();
 
     // Ambiance : une pastille allume son son, et l'enregistre.
-    const vent = page.locator('[data-widget=ambiance] .face').getByRole('button', { name: 'Vent', exact: true });
+    const vent = page.locator('[data-widget=ambiance] .face:not(.t-face)').getByRole('button', { name: 'Vent', exact: true });
     assert.equal(await vent.getAttribute('aria-pressed'), 'false');
     await vent.click();
     assert.equal(await vent.getAttribute('aria-pressed'), 'true');
@@ -45,14 +45,15 @@ const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspi
     assert.equal(await vent.getAttribute('aria-pressed'), 'false');
 
     // Lecture : la face reprend le livre et le pourcentage.
-    const lecture = page.locator('[data-widget=lecture] .face');
+    const lecture = page.locator('[data-widget=lecture] .face:not(.t-face)');
     assert.match(await lecture.textContent(), /Monte-Cristo/);
     assert.match(await lecture.locator('.f-pct').textContent(), /27 %/);
 
     // Pause : une pastille ouvre la vue agrandie avec le décompte, Échap revient à la face.
-    await page.locator('.pg-dot').nth(1).click();
+    // Widgets dessinés en petits carrés (grille fine) : tout le mode Chill tient sur une page.
+    assert.equal(await page.locator('.pg-dot').count(), 1, 'une seule page');
     const pause = page.locator('[data-widget=pause]');
-    await pause.locator('.face').getByRole('button', { name: /Regarder au loin/ }).click();
+    await pause.locator('.face:not(.t-face)').getByRole('button', { name: /Regarder au loin/ }).click();
     await page.waitForFunction(() => document.querySelector('[data-widget=pause]').classList.contains('zoomed'));
     assert.match(await pause.locator('.ring-time').textContent(), /00:(19|20)/);
     await page.keyboard.press('Escape');
@@ -66,7 +67,7 @@ const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspi
     await page.goto(server.url + '/dashboard.html?profil=plein&bac=illustratif&pages=1&labo=0');
     await page.locator('#board .widget').first().waitFor({ state: 'attached' });
     assert.notEqual(await page.evaluate(() => document.documentElement.dataset.modele), 'illustratif');
-    assert.equal(await page.locator('.face').count(), 0);
+    assert.equal(await page.locator('.face:not(.t-face)').count(), 0);
     console.log('illustratif : OK');
   } finally {
     await browser.close();

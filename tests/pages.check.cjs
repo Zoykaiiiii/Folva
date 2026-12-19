@@ -41,7 +41,7 @@ const { start } = require('./demo.cjs');
   const noOverlap = d => {
     const list = Object.entries(d);
     for (const [a, p] of list) {
-      assert.ok(p.c >= 0 && p.r >= 0 && p.c + p.w <= 12 && p.r + p.h <= 6, `${a} reste dans sa page`);
+      assert.ok(p.c >= 0 && p.r >= 0 && p.c + p.w <= 12 && p.r + p.h <= 12, `${a} reste dans sa page`);
       for (const [b, q] of list) if (a < b && p.p === q.p) assert.ok(p.c + p.w <= q.c || q.c + q.w <= p.c || p.r + p.h <= q.r || q.r + q.h <= p.r, `${a} et ${b} ne se chevauchent pas`);
     }
   };
@@ -71,10 +71,10 @@ const { start } = require('./demo.cjs');
     const d = places('p1').d;
     assert.equal(Object.keys(d).length, 9, 'les 9 widgets de Study sont placés');
     noOverlap(d);
-    // 4 widgets au plus par page (Damien, 17 nov.) : les 9 widgets de Study tiennent sur 3 pages.
-    assert.equal(places('p1').n, 3, 'trois pages');
-    assert.equal(await page.locator('.pg-dot').count(), 3);
-    for (let p = 0; p < 3; p++) assert.ok(Object.values(d).filter(q => q.p === p).length <= 4, `page ${p + 1} : 4 widgets au plus`);
+    // Plus de limite par page (Damien, 19 déc. 2026) : la place seule décide, la grille fine en prend plus de 4.
+    assert.equal(places('p1').g, 2, 'places en grille fine');
+    assert.ok(Object.values(d).filter(q => q.p === 0).length > 4, 'plus de 4 widgets sur la première page');
+    assert.equal(await page.locator('.pg-dot').count(), places('p1').n);
     const g = await grid(page);
     assert.ok(g.bottom <= 900 - 40, `la page tient dans l'écran avec ses points (${g.bottom})`);
     const dots = await page.locator('.pg-dots').boundingBox();
@@ -101,13 +101,13 @@ const { start } = require('./demo.cjs');
     assert.equal((await grid(page)).sl, 0, 'la molette verticale ne tourne pas les pages');
 
     // I. Appui long sur le fond (une case vide de la dernière page) : la roue des modes, pas l'édition.
-    // La dernière page, qui a forcément une case libre (4 widgets au plus par page, et plus grands).
+    // La dernière page, qui a forcément une case libre (la place seule limite une page).
     const last = places('p1').n - 1;
     await page.getByRole('button', { name: `Aller à la page ${last + 1}` }).click();
     await page.waitForFunction(n => Math.abs(document.querySelector('.pg-viewport').scrollLeft - n * document.querySelector('.pg-viewport').clientWidth) < 2, last);
     const g2 = await grid(page);
     const used = Object.values(places('p1').d).filter(q => q.p === last);
-    const [fc, fr] = [...Array(72).keys()].map(i => [i % 12, Math.floor(i / 12)]).find(([c, r]) => !used.some(q => c >= q.c && c < q.c + q.w && r >= q.r && r < q.r + q.h));
+    const [fc, fr] = [...Array(144).keys()].map(i => [i % 12, Math.floor(i / 12)]).find(([c, r]) => !used.some(q => c >= q.c && c < q.c + q.w && r >= q.r && r < q.r + q.h));
     await longPress(page, g2.left + (fc + 0.5) * (g2.cw + g2.gap), g2.top + (fr + 0.5) * (g2.ch + g2.gap));
     await page.mouse.up();
     assert.equal(await wheelOpen(page), true, 'la roue s\'ouvre sur le fond');
@@ -139,7 +139,7 @@ const { start } = require('./demo.cjs');
     assert.ok(await page.locator('.pg-cell').count() > 0, 'les cases apparaissent');
     await shot(page, 'pages-3-edition');
 
-    // Déplacer « Compte à rebours » sur une case libre de sa page (la 3e : Notes et lui occupent le haut).
+    // Déplacer « Compte à rebours » sur une case libre de sa page (la 2e, en bas à droite ; grille fine de 12 rangées).
     const before = { ...places('p1').d.compte };
     await page.getByRole('button', { name: `Aller à la page ${before.p + 1}` }).click();
     await page.waitForFunction(n => Math.abs(document.querySelector('.pg-viewport').scrollLeft - n * document.querySelector('.pg-viewport').clientWidth) < 2, before.p);
@@ -151,9 +151,9 @@ const { start } = require('./demo.cjs');
     await page.mouse.up();
     assert.ok(await notes.evaluate(n => n === document.activeElement && n.selectionEnd > n.selectionStart), 'les notes restent sélectionnables en édition');
     assert.equal(await page.locator('.widget.lifted').count(), 0);
-    await dragTo(page, 'compte', 6, 3);
+    await dragTo(page, 'compte', 8, 6);
     await saved(page);
-    assert.deepEqual(places('p1').d.compte, { ...before, c: 6, r: 3 }, 'posé sur la case visée');
+    assert.deepEqual(places('p1').d.compte, { ...before, c: 8, r: 6 }, 'posé sur la case visée');
     noOverlap(places('p1').d);
 
     // Place occupée : signalée pendant le geste, refusée au lâcher, rien d'enregistré.
@@ -163,7 +163,7 @@ const { start } = require('./demo.cjs');
     await shot(page, 'pages-4-refus');
     await page.mouse.up();
     await page.waitForTimeout(400);
-    assert.deepEqual(places('p1').d.compte, { ...before, c: 6, r: 3 }, 'rien n\'a bougé');
+    assert.deepEqual(places('p1').d.compte, { ...before, c: 8, r: 6 }, 'rien n\'a bougé');
     assert.equal(dbOf('p1').saves, saves, 'rien n\'a été enregistré');
 
     // Redimensionner à la poignée : la taille suit les cases ; vers un voisin, c'est refusé.
@@ -175,16 +175,20 @@ const { start } = require('./demo.cjs');
     await page.mouse.up();
     await saved(page);
     assert.equal(places('p1').d.compte.h, before.h - 1, 'une rangée de moins');
-    const grip2 = await page.locator(`${W('compte')} .pg-size`).boundingBox();
+    const grip2b = await page.locator(`${W('compte')} .pg-size`).boundingBox();
+    // Le centre de la poignée : les cases de la grille fine sont petites, un décalage fixe tomberait sur la rangée voisine.
+    const grip2 = { x: grip2b.x + grip2b.width / 2 - 10, y: grip2b.y + grip2b.height / 2 - 10 };
     await page.mouse.move(grip2.x + 10, grip2.y + 10);
     await page.mouse.down();
     await page.mouse.move(grip2.x + 10, grip2.y - 3 * (g3.ch + g3.gap), { steps: 5 });
     await page.mouse.up();
-    assert.equal(places('p1').d.compte.h, before.h - 1, 'jamais sous la taille minimale');
+    await until(() => places('p1').d.compte.h === 4, 'tirée trop haut, la taille s\'arrête au minimum (4 rangées)');
     const w0 = (await page.locator(W('compte')).boundingBox()).width;
-    await page.mouse.move(grip2.x + 10, grip2.y + 10);
+    // Le widget a raccourci : la poignée est remontée.
+    const grip3 = await page.locator(`${W('compte')} .pg-size`).boundingBox(), gx = grip3.x + grip3.width / 2, gy = grip3.y + grip3.height / 2;
+    await page.mouse.move(gx, gy);
     await page.mouse.down();
-    await page.mouse.move(grip2.x + 10 + 2 * (g3.cw + g3.gap), grip2.y + 10, { steps: 5 });
+    await page.mouse.move(gx + 2 * (g3.cw + g3.gap), gy, { steps: 5 });
     await page.mouse.up();
     await saved(page);
     assert.equal(places('p1').d.compte.w, before.w, 'contre le bord de la page, la largeur s\'arrête');
@@ -196,13 +200,13 @@ const { start } = require('./demo.cjs');
     await move.focus();
     await page.keyboard.press('ArrowLeft');
     await saved(page);
-    assert.equal(places('p1').d.compte.c, 5);
+    assert.equal(places('p1').d.compte.c, 7);
     await page.keyboard.press('Shift+ArrowDown');
     await saved(page);
-    assert.equal(places('p1').d.compte.h, before.h);
+    assert.equal(places('p1').d.compte.h, 5);
     await page.keyboard.press('ArrowUp');
     assert.match(await page.locator('#custom-live').textContent(), /Place occupée/);
-    assert.equal(places('p1').d.compte.r, 3);
+    assert.equal(places('p1').d.compte.r, 6);
 
     // Échap termine l'édition ; la disposition reste après rechargement, chaque widget une seule fois.
     await page.keyboard.press('Escape');
@@ -241,9 +245,11 @@ const { start } = require('./demo.cjs');
       };
     });
     await dragTo(page, 'notes', 0, 0.48);
-    await dragTo(page, 'taches', 6, 3);
+    // Places de l'ancienne grille (6 rangées) : converties en grille fine, rangée et hauteur doublées.
+    await dragTo(page, 'taches', 6, 6);
     await saved(page);
-    assert.deepEqual(places(bac).d, { notes: { ...notes, c: 0 }, taches: { ...taches, c: 6 } });
+    assert.equal(places(bac).g, 2);
+    assert.deepEqual(places(bac).d, { notes: { ...notes, c: 0, h: 6 }, taches: { ...taches, c: 6, r: 6, h: 6 } });
     await context.close();
   }
 
@@ -283,12 +289,13 @@ const { start } = require('./demo.cjs');
     await page.locator('#layout-edit').evaluate(b => b.click());
     await page.getByRole('button', { name: /^Déplacer Compte à rebours/ }).focus();
     await page.getByRole('button', { name: `Aller à la page ${places('p2').d.compte.p + 1}` }).click().catch(() => {});
-    // Compte à rebours touche le bord droit (widgets plus larges) : il descend d'une rangée.
-    await page.getByRole('button', { name: /^Déplacer Compte à rebours/ }).press('ArrowDown');
+    // Compte à rebours est en bas à gauche de sa page (grille fine) : il avance d'une colonne.
+    const c0 = places('p2').d.compte.c;
+    await page.getByRole('button', { name: /^Déplacer Compte à rebours/ }).press('ArrowRight');
     await page.waitForFunction(() => /Pas encore enregistré/.test(document.getElementById('saved').textContent));
     dbOf('p2').panne = false;
     await saved(page);
-    assert.equal(places('p2').d.compte.r, 1, 'enregistré au retour');
+    assert.equal(places('p2').d.compte.c, c0 + 1, 'enregistré au retour');
     await context.close();
   }
 

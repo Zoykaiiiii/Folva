@@ -1081,6 +1081,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <link rel="stylesheet" href="dash/focus-history.css">
 <link rel="stylesheet" href="dash/modeles.css">
 <link rel="stylesheet" href="dash/illustratif.css">
+<link rel="stylesheet" href="dash/themes.css">
 <link rel="stylesheet" href="dash/motion.css">
 <link rel="stylesheet" href="/cookies.css">
 <script src="/cookies.js" defer></script>
@@ -1425,6 +1426,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="chill/chill.js"></script>
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
+<script src="dash/themes.js"></script>
 <script src="dash/focus-history.js"></script>
 <script src="dash/option-wheel.js"></script>
 <script src="dash/modes.js"></script>
@@ -1581,6 +1583,13 @@ const ROUTES = [
   { upTo: MAX_FLIGHT, code: 'IST', city: 'Istanbul' },
 ];
 const WALLPAPERS = [
+  // Fonds peints : générés par code (maquette/fonds-peints/gen.html), sans image source ni droits à citer.
+  { id: 'lagune', name: 'Lagune', file: 'peint-lagune.jpg' },
+  { id: 'aube', name: 'Aube', file: 'peint-aube.jpg' },
+  { id: 'jardin', name: 'Jardin', file: 'peint-jardin.jpg' },
+  { id: 'braise', name: 'Braise', file: 'peint-braise.jpg' },
+  { id: 'lavande', name: 'Lavande', file: 'peint-lavande.jpg' },
+  { id: 'fumee', name: 'Fumée', file: 'peint-brume.jpg' },
   { id: 'lac', name: 'Lac', file: 'lake-mapourika-nz.jpg', title: 'Lake mapourika NZ', by: 'Richard Palmer', license: 'CC BY-SA 3.0', url: 'https://creativecommons.org/licenses/by-sa/3.0/' },
   { id: 'brume', name: 'Brume', file: 'misty-morning-by-bohinj-lake-3849327601.jpg', title: 'Misty morning by Bohinj lake', by: 'ufoncz', license: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0' },
   { id: 'loch', name: 'Loch', file: 'foggy-reflections-loch-tummel.jpg', title: 'Foggy Reflections - Loch Tummel', by: 'Eric Kilby', license: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0' },
@@ -3520,6 +3529,8 @@ const LABO = (() => {
 })();
 // Modèle Illustratif (verre sombre, widgets dessinés façon Apple) : labo seulement, jusqu'à validation de Damien.
 if (LABO) LOOK.modele.push(['illustratif', 'Illustratif']);
+// Thèmes Pixel, Glow et Minimal Dark (dash/themes.js) : labo aussi, jusqu'à ce que tous les widgets aient leur face.
+if (LABO) LOOK.modele.push(...window.FOLVA_THEMES);
 // Labo Chill : un drapeau à part (?chill=1, ?chill=0 pour sortir), pour tester Chill sans montrer les widgets Study en préparation.
 // Ce n'est pas une sécurité : les données restent protégées par la base. Les widgets Chill du labo ne sont dans aucun mode ni premier lancement.
 const CHILL_LABO = (() => {
@@ -3576,11 +3587,11 @@ const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin'
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
 // shortcut: les cadenas sont côté navigateur seulement ; l'IA est déjà protégée par les crédits du serveur, le reste est cosmétique.
 // À vérifier côté serveur (renzvi_plan) avant d'ouvrir le paiement.
-// Gratuit : 2 pages de widgets par mode (4 widgets par page, vues/pages.js), soit 8 widgets par mode. Pro et Worker : 12 pages.
+// Gratuit : 1 page de widgets par mode, limitée par la place seulement (Damien, 19 déc. 2026). Pro et Worker : 12 pages.
 // Les pages déjà créées restent : la limite joue seulement à l'ajout.
-const GRATUIT_PAGES = 2, PAR_PAGE = 4;
+const GRATUIT_PAGES = 1;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', `${GRATUIT_PAGES} pages de widgets par mode`, `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
   pro: { nom: 'Pro', prix: 799, tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
 };
@@ -4126,11 +4137,13 @@ if (!sb) {
         open();
       });
       box.append(node);
-      entry.faceUpdate = update;
+      // Un widget peut porter deux faces (Illustratif et thème) : les deux se redessinent.
+      const avant = entry.faceUpdate;
+      entry.faceUpdate = avant && update ? () => { avant(); update(); } : update ?? avant;
     } : undefined;
     // Un widget qui plante ne doit pas emporter tout l'écran.
     const peerId = id => id === type ? w.id : peerIn(id, pageOf(w.id));
-    try { entry.cleanup = w.render({
+    try { const ctx = {
       body, meta, user, sb, flush, instance: w.id, data: stored[w.id], face, open,
       save: data => queueSave(w.id, data), peer: id => stored[peerId(id)],
       savePeer: (id, data) => queueSave(peerId(id), data, w.id),
@@ -4138,7 +4151,12 @@ if (!sb) {
       focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)],
       lectureSeule: w.id === 'notes' && notesZvi,
       ajouterCompte: (id, action) => enregistrerCompte(id, action, undefined, true),
-    }); }
+    };
+    entry.cleanup = w.render(ctx);
+    // Face des thèmes Pixel, Glow et Minimal Dark, pour les widgets qui n'ont pas déjà la leur.
+    const themeCleanup = window.folvaThemeFace?.(type, ctx, face);
+    if (themeCleanup) { const avant = entry.cleanup; entry.cleanup = () => { themeCleanup(); avant?.(); }; }
+    }
     catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "Ce widget n'a pas pu se charger.")); }
     $('board').append(box);
     mounted.set(w.id, entry);
@@ -4361,14 +4379,15 @@ if (!sb) {
     const before = boxRects();
     vue.leave();
     vue = { key, page: want.id === 'grille' ? null : page, leave() {} };
+    placeBonjour();
     if (want.make) {
       try {
         vue = { key, page, ...window[want.make]({
           board: $('board'),
           from: before,
-          ids: shown,
-          box: id => mounted.get(id)?.box,
-          title: id => definitionOf(id)?.title ?? id,
+          ids: () => bonjourCarte() ? [...shown(), 'bonjour'] : shown(),
+          box: id => id === 'bonjour' ? bonjourCarte() && $('bonjour-banner') : mounted.get(id)?.box,
+          title: id => id === 'bonjour' ? BONJOUR.title : definitionOf(id)?.title ?? id,
           places: () => screen.vues.places[want.id]?.[page] ?? {},
           save: places => {
             screen.vues = { ...screen.vues, places: { ...screen.vues.places, [want.id]: { ...screen.vues.places[want.id], [page]: places } } };
@@ -4381,7 +4400,7 @@ if (!sb) {
           addWidget: () => screenUser && openCatalog(screenUser),
           maxPages: () => debloque() ? Infinity : GRATUIT_PAGES,
           verrou: raison => verrou(raison),
-          remove: id => retirerWidget(id),
+          remove: id => id === 'bonjour' ? askHideBonjour() : retirerWidget(id),
         }) };
         drawLayoutPages();
       } catch (e) {
@@ -4811,6 +4830,9 @@ if (!sb) {
     if ((key === 'modele' && legacyPolish() ? 'verre-poli-v1' : screen.look[key]) === value) return;
     screen.look = { ...screen.look, [key]: value, ...(key === 'modele' && { fini: 'classique' }) };
     applyLook();
+    if (key === 'modele') placeBonjour();
+    // Les widgets dessinés changent de taille minimale : la disposition se recalcule (canvas au premier passage).
+    if (key === 'modele') vue.relayout?.();
     saveScreen();
     dispatchEvent(new Event('resize')); // la pastille du mode suit les nouvelles tailles
   }
@@ -5557,7 +5579,22 @@ if (!sb) {
   function placeSaved() {
     const saved = $('saved');
     if (document.body.classList.contains('customizing')) $('custom-side').prepend(saved);
-    else (screen.bonjour ? $('bonjour-banner') : document.querySelector('.screen-tools')).append(saved);
+    else (screen.bonjour && !bonjourCarte() ? $('bonjour-banner') : document.querySelector('.screen-tools')).append(saved);
+  }
+  // Widgets dessinés (labo) : Bonjour quitte le haut du tableau et devient une carte de la grille, comme sur le canvas.
+  // Thèmes où Bonjour devient une carte de la grille.
+  const BONJOUR_CARTE = ['pixel', 'glow', 'minimal'];
+  const bonjourCarte = () => screen.bonjour && vue.key?.startsWith('pages:') && BONJOUR_CARTE.includes(document.documentElement.dataset.modele)
+    && $('bonjour-banner').parentNode === $('board');
+  function placeBonjour() {
+    const banner = $('bonjour-banner');
+    const carte = !!screen.bonjour && vue.key?.startsWith('pages:') && BONJOUR_CARTE.includes(document.documentElement.dataset.modele);
+    if (carte && banner.parentNode !== $('board')) $('board').append(banner);
+    if (!carte && banner.parentNode === $('board')) { document.querySelector('.screen-tools').before(banner); banner.style.gridColumn = banner.style.gridRow = ''; }
+    banner.dataset.widget = 'bonjour';
+    banner.classList.toggle('widget', carte);
+    window.folvaBonjourFace?.(banner, carte);
+    placeSaved();
   }
   function setCustomizing(on) {
     zoom(null);
@@ -5971,7 +6008,7 @@ if (!sb) {
   let stopBonjour;
   function showBonjour(on) {
     $('bonjour-banner').hidden = !on;
-    placeSaved();
+    placeBonjour();
     stopBonjour?.();
     stopBonjour = on ? BONJOUR.render({
       title: $('title-bonjour'), summary: $('bonjour-bilan'), user: screenUser,
@@ -5982,6 +6019,7 @@ if (!sb) {
   function changeBonjour(on) {
     screen.bonjour = on;
     showBonjour(on);
+    vue.relayout?.();
     saveScreen();
     // La présentation Pages calcule sa hauteur à partir du haut du tableau.
     dispatchEvent(new Event('resize'));
@@ -6374,7 +6412,7 @@ if (!sb) {
       b.setAttribute('aria-pressed', size.id === pickedSize);
       sizes.append(b);
     }
-    pick.append(sizes, el('p', '', `${EXAMPLES[w.id] || w.id === 'semaine' ? 'Aperçu avec des exemples' : 'Aperçu'} : rien ne joue et rien n'est enregistré. ${vue.pages ? (vue.pages()[vue.current()]?.count >= vue.perPage ? `« ${vue.pages()[vue.current()]?.name} » est pleine (${vue.perPage} widgets au plus) : il sera ajouté sur une page suivante.` : `Sera ajouté sur « ${vue.pages()[vue.current()]?.name} »${screen.pages.length > 1 ? ` du mode ${pageName(currentPage)}` : ''}.`) : screen.pages.length > 1 ? `Sera ajouté sur « ${pageName(currentPage)} ».` : 'Sera ajouté sur ton écran.'}`));
+    pick.append(sizes, el('p', '', `${EXAMPLES[w.id] || w.id === 'semaine' ? 'Aperçu avec des exemples' : 'Aperçu'} : rien ne joue et rien n'est enregistré. ${vue.pages ? `Sera ajouté sur « ${vue.pages()[vue.current()]?.name} »${screen.pages.length > 1 ? ` du mode ${pageName(currentPage)}` : ''}, à la première place libre.` : screen.pages.length > 1 ? `Sera ajouté sur « ${pageName(currentPage)} ».` : 'Sera ajouté sur ton écran.'}`));
     if (verrouille(w.id)) {
       const open = button('primary', 'Débloquer avec Pro', () => openPaywall(w.title));
       actions.append(open);
@@ -6383,8 +6421,8 @@ if (!sb) {
     }
     const add = button('primary', 'Ajouter', () => {
       if (!instance || screen.widgets.includes(instance)) return;
-      // Gratuit : 8 widgets par mode au plus (2 pages de 4).
-      if (onPage().length >= GRATUIT_PAGES * PAR_PAGE && verrou(`Un ${GRATUIT_PAGES * PAR_PAGE + 1}e widget dans un mode`)) return;
+      // Gratuit : une page par mode, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
+      if (vue.prevoirPlace && !vue.prevoirPlace(instance, { page: 1 }).ok && verrou('Un widget de plus quand la page est pleine')) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
       if (!screen.aide && !onPage().length) screen.aide = {};
       screen.widgets = [...screen.widgets, instance];
@@ -6459,8 +6497,8 @@ if (!sb) {
       setTimeout(() => { for (const layer of old) layer.remove(); }, 800);
       for (const v of old.flatMap(layer => [...layer.querySelectorAll('video')])) setTimeout(() => v.pause(), 800);
     }
-    $('credit').hidden = !library;
-    if (library) {
+    $('credit').hidden = !library?.license;
+    if (library?.license) {
       const link = Object.assign(el('a', '', library.license), { href: library.url });
       $('credit').replaceChildren(`Fond : « ${library.title} » par ${library.by}, `, link, ', via Wikimedia Commons.');
     }
@@ -6734,8 +6772,8 @@ if (!sb) {
     const cell = n => Number.isInteger(n) && n >= 0 && n <= 99;
     for (const [page, raw] of Object.entries(v.places?.pages ?? {})) {
       if (!pageOk(page) || !raw || typeof raw !== 'object') continue;
-      const ok = Object.entries(raw.d ?? {}).filter(([id, q]) => known(id) && q && [q.p, q.c, q.r, q.w, q.h].every(cell) && q.w > 0 && q.h > 0);
-      (out.places.pages ??= {})[page] = { n: Number.isInteger(raw.n) && raw.n >= 1 && raw.n <= 99 ? raw.n : 1, d: Object.fromEntries(ok.map(([id, q]) => [id, { p: q.p, c: q.c, r: q.r, w: q.w, h: q.h }])),
+      const ok = Object.entries(raw.d ?? {}).filter(([id, q]) => (known(id) || id === 'bonjour') && q && [q.p, q.c, q.r, q.w, q.h].every(cell) && q.w > 0 && q.h > 0);
+      (out.places.pages ??= {})[page] = { ...(raw.g === 2 && { g: 2 }), ...(/^dessin2?$/.test(raw.k) && { k: raw.k }), n: Number.isInteger(raw.n) && raw.n >= 1 && raw.n <= 99 ? raw.n : 1, d: Object.fromEntries(ok.map(([id, q]) => [id, { p: q.p, c: q.c, r: q.r, w: q.w, h: q.h }])),
         ...(Array.isArray(raw.t) && { t: raw.t.slice(0, 99).map(x => typeof x === 'string' ? x.trim().slice(0, MAX_PAGE_NAME) : '') }) };
     }
     for (const vue of VUES) {

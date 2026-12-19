@@ -14,18 +14,37 @@
 // Sur téléphone (< 728 px), chaque page garde ses widgets, empilés sur toute la largeur ; la page défile en hauteur si besoin.
 window.vuePages = function vuePages(ctx) {
   const { board } = ctx;
-  const COLS = 12, ROWS = 6, PHONE_COLS = 4, NARROW = 728, PRESS_MS = 500, MOVE_PX = 8, MIN_CELL_H = 64, DOTS_MAX = 9;
+  // Grille fine (Damien, 19 déc. 2026) : 12 rangées, pour mélanger petits et grands widgets comme un vrai dashboard.
+  // Les places enregistrées avant (6 rangées, sans « g: 2 ») sont converties en doublant rangée et hauteur.
+  const COLS = 12, ROWS = 12, PHONE_COLS = 4, NARROW = 728, PRESS_MS = 500, MOVE_PX = 8, MIN_CELL_H = 32, DOTS_MAX = 9;
   const EDGE_PX = 44, DWELL_MS = 650, MAX_PAGES = 12, MAX_NAME = 24;
-  // 4 widgets au plus par page (Damien, 17 nov.) : des widgets plus grands, une page qui respire.
-  const MAX_PER_PAGE = 4;
+  // Plus de nombre maximal de widgets par page (Damien, 19 déc. 2026) : seule la place compte.
   // Pages permises par l'offre (Gratuit : 2 par mode, Damien 12 déc.) ; jamais moins que celles qui existent déjà.
   const plafond = () => Math.min(MAX_PAGES, ctx.maxPages?.() ?? MAX_PAGES);
   // Taille minimale utile de chaque widget, en cases (colonnes, rangées), sur la grille de l'ordinateur.
   // Study garde le sélecteur et le bouton visibles même avec une police agrandie à la largeur minimale.
-  const MIN = { heure: [3, 1], minuteur: [4, 3], cartes: [4, 3], cahier: [4, 3], etude: [4, 4], vol: [4, 3], semaine: [4, 2], habitudes: [4, 2], ambiance: [4, 3], lecture: [4, 3], inspiration: [4, 3], respiration: [3, 3], playlist: [4, 2], quiz: [4, 3], schemas: [4, 3], repas: [4, 3] };
-  // Taille de départ d'un widget qui n'a pas encore de place, selon son préréglage : assez grande pour que 4 widgets
-  // remplissent une page (6 × 3 cases chacun en taille moyenne).
-  const PRESET = { s: [4, 3], m: [6, 3], l: [12, 3] };
+  const MIN = { heure: [3, 2], minuteur: [4, 6], cartes: [4, 6], cahier: [4, 6], etude: [4, 8], vol: [4, 6], semaine: [4, 4], habitudes: [4, 4], ambiance: [4, 6], lecture: [4, 6], inspiration: [4, 6], respiration: [3, 6], playlist: [4, 4], quiz: [4, 6], schemas: [4, 6], repas: [4, 6] };
+  // Un widget dessiné (face des modèles Illustratif, Pixel, Glow, Minimal Dark) tient en petit carré : 2 colonnes sur 3 rangées.
+  const DESSINES = ['illustratif', 'pixel', 'glow', 'minimal'];
+  const dessine = id => DESSINES.includes(document.documentElement.dataset.modele) && !!ctx.box(id)?.querySelector(document.documentElement.dataset.modele === 'illustratif' ? ':scope > .face' : ':scope > .t-face:not([hidden])');
+  // Taille de départ d'un widget qui n'a pas encore de place, selon son préréglage (en cases de la grille fine).
+  const PRESET = { s: [4, 4], m: [4, 6], l: [8, 6] };
+  // Widget dessiné : petit carré, large ou grand, comme les widgets d'un téléphone.
+  const PRESET_DESSIN = { s: [2, 3], m: [4, 3], l: [4, 6] };
+  // Disposition des canvas validés par Damien (19 déc. 2026, maquette/themes-widgets/*-canvas.html), en cases : [c, r, w, h].
+  // Prise d'un coup quand le mode passe aux widgets dessinés ; ensuite chacun range comme il veut.
+  const CANVAS = {
+    bonjour: [0, 0, 4, 3], minuteur: [4, 0, 2, 3], compte: [6, 0, 2, 3], vol: [8, 0, 4, 3],
+    cahier: [0, 3, 4, 6], semaine: [4, 3, 4, 3], taches: [8, 3, 4, 3],
+    revisions: [4, 6, 2, 3], cartes: [6, 6, 2, 3], habitudes: [8, 6, 4, 3],
+    notes: [0, 9, 2, 3], quiz: [2, 9, 2, 3], raccourcis: [4, 9, 4, 3], heure: [8, 9, 2, 3], guide: [10, 9, 2, 3],
+    respiration: [0, 0, 4, 6], ambiance: [4, 0, 4, 3], playlist: [8, 0, 4, 3], lecture: [4, 3, 4, 3], pause: [8, 3, 2, 3], jardin: [10, 3, 2, 3],
+    inspiration: [0, 6, 4, 3], cinq: [4, 6, 2, 3], fenetre: [6, 6, 4, 3], puzzle: [10, 6, 2, 3],
+  };
+  // Version de la disposition du canvas : la changer la réapplique une fois (v2 : Bonjour devient une carte).
+  const CANVAS_V = 'dessin2';
+  const typeOf = id => ctx.box(id)?.dataset.widget ?? id;
+  const dessinPartout = () => DESSINES.includes(document.documentElement.dataset.modele);
   // Jamais un départ d'appui long : un contrôle, un champ, un texte modifiable, un dessin, un lecteur, une poignée.
   const NEVER = 'button,a,input,textarea,select,label,option,summary,[contenteditable]:not([contenteditable=false]),canvas,iframe,video,audio,svg,img,[role=slider],[role=listbox],[role=option],[role=button],[tabindex],.notes,.comet-dial,.pg-move,.pg-size,.pg-remove';
   const off = new AbortController(), signal = off.signal;
@@ -34,7 +53,7 @@ window.vuePages = function vuePages(ctx) {
   const reduced = () => motion.matches;
   const narrow = () => innerWidth < NARROW;
   const gapOf = () => parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 16;
-  const minOf = id => MIN[ctx.box(id)?.dataset.widget ?? id] ?? [3, 2];
+  const minOf = id => dessine(id) ? [2, 3] : MIN[ctx.box(id)?.dataset.widget ?? id] ?? [3, 4];
   const node = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
   // Dernière page vue, par mode et par appareil.
   const memoKey = `renzvi:pg:${ctx.mode ?? ''}`;
@@ -54,17 +73,17 @@ window.vuePages = function vuePages(ctx) {
 
   function clean(raw) {
     const d = {};
-    for (const [id, q] of Object.entries(raw?.d ?? {})) if (q && [q.p, q.c, q.r, q.w, q.h].every(Number.isInteger) && q.p >= 0) d[id] = { p: q.p, c: q.c, r: q.r, w: q.w, h: q.h };
+    const k = raw?.g === 2 ? 1 : 2;
+    for (const [id, q] of Object.entries(raw?.d ?? {})) if (q && [q.p, q.c, q.r, q.w, q.h].every(Number.isInteger) && q.p >= 0) d[id] = { p: q.p, c: q.c, r: q.r * k, w: q.w, h: q.h * k };
     const n = clamp(Number.isInteger(raw?.n) && raw.n > 0 ? raw.n : 1, 1, MAX_PAGES);
     const t = Array.from({ length: n }, (_, i) => typeof raw?.t?.[i] === 'string' ? raw.t[i].trim().slice(0, MAX_NAME) : '');
-    return { n, t, d };
+    return { n, t, d, ...(/^dessin2?$/.test(raw?.k) && { k: raw.k }) };
   }
   const name = p => state.t[p] || `Page ${p + 1}`;
   const overlaps = (a, b) => a.p === b.p && a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
   const inside = q => q.p >= 0 && q.c >= 0 && q.r >= 0 && q.c + q.w <= COLS && q.r + q.h <= ROWS;
-  // Une place est libre si elle tient dans la page, ne chevauche rien, et si la page a encore moins de 4 autres widgets.
-  const fits = (d, id, q) => inside(q) && Object.entries(d).every(([o, x]) => o === id || !overlaps(q, x))
-    && Object.entries(d).filter(([o, x]) => o !== id && x.p === q.p).length < MAX_PER_PAGE;
+  // Une place est libre si elle tient dans la page et ne chevauche rien.
+  const fits = (d, id, q) => inside(q) && Object.entries(d).every(([o, x]) => o === id || !overlaps(q, x));
   // La première place libre à partir d'une page, rangée après rangée ; la page suivante si celle-ci est pleine.
   function firstFree(d, id, w, h, from = 0) {
     for (let p = from; p < 99; p++) for (let r = 0; r + h <= ROWS; r++) for (let c = 0; c + w <= COLS; c++) {
@@ -74,9 +93,11 @@ window.vuePages = function vuePages(ctx) {
     return { p: 99, c: 0, r: 0, w, h };
   }
   function startSize(id) {
-    const box = ctx.box(id), [w0, h0] = PRESET[box?.dataset.size] ?? PRESET.m, [mw, mh] = minOf(id);
+    const q = dessine(id) && CANVAS[typeOf(id)];
+    if (q) return [q[2], q[3]];
+    const box = ctx.box(id), presets = dessine(id) ? PRESET_DESSIN : PRESET, [w0, h0] = presets[box?.dataset.size] ?? presets.m, [mw, mh] = minOf(id);
     // Une largeur réglée à la poignée dans la grille habituelle (sur 12 colonnes) est reprise telle quelle.
-    return [clamp(Number(box?.dataset.span) || w0, mw, COLS), clamp(h0, mh, ROWS)];
+    return [clamp((!dessine(id) && Number(box?.dataset.span)) || w0, mw, COLS), clamp(h0, mh, ROWS)];
   }
   // Assez de pages pour tous les widgets placés ; les noms suivent.
   function fitPages() {
@@ -90,18 +111,31 @@ window.vuePages = function vuePages(ctx) {
   function seed() {
     const ids = ctx.ids(), d = {}, arrived = [];
     let changed = Object.keys(state.d).some(id => !ids.includes(id));
+    // Premier passage aux widgets dessinés : la disposition du canvas, d'un coup, sur la première page.
+    if (dessinPartout() && state.k !== CANVAS_V && ids.some(dessine)) {
+      const canvas = {};
+      for (const id of ids) { const q = CANVAS[typeOf(id)]; if (q && dessine(id)) { const place = { p: 0, c: q[0], r: q[1], w: q[2], h: q[3] }; if (fits(canvas, id, place)) canvas[id] = place; } }
+      state = { n: state.n, t: state.t, d: canvas, k: CANVAS_V };
+      changed = true;
+    }
     for (const id of ids) {
       const q = state.d[id];
       if (!q) continue;
       const [mw, mh] = minOf(id), fixed = { ...q, w: clamp(q.w, mw, COLS), h: clamp(q.h, mh, ROWS) };
       if (fits(d, id, fixed)) { d[id] = fixed; if (fixed.w !== q.w || fixed.h !== q.h) changed = true; } else changed = true;
     }
-    for (const id of ids) if (!d[id]) { const [w, h] = startSize(id); d[id] = firstFree(d, id, w, h, state.d[id] ? 0 : page); arrived.push(id); changed = true; }
-    state = { n: state.n, t: state.t, d };
+    for (const id of ids) if (!d[id]) {
+      // Un widget dessiné qui revient prend sa place du canvas si elle est libre.
+      const q = state.k && dessine(id) && CANVAS[typeOf(id)], spot = q && { p: 0, c: q[0], r: q[1], w: q[2], h: q[3] };
+      if (spot && fits(d, id, spot)) d[id] = spot;
+      else { const [w, h] = startSize(id); d[id] = firstFree(d, id, w, h, state.d[id] ? 0 : page); }
+      arrived.push(id); changed = true;
+    }
+    state = { n: state.n, t: state.t, d, ...(state.k && { k: state.k }) };
     fitPages();
     return { changed, arrived };
   }
-  const save = () => { const { n, t, d } = state; ctx.save(structuredClone({ n: temp >= 0 ? n - 1 : n, t: temp >= 0 ? t.slice(0, -1) : t, d })); };
+  const save = () => { const { n, t, d, k } = state; ctx.save(structuredClone({ g: 2, ...(k && { k }), n: temp >= 0 ? n - 1 : n, t: temp >= 0 ? t.slice(0, -1) : t, d })); };
 
   // Téléphone : chaque page garde ses widgets, dans l'ordre de l'ordinateur, chacun sur toute la largeur.
   function phoneLayout() {
@@ -111,7 +145,7 @@ window.vuePages = function vuePages(ctx) {
       const order = ctx.ids().filter(id => state.d[id]?.p === p).sort((a, b) => state.d[a].r - state.d[b].r || state.d[a].c - state.d[b].c);
       let r = 0;
       for (const id of order) {
-        const h = clamp(state.d[id].h, 2, ROWS);
+        const h = clamp(state.d[id].h, 4, ROWS);
         d[id] = { p, c: 0, r, w: PHONE_COLS, h };
         r += h;
       }
@@ -688,8 +722,9 @@ window.vuePages = function vuePages(ctx) {
         box.classList.add('resizing');
         document.body.classList.add('layout-resizing');
       }
-      const w = clamp(Math.round((ev.clientX - left + m.gap) / (m.cw + m.gap)), mw, COLS - from.c);
-      const h = clamp(Math.round((ev.clientY - top + m.gap) / (m.ch + m.gap)), mh, ROWS - from.r);
+      // Relatif au point de départ : sur la grille fine, la poignée est plus haute qu'une demi-rangée.
+      const w = clamp(from.w + Math.round((ev.clientX - e.clientX) / (m.cw + m.gap)), mw, COLS - from.c);
+      const h = clamp(from.h + Math.round((ev.clientY - e.clientY) / (m.ch + m.gap)), mh, ROWS - from.r);
       const q = { ...from, w, h };
       if (q.w === last.w && q.h === last.h) return;
       // Une taille libre s'applique tout de suite (le contenu suit) ; une taille qui toucherait un voisin est montrée, refusée.
@@ -896,6 +931,6 @@ window.vuePages = function vuePages(ctx) {
     pages: () => Array.from({ length: state.n - (temp >= 0 ? 1 : 0) }, (_, p) => ({ name: name(p), custom: !!state.t[p], count: onPageIds(p).length })),
     current: () => page,
     destination: p => destination(p),
-    add: addPage, rename: renamePage, remove: removePage, goTo: selectPage, max: MAX_PAGES, perPage: MAX_PER_PAGE,
+    add: addPage, rename: renamePage, remove: removePage, goTo: selectPage, max: MAX_PAGES,
   };
 };
