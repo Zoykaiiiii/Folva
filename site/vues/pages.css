@@ -7,6 +7,10 @@
   scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none
 }
 .pg-viewport:has(>.board[data-vue=pages])::-webkit-scrollbar{display:none}
+/* Damien (19 déc.) : une barre sombre apparaissait sous les widgets en glissant d'une page à l'autre (barre de défilement de Safari).
+   Sélecteur simple en plus : certains navigateurs ignorent ::-webkit-scrollbar derrière :has(). */
+.pg-viewport{scrollbar-width:none}
+.pg-viewport::-webkit-scrollbar{display:none;width:0;height:0}
 .board[data-vue=pages]{
   width:var(--pg-track-width);margin-left:var(--pg-left);
   grid-template-columns:var(--pg-columns);column-gap:0;

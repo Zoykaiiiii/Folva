@@ -634,6 +634,19 @@
     FACES[type] = ctx => { const d = base(ctx); d.glow ??= (s, w, h) => dessin(s, w, h, ctx); return d; };
   }
 
+  // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
+  // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
+  // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu : leur bouton ou leur toile servent dès la carte.
+  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'agenda', 'courses', 'depenses', 'abos', 'ambiances'];
+  const simple = ctx => {
+    const etat = () => ({ titre: ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent.trim() ?? '', meta: ctx.meta?.textContent.trim() ?? '' });
+    const ico = type => { const i = window.renzviIcone?.(type); if (i) i.classList.add('t-ico'); return i ?? div('t-ico'); };
+    const type = ctx.body.parentElement?.dataset.widget || '';
+    const dessin = (s, w) => [ico(type), Object.assign(div('t-simple-titre', court(s.titre, w > 250 ? 40 : 22))), div('t-simple-meta', s.meta)];
+    return { etat, clic: () => ctx.open?.(), pixel: dessin, glow: dessin, minimal: dessin };
+  };
+  for (const type of SIMPLES) FACES[type] ??= simple;
+
   // Bonjour n'est pas un widget monté : le dashboard le passe en carte de la grille en Pixel, et cette face le dessine.
   // Tout vient de la bannière elle-même (prénom, date, bilan) ; l'heure suit l'horloge.
   let bonjourStop;

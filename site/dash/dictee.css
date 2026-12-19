@@ -12,3 +12,7 @@
 .dictee-status.bad{color:var(--error)}
 .dictee-privacy{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--slate)}
 .dictee-privacy:empty{display:none}
+/* Petite carte (Damien, 19 déc. : micro coupé) : la note d'info passe dans la vue agrandie, les lignes vides ne prennent plus de place. */
+.widget:not(.zoomed)>.body>.dictee-text{min-height:0}
+.widget:not(.zoomed)>.body>.dictee-privacy{display:none}
+.widget:not(.zoomed)>.body>:is(.dictee-live,.dictee-status):empty{display:none}

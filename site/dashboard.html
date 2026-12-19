@@ -4799,6 +4799,8 @@ if (!sb) {
     const polished = legacyPolish();
     const finish = polished ? 'verre-poli-v1' : screen.look.modele;
     for (const b of $('look-modele').children) b.setAttribute('aria-pressed', b.dataset.value === finish);
+    // Dans un des 3 thèmes, le panneau ne montre plus qu'eux : le titre devient « Thème ».
+    $('set-modele').textContent = (window.FOLVA_THEMES || []).some(([id]) => id === finish) ? 'Thème' : 'Finition des widgets';
     $('fini-poli').dataset.fini = polished ? 'poli' : 'classique';
     $('fini-poli').firstElementChild.dataset.apercuModele = polished ? 'classique' : 'verre-poli-v1';
     const flou = polished ? screen.look.poliFlou : screen.look.flou ?? (matchMedia('(max-width:760px)').matches ? 12 : 24);
@@ -4824,6 +4826,48 @@ if (!sb) {
     drawMyFonts();
     for (const key of ['coins', 'densite']) for (const b of $(`look-${key}`).children) b.setAttribute('aria-pressed', b.dataset.value === screen.look[key]);
     rememberLook();
+  }
+  // Premier lancement (labo) : on choisit son thème avant tout. Montré tant que le compte n'a ni Pixel, ni Glow, ni Minimal Dark.
+  // Les tests automatiques (navigator.webdriver) ne le voient pas, sauf avec ?choix=1, pour ne pas bloquer leurs parcours.
+  function choisirTheme() {
+    const THEMES = window.FOLVA_THEMES || [];
+    const force = new URLSearchParams(location.search).has('choix');
+    if (!LABO || $('theme-choix') || (!force && (navigator.webdriver || THEMES.some(([id]) => id === screen.look.modele)))) return;
+    const ECHANT = {
+      pixel: ['Rétro, calme, en noir et or.', '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#e2a22e"><rect x="10" y="2" width="4" height="4"/><rect x="6" y="6" width="12" height="4"/><rect x="2" y="10" width="20" height="4"/><rect x="6" y="14" width="12" height="4"/><rect x="10" y="18" width="4" height="4"/></g></svg><b>12j</b>'],
+      glow: ['Des couleurs vives qui brillent.', '<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="58" fill="none" stroke="rgb(255 255 255/.15)" stroke-width="16"/><circle cx="75" cy="75" r="58" fill="none" stroke="#ffd6a8" stroke-width="16" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="250" transform="rotate(-90 75 75)"/></svg><b>1/4</b>'],
+      minimal: ['Noir, net, une couleur par carte.', '<svg viewBox="0 0 300 300" aria-hidden="true"><path d="M120 300 A160 160 0 0 1 280 140" fill="none" stroke="#f0647e" stroke-width="22" stroke-linecap="round"/></svg><b>12</b>'],
+    };
+    let choix = THEMES.some(([id]) => id === screen.look.modele) ? screen.look.modele : 'glow';
+    const dlg = el('dialog', 'theme-choix');
+    dlg.id = 'theme-choix';
+    dlg.setAttribute('aria-labelledby', 'theme-choix-titre');
+    const titre = el('h2', '', 'Choisis le style de ton tableau');
+    titre.id = 'theme-choix-titre';
+    const liste = el('div', 'theme-choix-liste');
+    liste.setAttribute('role', 'group');
+    liste.setAttribute('aria-labelledby', 'theme-choix-titre');
+    const go = button('primary', '', () => { setLook('modele', choix); dlg.close(); });
+    const marquer = () => {
+      for (const b of liste.children) b.setAttribute('aria-pressed', b.dataset.value === choix);
+      go.textContent = `Continuer avec ${THEMES.find(([id]) => id === choix)[1]}`;
+    };
+    for (const [id, nom] of THEMES) {
+      const b = button('theme-choix-carte', '', () => { choix = id; marquer(); });
+      b.dataset.value = id;
+      const ech = el('span', 'theme-choix-ech');
+      ech.dataset.theme = id;
+      ech.innerHTML = ECHANT[id]?.[1] ?? '';
+      b.append(ech, el('strong', '', nom), el('span', 'desc', ECHANT[id]?.[0] ?? ''));
+      liste.append(b);
+    }
+    dlg.append(titre, el('p', 'desc', 'Tu pourras le changer quand tu veux dans Personnaliser.'), liste, go);
+    // Échap ne laisse pas un tableau sans thème : il garde le choix en cours.
+    dlg.addEventListener('cancel', e => { e.preventDefault(); go.click(); });
+    marquer();
+    document.body.append(dlg);
+    dlg.showModal();
+    go.focus();
   }
   function setLook(key, value) {
     endFontPreview();
@@ -6065,6 +6109,7 @@ if (!sb) {
     for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), user);
     drawPages();
     drawAide();
+    choisirTheme();
     $('open-add').onclick = () => openCatalog(user);
     if (LABO || planActuel === 'worker') chargerZvi();
     $('cat-search').oninput = () => drawCatalog(user);
@@ -6386,7 +6431,8 @@ if (!sb) {
     const box = el('section', 'widget glass');
     const instance = availableInstance(w.id, currentPage);
     if (WIDGET_MODELS[w.id]) box.dataset.widgetModel = widgetModel(w.id, instance);
-    if (box.dataset.widgetModel || w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
+    // Labo : l'aperçu prend les couleurs du thème, rangées par type de widget.
+    if (LABO || box.dataset.widgetModel || w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
     box.dataset.size = pickedSize;
     iconeVide(box, w.id);
     const meta = el('p', 'meta'), body = el('div', 'body'), boxHead = el('div', 'head');
