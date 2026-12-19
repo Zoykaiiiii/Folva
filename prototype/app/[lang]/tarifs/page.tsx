@@ -9,28 +9,28 @@ import "../accueil.css";
 import "./pricing.css";
 
 
-import { alternes, langueDe, type Langue } from "@/lib/langue";
+import { langueDe, metaPage, type Langue } from "@/lib/langue";
 
 // Textes de /tarifs en français et en anglais (langue choisie par proxy.ts d'après le navigateur). Prix TTC, en euros dans les deux langues.
 const TXT = {
   fr: {
-    titreOnglet: "Tarifs · Folva", resume: "Découvre les offres Gratuit, Pro et Worker de Folva.",
+    titreOnglet: "Tarifs Folva — offres Gratuit, Pro et Worker de ton espace d’études IA", resume: "Tarifs Folva TTC : Gratuit à 0 €, Pro à 7,99 € et Worker à 14,99 € par mois. Flashcards IA, minuteur focus et planning de révisions.",
     titre: "Choisis ton offre",
     description: "Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
     mois: "mois", creer: "Créer mon espace", commencer: "Commencer gratuitement", gratuit: "Gratuit",
     descGratuit: "Organise ton quotidien.", descPro: "Révise tes cours avec l’IA.", descWorker: "Pour les gros volumes de cours.",
-    fGratuit: ["Minuteur, tâches, notes et habitudes", "2 pages de widgets par mode", "Cahier, flashcards et révisions du jour", "Modes et fonds d’écran"],
+    fGratuit: ["Minuteur, tâches, notes et habitudes", "1 page de widgets par mode, autant qu’il en tient", "Cahier, flashcards et révisions du jour", "Modes et fonds d’écran"],
     fPro: ["Tout le plan Gratuit", "Jusqu’à 12 pages de widgets par mode", "Cartes, quiz et résumés à partir de tes cours", "Schémas et espace Study", "Polices perso et fond d’écran en vidéo"],
     fWorker: ["Tout le plan Pro", "Zvi, l’assistant de ton tableau", "4 fois plus de crédits IA que Pro", "PDF jusqu’à 300 pages"],
     locale: "fr-FR", integrations: "Intégrations", gmail: "Gmail : bêta, sur demande",
   },
   en: {
-    titreOnglet: "Pricing · Folva", resume: "See Folva's Free, Pro and Worker plans.",
+    titreOnglet: "Folva Pricing — Free, Pro & Worker Plans for Your AI Study Workspace", resume: "Folva pricing, tax included: Free at €0, Pro at €7.99 and Worker at €14.99 a month. AI flashcards, focus timer and study planner.",
     titre: "Choose your plan",
     description: "Launch prices, tax included.\nPaid plans open soon: nothing is charged today.",
     mois: "month", creer: "Create my space", commencer: "Start for free", gratuit: "Free",
     descGratuit: "Organize your day.", descPro: "Study your classes with AI.", descWorker: "For heavy course loads.",
-    fGratuit: ["Timer, tasks, notes and habits", "2 widget pages per mode", "Notebook, flashcards and daily review", "Modes and wallpapers"],
+    fGratuit: ["Timer, tasks, notes and habits", "1 widget page per mode, as many as fit", "Notebook, flashcards and daily review", "Modes and wallpapers"],
     fPro: ["Everything in Free", "Up to 12 widget pages per mode", "Flashcards, quizzes and summaries from your classes", "Diagrams and Study space", "Custom fonts and video wallpaper"],
     fWorker: ["Everything in Pro", "Zvi, your board's assistant", "4x more AI credits than Pro", "PDFs up to 300 pages"],
     locale: "en-US", integrations: "Integrations", gmail: "Gmail: beta, on request",
@@ -39,7 +39,7 @@ const TXT = {
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/tarifs">): Promise<Metadata> {
   const lang = await langueDe(params), t = TXT[lang];
-  return { title: t.titreOnglet, description: t.resume, alternates: { canonical: `/${lang}/tarifs`, languages: alternes("/tarifs") } };
+  return metaPage(lang, "/tarifs", t.titreOnglet, t.resume);
 }
 
 // Carte Worker : les logos de toutes les intégrations (demande de Damien, 12 déc.) ; Gmail marqué bêta, sur demande.
@@ -48,7 +48,7 @@ function Integrations({ t }: { t: (typeof TXT)["fr"] }) {
   return (
     <div className="prix-integ">
       <p>{t.integrations}</p>
-      <ul>{tous.map((g) => <li key={g.nom}><LogoIntegration g={g} /><span className="fz-masque">{g.nom === "Emploi du temps" && t.locale === "en-US" ? "Class schedule" : g.nom}</span></li>)}</ul>
+      <ul>{tous.map((g) => <li key={g.nom}><LogoIntegration g={g} />{!g.src && <span className="fz-masque">{g.nom === "Emploi du temps" && t.locale === "en-US" ? "Class schedule" : g.nom}</span>}</li>)}</ul>
       <small>{t.gmail}</small>
     </div>
   );

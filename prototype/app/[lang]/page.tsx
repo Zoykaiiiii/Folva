@@ -7,30 +7,30 @@ import ZviScene from "@/components/landing/ZviScene";
 import EnTete from "@/components/landing/EnTete";
 import { INTEGRATIONS, LogoIntegration, type Integration } from "@/components/landing/integrations";
 import PiedDePage from "@/components/landing/PiedDePage";
-import Fin from "@/components/landing/Fin";
+import Fin, { TXT as FAQ } from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
-import { alternes, langueDe, type Langue } from "@/lib/langue";
+import { SITE, langueDe, metaPage, type Langue } from "@/lib/langue";
 import "./accueil.css";
 
 
 // Textes de l'accueil en français et en anglais (la langue vient de proxy.ts, d'après le navigateur).
 const TXT = {
   fr: {
-    titreOnglet: "Folva — tout ton quotidien, sur un seul écran",
-    resume: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique réunis dans un tableau que tu composes avec des widgets.",
+    titreOnglet: "Folva — espace d’études IA, flashcards et tableau de bord étudiant",
+    resume: "Folva, l’espace d’études étudiant : planning de révisions, flashcards IA, minuteur focus, notes et musique réunis sur un seul tableau. Gratuit.",
     sauter: "Aller au contenu",
     creer: "Créer mon espace", acceder: "Accéder à mon espace",
     news: "Prix de lancement : Pro à 7,99 € par mois",
     h1: "Tout ton quotidien, sur un seul écran.",
     lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.",
     voirTarifs: "Voir les tarifs",
-    altHero: "Un tableau Folva : des widgets posés sur un fond d'écran",
+    altHero: "Tableau de bord étudiant Folva : widgets minuteur focus, tâches, notes, flashcards et musique sur un fond d'écran",
     s2: ["Organise,", "révise,", "et concentre-toi."],
     tour: [
-      { id: "widgets", titre: "Widgets", texte: "Compose ton tableau : déplace, agrandis et range tes widgets en pages et en modes, avec ton fond et ta couleur." },
-      { id: "study", titre: "Study", texte: "Importe tes cours en PDF, lis-les dans le Cahier, fais-en des flashcards et révise au bon moment." },
-      { id: "focus", titre: "Focus", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
-      { id: "perso", titre: "Personnalisation", texte: "Tout se règle à ton goût : thème, couleur, fond d'écran, et même ta propre police. Ton tableau ne ressemble à aucun autre." },
+      { id: "widgets", titre: "Widgets", alt: "Widgets Folva déplacés et agrandis sur le tableau, rangés en pages et en modes", texte: "Compose ton tableau : déplace, agrandis et range tes widgets en pages et en modes, avec ton fond et ta couleur." },
+      { id: "study", titre: "Study", alt: "Un cours PDF ouvert dans le Cahier Folva, à côté de ses flashcards de révision", texte: "Importe tes cours en PDF, lis-les dans le Cahier, fais-en des flashcards et révise au bon moment." },
+      { id: "focus", titre: "Focus", alt: "Minuteur focus Folva en cours, avec le temps de concentration du jour", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
+      { id: "perso", titre: "Personnalisation", alt: "Réglages de personnalisation Folva : thème, couleur, fond d'écran et police", texte: "Tout se règle à ton goût : thème, couleur, fond d'écran, et même ta propre police. Ton tableau ne ressemble à aucun autre." },
     ],
     integrations: "Intégrations", emploi: "Emploi du temps",
     s3: ["Tout en un,", "sans changer d'appli."],
@@ -39,21 +39,21 @@ const TXT = {
     bientot: "Bientôt :", et: "et",
   },
   en: {
-    titreOnglet: "Folva — your whole day, on one screen",
-    resume: "Your classes, study sessions, timer, tasks, notes and music in one board you build with widgets.",
+    titreOnglet: "Folva — AI Study Workspace, Flashcards & Student Dashboard",
+    resume: "Folva is the student workspace with a study planner, AI flashcards, a focus timer, notes and music, all on one dashboard. Free to start.",
     sauter: "Skip to content",
     creer: "Create my space", acceder: "Go to my space",
     news: "Launch price: Pro at €7.99 a month",
     h1: "Your whole day, on one screen.",
     lead: "Your classes, study sessions, timer, tasks, notes and music, all in one board you build with widgets.",
     voirTarifs: "See pricing",
-    altHero: "A Folva board: widgets laid out on a wallpaper",
+    altHero: "Folva student dashboard: focus timer, tasks, notes, flashcards and music widgets on a wallpaper",
     s2: ["Plan,", "study,", "and focus."],
     tour: [
-      { id: "widgets", titre: "Widgets", texte: "Build your board: move, resize and sort your widgets into pages and modes, with your own wallpaper and color." },
-      { id: "study", titre: "Study", texte: "Import your classes as PDFs, read them in the Notebook, turn them into flashcards and review at the right time." },
-      { id: "focus", titre: "Focus", texte: "Start a timer or a focus flight. Your focus time is tracked to the second." },
-      { id: "perso", titre: "Customization", texte: "Make it yours: theme, color, wallpaper, even your own font. No two boards look the same." },
+      { id: "widgets", titre: "Widgets", alt: "Folva widgets being moved and resized on the board, sorted into pages and modes", texte: "Build your board: move, resize and sort your widgets into pages and modes, with your own wallpaper and color." },
+      { id: "study", titre: "Study", alt: "A PDF class open in the Folva Notebook, next to its study flashcards", texte: "Import your classes as PDFs, read them in the Notebook, turn them into flashcards and review at the right time." },
+      { id: "focus", titre: "Focus", alt: "Folva focus timer running, with today's focus time", texte: "Start a timer or a focus flight. Your focus time is tracked to the second." },
+      { id: "perso", titre: "Customization", alt: "Folva customization settings: theme, color, wallpaper and font", texte: "Make it yours: theme, color, wallpaper, even your own font. No two boards look the same." },
     ],
     integrations: "Integrations", emploi: "Class schedule",
     s3: ["All in one,", "no app switching."],
@@ -65,7 +65,7 @@ const TXT = {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const lang = await langueDe(params), t = TXT[lang];
-  return { title: t.titreOnglet, description: t.resume, alternates: { canonical: `/${lang}`, languages: alternes("") } };
+  return metaPage(lang, "", t.titreOnglet, t.resume);
 }
 
 // Deuxième partie (d'après la preview Refero de Framer) : liste fixe à gauche, une grande image par élément à droite.
@@ -83,12 +83,28 @@ const A_VENIR = INTEGRATIONS.filter((g) => g.bientot);
 const RANGEES = [0, 1, 2].map((d) => [...DISPO.slice(d), ...DISPO.slice(0, d)]);
 const COPIES = 2; // deux copies couvrent la largeur ; le défilement avance d'une copie
 
+// Données structurées (JSON-LD) pour Google : l'appli et sa FAQ, mot pour mot celle de Fin.tsx.
+// Prix TTC repris de app/[lang]/tarifs/page.tsx (offres() : 0, 7.99, 14.99) : les changer aux deux endroits. Aucune note ni avis (rien d'inventé).
+function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue] }) {
+  const offre = (name: string, price: string) => ({ "@type": "Offer", name, price, priceCurrency: "EUR", url: `${SITE}/${lang}/tarifs` });
+  const donnees = [
+    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Folva", applicationCategory: "EducationalApplication",
+      operatingSystem: "Web", url: `${SITE}/${lang}`, inLanguage: lang, description: t.resume,
+      offers: [offre(lang === "fr" ? "Gratuit" : "Free", "0"), offre("Pro", "7.99"), offre("Worker", "14.99")] },
+    { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang,
+      mainEntity: FAQ[lang].questions.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
+  ];
+  // « < » échappé : un texte ne peut pas fermer la balise script.
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees).replace(/</g, "\\u003c") }} />;
+}
+
 
 export default async function Page({ params }: PageProps<"/[lang]">) {
   const lang = await langueDe(params), t = TXT[lang], TOUR = t.tour;
   const nom = (g: Integration) => g.nom === "Emploi du temps" ? t.emploi : g.nom;
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
+      <DonneesStructurees lang={lang} t={t} />
       <a href="#contenu" className="fz-skip">{t.sauter}</a>
       <EnTete lang={lang} />
 
@@ -121,7 +137,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
           <div className="fz-tour-imgs">
             {TOUR.map((t, i) => (
               <figure key={t.id} style={{ ["--n" as string]: i }}>
-                <Visuel nom={`tour-${t.id}.webp`} w={2520} h={1576} alt={`Folva, ${t.titre}`} sizes="(max-width: 899px) 100vw, 1260px" className="fz-frame" />
+                <Visuel nom={`tour-${t.id}.webp`} w={2520} h={1576} alt={t.alt} sizes="(max-width: 899px) 100vw, 1260px" className="fz-frame" />
               </figure>
             ))}
           </div>
@@ -135,7 +151,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
             <li key={r} className="fz-grappe-rangee" aria-hidden={r > 0 || undefined}>
               <ul className="fz-defile" style={{ ["--duree" as string]: `${[38, 46, 42][r]}s`, ["--copies" as string]: COPIES }}>
                 {Array.from({ length: COPIES }, () => rangee).flat().map((g, i) => (
-                  <li key={i} className="fz-tuile" aria-hidden={i >= rangee.length || undefined}><LogoIntegration g={g} /><span className="fz-masque">{nom(g)}</span></li>
+                  <li key={i} className="fz-tuile" aria-hidden={i >= rangee.length || undefined}><LogoIntegration g={g} />{!g.src && <span className="fz-masque">{nom(g)}</span>}</li>
                 ))}
               </ul>
             </li>
@@ -145,7 +161,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
         <div className="fz-s3-texte">
           <h2 id="fz-s3-titre">{t.s3[0]}<br /> {t.s3[1]}</h2>
           <p>{t.s3texte}</p>
-          <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="" width={20} height={20} loading="lazy" />{t.gmail}</p>
+          <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="Logo Gmail" width={20} height={20} loading="lazy" />{t.gmail}</p>
           <p className="fz-s3-beta fz-s3-bientot"><span className="fz-s3-logos" aria-hidden="true">{A_VENIR.filter((g) => g.src || g.d || g.Icone).map((g) => <LogoIntegration key={g.nom} g={g} />)}</span>
             {t.bientot} {A_VENIR.map(nom).join(", ").replace(/, ([^,]*)$/, ` ${t.et} $1`)}.</p>
           <AccountLink className="fz-btn fz-btn-2" acceder={t.acceder}>{t.creer}</AccountLink>

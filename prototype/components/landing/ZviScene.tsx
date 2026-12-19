@@ -109,19 +109,20 @@ function IntroZvi({ t }: { t: Textes }) {
 
   const c = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
   const e = (t: number) => 1 - Math.pow(1 - t, 3);
-  const f = c(p, 0, 0.34) * TITRE.length, q = e(c(p, 0.38, 0.7)), r = e(c(p, 0.72, 0.84));
+  const w = 100 / TITRE.length, pf = c(p, 0, 0.34) * (100 + w), q = e(c(p, 0.38, 0.7)), r = e(c(p, 0.72, 0.84));
   const oeil = { transform: `scaleY(${(0.06 + 0.94 * r).toFixed(3)})` };
 
   return (
     <div ref={bloc} className={"zs-intro" + (vu ? " vu" : "")}>
       <div className="zs-scene">
         <div className="zs-groupe">
-          <h2 id="fz-s4-titre" className="zs-titre" aria-label={TITRE}
-            style={{ opacity: 1 - c(q, 0.25, 0.9), transform: `translate(-50%, calc(-50% - ${(q * 30).toFixed(2)}svh)) scale(${(1 - 0.3 * q).toFixed(3)})` }}>
-            {TITRE.split("").map((l, i) => {
-              const v = Math.round(44 + 211 * Math.min(1, Math.max(0, f - i)));
-              return <span key={i} aria-hidden="true" style={{ color: `rgb(${v} ${v} ${v})` }}>{l}</span>;
-            })}
+          {/* Texte d'un seul tenant (lisible par Google et les lecteurs d'écran) ; le remplissage lettre à lettre est un dégradé clippé au texte,
+              dont le bord avance d'une largeur de lettre environ (w %) à chaque lettre remplie. */}
+          <h2 id="fz-s4-titre" className="zs-titre"
+            style={{ opacity: 1 - c(q, 0.25, 0.9), transform: `translate(-50%, calc(-50% - ${(q * 30).toFixed(2)}svh)) scale(${(1 - 0.3 * q).toFixed(3)})`,
+              color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
+              backgroundImage: `linear-gradient(90deg, #fff ${(pf - w).toFixed(2)}%, rgb(44 44 44) ${pf.toFixed(2)}%)` }}>
+            {TITRE}
           </h2>
           <span className="zs-zvi" role="img" aria-label={t.zvi}
             style={{ opacity: Math.min(1, q * 2), transform: `translateY(${((1 - q) * 70).toFixed(2)}svh) scale(${(0.82 + 0.18 * q).toFixed(3)})` }}>

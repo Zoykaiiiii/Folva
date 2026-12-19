@@ -1,6 +1,28 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "landing", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "prototype", "run", "dev", "--", "-p", "3210"], "port": 3210 }
+    {
+      "name": "landing",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "prototype",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3210"
+      ],
+      "port": 3210
+    },
+    {
+      "name": "dashboard-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tests/demo.cjs",
+        "4173"
+      ],
+      "port": 4173
+    }
   ]
 }

@@ -18,7 +18,7 @@ export const INTEGRATIONS: Integration[] = [
 ];
 
 export function LogoIntegration({ g }: { g: Integration }) {
-  if (g.src) return <img src={g.src} alt="" width={40} height={40} />; // pas de chargement différé : les copies hors champ entrent en défilant
+  if (g.src) return <img src={g.src} alt={`Logo ${g.nom}`} width={40} height={40} />; // le alt donne le nom (pas de texte masqué à côté pour ces logos) ; pas de chargement différé : les copies hors champ entrent en défilant
   if (g.Icone) return <g.Icone aria-hidden="true" strokeWidth={1.5} />;
   if (g.couleur) return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={g.d} fill={g.couleur} /></svg>;
   if (g.nom === "Spotify") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#000" /><path d={g.d} fill="#1ED760" /></svg>;

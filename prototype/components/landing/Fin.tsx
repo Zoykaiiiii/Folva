@@ -5,7 +5,7 @@ import type { Langue } from "@/lib/langue";
 // Fin de l'accueil : FAQ en deux colonnes (d'après « Dual Column FAQ », shadcn sur 21st.dev / nusaiba.dev faqs-4),
 // puis appel final (d'après « Call To Action » de Tailark sur 21st.dev). Accordéon natif <details> : pas de JavaScript.
 // Chaque réponse est vérifiée : site/legal.html (confidentialité), PLANS de site/dashboard.html, page « À venir ».
-const TXT: Record<Langue, { surtitre: string; titre: string; intro: string; questions: [string, string][]; ctaTitre: string; ctaTexte: string; creer: string; acceder: string; tarifs: string }> = {
+export const TXT: Record<Langue, { surtitre: string; titre: string; intro: string; questions: [string, string][]; ctaTitre: string; ctaTexte: string; creer: string; acceder: string; tarifs: string }> = {
   fr: {
     surtitre: "FAQ", titre: "Tes questions sur Folva", intro: "Les réponses courtes, avant de créer ton espace.",
     questions: [

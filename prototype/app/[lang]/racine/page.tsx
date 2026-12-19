@@ -6,5 +6,5 @@ export { default } from "../page";
 
 export async function generateMetadata(props: PageProps<"/[lang]/racine">): Promise<Metadata> {
   const meta = await metaAccueil(props);
-  return { ...meta, alternates: { ...meta.alternates, canonical: "/" } };
+  return { ...meta, alternates: { ...meta.alternates, canonical: "/" }, openGraph: { ...meta.openGraph, url: "/" } };
 }

@@ -21,7 +21,6 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     description: lang === "en"
       ? "Your classes become your study sessions. Your whole day fits on one screen."
       : "Tes cours deviennent tes révisions. Ta journée tient sur un seul écran.",
-    robots: { index: false }, // à retirer au lancement
     manifest: "/manifest.webmanifest",
     icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   };
