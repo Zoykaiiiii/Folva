@@ -138,6 +138,9 @@ try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (co
 html{background:var(--ground)}
 body{isolation:isolate;font:400 16px/1.5 var(--sans);letter-spacing:-.008em;color:var(--ink);background:var(--ground);min-height:100dvh;padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
 /* Le fond : une couche par photo, pour passer de l'une à l'autre en fondu quand on change de mode. */
+/* Transition en pixels du changement de mode : sous la barre latérale, au-dessus du reste. */
+.fv-pixels{position:fixed;inset:0;z-index:39;width:100vw;height:100vh;pointer-events:none}
+.fv-pixels-on #wall i,.fv-pixels-on .widget.arrive{transition:none!important;animation:none!important}
 #wall{position:fixed;inset:0;z-index:-1;background:var(--ground);overflow:hidden}
 #wall i{position:absolute;inset:0;overflow:hidden;background:var(--img) center/cover no-repeat;opacity:0;transition:opacity .7s ease}
 /* Fond dézoomé : la photo plus petite (::after, nette), posée sur une copie floue d'elle-même qui remplit les bords (::before).
@@ -1429,6 +1432,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/minuteur.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/funnel.js"></script>
+<script src="dash/pixel-mode.js"></script>
 <script src="dash/focus-history.js"></script>
 <script src="dash/option-wheel.js"></script>
 <script src="dash/modes.js"></script>
@@ -6258,7 +6262,8 @@ if (!sb) {
         holdAction: target => target.closest?.('#bonjour-banner') ? askHideBonjour : null,
         pages: () => screen.pages,
         current: () => currentPage,
-        show: id => showPage(id),
+        // Changement de mode depuis la roue : transition en pixels (dash/pixel-mode.js).
+        show: id => id === currentPage || !window.folvaPixelMode ? showPage(id) : window.folvaPixelMode(() => showPage(id)),
         remove: askDeletePage,
         canCreate: () => screen.pages.length < MAX_SCREEN_PAGES,
         create: ({ name, icon, accent, sameWall }) => {
