@@ -17,7 +17,7 @@ const { start } = require('./demo.cjs');
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${srv.url}/dashboard.html?profil=${profil}&bac=${bac}`);
-    await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden])');
+    await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden]), .funnel h1');
     return { page, context, db: srv.bac(profil, bac), reload: () => page.reload().then(() => page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden])')) };
   };
   const saved = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
@@ -172,14 +172,12 @@ const { start } = require('./demo.cjs');
     await context.close();
   }
 
-  // 4. Premier lancement : inchangé, puis l'aide accompagne.
+  // 4. Premier lancement : le funnel (détaillé dans funnel.check.cjs) ; « Passer » donne Study et Chill, puis l'aide accompagne.
   {
     const { page, context, db } = await open('nouveau');
-    await page.getByRole('button', { name: 'Continuer' }).click();
-    await page.getByRole('button', { name: 'Commencer sans widget' }).click();
-    assert.ok(await page.isVisible('#board-empty'));
+    await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
+    await page.waitForSelector('#board .widget:not([hidden])');
     assert.ok(await page.isVisible('#aide'));
-    assert.deepEqual(await page.locator('#aide li').evaluateAll(l => l.map(x => x.classList.contains('fait'))), [false, false, false]);
     await saved(page);
     assert.equal(db.rows.ecran.done, true);
     await context.close();

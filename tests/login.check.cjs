@@ -244,32 +244,26 @@ async function openDashboard(browser, base, options, rows, prepare) {
   {
     const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: null });
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('#setup:not([hidden])');
-    assert.equal(await page.locator('h1:visible').textContent(), "Choisis ton fond d'écran");
+    // Le funnel (détaillé dans funnel.check.cjs) remplace le choix du fond ; « Passer » donne Study et Chill.
+    await page.waitForSelector('.funnel h1');
+    assert.match(await page.locator('.funnel h1').textContent(), /Bienvenue/);
     assert.equal(await page.locator('.widget').count(), 0);
     assert.equal(await page.isVisible('#title-bonjour'), false);
-    await shot(page, 'setup-fond');
-    await page.locator('[data-wall=foret]').click();
-    assert.equal(await page.locator('[data-wall=foret]').getAttribute('aria-pressed'), 'true');
-    assert.ok(await page.evaluate(() => document.body.classList.contains('has-wall')));
-    assert.match(await page.textContent('#credit'), /Ximonic/);
-    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--wall').includes('foggy-fanal'));
-    await page.getByRole('button', { name: 'Continuer' }).click();
-    await shot(page, 'setup-widgets');
-    await page.getByRole('button', { name: 'Installer Study et Chill' }).click();
+    await shot(page, 'setup-funnel');
+    await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
+    await page.waitForSelector('#board .widget:not([hidden])');
     assert.equal(await page.locator('.widget:visible').count(), 8, 'Study : le cahier, les révisions, les flashcards et les 5 widgets de travail (8 = plafond Gratuit)');
     assert.deepEqual(await modeNames(page), ['Study', 'Chill']);
     assert.equal(await modeNow(page), 'Study');
     assert.equal(await page.isVisible('#setup'), false);
     await saved(page);
     assert.deepEqual(db.rows.ecran.pages, [{ id: 'study', name: 'Study' }, { id: 'chill', name: 'Chill', wall: 'lac' }]);
-    assert.equal(db.rows.ecran.wallpaper, 'foret');
+    assert.equal(db.rows.ecran.wallpaper, 'blanc');
     assert.equal(db.rows.ecran.widgets.length, 14); // Study 8 + Chill 6
     await shot(page, 'ecran-photo');
     await page.reload();
     await page.waitForSelector('.widget');
-    assert.equal(await page.isVisible('#setup'), false);
-    assert.ok(await page.evaluate(() => document.body.classList.contains('has-wall')));
+    assert.equal(await page.locator('.funnel').count(), 0);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -390,19 +384,17 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await fresh.context.close();
   }
 
-  // Premier lancement interrompu : on le reprend, avec le fond déjà choisi. Sans widget : l'écran le dit.
+  // Premier lancement interrompu : le funnel revient, le fond déjà choisi reste.
   {
     const { context, page, db } = await openDashboard(browser, base, { viewport: { width: 390, height: 844 } }, { ecran: { wallpaper: 'dune', widgets: [], done: false } });
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('#setup:not([hidden])');
-    assert.equal(await page.locator('[data-wall=dune]').getAttribute('aria-pressed'), 'true');
+    await page.waitForSelector('.funnel h1');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await page.getByRole('button', { name: 'Continuer' }).click();
-    await page.getByRole('button', { name: 'Commencer sans widget' }).click();
-    assert.equal(await page.locator('.widget').count(), 0);
-    assert.ok(await page.isVisible('#board-empty'));
+    await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
+    await page.waitForSelector('#board .widget:not([hidden])');
     await saved(page);
     assert.equal(db.rows.ecran.done, true);
+    assert.equal(db.rows.ecran.wallpaper, 'dune');
     await context.close();
   }
 

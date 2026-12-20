@@ -1,0 +1,163 @@
+// Funnel des nouveaux comptes (site/dash/funnel.js) sur le serveur de démo (Supabase simulé, profil « nouveau ») :
+// parcours étudiant avec date d'exam (widgets posés, compte à rebours rempli, thème, réponses gardées), branche Créatif
+// (autres questions, page « Travail »), « Passer » (tableau par défaut), et ça ne revient pas au rechargement.
+// Lancement : NODE_PATH=~/pw/node_modules node tests/funnel.check.cjs [dossier-captures]
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { start } = require('./demo.cjs');
+
+(async () => {
+  const srv = await start();
+  const browser = await chromium.launch();
+  const shots = process.argv[2];
+  const errors = [];
+  const open = async (bac, viewport = { width: 390, height: 844 }) => {
+    const page = await (await browser.newContext({ viewport })).newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=${bac}`);
+    await page.waitForSelector('.funnel h1');
+    return page;
+  };
+  const shot = async (page, name) => { if (shots) { await page.waitForTimeout(900); await page.screenshot({ path: `${shots}/${name}.png` }); } };
+  const titre = page => page.locator('.funnel h1').textContent();
+  const choisir = (page, name) => page.locator('.funnel').getByRole('button', { name, exact: false }).first().click();
+  const suite = (page, name = 'Continuer') => page.locator('.funnel').getByRole('button', { name, exact: true }).click();
+  const enregistre = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
+  const iso = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
+
+  // Étudiant, objectifs exams + concentration, fac, exam dans 12 jours, Pixel, TikTok.
+  {
+    const page = await open('etudiant');
+    assert.match(await titre(page), /Bienvenue/);
+    assert.equal(await page.locator('.widget').count(), 0);
+    await shot(page, '1-bienvenue');
+    await suite(page, 'Commencer');
+    assert.equal(await titre(page), 'Tu es plutôt…');
+    assert.equal(await page.getByRole('button', { name: 'Continuer', exact: true }).isDisabled(), true);
+    await choisir(page, 'Étudiant');
+    assert.equal(await page.getByRole('button', { name: /Étudiant/ }).getAttribute('aria-pressed'), 'true');
+    await shot(page, '2-role');
+    await suite(page);
+    assert.match(await titre(page), /gagner quoi/);
+    await choisir(page, 'Réussir mes exams');
+    await choisir(page, 'Me concentrer');
+    await shot(page, '3-buts');
+    await suite(page);
+    assert.equal(await titre(page), 'Tu es en…');
+    await choisir(page, 'Fac');
+    await suite(page);
+    assert.match(await titre(page), /prochain exam/);
+    await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
+    await page.getByLabel('Date de l’exam').fill(iso(12));
+    await shot(page, '4-examen');
+    await suite(page);
+    assert.match(await titre(page), /Ton style/);
+    assert.equal(await page.getByRole('button', { name: 'Minimal Dark' }).getAttribute('aria-pressed'), 'true', 'Minimal Dark proposé par défaut');
+    await choisir(page, 'Pixel');
+    await shot(page, '5-style');
+    await suite(page);
+    assert.match(await titre(page), /Ton fond/);
+    assert.match(await page.locator('.fn-sous').textContent(), /Pixel/, 'le thème choisi est rappelé');
+    assert.equal(await page.getByRole('button', { name: 'Lagune' }).getAttribute('aria-pressed'), 'true', 'Lagune proposé par défaut');
+    await choisir(page, 'Noir');
+    assert.equal(await page.getByRole('button', { name: 'Noir' }).getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('.fn-apercu').evaluate(n => n.style.backgroundImage), /fond-noir/);
+    await shot(page, '5b-fond');
+    await suite(page);
+    assert.match(await titre(page), /connu Folva/);
+    await choisir(page, 'TikTok');
+    await shot(page, '6-source');
+    await suite(page, 'Voir mon Folva');
+    assert.equal(await titre(page), 'Voilà ton tableau.');
+    const ajouts = await page.locator('.fn-ajouts li').allTextContents();
+    assert.ok(ajouts.some(t => t.includes('Compte à rebours') && t.includes('Partiel de droit civil')), ajouts.join(' | '));
+    assert.ok(ajouts.some(t => t.includes('Minuteur') && t.includes('me concentrer')), ajouts.join(' | '));
+    assert.equal(await page.locator('.fn-mini i').count(), 8, 'la mini grille montre les 7 widgets et Bonjour');
+    await shot(page, '7-fin');
+    await suite(page, 'Ouvrir mon Folva');
+    await page.waitForSelector('.funnel', { state: 'detached' });
+    await page.waitForSelector('#board .widget:not([hidden])');
+    await enregistre(page);
+    const db = srv.bac('nouveau', 'etudiant');
+    const ecran = db.ecran ?? db.rows?.ecran;
+    assert.equal(ecran.look.modele, 'pixel');
+    assert.deepEqual(ecran.profil, { role: 'etudiant', buts: ['exams', 'focus'], detail: 'fac', source: 'TikTok' });
+    const study = ecran.widgets.filter(id => ecran.where[id] === 'study');
+    assert.ok(study.length <= 8, `8 widgets au plus : ${study}`);
+    for (const id of ['compte', 'revisions', 'cartes', 'minuteur', 'vol', 'taches']) assert.ok(study.includes(id), `${id} dans Study : ${study}`);
+    const compte = db.compte ?? db.rows?.compte;
+    assert.equal(compte.items[0].title, 'Partiel de droit civil');
+    assert.equal(compte.items[0].date, iso(12));
+    assert.deepEqual(ecran.pages.map(p => p.name), ['Study', 'Chill']);
+    assert.equal(ecran.wallpaper, 'noir');
+    const places = ecran.vues.places.pages.study;
+    assert.equal(places.g, 2);
+    assert.deepEqual(places.d.cahier, { p: 0, c: 0, r: 3, w: 4, h: 6 }, 'disposition « exams » du canvas');
+    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 0, w: 4, h: 3 });
+    await shot(page, '8-tableau');
+    // Au rechargement, le funnel ne revient pas.
+    await page.reload();
+    await page.waitForSelector('#board .widget:not([hidden])');
+    assert.equal(await page.locator('.funnel').count(), 0);
+    await page.context().close();
+  }
+
+  // Créatif : d'autres objectifs et une autre question ; pas de date d'exam ; la page s'appelle « Travail ».
+  {
+    const page = await open('creatif');
+    await suite(page, 'Commencer');
+    await choisir(page, 'Créatif');
+    await suite(page);
+    assert.ok(await page.getByRole('button', { name: /Trouver l’inspiration/ }).isVisible());
+    assert.equal(await page.getByRole('button', { name: /Réussir mes exams/ }).count(), 0);
+    await choisir(page, 'Finir mes projets');
+    await suite(page);
+    assert.match(await titre(page), /Tu crées quoi/);
+    await choisir(page, 'Vidéo');
+    await suite(page);
+    assert.match(await titre(page), /Ton style/, 'pas de question d’exam pour un créatif');
+    // Retour arrière : la réponse précédente est gardée.
+    await page.getByRole('button', { name: 'Question précédente' }).click();
+    assert.equal(await page.getByRole('button', { name: /Vidéo/ }).getAttribute('aria-pressed'), 'true');
+    await suite(page);
+    await suite(page);
+    // Fond : sa propre photo, envoyée comme dans Personnaliser.
+    assert.match(await titre(page), /Ton fond/);
+    await page.locator('.funnel input[type=file]').setInputFiles(require('node:path').join(__dirname, '..', 'site', 'assets', 'peint-aube.jpg'));
+    await page.waitForFunction(() => document.querySelector('.fn-vignette.perso')?.getAttribute('aria-pressed') === 'true');
+    assert.match(await page.locator('.fn-apercu').evaluate(n => n.style.backgroundImage), /blob:/);
+    await suite(page);
+    await suite(page, 'Voir mon Folva');
+    assert.ok(await page.locator('.fn-mini i').count() >= 5);
+    await suite(page, 'Ouvrir mon Folva');
+    await page.waitForSelector('#board .widget:not([hidden])');
+    await enregistre(page);
+    const db = srv.bac('nouveau', 'creatif');
+    const ecran = db.ecran ?? db.rows?.ecran;
+    assert.equal(ecran.pages[0].name, 'Travail');
+    assert.equal(ecran.profil.source, null, 'la source est facultative');
+    assert.equal(ecran.wallpaper, 'perso');
+    assert.ok([...db.files.keys()].some(k => k.startsWith('fonds/')), 'photo envoyée dans le stockage');
+    assert.ok(await page.evaluate(() => document.body.classList.contains('has-wall')));
+    assert.equal(ecran.vues.places.pages.study.d.notes.h, 6, 'disposition « créatif » : Notes en grand');
+    await page.context().close();
+  }
+
+  // « Passer » dès le début : le tableau par défaut (Study et Chill), sans profil.
+  {
+    const page = await open('passer');
+    await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
+    await page.waitForSelector('#board .widget:not([hidden])');
+    await enregistre(page);
+    const ecran = (b => b.ecran ?? b.rows?.ecran)(srv.bac('nouveau', 'passer'));
+    assert.deepEqual(ecran.pages.map(p => p.name), ['Study', 'Chill']);
+    assert.equal(ecran.profil, undefined);
+    assert.equal(await page.locator('.widget:visible').count() > 0, true);
+    await page.context().close();
+  }
+
+  assert.deepEqual(errors, []);
+  await browser.close();
+  await srv.close();
+  console.log('funnel : OK');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1077,6 +1077,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <link rel="stylesheet" href="dash/modeles.css">
 <link rel="stylesheet" href="dash/illustratif.css">
 <link rel="stylesheet" href="dash/themes.css">
+<link rel="stylesheet" href="dash/funnel.css">
 <link rel="stylesheet" href="dash/motion.css">
 <link rel="stylesheet" href="/cookies.css">
 <script src="/cookies.js" defer></script>
@@ -1427,6 +1428,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
 <script src="dash/themes.js"></script>
+<script src="dash/funnel.js"></script>
 <script src="dash/focus-history.js"></script>
 <script src="dash/option-wheel.js"></script>
 <script src="dash/modes.js"></script>
@@ -1591,6 +1593,7 @@ const WALLPAPERS = [
   { id: 'braise', name: 'Braise', file: 'peint-braise.jpg' },
   { id: 'lavande', name: 'Lavande', file: 'peint-lavande.jpg' },
   { id: 'fumee', name: 'Fumée', file: 'peint-brume.jpg' },
+  { id: 'noir', name: 'Noir', file: 'fond-noir.svg' }, // Damien, 20 déc. : un fond noir uni, proposé dans le funnel
   { id: 'lac', name: 'Lac', file: 'lake-mapourika-nz.jpg', title: 'Lake mapourika NZ', by: 'Richard Palmer', license: 'CC BY-SA 3.0', url: 'https://creativecommons.org/licenses/by-sa/3.0/' },
   { id: 'brume', name: 'Brume', file: 'misty-morning-by-bohinj-lake-3849327601.jpg', title: 'Misty morning by Bohinj lake', by: 'ufoncz', license: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0' },
   { id: 'loch', name: 'Loch', file: 'foggy-reflections-loch-tummel.jpg', title: 'Foggy Reflections - Loch Tummel', by: 'Eric Kilby', license: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0' },
@@ -6880,6 +6883,98 @@ if (!sb) {
     $('setup').replaceChildren(el('h1', '', 'Tes deux modes'), el('p', 'lead', "Tu passes de l'un à l'autre en un clic, et tu peux tout changer ensuite."), base, actions);
   }
 
+  // Funnel des nouveaux comptes (Damien, 20 déc.) : les réponses choisissent les widgets de la première page.
+  // On ne garde que les réponses (rôle, objectifs, précision, source), jamais de texte libre : RGPD, le minimum.
+  const PLAN_BUTS = {
+    exams: ['compte', 'revisions', 'cartes', 'cahier', 'quiz'], focus: ['minuteur', 'vol'], orga: ['taches', 'notes', 'compte'],
+    projets: ['taches', 'notes', 'compte'], habitudes: ['taches', 'minuteur'], equilibre: ['taches', 'minuteur'], inspi: ['notes'], souffler: [],
+  };
+  const RAISON = {
+    exams: 'réussir mes exams', focus: 'me concentrer', orga: 'm’organiser', projets: 'avancer mes projets', habitudes: 'tenir mes habitudes',
+    equilibre: 'garder l’équilibre', inspi: 'trouver l’inspiration', souffler: 'souffler',
+  };
+  const PROFIL_MOTS = /^[a-z]{2,16}$/;
+  function cleanProfil(p) {
+    if (!p || typeof p !== 'object') return undefined;
+    const mot = v => typeof v === 'string' && PROFIL_MOTS.test(v) ? v : null;
+    const sources = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
+    return { role: mot(p.role), buts: listOf(p.buts).filter(b => mot(b) && b in PLAN_BUTS).slice(0, 4), detail: mot(p.detail), source: sources.includes(p.source) ? p.source : null };
+  }
+  // Disposition de la première page selon le profil, en cases de la grille Pages (12 colonnes, rangées de 3) :
+  // maquette « Dispositions par rôle » validée par Damien le 20 déc. Le gabarit fixe aussi les widgets posés,
+  // pour que la page soit toujours pleine (7 au plus avec Bonjour : sous la limite du Gratuit).
+  const DISPOS = {
+    exams: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], vol: [10, 0, 2, 3], cahier: [0, 3, 4, 6], revisions: [4, 3, 4, 3], taches: [8, 3, 4, 6], cartes: [4, 6, 4, 3] },
+    orga: { bonjour: [0, 0, 4, 3], taches: [4, 0, 4, 6], compte: [8, 0, 4, 3], notes: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
+    creatif: { bonjour: [0, 0, 4, 3], notes: [4, 0, 4, 6], taches: [8, 0, 4, 3], compte: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
+    pro: { taches: [0, 0, 4, 6], bonjour: [4, 0, 4, 3], compte: [8, 0, 4, 3], notes: [4, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
+  };
+  const dispoDe = rep => rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro';
+  async function envoyerPhotoFond(fichier) {
+    if (fichier.size > MAX_SOURCE_BYTES) return { message: 'Cette image est trop lourde (30 Mo maximum).' };
+    let blob;
+    try { blob = await shrinkPhoto(fichier); } catch { return { message: "Cette image n'a pas pu être lue. Essaie une photo JPEG ou PNG." }; }
+    if (!blob || blob.size > MAX_UPLOAD_BYTES) return { message: 'Cette image est trop lourde.' };
+    const { error } = await sb.storage.from('fonds').upload(photoPath(), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
+    if (error) return { message: "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie." };
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(blob);
+    return { url: photoUrl };
+  }
+  function lancerFunnel(user) {
+    const peints = ['lagune', 'aube', 'jardin', 'braise', 'lavande', 'fumee'].map(id => WALLPAPERS.find(w => w.id === id)).filter(Boolean);
+    window.folvaFunnel({
+      themes: window.FOLVA_THEMES || [],
+      theme: 'minimal',
+      fonds: [...peints.map(w => [w.id, w.name, `assets/${w.file}`]), ['blanc', 'Blanc', 'assets/fond-blanc.svg'], ['noir', 'Noir', 'assets/fond-noir.svg']],
+      envoyerPhoto: envoyerPhotoFond,
+      preparer(rep) {
+        const study = MODES[0], depart = study.widgets, permis = new Set(depart);
+        const dispo = rep && DISPOS[dispoDe(rep)];
+        if (rep) {
+          study.widgets = Object.keys(dispo).filter(type => permis.has(type));
+          if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique' };
+          if (rep.fond === 'perso' ? !!photoUrl : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
+          screen.profil = cleanProfil({ role: rep.role, buts: rep.buts, detail: rep.detail, source: rep.source });
+        }
+        screen.widgets = [];
+        try { installModes(); } finally { study.widgets = depart; }
+        // Hors étudiants, la première page ne s'appelle pas « Study ».
+        if (rep && rep.role !== 'etudiant') screen.pages = screen.pages.map(p => p.id === study.id ? { ...p, name: 'Travail' } : p);
+        currentPage = study.id;
+        if (rep?.examen && dateCompteValide(rep.examen.date)) {
+          const compte = instanceIn('compte', study.id);
+          if (compte) queueSave(compte, { items: [{ id: crypto.randomUUID(), title: rep.examen.titre.slice(0, MAX_COUNTDOWN_TITLE), date: rep.examen.date }] });
+        }
+        // La disposition (vue Pages) : chaque type du gabarit vers son widget installé ; Bonjour garde son nom.
+        const grille = [];
+        if (dispo) {
+          const d = {};
+          for (const [type, [c, r, w, h]] of Object.entries(dispo)) {
+            const id = type === 'bonjour' ? 'bonjour' : instanceIn(type, study.id);
+            if (!id) continue;
+            d[id] = { p: 0, c, r, w, h };
+            grille.push({ titre: type === 'bonjour' ? 'Bonjour' : definitionOf(type).title, c, r, w, h });
+          }
+          screen.vues = { ...screen.vues, places: { ...screen.vues.places, pages: { ...screen.vues.places.pages, [study.id]: { g: 2, k: 'dessin2', n: 1, d } } } };
+        }
+        screen.done = true;
+        // Le funnel a déjà posé les widgets et le fond : « Premiers pas » ne sert plus (il écraserait la disposition). Avec « Passer », il reste.
+        screen.aide = rep ? { add: true, wall: true, off: true } : { add: true };
+        applyLook();
+        applyWallpaper();
+        saveScreen();
+        // L'écran final : pour chaque objectif choisi, les widgets posés qui y répondent.
+        const poses = new Set(screen.widgets.map(widgetType));
+        const raisons = (rep?.buts ?? []).map(but => ({ raison: RAISON[but], titres: (PLAN_BUTS[but] ?? []).filter(t => poses.has(t)).map(t => t === 'compte' && rep.examen ? `${definitionOf(t).title} (${rep.examen.titre})` : definitionOf(t).title) }))
+          .map(x => x.raison === RAISON.souffler && screen.pages.some(p => p.id === MODES[1].id) ? { ...x, titres: ['la page Chill'] } : x)
+          .filter(x => x.titres.length);
+        return { grille, raisons };
+      },
+      fini: () => showScreen(user),
+    });
+  }
+
   async function loadBoard(user) {
     $('load-error').hidden = true;
     const { data, error } = await sb.from('widget_state').select('widget,data').eq('user_id', user.id);
@@ -6916,6 +7011,7 @@ if (!sb) {
     if (pages.length) screen.pages = [...new Map(pages.map(p => [p.id, { id: p.id, name: p.name.trim().slice(0, MAX_PAGE_NAME), ...(validWall(p.wall) && { wall: p.wall }), ...(MODE_ICONS.includes(p.icon) && { icon: p.icon }), ...(validAccent(p.accent) && { accent: p.accent }) }])).values()].slice(0, MAX_SCREEN_PAGES);
     screen.where = Object.fromEntries(Object.entries(saved.where ?? {}).filter(([id, page]) => known(id) && screen.pages.some(p => p.id === page)));
     screen.vues = cleanVues(saved.vues, known);
+    screen.profil = cleanProfil(saved.profil);
     currentPage = screen.pages[0].id;
     try {
       const last = localStorage.getItem('renzvi:page');
@@ -6928,7 +7024,8 @@ if (!sb) {
     applyWallpaper();
     if (photoInUse()) loadPhoto();
     if (videoInUse()) loadVideo();
-    if (screen.done) showScreen(user); else setupWallpaper(user);
+    // Nouveau compte : le funnel (dash/funnel.js) ; l'ancien parcours fond → modes reste en secours.
+    if (screen.done) showScreen(user); else if (window.folvaFunnel) lancerFunnel(user); else setupWallpaper(user);
   }
 
   // Une disposition abîmée ou d'une autre version est ignorée : la page revient simplement à la grille.

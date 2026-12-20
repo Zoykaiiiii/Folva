@@ -46,7 +46,7 @@ async function openBoard(browser, base, { options = {}, rows = {}, query = '?lab
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`${base}/dashboard.html${query}`);
-  await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden])');
+  await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden]), .funnel h1');
   return { context, db, page, errors };
 }
 const board = ids => ({ ecran: { wallpaper: 'blanc', widgets: ids, done: true } });

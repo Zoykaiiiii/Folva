@@ -93,7 +93,7 @@ async function openBoard(browser, base, { options = {}, rows = {}, query = '?chi
   const errors = [];
   page.on('pageerror', e => errors.push(e.message + (process.env.STACK ? e.stack : '')));
   await page.goto(`${base}/dashboard.html${query}`);
-  await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden])');
+  await page.waitForSelector('#board .widget:not([hidden]), #board-empty:not([hidden]), #setup:not([hidden]), .funnel h1');
   return { context, db, page, errors };
 }
 const board = (ids, extra = {}) => ({ ecran: { wallpaper: 'blanc', widgets: ids, done: true, ...extra } });
@@ -162,10 +162,9 @@ async function stroke(page, canvas, from = [.3, .5], to = [.7, .5]) {
   // Premier lancement, même avec ?chill=1 : les modes proposés restent les modes publics.
   {
     const { page, errors, context, db } = await openBoard(browser, base, { options: desk, rows: {}, query: '?chill=1' });
-    await page.getByRole('button', { name: 'Continuer' }).click();
-    const text = await page.textContent('#setup');
+    const text = await page.textContent('.funnel');
     for (const t of TITLES) assert.ok(!text.includes(t), `onboarding sans « ${t} »`);
-    await page.getByRole('button', { name: 'Installer Study et Chill' }).click();
+    await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
     await saved(page);
     assert.ok(!db.rows.ecran.widgets.some(id => NEW.includes(id)), 'aucun widget Chill du labo installé automatiquement');
     assert.ok(db.rows.ecran.widgets.includes('respiration'));
