@@ -106,7 +106,7 @@
 .pg-cell{position:relative;pointer-events:none} /* repère du mode Disposer : un point au centre de chaque case, pas de quadrillage */
 .pg-cell::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgb(255 255 255/.4);transition:scale .2s,background-color .2s}
 .dragging .pg-cell::after,.resizing .pg-cell::after{scale:1.35;background:rgb(255 255 255/.6)}
-:root[data-theme=light]:not([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .pg-cell::after{background:rgb(0 0 0/.22)}
+:root[data-theme=light]:not([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .pg-cell::after{background:rgb(0 0 0/.22)}
 .pg-drop{z-index:3;display:grid;place-items:center;border-radius:var(--r-panel);background:rgb(255 255 255/.18);box-shadow:inset 0 0 0 2px rgb(255 255 255/.85);font-size:13px;font-weight:600;color:#fff;pointer-events:none;transition:background-color .15s}
 .pg-drop.bad{background:color-mix(in srgb,var(--error) 30%,transparent);box-shadow:inset 0 0 0 2px var(--error)}
 .pg-drop[hidden]{display:none}

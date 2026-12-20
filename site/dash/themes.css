@@ -2,7 +2,7 @@
    Référence validée : maquette/themes-widgets (19 déc. 2026). Tout est rangé sous :root[data-modele=…] : les autres modèles ne changent pas. */
 
 /* ——— Cartes ——— */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) :is(.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude]))) {
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) :is(.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude]))) {
   -webkit-backdrop-filter:none; backdrop-filter:none; font-variant-numeric:tabular-nums;
 }
 :root[data-modele=pixel] :is(.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude]))),
@@ -21,7 +21,7 @@
   --paper:#232328; --ground:#1a1a1e; --glass-solid:#1f1f24; --accent:#fff; --on-accent:#111;
   background:radial-gradient(120% 120% at 50% 30%,#3a3a40,#16161a); border:0; color:var(--ink);
 }
-:root[data-modele=minimal] :is(.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude]))),
+:root:is([data-modele=minimal],[data-modele=glass]) :is(.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude]))),
 .fini-carte[data-apercu-modele=minimal] {
   color-scheme:dark;
   --ink:#fff; --slate:#8e8e93; --rule:#232326; --edge:#3a3a3e; --field:#1c1c1f; --tint:#1c1c1f; --press:#2a2a2d; --field-hover:#232326;
@@ -29,11 +29,11 @@
   background:#0d0d0e; border:0; color:var(--ink);
 }
 :root[data-modele=pixel] :is(.hello,.widget.glass:not(.zoomed,.etude-sheet,[data-widget=cahier],[data-widget=etude])) {border-radius:14px}
-:root:is([data-modele=glow],[data-modele=minimal]) :is(.hello,.widget.glass:not(.zoomed,.etude-sheet,[data-widget=cahier],[data-widget=etude])) {border-radius:28px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .topbar::before {content:none}
+:root:is([data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) :is(.hello,.widget.glass:not(.zoomed,.etude-sheet,[data-widget=cahier],[data-widget=etude])) {border-radius:28px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .topbar::before {content:none}
 :root[data-modele=pixel] .widget.zoomed {background:#e8e8e6}
 :root[data-modele=glow] .widget.zoomed {background:#1f1f24}
-:root[data-modele=minimal] .widget.zoomed {background:#0d0d0e}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget.zoomed {background:#0d0d0e}
 
 /* Glow : une couleur pleine par widget. */
 :root[data-modele=glow] .hello {background:radial-gradient(120% 140% at 62% 80%,#c9b41c 0%,#5e5309 46%,#1c1904 80%)}
@@ -60,19 +60,19 @@
 :root[data-modele=glow] .widget[data-widget=cinq] {background:linear-gradient(160deg,#fb7185,#9f1239)}
 :root[data-modele=glow] .widget[data-widget=puzzle] {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
 :root[data-modele=glow] .widget[data-widget=fenetre] {background:#0b1a2e}
-:root[data-modele=minimal] .widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden])) {background:#0d0d0e;border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
-:root[data-modele=minimal] #bonjour-banner.widget {margin:0;padding:0;position:relative;overflow:hidden;min-height:0;background:#0d0d0e;border:0;border-radius:28px;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
-:root[data-modele=minimal] #bonjour-banner.widget > div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:root[data-modele=minimal] .widget:not(.zoomed) {box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden])) {background:#0d0d0e;border:0;border-radius:28px;color:#fff;--ink:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:is([data-modele=minimal],[data-modele=glass]) #bonjour-banner.widget {margin:0;padding:0;position:relative;overflow:hidden;min-height:0;background:#0d0d0e;border:0;border-radius:28px;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
+:root:is([data-modele=minimal],[data-modele=glass]) #bonjour-banner.widget > div:first-child {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget:not(.zoomed) {box-shadow:0 24px 44px -20px rgb(0 0 0/.5)}
 /* Minimal Dark : tâches à cocher (rond gris), bulle en colonne. */
-:root[data-modele=minimal] .t-face .t-gliste {display:flex;flex-direction:column;gap:4px}
-:root[data-modele=minimal] .t-face .t-tache {gap:10px;font:400 14px var(--sans);color:#fff}
-:root[data-modele=minimal] .t-face .t-tache i {width:16px;height:16px;border:0;border-radius:8px;box-shadow:inset 0 0 0 2px #48484d}
-:root[data-modele=minimal] .t-face .t-tache:hover i {box-shadow:inset 0 0 0 2px #5b9cf5}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-gliste {display:flex;flex-direction:column;gap:4px}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache {gap:10px;font:400 14px var(--sans);color:#fff}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache i {width:16px;height:16px;border:0;border-radius:8px;box-shadow:inset 0 0 0 2px #48484d}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache:hover i {box-shadow:inset 0 0 0 2px #5b9cf5}
 .t-face .t-bubble span {position:static}
-:root[data-modele=minimal] .t-face .t-gseg {display:flex;gap:4px;padding:4px;border-radius:99px;background:#1c1c1f}
-:root[data-modele=minimal] .t-face .t-pill {flex:1;height:40px;border:0;border-radius:99px;background:none;color:#8e8e93;font:600 14px var(--sans)}
-:root[data-modele=minimal] .t-face .t-pill[aria-pressed=true] {background:#fff;color:#0d0d0e}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-gseg {display:flex;gap:4px;padding:4px;border-radius:99px;background:#1c1c1f}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-pill {flex:1;height:40px;border:0;border-radius:99px;background:none;color:#8e8e93;font:600 14px var(--sans)}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-pill[aria-pressed=true] {background:#fff;color:#0d0d0e}
 .t-face .t-gson.t-mson {opacity:1;color:#8e8e93;font-weight:400}
 .t-face .t-gson.t-mson[aria-pressed=true] {color:#fff}
 .t-face .t-gson.t-mson > span:first-child {background:#1c1c1f}
@@ -99,7 +99,7 @@
 :root[data-modele=glow] .widget[data-widget=pause] {background:linear-gradient(180deg,#f59e6b 0%,#a8558f 55%,#3b2458 100%)}
 
 /* Boutons et titres, communs aux 3 thèmes. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {
   & .primary {background:var(--ink);color:var(--paper);border-radius:999px;font-weight:600}
   & .ghost, & .choices, & .choices button {border-radius:999px}
   & .choices button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
@@ -107,16 +107,16 @@
 }
 :root[data-modele=pixel] .widget .primary {border-radius:0;font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
 :root[data-modele=glow] .widget > .head h2 {font:800 12px/16px var(--sans);letter-spacing:.05em;text-transform:uppercase}
-:root[data-modele=minimal] .widget > .head h2 {font:700 17px/22px var(--sans)}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget > .head h2 {font:700 17px/22px var(--sans)}
 :root[data-modele=pixel] .widget > .head h2 {font:700 11px/16px ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
 
 /* ——— Faces : la face couvre la carte au repos ; les vrais réglages sont dans la vue agrandie. ——— */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:not(.zoomed) > .t-face {position:relative;display:flex;flex:1;min-height:0;margin-top:10px;cursor:pointer;color:var(--ink)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:not(.zoomed):has(> .t-face:not([hidden])) > .body {display:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:not(.zoomed) > .t-face {position:relative;display:flex;flex:1;min-height:0;margin-top:10px;cursor:pointer;color:var(--ink)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:not(.zoomed):has(> .t-face:not([hidden])) > .body {display:none}
 .widget > .t-face[hidden] {display:none !important}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:not(.zoomed):has(> .t-face:not([hidden])) {padding:0}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:not(.zoomed):has(> .t-face:not([hidden])) > .head {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget:not(.zoomed) > .t-face {position:absolute;inset:0;margin:0;overflow:hidden;border-radius:inherit}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:not(.zoomed):has(> .t-face:not([hidden])) {padding:0}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:not(.zoomed):has(> .t-face:not([hidden])) > .head {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget:not(.zoomed) > .t-face {position:absolute;inset:0;margin:0;overflow:hidden;border-radius:inherit}
 .t-face > svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .t-face > div {position:absolute;pointer-events:none}
 .t-face :is(button,a) {pointer-events:auto}
@@ -164,8 +164,8 @@
 .t-face .t-barres {right:22px;bottom:20px;display:flex;gap:8px;align-items:flex-end}
 .t-face .t-barres i {width:13px;border-radius:7px}
 .t-face .t-trajet {left:22px;bottom:20px;font:800 28px var(--sans);letter-spacing:-.01em}
-:root[data-modele=minimal] .widget[data-widget=minuteur] .t-go {left:50%;right:auto;transform:translateX(-50%);bottom:10px;background:#1c1c1f;color:#fff}
-:root[data-modele=minimal] .widget[data-widget=vol] .t-go {top:14px;bottom:auto}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=minuteur] .t-go {left:50%;right:auto;transform:translateX(-50%);bottom:10px;background:#1c1c1f;color:#fff}
+:root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=vol] .t-go {top:14px;bottom:auto}
 /* Petit widget : le bouton passe sous le chiffre. */
 @container widget (max-width:200px) {
   .t-face .t-go {min-height:40px;padding:0 12px;font-size:12px}
@@ -203,59 +203,59 @@
 .pages-editing .board[data-vue=pages] > .widget:has(> .t-face:not([hidden])) > .edit {display:none}
 /* Personnaliser dans les 3 thèmes (Damien, 19 déc.) : panneau sombre et court. Thème d'abord, puis fond, disposition et espace.
    Les réglages de l'ancien Folva (clair/sombre, accent, forme, verre, polices) disparaissent : le thème décide. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.settings {background:#161618;color:#fff;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 64px rgb(0 0 0/.4);--ink:#fff;--slate:#a1a1a6;--muted:#a1a1a6;--edge:#2c2c2e}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings .set-body {display:flex;flex-direction:column}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings [aria-labelledby=g-look] {order:-1}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings :is([aria-labelledby=set-theme],:has(> #accent-label),[aria-labelledby=set-forme],[aria-labelledby=set-verre],.set-foot,[aria-labelledby=g-typo],#g-look) {display:none}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) #look-modele > :not([data-value=pixel],[data-value=glow],[data-value=minimal]) {display:none}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings :is(.ghost,.x) {background:#2c2c2e;color:#fff;border:0}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings .primary {background:#fff;color:#111}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) #look-modele .theme-btn {border:0;background:#222225;padding:6px 6px 10px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) #look-modele .theme-btn[aria-pressed=true] {box-shadow:0 0 0 2px #fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) #look-modele .fini-apercu {background:#2c2c2e}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings .tile {border:0}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings .tile span {background:rgb(0 0 0/.5);color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .settings .tile[aria-pressed=true] {outline-color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.settings {background:#161618;color:#fff;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 24px 64px rgb(0 0 0/.4);--ink:#fff;--slate:#a1a1a6;--muted:#a1a1a6;--edge:#2c2c2e}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings .set-body {display:flex;flex-direction:column}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings [aria-labelledby=g-look] {order:-1}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings :is([aria-labelledby=set-theme],:has(> #accent-label),[aria-labelledby=set-forme],[aria-labelledby=set-verre],.set-foot,[aria-labelledby=g-typo],#g-look) {display:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) #look-modele > :not([data-value=pixel],[data-value=glow],[data-value=minimal],[data-value=glass]) {display:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings :is(.ghost,.x) {background:#2c2c2e;color:#fff;border:0}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings .primary {background:#fff;color:#111}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) #look-modele .theme-btn {border:0;background:#222225;padding:6px 6px 10px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) #look-modele .theme-btn[aria-pressed=true] {box-shadow:0 0 0 2px #fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) #look-modele .fini-apercu {background:#2c2c2e}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings .tile {border:0}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings .tile span {background:rgb(0 0 0/.5);color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .settings .tile[aria-pressed=true] {outline-color:#fff}
 
 /* Widget ouvert en grand (Damien, 19 déc.) : la carte garde sa couleur et passe presque plein écran, texte plus grand, fermer en rond. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed {inset:32px max(32px,calc((100vw - 1240px)/2));padding:40px 52px;border-radius:34px;font-size:17px;box-shadow:0 40px 120px rgb(0 0 0/.55)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed {inset:32px max(32px,calc((100vw - 1240px)/2));padding:40px 52px;border-radius:34px;font-size:17px;box-shadow:0 40px 120px rgb(0 0 0/.55)}
 :root[data-modele=pixel] .widget.zoomed {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:4px solid #fff;border-radius:18px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed > .head {margin-bottom:24px;padding-right:64px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed > .body {zoom:1.15}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed > .head h2 {font-size:30px;font-weight:800;letter-spacing:-.02em;text-transform:none}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed .zoom-back {position:absolute;top:24px;right:24px;width:46px;height:46px;min-height:0;padding:0;border:0;border-radius:50%;background:rgb(127 127 127/.22);box-shadow:none;outline-offset:3px;color:var(--ink);font-size:0;display:grid;place-items:center}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed .zoom-back > :not(:empty) {display:none}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed .zoom-back::before {content:"×";font:300 30px/1 -apple-system,system-ui,sans-serif}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed > .head > .zoom {display:none}
-@media (max-width:700px){:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .widget.zoomed {inset:0;padding:64px 20px 24px;border-radius:0}}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed > .head {margin-bottom:24px;padding-right:64px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed > .body {zoom:1.15}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed > .head h2 {font-size:30px;font-weight:800;letter-spacing:-.02em;text-transform:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed .zoom-back {position:absolute;top:24px;right:24px;width:46px;height:46px;min-height:0;padding:0;border:0;border-radius:50%;background:rgb(127 127 127/.22);box-shadow:none;outline-offset:3px;color:var(--ink);font-size:0;display:grid;place-items:center}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed .zoom-back > :not(:empty) {display:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed .zoom-back::before {content:"×";font:300 30px/1 -apple-system,system-ui,sans-serif}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed > .head > .zoom {display:none}
+@media (max-width:700px){:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .widget.zoomed {inset:0;padding:64px 20px 24px;border-radius:0}}
 
 /* Ajouter un widget (Damien, 19 déc.) : une galerie de cartes aux couleurs du thème, l'aperçu en plein panneau quand on en choisit une. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat {width:min(1180px,100vw - 48px);height:min(820px,100dvh - 48px);border:0;border-radius:32px;background:#161618;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;--ink:#fff;--slate:#a1a1a6;--edge:#2c2c2e;--tint:#26262a;--press:#323236;--paper:#26262a}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat[open] {grid-template-columns:minmax(0,1fr)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat::backdrop {background:rgb(0 0 0/.45)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-list {padding:30px 22px 0 34px;border:0}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-view {display:none;padding:30px 34px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat[data-vue=apercu] .cat-list {display:none}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat[data-vue=apercu] .cat-view {display:flex}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-back {display:inline-flex}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-head h2 {font-size:26px;font-weight:700;letter-spacing:-.01em}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .x {width:40px;height:40px;border:0;border-radius:50%;background:#2c2c2e;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-search {max-width:380px;border:0;background:#26262a;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .catalog h3 {margin:26px 0 12px;font-size:15px;font-weight:600;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .catalog ul:not(.cat-modes) {display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item {position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:168px;padding:16px 18px;border-radius:24px;background:radial-gradient(120% 120% at 30% 20%,#3a3a44,#141418);color:#fff;overflow:hidden;transition:transform .15s,box-shadow .15s}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item:hover {background-color:transparent;transform:translateY(-2px)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item > .w-ic {position:absolute;top:16px;left:18px;width:30px;height:30px;margin:0;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item b {font-size:18px;font-weight:700}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item .desc {font-size:13px;line-height:1.35;color:rgb(255 255 255/.78);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .cat-item .cat-where {position:absolute;top:14px;right:14px;margin:0;padding:3px 10px;border-radius:999px;background:rgb(0 0 0/.35);font-size:11px;font-weight:600;color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat {width:min(1180px,100vw - 48px);height:min(820px,100dvh - 48px);border:0;border-radius:32px;background:#161618;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;--ink:#fff;--slate:#a1a1a6;--edge:#2c2c2e;--tint:#26262a;--press:#323236;--paper:#26262a}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat[open] {grid-template-columns:minmax(0,1fr)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat::backdrop {background:rgb(0 0 0/.45)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-list {padding:30px 22px 0 34px;border:0}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-view {display:none;padding:30px 34px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat[data-vue=apercu] .cat-list {display:none}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat[data-vue=apercu] .cat-view {display:flex}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-back {display:inline-flex}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-head h2 {font-size:26px;font-weight:700;letter-spacing:-.01em}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .x {width:40px;height:40px;border:0;border-radius:50%;background:#2c2c2e;color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-search {max-width:380px;border:0;background:#26262a;color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .catalog h3 {margin:26px 0 12px;font-size:15px;font-weight:600;color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .catalog ul:not(.cat-modes) {display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item {position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:168px;padding:16px 18px;border-radius:24px;background:radial-gradient(120% 120% at 30% 20%,#3a3a44,#141418);color:#fff;overflow:hidden;transition:transform .15s,box-shadow .15s}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item:hover {background-color:transparent;transform:translateY(-2px)}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item > .w-ic {position:absolute;top:16px;left:18px;width:30px;height:30px;margin:0;color:#fff}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item b {font-size:18px;font-weight:700}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item .desc {font-size:13px;line-height:1.35;color:rgb(255 255 255/.78);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item .cat-where {position:absolute;top:14px;right:14px;margin:0;padding:3px 10px;border-radius:999px;background:rgb(0 0 0/.35);font-size:11px;font-weight:600;color:#fff}
 :root[data-modele=pixel] #add-dialog .cat-item {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:3px solid #fff;border-radius:14px;color:#1a1a1a;font-family:ui-monospace,Menlo,monospace}
 :root[data-modele=pixel] #add-dialog .cat-item :is(.w-ic,.desc) {color:#555}
 :root[data-modele=pixel] #add-dialog .cat-item > .w-ic {color:#e2a22e}
-:root[data-modele=minimal] #add-dialog .cat-item {background:#0d0d0e;box-shadow:inset 0 0 0 1px #232326}
-:root[data-modele=minimal] #add-dialog .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
-:root[data-modele=minimal] #add-dialog .cat-item > .w-ic {color:#6ee07a}
+:root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item {background:#0d0d0e;box-shadow:inset 0 0 0 1px #232326}
+:root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
+:root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item > .w-ic {color:#6ee07a}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=minuteur] {background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=semaine] {background:linear-gradient(160deg,#3c8af5,#1f55d8)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=vol] {background:linear-gradient(180deg,#26223a 0%,#3a3157 55%,#6b5b95 100%)}
@@ -279,9 +279,9 @@
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=playlist] {background:linear-gradient(150deg,#f97362,#c2410c 55%,#5b1607)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=lecture] {background:radial-gradient(120% 120% at 20% 50%,#b45309 0%,#5a2a06 55%,#241003 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=pause] {background:linear-gradient(180deg,#f59e6b 0%,#a8558f 55%,#3b2458 100%)}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat :is(.ghost,.choices) {background:#2c2c2e;color:#fff;border:0}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .stage {border-radius:24px;background-color:#1f1f22}
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) dialog.cat .choices [aria-pressed=true] {background:#fff;color:#111}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat :is(.ghost,.choices) {background:#2c2c2e;color:#fff;border:0}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .stage {border-radius:24px;background-color:#1f1f22}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .choices [aria-pressed=true] {background:#fff;color:#111}
 /* Premier lancement (labo) : choisir son thème. */
 dialog.theme-choix {width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:rgb(0 0 0/.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
 dialog.theme-choix[open] {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
@@ -314,8 +314,8 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 :root[data-modele=pixel] .t-face > .t-ico {color:#e2a22e}
 :root[data-modele=pixel] .t-face > :is(.t-simple-titre,.t-simple-meta) {font-family:ui-monospace,Menlo,monospace}
 :root[data-modele=pixel] .t-face > .t-simple-meta {color:#555;opacity:1;text-transform:uppercase;font-size:10px;letter-spacing:.06em}
-:root[data-modele=minimal] .t-face > .t-ico {color:#6ee07a}
-:root[data-modele=minimal] .t-face > .t-simple-meta {color:#8e8e93;opacity:1}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face > .t-ico {color:#6ee07a}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face > .t-simple-meta {color:#8e8e93;opacity:1}
 :root[data-modele=glow] .widget[data-widget=schemas] {background:radial-gradient(120% 120% at 30% 20%,#14b8a6 0%,#0f5c55 55%,#052421 100%)}
 :root[data-modele=glow] .widget[data-widget=repas] {background:radial-gradient(120% 120% at 30% 20%,#f59e0b 0%,#92400e 55%,#2d1403 100%)}
 :root[data-modele=glow] .widget[data-widget=aujourdhui] {background:radial-gradient(120% 120% at 30% 20%,#facc15 0%,#8a6d06 55%,#2a2102 100%)}
@@ -333,6 +333,57 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=aujourdhui] {background:radial-gradient(120% 120% at 30% 20%,#facc15 0%,#8a6d06 55%,#2a2102 100%)}
 /* Damien (19 déc.) : une barre fine flottait sur le fond. C'était un widget dessiné, écrasé à la hauteur de sa bordure :
    hors de la vue Pages, sa hauteur vient de son contenu, et la face (posée par-dessus) n'en donne pas. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .board:not([data-vue=pages]) > .widget:not(.zoomed):has(> .t-face:not([hidden])) {min-height:168px}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .board:not([data-vue=pages]) > .widget:not(.zoomed):has(> .t-face:not([hidden])) {min-height:168px}
 /* Même barre pour un widget replié (Replier) : la face n'a pas de version repliée, la carte garde donc toute sa place. */
-:root:is([data-modele=pixel],[data-modele=glow],[data-modele=minimal]) .board > .widget[data-collapsed]:not(.zoomed):has(> .t-face:not([hidden])) {align-self:stretch}
+:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .board > .widget[data-collapsed]:not(.zoomed):has(> .t-face:not([hidden])) {align-self:stretch}
+
+/* ——— Glass (20 déc. 2026) : les dessins de Minimal Dark sur du verre. Mode sombre = verre fumé, mode clair = verre clair.
+   Maquette validée : maquette/themes-widgets/glass-tous.html (V1). Les règles Minimal Dark s'appliquent aussi ; ici, seulement la matière. ——— */
+:root[data-modele=glass] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
+.fini-carte[data-apercu-modele=glass] {
+  -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid rgb(255 255 255/.45); border-radius:28px;
+}
+:root[data-modele=glass][data-theme=dark] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
+.fini-carte[data-apercu-modele=glass] {
+  color-scheme:dark;
+  --ink:#fff; --slate:rgb(255 255 255/.72); --rule:rgb(255 255 255/.14); --edge:rgb(255 255 255/.28); --field:rgb(255 255 255/.12); --tint:rgb(255 255 255/.12);
+  --press:rgb(255 255 255/.2); --field-hover:rgb(255 255 255/.16); --paper:#1d2026; --ground:#121418; --glass-solid:#1d2026; --accent:#6ee07a; --on-accent:#0d0d0e;
+  background:linear-gradient(180deg,rgb(18 20 24/.42),rgb(10 12 14/.58)); color:#fff;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 22px 48px -20px rgb(0 0 0/.6);
+}
+:root[data-modele=glass]:not([data-theme=dark]) :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))) {
+  color-scheme:light;
+  --ink:#17191c; --slate:rgb(23 25 28/.62); --rule:rgb(23 25 28/.12); --edge:rgb(23 25 28/.22); --field:rgb(255 255 255/.5); --tint:rgb(23 25 28/.07);
+  --press:rgb(23 25 28/.12); --field-hover:rgb(255 255 255/.65); --paper:#fff; --ground:#f2f3f5; --glass-solid:#f7f8fa; --accent:#1f9d4a; --on-accent:#fff;
+  background:linear-gradient(180deg,rgb(255 255 255/.62),rgb(255 255 255/.42)); color:#17191c; border-color:rgb(255 255 255/.7);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 20px 44px -22px rgb(0 0 0/.35);
+}
+:root[data-modele=glass][data-theme=dark] .widget.zoomed {background:rgb(16 18 22/.88)}
+:root[data-modele=glass]:not([data-theme=dark]) .widget.zoomed {background:rgb(255 255 255/.9)}
+/* Le mode clair ou sombre se choisit encore dans Personnaliser : c'est lui qui choisit le verre. */
+:root[data-modele=glass] .settings [aria-labelledby=set-theme] {display:block}
+/* Verre clair : encre foncée sur les faces (textes gris, bulles, pilules, cases). */
+:root[data-modele=glass]:not([data-theme=dark]) .t-face {color:#17191c}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-k,
+:root[data-modele=glass]:not([data-theme=dark]) .t-face > .t-simple-meta {color:rgb(23 25 28/.62)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-bubble {background:#17191c;color:#fff}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-tache {color:#17191c}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-tache i {box-shadow:inset 0 0 0 2px rgb(23 25 28/.45)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gseg {background:rgb(23 25 28/.08)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-pill {color:rgb(23 25 28/.62)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-pill[aria-pressed=true] {background:#17191c;color:#fff}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gson.t-mson {color:rgb(23 25 28/.62)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gson.t-mson[aria-pressed=true] {color:#17191c}
+:root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gson.t-mson > span:first-child {background:rgb(23 25 28/.08)}
+:root[data-modele=glass]:not([data-theme=dark]) .widget[data-widget=minuteur] .t-go {background:#17191c;color:#fff}
+:root[data-modele=glass] #add-dialog .cat-item {background:#1d2026}
+/* Verre fumé : les gris pleins de Minimal Dark deviennent translucides. */
+:root[data-modele=glass][data-theme=dark] .t-face .t-gseg,
+:root[data-modele=glass][data-theme=dark] .t-face .t-gson.t-mson > span:first-child,
+:root[data-modele=glass][data-theme=dark] .widget[data-widget=minuteur] .t-go {background:rgb(255 255 255/.12)}
+:root[data-modele=glass][data-theme=dark] .t-face .t-k {color:rgb(255 255 255/.72)}
+:root[data-modele=glass] .integ-pill{background:rgb(127 127 127/.18)}
+/* La barre de gauche n'a pas de panneau dans les thèmes : en verre clair, elle garde ses couleurs du mode sombre pour rester lisible sur le fond. */
+:root[data-modele=glass]:not([data-theme=dark]) :is(.topbar,.bar-mode) {color-scheme:dark;--ink:#f2f2f0;--slate:#a3a4a8;--paper:#2a2a2d;--tint:rgba(255,255,255,.07);--press:rgba(255,255,255,.12);--edge:rgba(255,255,255,.16);--field:rgba(255,255,255,.06);--field-hover:rgba(255,255,255,.12)}
+:root[data-modele=glass]:not([data-theme=dark]) .widget[data-widget=fenetre] .t-face {color:#fff}

@@ -85,16 +85,16 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       assert.deepEqual(errors, [], 'Chill Pixel : aucune erreur');
       await page.close();
     }
-    for (const modele of ['glow', 'minimal']) {
-      // Study en Glow et en Minimal Dark : chaque widget a sa face, Bonjour est une carte, cocher une tâche coche la vraie.
+    for (const [modele, mode] of [['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light']]) {
+      // Study en Glow, Minimal Dark et Glass (verre fumé en sombre, verre clair en clair) : chaque widget a sa face, Bonjour est une carte, cocher une tâche coche la vraie.
       const S = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide'];
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
-      const db = server.bac('plein', `th${modele}`);
+      const db = server.bac('plein', `th${modele}${mode ?? ''}`);
       const e = db.rows.ecran;
-      db.rows.ecran = { ...e, look: { modele }, widgets: [...new Set([...S, ...e.widgets])], where: { ...e.where, ...Object.fromEntries(S.map(i => [i, 'study'])) } };
-      await page.goto(server.url + `/dashboard.html?profil=plein&bac=th${modele}&labo=1&pages=1`);
+      db.rows.ecran = { ...e, look: { modele, ...(mode && { theme: mode }) }, widgets: [...new Set([...S, ...e.widgets])], where: { ...e.where, ...Object.fromEntries(S.map(i => [i, 'study'])) } };
+      await page.goto(server.url + `/dashboard.html?profil=plein&bac=th${modele}${mode ?? ''}&labo=1&pages=1`);
       await page.waitForFunction(m => document.documentElement.dataset.modele === m, modele);
       for (const id of S) await page.locator(`[data-widget=${id}] > .t-face:not([hidden])`).waitFor();
       assert.equal(await page.evaluate(() => document.getElementById('bonjour-banner').parentNode.id), 'board');
@@ -103,19 +103,20 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       assert.ok(avant > 0, 'Tâches Glow : la liste est affichée');
       await page.locator('[data-widget=taches] .t-face .t-tache').first().click();
       await page.waitForFunction(n => document.querySelectorAll('[data-widget=taches] .t-face .t-tache').length < n || /2\//.test(document.querySelector('[data-widget=taches] .t-face').textContent), avant);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/themes-study-${modele}${mode ? `-${mode}` : ''}.png` });
       assert.deepEqual(errors, [], `Study ${modele} : aucune erreur`);
       await page.close();
     }
-    for (const modele of ['glow', 'minimal']) {
-      // Chill en Glow et en Minimal Dark : chaque widget a sa face, une pastille allume le vrai son, une durée choisie devient la vraie.
+    for (const [modele, mode] of [['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light']]) {
+      // Chill en Glow, Minimal Dark et Glass : chaque widget a sa face, une pastille allume le vrai son, une durée choisie devient la vraie.
       const C = ['respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle'];
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
-      const db = server.bac('plein', `thchill${modele}`);
+      const db = server.bac('plein', `thchill${modele}${mode ?? ''}`);
       const e = db.rows.ecran;
-      db.rows.ecran = { ...e, look: { modele }, widgets: [...new Set([...e.widgets, ...C])], where: { ...e.where, ...Object.fromEntries(C.map(i => [i, 'chill'])) } };
-      await page.goto(server.url + `/dashboard.html?profil=plein&bac=thchill${modele}&labo=1&pages=1`);
+      db.rows.ecran = { ...e, look: { modele, ...(mode && { theme: mode }) }, widgets: [...new Set([...e.widgets, ...C])], where: { ...e.where, ...Object.fromEntries(C.map(i => [i, 'chill'])) } };
+      await page.goto(server.url + `/dashboard.html?profil=plein&bac=thchill${modele}${mode ?? ''}&labo=1&pages=1`);
       await page.waitForFunction(m => document.documentElement.dataset.modele === m, modele);
       await goMode(page, 'Chill');
       await page.keyboard.press('Escape');
@@ -126,14 +127,16 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       await page.locator('[data-widget=ambiance] .t-face').getByRole('button', { name: 'Vent', exact: true }).click();
       await page.locator('[data-widget=respiration] .t-face').getByRole('button', { name: '5 min' }).click();
       await page.waitForFunction(() => [...document.querySelectorAll('[data-widget=respiration] .body button')].find(b => b.textContent.trim() === '5 min')?.getAttribute('aria-pressed') === 'true');
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/themes-chill-${modele}${mode ? `-${mode}` : ''}.png` });
       assert.deepEqual(errors, [], `Chill ${modele} : aucune erreur`);
       await page.close();
     }
-    // Hors labo, les thèmes ne sont pas proposés.
+    // Hors labo, les thèmes sont proposés aussi (publics depuis le 20 déc. 2026), Glass compris.
     const page = await browser.newPage();
     await page.goto(server.url + '/dashboard.html?profil=plein&labo=0');
     await page.waitForSelector('#look-modele', { state: 'attached' });
-    assert.equal(await page.locator('#look-modele [data-value=pixel]').count(), 0);
+    assert.equal(await page.locator('#look-modele [data-value=pixel]').count(), 1);
+    assert.equal(await page.locator('#look-modele [data-value=glass]').count(), 1);
     console.log('themes : ok');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

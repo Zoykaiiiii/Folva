@@ -1,10 +1,41 @@
-// Thèmes de widgets Pixel, Glow et Minimal Dark (labo, ?labo=1), validés par Damien le 19 déc. 2026 (maquette/themes-widgets).
+// Thèmes de widgets Pixel, Glow, Minimal Dark et Glass, validés par Damien les 19 et 20 déc. 2026 (maquette/themes-widgets).
+// Glass reprend les dessins de Minimal Dark sur du verre : fumé en mode sombre, clair en mode clair (glass-tous.html).
 // Chaque thème est un « modèle » de Finition des widgets. Un widget qui a une face ici la montre au repos ;
 // ses vrais réglages restent dans la vue agrandie. La face lit l'état réel du widget (son DOM ou son journal), sans le dupliquer.
 // Tout le dessin vient de ce fichier : aucun texte de l'utilisateur ne passe par innerHTML (textContent seulement).
 (() => {
-  const THEMES = ['pixel', 'glow', 'minimal'];
+  const THEMES = ['pixel', 'glow', 'minimal', 'glass'];
   const theme = () => document.documentElement.dataset.modele;
+  // Glass dessine comme Minimal Dark, puis vitrer() passe les gris en verre : blanc translucide en sombre, encre en clair.
+  const dessinDe = t => (t === 'glass' ? 'minimal' : t);
+  const COULEUR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi;
+  const lire = c => {
+    if (c[0] === '#') { const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
+    const n = c.match(/[\d.]+%?/g)?.map(v => (v.endsWith('%') ? parseFloat(v) / 100 : +v)) ?? [];
+    return n.length >= 3 ? [n[0], n[1], n[2], n[3] ?? 1] : null;
+  };
+  const verre = (c, clair) => {
+    const v = lire(c);
+    if (!v) return c;
+    const [r, g, b, a] = v, lum = (r + g + b) / 765;
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 14) return c; // une couleur (bleu, vert, rose) : gardée
+    if (clair) {
+      if (lum > .9) return `rgba(23,25,28,${a})`; // le blanc devient l'encre
+      if (lum < .08) return '#fff'; // le noir sur une bulle devient blanc
+      return lum < .3 ? `rgba(23,25,28,${(.06 + lum * .5).toFixed(2)})` : 'rgba(23,25,28,.62)';
+    }
+    if (lum > .9 || lum < .08) return c;
+    return lum < .3 ? `rgba(255,255,255,${(.08 + lum * .6).toFixed(2)})` : 'rgba(255,255,255,.72)';
+  };
+  const vitrer = node => {
+    if (theme() !== 'glass') return;
+    const clair = document.documentElement.dataset.theme !== 'dark';
+    for (const n of [node, ...node.querySelectorAll('*')]) for (const k of ['style', 'fill', 'stroke']) {
+      const v = n.getAttribute(k);
+      if (v && COULEUR.test(v)) n.setAttribute(k, v.replace(COULEUR, c => verre(c, clair)));
+      COULEUR.lastIndex = 0;
+    }
+  };
   const NS = 'http://www.w3.org/2000/svg';
   const OR = '#e2a22e', GRIS = ['#c4c4c1', '#a9a9a6', '#8a8a87', '#6c6c69'];
   const B = '#5b9cf5', V = '#6ee07a';
@@ -676,7 +707,7 @@
           Object.assign(div('t-lab', moment), { style: 'color:#e9d43a' }),
           Object.assign(div('t-foot', taches ? `${taches} tâche${taches > 1 ? 's' : ''} à faire` : date), { style: 'color:#e9d43a' }));
       }
-      if (theme() === 'minimal') {
+      if (dessinDe(theme()) === 'minimal') {
         // Minimal Dark : la date, les tâches (bleu) et le focus du jour (vert) ; les arcs suivent la journée écoulée et le focus (2 h = arc plein).
         const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
         if (!w || !h) return;
@@ -691,7 +722,8 @@
         const heure = div('t-bubble', now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
         heure.style.cssText = 'right:-4px;bottom:-8px;width:84px;height:84px;flex-direction:column;font-size:20px';
         heure.append(Object.assign(document.createElement('span'), { textContent: 'HEURE', style: 'font:700 9px var(--sans);letter-spacing:.08em' }));
-        return node.replaceChildren(svg(w, h, arcM(112, jourPart, B, '#9cc2ff') + arcM(84, focusPart, V, '#a8f0b0')), Object.assign(div('t-ttl', date.charAt(0) + date.slice(1).toLowerCase()), {}), lignes, heure);
+        node.replaceChildren(svg(w, h, arcM(112, jourPart, B, '#9cc2ff') + arcM(84, focusPart, V, '#a8f0b0')), Object.assign(div('t-ttl', date.charAt(0) + date.slice(1).toLowerCase()), {}), lignes, heure);
+        return vitrer(node);
       }
       node.replaceChildren(px(...L, (put, Wc, H) => {
         const cx = 46, cy = 11;
@@ -720,13 +752,14 @@
     let prevu = 0;
     const dessiner = () => {
       prevu = 0;
-      const t = theme(), dessin = def[t];
+      const t = theme(), dessin = def[dessinDe(t)];
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
       node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) return node.replaceChildren();
       const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
       if (!w || !h) return;
       node.replaceChildren(...dessin(def.etat(), Math.round(w), Math.round(h)));
+      vitrer(node);
     };
     const plus_tard = () => { if (!prevu) prevu = requestAnimationFrame(dessiner); };
     face(node, plus_tard);
@@ -743,6 +776,6 @@
     return () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); if (def.evenement) document.removeEventListener(def.evenement, plus_tard); vivantes.delete(plus_tard); cancelAnimationFrame(prevu); };
   };
   // Changer de thème redessine toutes les faces.
-  new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele'] });
-  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark']];
+  new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme'] });
+  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['glass', 'Glass']];
 })();

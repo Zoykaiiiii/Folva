@@ -104,6 +104,6 @@ dialog.integ-fiche{width:min(440px,100vw - 24px)}
 :root[data-modele=glow] .integ-pill{background:rgb(255 255 255 / .14);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22);font-weight:600}
 :root[data-modele=glow] .integ-dot{background:#fff;box-shadow:0 0 10px 3px rgb(255 255 255 / .75)}
 :root[data-modele=glow] .integ-pill.integ-off{background:#fff;color:#111}
-:root[data-modele=minimal] .integ-pill{background:#1c1c1f}
-:root[data-modele=minimal] .integ-dot{background:#6ee07a}
-:root[data-modele=minimal] .integ-pill.integ-off{background:#fff;color:#0d0d0e}
+:root:is([data-modele=minimal],[data-modele=glass]) .integ-pill{background:#1c1c1f}
+:root:is([data-modele=minimal],[data-modele=glass]) .integ-dot{background:#6ee07a}
+:root:is([data-modele=minimal],[data-modele=glass]) .integ-pill.integ-off{background:#fff;color:#0d0d0e}

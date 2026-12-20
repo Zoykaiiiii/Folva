@@ -2635,14 +2635,7 @@ const WIDGETS = [
           }));
         }
         const signaler = (texte, action = () => { probleme = null; dessinerBarre(); synchro(); }, bouton = 'Réessayer') => { probleme = { texte, action, bouton }; dessinerBarre(); };
-        function autoriser() {
-          I.fenetre({
-            service: 'notion', titre: 'Relier Notion à Folva', sous: 'Tes tâches restent les mêmes des deux côtés.',
-            peut: ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
-            jamais: ['Jamais tes autres pages Notion'],
-            bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(),
-          });
-        }
+        const autoriser = () => I.relierNotion();
         async function delier() {
           if (!await qConfirmer('Délier Notion', 'Tes tâches restent dans Folva et dans Notion, mais ne se synchronisent plus.', 'Délier')) return;
           try { await window.renzviNotion.appel({ action: 'disconnect' }); } catch { return signaler('Notion ne répond pas', delier); }
@@ -5644,7 +5637,7 @@ if (!sb) {
   }
   // Widgets dessinés (labo) : Bonjour quitte le haut du tableau et devient une carte de la grille, comme sur le canvas.
   // Thèmes où Bonjour devient une carte de la grille.
-  const BONJOUR_CARTE = ['pixel', 'glow', 'minimal'];
+  const BONJOUR_CARTE = ['pixel', 'glow', 'minimal', 'glass'];
   const bonjourCarte = () => screen.bonjour && vue.key?.startsWith('pages:') && BONJOUR_CARTE.includes(document.documentElement.dataset.modele)
     && $('bonjour-banner').parentNode === $('board');
   function placeBonjour() {
