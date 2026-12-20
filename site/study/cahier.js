@@ -1345,10 +1345,12 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     const file = Object.assign(el('input'), { type: 'file', hidden: true });
     const choose = button('ghost cahier-file', '', () => file.click());
     const chooseLabel = el('span');
-    choose.append(window.renzviIcone('fichier'), chooseLabel);
+    const tuileFichier = el('span', 'integ-tile');
+    tuileFichier.append(window.renzviIcone('fichier'));
+    choose.append(tuileFichier, chooseLabel);
     const drive = button('ghost cahier-file cahier-drive', '', chooseDrive);
     drive.title = renzviT('chooseDrive');
-    drive.append(cahierDriveIcon(), el('span', '', drive.title));
+    drive.append(window.folvaInteg?.logo('drive') ?? cahierDriveIcon(), el('span', '', drive.title));
     const choices = el('div', 'cahier-source-buttons');
     choices.append(choose, drive);
     const chosen = el('span', 'cahier-chosen');

@@ -1,0 +1,109 @@
+/* Intégrations : pastille, fenêtre de connexion, centre de Personnaliser (dash/integration.js).
+   Tout passe par les variables du widget : la même forme suit chaque thème. */
+.integ-pill{display:inline-flex;align-items:center;gap:10px;min-height:44px;max-width:100%;padding:6px 8px 6px 6px;border:0;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:500;line-height:1.2;box-sizing:border-box;text-align:left}
+button.integ-pill{padding-right:16px;cursor:pointer;transition:transform .15s,background-color .15s}
+button.integ-pill:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+button.integ-pill:active{transform:scale(.98)}
+.integ-pill.integ-off{background:var(--ink);color:var(--paper)}
+.integ-pill.integ-off:hover{background:var(--ink);opacity:.92}
+.integ-pill > svg{flex:none;width:14px;height:14px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.integ-pill:is(.integ-ok,.integ-synchro){display:flex;width:100%}
+.integ-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.integ-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.integ-titre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.integ-sous{display:flex;align-items:center;gap:6px;color:var(--slate);font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden}
+.integ-dot{flex:none;width:7px;height:7px;border-radius:99px;background:#1f9d55}
+.integ-synchro .integ-dot{background:var(--slate)}
+.integ-pill.integ-erreur{background:#fff4e5;color:#9a3412;padding-right:6px}
+.integ-erreur .integ-dot{background:#c2410c}
+.integ-erreur .integ-label{flex:1}
+.integ-retry{flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.integ-tile{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#fff;color:#111;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.integ-tile svg,.integ-tile img{width:18px;height:18px}
+.integ-tile svg[stroke],.integ-tile svg path[stroke]{stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.integ-tile.grand{width:48px;height:48px;border-radius:14px}
+.integ-tile.grand svg,.integ-tile.grand img{width:26px;height:26px}
+.integ-tile.folva{background:#111;color:#fff;box-shadow:none}
+.integ-ib{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:999px;background:none;color:var(--slate);cursor:pointer}
+.integ-ib:hover:not(:disabled){background:var(--press);color:var(--ink)}
+.integ-ib svg{width:16px;height:16px;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.integ-spin{animation:integ-tour 1s linear infinite;transform-origin:center}
+@keyframes integ-tour{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.integ-spin{animation:none}}
+/* Menu ⋯ */
+.integ-menu{position:relative;flex:none}
+.integ-pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;display:grid;min-width:200px;padding:6px;border-radius:16px;background:var(--glass-solid);box-shadow:0 0 0 1px var(--rule),0 18px 40px -12px rgba(0,0,0,.3)}
+.integ-pop[hidden]{display:none}
+.integ-item{height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.integ-item:hover,.integ-item:focus-visible{background:var(--tint)}
+.integ-item.danger{color:var(--error)}
+/* Fenêtre de connexion */
+dialog.integ-fiche .q-fiche-head{margin-bottom:0}
+dialog.integ-fiche .q-fiche-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog.integ-fiche .q-fiche-head{justify-content:flex-end}
+dialog.integ-fiche{width:min(440px,100vw - 24px)}
+.integ-sheet{display:flex;flex-direction:column;gap:20px}
+.integ-duo{display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 0}
+.integ-duo .integ-tile.grand{width:56px;height:56px;border-radius:18px}
+.integ-duo .integ-tile.grand svg,.integ-duo .integ-tile.grand img{width:28px;height:28px}
+.integ-trait{width:56px;border-top:2px dashed var(--edge)}
+.integ-sheet-head{display:grid;gap:6px;text-align:center}
+.integ-sheet-head h3,.integ-choix-head h3{margin:0;font-size:21px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.integ-sheet-head p,.integ-choix-head p{margin:0;color:var(--slate);font-size:14px;line-height:1.45}
+.integ-perms{display:grid;gap:10px;margin:0;padding:0;list-style:none;font-size:14px}
+.integ-perms li{display:flex;align-items:flex-start;gap:10px}
+.integ-perms svg{flex:none;width:18px;height:18px;margin-top:1px;stroke:#1f9d55;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.integ-perms li.non{color:var(--slate)}
+.integ-perms li.non svg{stroke:var(--slate)}
+.integ-go{width:100%;height:52px;border-radius:999px;font-size:15px;font-weight:600}
+.integ-note{margin:-10px 0 0;text-align:center;color:var(--slate);font-size:12px}
+.integ-err-msg{margin:-8px 0 0;text-align:center;color:var(--error);font-size:13px}
+.integ-choix-head{display:flex;align-items:center;gap:12px}
+.integ-choix-head > div{display:grid;gap:3px}
+.integ-choix-head h3{font-size:19px}
+.integ-choix-head p{font-size:13px}
+.integ-options{display:grid;gap:8px}
+.integ-option{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;box-sizing:border-box}
+.integ-option:has(input:checked){box-shadow:inset 0 0 0 2px var(--ink)}
+.integ-option:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.integ-option input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.integ-option.off{background:var(--tint);color:var(--slate);cursor:default}
+.integ-option-text{display:grid;gap:3px}
+.integ-option-nom{font-size:15px;font-weight:600}
+.integ-option-sous{font-size:12px;color:var(--slate)}
+.integ-vide{margin:0;color:var(--slate);font-size:14px;line-height:1.45}
+.integ-actions{display:flex;gap:10px}
+.integ-actions .integ-go{flex:1;width:auto}
+.integ-actions .ghost{height:52px;padding:0 22px;border-radius:999px}
+/* Centre « Intégrations » (Personnaliser) */
+.integ-grid{display:grid;gap:8px}
+/* Une ligne par service : logo | nom et phrase | état et bouton. */
+.integ-card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-areas:"logo body badge" "logo pied btn";align-items:center;gap:6px 14px;padding:14px;border-radius:var(--r-panel,20px);background:var(--tint)}
+.integ-card-top,.integ-card-foot{display:contents}
+.integ-card .integ-tile{grid-area:logo;align-self:start}
+.integ-card .integ-badge{grid-area:badge;justify-self:end}
+.integ-card-body{grid-area:body;display:grid;gap:2px}
+.integ-card-body h4{margin:0;font-size:15px;font-weight:600}
+.integ-card-body p{margin:0;color:var(--slate);font-size:13px;line-height:1.4}
+.integ-card-foot > span{grid-area:pied;color:var(--slate);font-size:12px}
+.integ-card-foot > button{grid-area:btn;justify-self:end}
+.integ-small{height:34px;padding:0 14px;font-size:13px}
+.integ-badge{padding:5px 10px;border-radius:99px;background:var(--field);color:var(--slate);font-size:11px;font-weight:500;white-space:nowrap}
+.integ-badge.ok{background:#e8f6ee;color:#146c3c}
+.integ-badge.beta{background:#eef2ff;color:#3730a3}
+:root[data-theme=dark] .integ-badge.ok{background:rgba(31,157,85,.2);color:#7ee2a8}
+:root[data-theme=dark] .integ-badge.beta{background:rgba(99,102,241,.22);color:#c7d2fe}
+/* Dans les widgets */
+.tasks-notion{display:block;margin-top:12px}
+.q-integ{margin-top:10px}
+/* Thèmes de widgets (labo) : même forme, la matière change. */
+:root[data-modele=pixel] .integ-pill{border-radius:6px;font-family:ui-monospace,Menlo,monospace;box-shadow:0 0 0 2px #fff}
+:root[data-modele=pixel] .integ-pill .integ-tile{border-radius:4px}
+:root[data-modele=pixel] .integ-dot{border-radius:0;background:#e2a22e}
+:root[data-modele=pixel] .integ-sous{text-transform:uppercase;letter-spacing:.04em}
+:root[data-modele=glow] .integ-pill{background:rgb(255 255 255 / .14);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22);font-weight:600}
+:root[data-modele=glow] .integ-dot{background:#fff;box-shadow:0 0 10px 3px rgb(255 255 255 / .75)}
+:root[data-modele=glow] .integ-pill.integ-off{background:#fff;color:#111}
+:root[data-modele=minimal] .integ-pill{background:#1c1c1f}
+:root[data-modele=minimal] .integ-dot{background:#6ee07a}
+:root[data-modele=minimal] .integ-pill.integ-off{background:#fff;color:#0d0d0e}

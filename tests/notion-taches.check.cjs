@@ -37,8 +37,10 @@ const { start } = require('./demo.cjs');
     const w = page.locator('#board [data-widget=taches]');
     const fiche = () => page.locator('dialog.q-fiche[open]').last();
 
-    // Pas encore relié : un seul bouton ; il part vers Notion en gardant l'état de la connexion.
-    await w.getByRole('button', { name: 'Relier à Notion' }).click();
+    // Pas encore relié : la pastille ouvre la fenêtre de connexion, qui part vers Notion en gardant l'état.
+    await w.getByRole('button', { name: 'Relier Notion' }).click();
+    assert.equal(recus.length, 0);
+    await fiche().getByRole('button', { name: 'Continuer vers Notion' }).click();
     await page.waitForURL(/api\.notion\.com/);
     assert.deepEqual(recus.map(r => r.action), ['start']);
 
@@ -46,17 +48,19 @@ const { start } = require('./demo.cjs');
     await page.goto(`${srv.url}/notion-retour.html?code=le-code&state=abc`);
     await page.waitForURL(/dashboard\.html/);
     assert.equal(new URL(page.url()).search, '?profil=plein&bac=notion');
-    await fiche().getByRole('button', { name: 'Tâches' }).waitFor();
-    assert.equal(await fiche().getByRole('button', { name: 'Lectures' }).isDisabled(), true);
+    await fiche().getByRole('radio', { name: /^Tâches/ }).waitFor();
+    assert.equal(await fiche().getByRole('radio', { name: /^Tâches/ }).isChecked(), true);
+    assert.equal(await fiche().getByRole('radio', { name: /^Lectures/ }).isDisabled(), true);
     assert.deepEqual(recus.find(r => r.action === 'finish'), { action: 'finish', code: 'le-code', state: 'abc' });
-    await fiche().getByRole('button', { name: 'Tâches' }).click();
+    await fiche().getByRole('button', { name: 'Relier cette base' }).click();
     await w.getByText('Venue de Notion').waitFor();
-    assert.match(await w.locator('.tasks-notion').innerText(), /Synchronisé avec Notion · Tâches/);
+    await page.waitForFunction(() => /Notion · Tâches[\s\S]*À jour/.test(document.querySelector('[data-widget=taches] .tasks-notion')?.innerText ?? ''));
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.equal(b.rows.taches.items.length, 2);
     assert.equal(b.rows.taches.items.find(t => t.id === 't1').notion.p, 'p-t1');
 
     // Une tâche ajoutée dans Folva part vers Notion quelques secondes après.
+    await page.waitForTimeout(3500); // une synchro déjà planifiée part d'abord
     const avant = recus.filter(r => r.action === 'sync').length;
     await w.getByRole('textbox', { name: 'Nouvelle tâche' }).fill('Écrite dans Folva');
     await w.getByRole('textbox', { name: 'Nouvelle tâche' }).press('Enter');
@@ -68,13 +72,14 @@ const { start } = require('./demo.cjs');
     // Rechargement : déjà relié, la synchro repart seule.
     await page.reload();
     await w.getByText('Écrite dans Folva').waitFor();
-    await page.waitForFunction(() => /Synchronisé avec Notion/.test(document.querySelector('[data-widget=taches] .tasks-notion')?.textContent ?? ''));
+    await page.waitForFunction(() => /À jour/.test(document.querySelector('[data-widget=taches] .tasks-notion')?.textContent ?? ''));
     assert.equal(recus.filter(r => r.action === 'sync').length, avant + 2);
 
     // Délier : les tâches restent, sans lien.
-    await w.getByRole('button', { name: 'Délier' }).click();
+    await w.getByRole('button', { name: 'Options Notion' }).click();
+    await w.getByRole('menuitem', { name: 'Délier' }).click();
     await fiche().getByRole('button', { name: 'Délier', exact: true }).click();
-    await w.getByRole('button', { name: 'Relier à Notion' }).waitFor();
+    await w.getByRole('button', { name: 'Relier Notion' }).waitFor();
     await page.waitForTimeout(700);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.equal(b.rows.taches.items.length, 3);

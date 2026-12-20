@@ -33,7 +33,8 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   const vide = el('div', 'empty q-empty');
   vide.append(el('p', '', 'Aucun rendez-vous dans les deux semaines.'));
   const semaine = el('div', 'agenda-reperes');
-  petit.append(semaine, ajouter, vide, liste);
+  const integ = el('div', 'q-integ');
+  petit.append(semaine, ajouter, vide, liste, integ);
 
   // ---------- Agrandi : jour ou semaine ----------
   const grand = el('div', 'q-big');
@@ -148,12 +149,31 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   }
 
   // ---------- Agendas importés (liens .ics, lecture seule) ----------
+  // Le service d'un lien, pour son logo : Google, Outlook, sinon un agenda générique.
+  const serviceDe = url => /google\.com/i.test(url) ? 'agenda' : /(outlook|office365?|live)\.com/i.test(url) ? 'outlook' : 'ics';
+  function dessinerPastille() {
+    integ.hidden = !sources.length || apercu;
+    if (integ.hidden) return integ.replaceChildren();
+    const I = window.folvaInteg;
+    const service = serviceDe(sources[0].url);
+    const titre = `${sources[0].nom}${sources.length > 1 ? ` + ${sources.length - 1}` : ''}`;
+    const enErreur = sources.find(x => x.err);
+    if (enErreur) return integ.replaceChildren(I.pastille({ service, etat: 'erreur', sous: `${enErreur.nom} : lien illisible`, onRetry: () => actualiser(enErreur.id) }));
+    const maj = Math.max(0, ...sources.map(x => x.maj ?? 0));
+    integ.replaceChildren(I.pastille({
+      service, etat: maj ? 'ok' : 'synchro', titre, sous: `À jour · ${I.depuis(maj)}`,
+      onSync: () => sources.forEach(x => actualiser(x.id)),
+      choix: [['Actualiser', () => sources.forEach(x => actualiser(x.id))], ['Importer un autre agenda', ficheSource]],
+    }));
+  }
   function dessinerImports() {
+    dessinerPastille();
     const enfants = [el('h3', 'q-h3', 'Agendas importés')];
     if (sources.length) {
       const ul = el('ul', 'q-list');
       for (const x of sources) {
         const li = el('li', 'q-item q-import');
+        li.append(window.folvaInteg.logo(serviceDe(x.url)));
         const info = el('span', 'q-what');
         const etat = x.err ?? (x.maj ? `Mis à jour le ${new Date(x.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Mise à jour…');
         info.append(el('span', 'q-titre', x.nom), el('span', 'q-sous', etat));
@@ -165,6 +185,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
         });
         retirer.ariaLabel = `Retirer ${x.nom}`;
         li.append(info, maj, retirer);
+        if (x.err) li.classList.add('q-import-err');
         ul.append(li);
       }
       enfants.push(ul);

@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="dash/spotlight.css">
 <link rel="stylesheet" href="dash/pixelcard.css">
 <link rel="stylesheet" href="quotidien/quotidien.css">
+<link rel="stylesheet" href="dash/integration.css">
 <link rel="stylesheet" href="dash/calendar-picker.css">
 <script src="install.js" defer></script>
 <style>
@@ -632,10 +633,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 [data-widget=taches] .rows{margin:0}
 [data-widget=taches]:is([data-widget-model=echeances],[data-widget-model=rapide]) .rows{display:block}
 .tasks-quick-summary{display:none}
-.tasks-notion{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--slate)}
-.tasks-notion-etat{margin-right:auto}
-.tasks-notion-bases{display:grid;gap:6px;list-style:none;padding:0;margin:0}
-.tasks-notion-bases li{display:flex;align-items:center;gap:8px}
 [data-widget-model=rapide] .tasks-quick-summary:not([hidden]){display:block;padding:6px 0;border-bottom:1px solid var(--rule);font-size:12px;color:var(--slate)}
 [data-widget-model=rapide] .meta{display:none}
 [data-widget-model=rapide] .rows{max-height:142px}
@@ -1275,6 +1272,11 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
         <div class="mp-preview" id="mp-preview" hidden></div>
       </section>
     </section>
+    <section class="set-group" aria-labelledby="g-integ">
+      <h3 id="g-integ">Intégrations</h3>
+      <p class="desc set-lead">Tes autres outils, reliés à Folva. Rien n'est partagé sans ton accord.</p>
+      <div id="integ-slot"></div>
+    </section>
     <section class="set-group" aria-labelledby="g-layout">
       <h3 id="g-layout">Disposition</h3>
       <p class="desc set-lead">Déplace, redimensionne, replie ou retire les widgets de « <span class="page-name"></span> ». Sur téléphone, ils prennent toute la largeur.</p>
@@ -1434,6 +1436,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/code-slots.js"></script>
 <script src="dash/zvi-outils.js"></script>
 <script src="dash/notion.js"></script>
+<script src="dash/integration.js"></script>
 <script src="dash/lock.js"></script>
 <script src="dash/spotlight.js"></script>
 <script src="dash/pixelcard.js"></script>
@@ -2607,69 +2610,82 @@ const WIDGETS = [
         const cle = `flowzvi:notion:${user.id}`;
         const lue = () => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
         const garder = base => { try { base ? localStorage.setItem(cle, JSON.stringify(base)) : localStorage.removeItem(cle); } catch {} };
+        // Pastille commune (dash/integration.js) : non relié, connexion, à jour, synchro, problème.
         const barre = el('div', 'tasks-notion');
-        const etat = el('p', 'tasks-notion-etat');
-        etat.setAttribute('aria-live', 'polite');
-        let minuterie = null, enCours = false, encore = false, fini = false;
+        barre.setAttribute('aria-live', 'polite');
+        const I = window.folvaInteg;
+        let minuterie = null, enCours = false, encore = false, fini = false, derniereSynchro = 0, probleme = null, horloge = null;
         const sansLiens = () => { items = items.map(({ notion: _, ...t }) => t); };
-        function dessinerBarre(message) {
+        function dessinerBarre() {
           const base = lue();
-          const boutons = base
-            ? [button('link', 'Synchroniser', () => synchro()), button('link', 'Délier', delier)]
-            : [button('link', 'Relier à Notion', () => window.renzviNotion.relier().catch(() => dessinerBarre('Notion est indisponible pour le moment.')))];
-          etat.textContent = message ?? (base ? `Synchronisé avec Notion · ${base.nom}` : '');
-          etat.hidden = !etat.textContent;
-          barre.replaceChildren(etat, ...boutons);
+          if (!base) {
+            barre.replaceChildren(probleme
+              ? I.pastille({ service: 'notion', etat: 'erreur', sous: probleme.texte, onRetry: probleme.action, retryLabel: probleme.bouton })
+              : I.pastille({ service: 'notion', etat: 'off', titre: 'Relier Notion', onClick: autoriser }));
+            return;
+          }
+          if (probleme) {
+            barre.replaceChildren(I.pastille({ service: 'notion', etat: 'erreur', sous: probleme.texte, onRetry: probleme.action, retryLabel: probleme.bouton }));
+            return;
+          }
+          barre.replaceChildren(I.pastille({
+            service: 'notion', etat: enCours || !derniereSynchro ? 'synchro' : 'ok', titre: `Notion · ${base.nom}`,
+            sous: `À jour · ${I.depuis(derniereSynchro)}`, onSync: () => synchro(),
+            choix: [['Synchroniser maintenant', () => synchro()], ['Changer de base', () => choisirBase()], ['Délier', delier, true]],
+          }));
+        }
+        const signaler = (texte, action = () => { probleme = null; dessinerBarre(); synchro(); }, bouton = 'Réessayer') => { probleme = { texte, action, bouton }; dessinerBarre(); };
+        function autoriser() {
+          I.fenetre({
+            service: 'notion', titre: 'Relier Notion à Folva', sous: 'Tes tâches restent les mêmes des deux côtés.',
+            peut: ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
+            jamais: ['Jamais tes autres pages Notion'],
+            bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(),
+          });
         }
         async function delier() {
           if (!await qConfirmer('Délier Notion', 'Tes tâches restent dans Folva et dans Notion, mais ne se synchronisent plus.', 'Délier')) return;
-          try { await window.renzviNotion.appel({ action: 'disconnect' }); } catch { return dessinerBarre('Notion est indisponible pour le moment.'); }
-          garder(null); sansLiens(); draw(); save({ items }); dessinerBarre();
+          try { await window.renzviNotion.appel({ action: 'disconnect' }); } catch { return signaler('Notion ne répond pas', delier); }
+          garder(null); probleme = null; derniereSynchro = 0; sansLiens(); draw(); save({ items }); dessinerBarre();
         }
         async function choisirBase() {
           let j;
-          try { j = await window.renzviNotion.appel({ action: 'bases' }); } catch { return dessinerBarre('Notion est indisponible pour le moment.'); }
+          try { j = await window.renzviNotion.appel({ action: 'bases' }); } catch { return signaler('Notion ne répond pas', () => { probleme = null; choisirBase(); }); }
           if (j.status === 'missing') { garder(null); return dessinerBarre(); }
-          const box = el('div', 'q-form');
-          box.append(el('p', 'q-texte', 'Choisis la base Notion où vont tes tâches. Elle doit avoir une colonne titre ; une case à cocher (ou un statut) et une date sont reprises si elles existent.'));
-          const ul = el('ul', 'tasks-notion-bases');
-          for (const b of j.bases ?? []) {
-            const choix = button('ghost', b.nom, async () => {
-              choix.disabled = true;
+          const bases = j.bases ?? [];
+          I.choisir({
+            service: 'notion', titre: 'Choisis ta base',
+            sous: `${j.workspace ? `${j.workspace} · ` : ''}${bases.length} base${bases.length > 1 ? 's' : ''} partagée${bases.length > 1 ? 's' : ''}`,
+            options: bases.map(b => ({ id: b.id, nom: b.nom, ok: b.ok, sous: b.ok ? 'Titre, case à cocher et date reprises si présentes' : 'Il lui manque une colonne titre' })),
+            vide: 'Aucune base partagée avec Folva. Dans Notion, crée une base « Tâches », puis relie-la de nouveau en la cochant.',
+            bouton: 'Relier cette base',
+            async onChoix(id) {
               let r;
-              try { r = await window.renzviNotion.appel({ action: 'choisir', id: b.id }); } catch { choix.disabled = false; return; }
-              if (r.status !== 'ready') { choix.disabled = false; return; }
-              garder(r.base); sansLiens(); d.close(); dessinerBarre('Première synchronisation…'); synchro();
-            });
-            choix.disabled = !b.ok;
-            const li = el('li');
-            li.append(choix);
-            if (!b.ok) li.append(el('span', 'q-aide', 'Pas de colonne titre'));
-            ul.append(li);
-          }
-          box.append(j.bases?.length ? ul : el('p', 'q-aide', 'Aucune base partagée avec Folva. Dans Notion, crée une base « Tâches », puis relie-la de nouveau en la cochant.'));
-          const actions = el('div', 'q-actions');
-          actions.append(button('ghost', 'Plus tard', () => d.close()));
-          box.append(actions);
-          const d = qFiche('Base Notion', box);
+              try { r = await window.renzviNotion.appel({ action: 'choisir', id }); } catch { return false; }
+              if (r.status !== 'ready') return false;
+              garder(r.base); probleme = null; derniereSynchro = 0; sansLiens(); synchro();
+            },
+          });
         }
         async function synchro() {
           if (fini || !lue()) return;
           if (enCours) { encore = true; return; }
           enCours = true;
+          dessinerBarre();
           const avant = JSON.stringify(items);
           try {
             const j = await window.renzviNotion.appel({ action: 'sync', items });
-            if (j.status === 'missing') { garder(null); sansLiens(); draw(); save({ items }); return dessinerBarre('Notion a été délié.'); }
+            if (j.status === 'missing') { garder(null); sansLiens(); draw(); save({ items }); return signaler('Notion a été délié', autoriser, 'Relier'); }
             if (j.status === 'base') { garder(null); dessinerBarre(); return choisirBase(); }
-            if (j.status === 'format') return dessinerBarre('La base Notion n’a plus de colonne titre.');
+            if (j.status === 'format') return signaler('La base n’a plus de colonne titre', () => { probleme = null; choisirBase(); }, 'Changer');
             // Une tâche changée pendant la synchro : on ne l'écrase pas, une autre synchro suit.
             if (JSON.stringify(items) !== avant) encore = true;
             else if (JSON.stringify(j.items) !== avant) { items = j.items; draw(); save({ items }); }
-            dessinerBarre();
-          } catch { dessinerBarre('Synchronisation Notion impossible pour le moment.'); }
+            derniereSynchro = Date.now(); probleme = null;
+          } catch { probleme = { texte: 'Notion ne répond pas', action: () => { probleme = null; synchro(); }, bouton: 'Réessayer' }; }
           finally {
             enCours = false;
+            dessinerBarre();
             if (encore) { encore = false; planifier(); }
           }
         }
@@ -2684,17 +2700,19 @@ const WIDGETS = [
         async function demarrer() {
           dessinerBarre();
           document.addEventListener('visibilitychange', visible);
+          horloge = setInterval(() => { if (lue() && !enCours && !probleme) dessinerBarre(); }, 60000); // « il y a N min » reste juste
           const r = window.renzviNotion.retour();
           if (r?.code) {
+            barre.replaceChildren(I.pastille({ service: 'notion', etat: 'connexion' }));
             try {
               const j = await window.renzviNotion.appel({ action: 'finish', code: r.code, state: r.state });
-              if (j.status === 'ready') return choisirBase();
+              if (j.status === 'ready') { dessinerBarre(); return choisirBase(); }
             } catch {}
-            return dessinerBarre('La connexion à Notion n’a pas abouti.');
+            return signaler('La connexion n’a pas abouti', () => { probleme = null; dessinerBarre(); autoriser(); });
           }
           if (lue()) { derniere = Date.now(); synchro(); }
         }
-        const arreter = () => { fini = true; clearTimeout(minuterie); document.removeEventListener('visibilitychange', visible); };
+        const arreter = () => { fini = true; clearTimeout(minuterie); clearInterval(horloge); document.removeEventListener('visibilitychange', visible); };
         return { barre, planifier, demarrer, arreter };
       }
     },
@@ -5228,6 +5246,7 @@ if (!sb) {
       $('settings').querySelector('.set-body').scrollTop = 0;
       for (const key of ['titre', 'texte']) $(`fonts-${key}`).showChoice();
       drawLayoutPages();
+      window.folvaInteg.centre($('integ-slot'), { userId, labo: LABO, fermer: () => $('settings').close() });
     };
     $('settings-close').onclick = () => $('settings').close();
     // Un clic à côté du panneau le ferme : seul le fond invisible du dialogue reçoit ce clic.

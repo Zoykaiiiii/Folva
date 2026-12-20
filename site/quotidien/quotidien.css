@@ -220,7 +220,8 @@ dialog.glass.q-fiche{width:min(520px,100vw - 24px)}
 }
 .widget.zoomed .q-cols .q-when{min-width:128px}
 /* Agendas importés (liens .ics) */
-.q-import{display:flex;align-items:center;gap:6px}
+.q-import{display:flex;align-items:center;gap:10px}
+.q-import-err .q-sous{color:var(--error)}
 .q-import .q-what{flex:1;min-width:0}
 .q-imports>.ghost{margin-top:8px}
 .q-import-aide{display:grid;gap:4px;padding-left:16px;margin:0}

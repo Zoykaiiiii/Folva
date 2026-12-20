@@ -240,7 +240,7 @@ async function checkDrive(browser, base, shot) {
     await fits();
     const icon = drive.locator('img');
     await icon.evaluate(img => img.decode());
-    assert.equal(await icon.evaluate(img => img.getBoundingClientRect().width), 20);
+    assert.equal(await icon.evaluate(img => img.getBoundingClientRect().width), 18); // logo de 18 px dans la tuile blanche (dash/integration.css)
     await shot(page, 'flowzvi-drive-import-initial');
 
     const pick = async label => {
