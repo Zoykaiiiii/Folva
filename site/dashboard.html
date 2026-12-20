@@ -141,6 +141,8 @@ body{isolation:isolate;font:400 16px/1.5 var(--sans);letter-spacing:-.008em;colo
 /* Transition en pixels du changement de mode : sous la barre latérale, au-dessus du reste. */
 .fv-pixels{position:fixed;inset:0;z-index:39;width:100vw;height:100vh;pointer-events:none}
 .fv-pixels-on #wall i,.fv-pixels-on .widget.arrive{transition:none!important;animation:none!important}
+.fv-fige{position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden}
+.fv-fige *{animation:none!important;transition:none!important}
 #wall{position:fixed;inset:0;z-index:-1;background:var(--ground);overflow:hidden}
 #wall i{position:absolute;inset:0;overflow:hidden;background:var(--img) center/cover no-repeat;opacity:0;transition:opacity .7s ease}
 /* Fond dézoomé : la photo plus petite (::after, nette), posée sur une copie floue d'elle-même qui remplit les bords (::before).

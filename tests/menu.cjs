@@ -31,7 +31,8 @@ const modeNames = async page => {
   return names;
 };
 // Comme quelqu'un qui fait tourner la roue : flèches jusqu'au mode, puis Entrée.
-const goMode = async (page, name) => {
+// Par défaut, attend la fin de la transition en pixels (pendant ~0,6 s, une copie figée de l'écran double les id).
+const goMode = async (page, name, { attendre = true } = {}) => {
   await openWheel(page);
   const items = page.locator('dialog.mode-wheel .option-wheel__item');
   const names = await items.locator('.mw-name').allTextContents();
@@ -41,6 +42,7 @@ const goMode = async (page, name) => {
   for (let i = 0; i < Math.abs(to - from); i++) await page.keyboard.press(to > from ? 'ArrowDown' : 'ArrowUp');
   await page.keyboard.press('Enter');
   await wheelShut(page);
+  if (attendre) await page.waitForFunction(() => !document.querySelector('.fv-fige'), null, { timeout: 5000 });
 };
 const modeNow = async page => (await page.textContent('#mode-now')).replace(/^Mode : /, '');
 // En mode Disposer, l'ordre, la taille et la page d'un widget sont dans son panneau « Options », ouvert à la demande.

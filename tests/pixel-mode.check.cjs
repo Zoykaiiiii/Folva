@@ -28,20 +28,22 @@ const OUT = process.argv[2];
       const page = await ouvre('px');
       assert.equal(await modeNow(page), 'Study');
       const debut = Date.now();
-      await goMode(page, 'Chill');
+      await goMode(page, 'Chill', { attendre: false });
       assert.equal(await modeNow(page), 'Chill', 'le mode change tout de suite');
+      assert.equal(await page.locator('#app').count(), 2, 'copie figée de l’écran de départ pendant la transition');
       await page.waitForSelector('canvas.fv-pixels', { state: 'attached', timeout: 2000 });
-      if (OUT) for (const [i, t] of [80, 260, 420, 600].entries()) {
+      if (OUT) for (const [i, t] of [60, 200, 330, 470].entries()) {
         await page.waitForTimeout(Math.max(0, t - (Date.now() - debut)));
         await page.screenshot({ path: `${OUT}/px-${i}.png` });
       }
       await page.waitForSelector('canvas.fv-pixels', { state: 'detached', timeout: 3000 });
       if (!OUT) assert.ok(Date.now() - debut < 2500, `la transition se termine (${Date.now() - debut} ms)`);
       assert.equal(await page.evaluate(() => document.body.classList.contains('fv-pixels-on')), false);
+      assert.equal(await page.locator('.fv-fige').count(), 0, 'la copie figée est retirée');
       // La barre latérale reste au-dessus du calque.
       // Retour rapide : deux changements d'affilée, rien ne reste bloqué.
-      await goMode(page, 'Study');
-      await goMode(page, 'Chill');
+      await goMode(page, 'Study', { attendre: false });
+      await goMode(page, 'Chill', { attendre: false });
       await page.waitForFunction(() => !document.querySelector('canvas.fv-pixels'), null, { timeout: 4000 });
       assert.equal(await modeNow(page), 'Chill');
       if (OUT) await page.screenshot({ path: `${OUT}/px-fin.png` });

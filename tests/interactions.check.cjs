@@ -197,6 +197,7 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
     await dlg.getByRole('radio', { name: 'Bleu' }).check({ force: true });
     await shot(page, 'creer-mode');
     await dlg.getByRole('button', { name: 'Créer le mode' }).click();
+    await page.waitForFunction(() => !document.querySelector('.fv-fige')); // fin de la transition en pixels
     assert.equal(await modeNow(page), 'Sport');
     assert.equal(await page.textContent('#page-current'), 'Sport', 'le panneau suit le nouveau mode');
     assert.equal(await page.locator('#board-empty').isVisible(), true, 'mode vide, invitation à ajouter');
