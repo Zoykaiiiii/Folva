@@ -6,8 +6,9 @@
 (() => {
   const THEMES = ['pixel', 'glow', 'minimal', 'glass'];
   const theme = () => document.documentElement.dataset.modele;
-  // Glass dessine comme Minimal Dark, puis vitrer() passe les gris en verre : blanc translucide en sombre, encre en clair.
-  const dessinDe = t => (t === 'glass' ? 'minimal' : t);
+  // Glass dessine comme la V1 de Minimal Dark (« minimal »), puis vitrer() passe les gris en verre : blanc translucide en sombre, encre en clair.
+  // Minimal Dark dessine sa V2, façon EV Drive (« ev ») ; un widget sans dessin V2 reprend la V1.
+  const dessinDe = t => (t === 'glass' ? 'minimal' : t === 'minimal' ? 'ev' : t);
   const COULEUR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)/gi;
   const lire = c => {
     if (c[0] === '#') { const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); }
@@ -665,6 +666,118 @@
     FACES[type] = ctx => { const d = base(ctx); d.glow ??= (s, w, h) => dessin(s, w, h, ctx); return d; };
   }
 
+  // Minimal Dark V2, façon EV Drive (20 déc. 2026, maquette/themes-widgets/ev.html) : un grand chiffre, des capsules
+  // lumineuses, et une seule couleur qui suit le niveau. La couleur vient de l'accent choisi (--ev, posé par le dashboard).
+  // Glass garde les dessins de la V1 (MINI) ; un widget sans dessin ici reprend celui de la V1.
+  const ICO = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', flag: '<path d="M4 22V4M4 4h12l-2 4 2 4H4"/>',
+    plane: '<path d="M2 16l20-8-6 14-3-6z"/>', book: '<path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h13"/>', check: '<path d="M4 12l5 5L20 6"/>',
+    cards: '<rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 013 3v11"/>', loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>',
+    pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', steps: '<path d="M5 12h14M13 6l6 6-6 6"/>', star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+    wind: '<path d="M3 8h10a3 3 0 10-3-3M3 16h14a3 3 0 11-3 3M3 12h17"/>', sound: '<path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', leaf: '<path d="M11 20A7 7 0 014 13c0-6 7-10 16-10 0 9-4 16-10 16zM4 21c3-5 6-8 10-10"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>', dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/>',
+    rain: '<path d="M20 15a5 5 0 00-9.8-1.5A4 4 0 004 17h15"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>', puzzle: '<path d="M10 3h4v3a2 2 0 104 0V3h3v7h-3a2 2 0 100 4h3v7h-7v-3a2 2 0 10-4 0v3H3v-7h3a2 2 0 100-4H3V3z"/>',
+  };
+  const lab = (i, t) => { const d = div('e-lab'); d.append(svg(24, 24, `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[i]}</g>`), Object.assign(document.createElement('span'), { textContent: t })); return d; };
+  const gros = (n, u, style) => { const d = g('e-big', String(n), style); if (u) d.append(el('u', '', u)); return d; };
+  const stat = (b, s, style) => { const d = g('e-stat', '', style); d.append(el('b', '', b), el('span', '', s)); return d; };
+  // Capsules : `niv` = remplissage de chacune (0 à 1) ; ton = '' (accent), 'e-r' (rouge, urgent) ou 'e-a' (ambre).
+  const caps = (niv, ton, style) => { const d = g(`e-caps ${ton}`, '', style); for (const v of niv) { const c = el('span', ''); c.className = 'e-cap'; c.append(el('i', `height:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`)); d.append(c); } return d; };
+  const remplir = (n, part) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(1, part * n - i)));
+  const barre = (p, ton, style) => { const d = g(`e-bar ${ton}`, '', style); d.append(el('i', `width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%`)); return d; };
+  const echelle = (ls, style) => { const d = g('e-echelle', '', style); for (const l of ls) d.append(el('span', '', l)); return d; };
+  const ton = p => (p < .34 ? 'e-r' : p < .67 ? 'e-a' : '');
+  // Reprend le dessin de la V1 avec le titre façon EV.
+  const v1 = (type, i, t) => (s, w, h, ctx) => MINI[type](s, w, h, ctx).map(n => (n.classList?.contains('t-ttl') ? lab(i, t) : n));
+  const EV = {
+    minuteur: (s, w, h) => [lab('timer', 'Focus'), gros(s.temps, '', w < 200 ? 'font-size:40px' : ''), caps(remplir(5, s.part), '', 'left:18px;right:18px;bottom:18px;height:44px'), (b => { b.dataset.etat = /Pause/.test(s.label) ? 'pause' : 'go'; return b; })(bouton(s.label, () => s.go?.click(), 't-go e-go'))],
+    compte: (s, w, h, ctx) => {
+      if (!s) return [lab('flag', 'Compte à rebours'), g('t-k', 'aucune date', 'left:20px;top:52px'), ajouter(ctx)];
+      const p = Math.min(60, s.jours) / 60;
+      return [lab('flag', court(s.titre, 14)), gros(s.jours, 'j'), g('t-k', s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:20px;top:94px'), caps(remplir(6, 1 - p), ton(p), 'left:18px;right:18px;bottom:18px;height:30px')];
+    },
+    vol: (s, w, h) => [svg(w, h, `<g stroke="#232428" stroke-width="10" stroke-linecap="round" fill="none"><path d="M${w * .54} -10V${h + 10}M${w * .71} -10V${h + 10}M${w * .88} -10V${h + 10}M${w * .43} ${h * .24}H${w + 10}M${w * .43} ${h * .6}H${w + 10}M${w * .43} ${h * .9}H${w + 10}"/></g><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:var(--ev)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="blur(3px)"/><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:color-mix(in srgb,var(--ev) 55%,#fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M${w * .71} ${h * .7}l-9 16 9-5 9 5z" fill="#fff"/>`),
+      lab('plane', 'Vol de focus'), gros(s.route.code, '', 'font-size:40px'), g('t-k', `depuis Paris · RZ ${100 + s.dur}`, 'left:20px;top:100px'), g('e-pied', `${s.dur} min`, 'left:20px;bottom:16px')],
+    cahier: (s, w, h, ctx) => {
+      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => ([...ctx.body.querySelectorAll('button')].find(x => /Importer un cours|Ouvrir|Reprendre/.test(x.textContent)) ?? { click: ctx.open }).click(), 't-go e-pill');
+      return [lab('book', 'Cahier'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, photo ou Google Drive' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
+        ...(h > 260 ? [caps(Array(7).fill(s.vide ? 0 : .12), '', `left:20px;right:20px;top:120px;height:${Math.max(40, h - 210)}px`)] : []), go];
+    },
+    semaine: (s, w, h) => {
+      const max = Math.max(30, ...s.j);
+      return [lab('bolt', 'Temps de focus'), gros(hm(s.total), '', 'font-size:44px'), g('t-k', 'cette semaine', 'left:20px;bottom:18px'),
+        caps(s.j.map(m => Math.max(m ? .1 : 0, m / max)), '', `left:${Math.round(w * .55)}px;right:20px;bottom:30px;height:${Math.max(40, h - 100)}px`), echelle(['L', 'M', 'M', 'J', 'V', 'S', 'D'], `left:${Math.round(w * .55) + 4}px;right:24px;bottom:12px`)];
+    },
+    taches: (s, w, h, ctx) => {
+      const liste = g('t-gliste', '', `left:${Math.round(w * .45)}px;top:50px;right:14px`);
+      for (const t of s.reste) {
+        const b = bouton('', () => [...ctx.body.querySelectorAll('label')].find(l => l.textContent.trim() === t.text.trim())?.querySelector('input')?.click(), 't-tache');
+        b.append(document.createElement('i'), Object.assign(document.createElement('span'), { textContent: court(t.text, 24) }));
+        b.ariaLabel = `Cocher « ${t.text} »`;
+        liste.append(b);
+      }
+      if (!s.total) liste.append(g('t-k', 'Rien à faire pour l’instant', 'position:static'));
+      return [lab('check', 'Tâches'), gros(s.faites, `/${s.total}`), caps(remplir(Math.min(8, Math.max(4, s.total)), s.total ? s.faites / s.total : 0), '', `left:20px;width:${Math.round(w * .45) - 44}px;bottom:20px;height:26px`), liste];
+    },
+    revisions: s => [lab('loop', 'Révisions'), gros(s.n), g('t-k', s.n ? 'à revoir' : 'rien à revoir', 'left:20px;top:94px'), barre(Math.min(1, s.n / 30), s.n > 20 ? 'e-r' : 'e-a', 'left:20px;right:20px;bottom:24px')],
+    cartes: s => [lab('cards', 'Flashcards'), gros(s.n), g('t-k', s.n ? court(s.meta, 22) : 'à créer', 'left:20px;top:94px'), barre(s.n ? 1 : 0, '', 'left:20px;right:20px;bottom:24px')],
+    etude: s => [lab('star', 'Mon espace Study'), gros(s.chap, 'chap.'), g('t-k', s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:20px;top:94px'), caps(remplir(Math.min(8, Math.max(4, s.chap)), s.chap ? 1 : 0), '', 'left:18px;right:18px;bottom:18px;height:30px')],
+    habitudes: (s, w, h, ctx) => {
+      if (!s.l.length) return [lab('check', 'Habitudes'), g('t-k', 'Une habitude par jour', 'left:20px;top:52px'), ajouter(ctx)];
+      const rangs = s.l.map((x, r) => { const d = g('e-rang', '', `left:20px;right:20px;top:${58 + r * 52}px`); d.append(el('span', '', court(x.nom, 10)), caps(x.faits.map(f => (f ? 1 : 0)), '', 'position:static;flex:1;height:40px')); return d; });
+      return [lab('check', 'Habitudes'), stat(s.l[0].serie ? `${s.l[0].serie} j` : '—', 'de suite', 'top:16px'), ...rangs];
+    },
+    notes: (s, w, h, ctx) => {
+      const lignes = String(ctx.peer('notes')?.text ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      const bloc = g('', '', 'left:20px;right:16px;top:50px');
+      bloc.append(el('b', 'display:block;font:600 16px/22px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis', lignes[0] || 'Vide'));
+      for (const l of lignes.slice(1, 3)) bloc.append(el('div', 'font:400 12px/20px var(--sans);color:#8d8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', l.replace(/^[-—•*]+\s*/, '')));
+      if (!lignes.length) bloc.append(el('div', 'font:400 12px/20px var(--sans);color:#8d8e93', 'Écris une idée'));
+      return [lab('pen', 'Notes'), bloc, g('t-k', `${lignes.length} ligne${lignes.length > 1 ? 's' : ''}`, 'left:20px;bottom:16px')];
+    },
+    quiz: s => [lab('help', 'Quiz'), s ? gros(s.ok, `/${s.tot}`) : gros('—'), ...(s ? [caps(remplir(Math.min(10, Math.max(4, s.tot)), s.ok / Math.max(1, s.tot)), ton(s.ok / Math.max(1, s.tot)), 'left:18px;right:18px;bottom:20px;height:30px')] : [g('t-k', 'à créer', 'left:20px;top:94px')])],
+    raccourcis: v1('raccourcis', 'grid', 'Raccourcis'),
+    heure: s => [lab('clock', 'Heure'), gros(s.t), g('t-k', new Date().toLocaleDateString('fr-FR', { weekday: 'long' }), 'left:20px;top:94px'), barre((s.h * 60 + s.m) / 1440, '', 'left:20px;right:20px;bottom:24px')],
+    guide: s => [lab('steps', 'Guide'), gros(s.k, `/${s.n}`), g('t-k', court(s.titre.replace(/^\d+\s*/, ''), 22), 'left:20px;top:94px'), caps(Array.from({ length: s.n }, (_, i) => (i + 1 < s.k ? 1 : i + 1 === s.k ? .5 : 0)), '', 'left:18px;right:18px;bottom:20px;height:26px')],
+    // Chill.
+    respiration: (s, w, h, ctx) => {
+      const seg = g('t-gseg', '', 'left:16px;right:16px;bottom:14px');
+      for (const n of ['1 min', '3 min', '5 min']) { const b = bouton(n, () => vrai(ctx, new RegExp(`^${n}$`))?.click(), 't-pill'); b.setAttribute('aria-pressed', String(s.duree === n)); b.disabled = s.on; seg.append(b); }
+      const c = caps([s.on ? 1 : .35], '', `left:${Math.round(w / 2 - 38)}px;width:76px;top:${Math.round(h * .36)}px;height:${Math.round(h * .42)}px`);
+      if (s.on) c.classList.add('e-souffle');
+      return [lab('wind', 'Respiration'), gros(s.on ? s.mot || 'Respire' : 'Prêt ?', '', 'font-size:44px'), g('t-k', s.on ? 'Suis la capsule' : 'Touche la carte pour commencer', 'left:20px;top:100px'), c, seg];
+    },
+    ambiance: s => {
+      const rang = g('e-sons', '', 'left:20px;right:20px;top:48px;bottom:12px');
+      for (const x of s.sons) {
+        const b = bouton('', () => x.i?.click(), 'e-son'); b.ariaLabel = x.n; b.setAttribute('aria-pressed', String(x.on));
+        b.append(caps([x.on ? .7 : 0], '', 'position:static;flex:1;width:100%'), el('span', '', x.n));
+        rang.append(b);
+      }
+      return [lab('sound', 'Ambiance sonore'), rang];
+    },
+    playlist: v1('playlist', 'music', 'Playlist'),
+    lecture: (s, w, h, ctx) => {
+      if (!s) return v1('lecture', 'book', 'Lecture')(s, w, h, ctx);
+      const p = s.pages ? s.page / s.pages : 0;
+      return [lab('book', court(s.titre, 26)), gros(Math.round(p * 100), '%'), g('t-k', `${court(s.auteur, 20)} · p. ${s.page}/${s.pages}`, 'left:20px;top:94px'), barre(p, '', 'left:20px;right:20px;bottom:24px')];
+    },
+    pause: s => [lab('eye', 'Pause'), gros(20, 's'), g('t-k', s.on ? 'En pause…' : 'regarde au loin', 'left:20px;top:94px'), barre(s.on ? .66 : 0, 'e-a', 'left:20px;right:20px;bottom:24px')],
+    jardin: s => [lab('leaf', 'Jardin'), gros(s.plantes, `/${s.places}`), g('t-k', s.plantes ? 'plantes' : 'plante une graine', 'left:20px;top:94px'), caps(remplir(s.places, s.plantes / Math.max(1, s.places)), '', 'left:18px;right:18px;bottom:20px;height:26px')],
+    inspiration: v1('inspiration', 'image', 'Inspiration'),
+    cinq: () => [lab('dice', '5 minutes'), gros(5, 'min'), g('t-k', 'une activité calme', 'left:20px;top:94px'), g('e-pied', 'Tirer au hasard', 'left:20px;bottom:18px')],
+    fenetre: v1('fenetre', 'rain', 'Fenêtre'),
+    puzzle: v1('puzzle', 'puzzle', 'Puzzle'),
+  };
+  for (const [type, dessin] of Object.entries(EV)) {
+    const base = FACES[type];
+    if (base) FACES[type] = ctx => { const d = base(ctx); d.ev ??= (s, w, h) => dessin(s, w, h, ctx); return d; };
+  }
+
   // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
   // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
   // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu : leur bouton ou leur toile servent dès la carte.
@@ -706,6 +819,15 @@
           Object.assign(div('t-big2', now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })), { style: 'top:16px;font-size:30px' }),
           Object.assign(div('t-lab', moment), { style: 'color:#e9d43a' }),
           Object.assign(div('t-foot', taches ? `${taches} tâche${taches > 1 ? 's' : ''} à faire` : date), { style: 'color:#e9d43a' }));
+      }
+      if (theme() === 'minimal') {
+        // Minimal Dark V2 : l'heure en grand, les tâches du jour, et une capsule par heure de la journée (6 h à 22 h) qui se remplit.
+        const { offsetWidth: w, offsetHeight: h } = node;
+        if (!w || !h) return;
+        const part = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16));
+        return node.replaceChildren(lab('sun', date.charAt(0) + date.slice(1).toLowerCase()), gros(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })),
+          stat(taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : 'Rien', "à faire aujourd'hui"),
+          ...(h > 150 ? [caps(remplir(16, part), '', 'left:20px;right:20px;bottom:30px;height:34px;gap:5px'), echelle(['6 h', '10 h', '14 h', '18 h', '22 h'], 'left:20px;right:20px;bottom:12px')] : []));
       }
       if (dessinDe(theme()) === 'minimal') {
         // Minimal Dark : la date, les tâches (bleu) et le focus du jour (vert) ; les arcs suivent la journée écoulée et le focus (2 h = arc plein).
@@ -752,7 +874,7 @@
     let prevu = 0;
     const dessiner = () => {
       prevu = 0;
-      const t = theme(), dessin = def[dessinDe(t)];
+      const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
       node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) return node.replaceChildren();

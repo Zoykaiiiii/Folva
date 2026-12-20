@@ -4773,6 +4773,8 @@ if (!sb) {
     root.dataset.accent = preset ? preset.id : 'perso';
     root.style.setProperty('--accent', accentColor(accent));
     root.style.setProperty('--on-accent', dark ? '#141414' : '#ffffff');
+    // Minimal Dark (cartes toujours sombres) : l'accent en version claire colore capsules et barres. Vert = le vert de la maquette.
+    root.style.setProperty('--ev', accent === 'vert' ? '#7be495' : accentColor(accent, true));
     $('accent-name').textContent = (preset ? preset.name : `Perso ${accent}`) + (pageNow()?.accent ? ` (mode ${pageNow().name})` : '');
     for (const b of $('swatches').querySelectorAll('.swatch')) {
       b.setAttribute('aria-pressed', preset ? b.dataset.accent === preset.id : b.classList.contains('swatch-pick'));

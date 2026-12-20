@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Folva — Minimal Dark V2 (façon EV Drive)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"SF Pro Display",Inter,system-ui,sans-serif;background:#e9e9ec;color:#fff}
+.theme{position:relative;width:1280px;margin:0 0 28px;padding:40px 96px 48px;background:center/cover;overflow:hidden}
+.theme::before{content:"";position:absolute;inset:0;background:rgb(8 12 18/.2)}
+.theme>*{position:relative}
+.theme h2{font:400 44px/1 "Instrument Serif",Georgia,serif;margin:0 0 6px;text-shadow:0 1px 14px rgb(0 0 0/.28)}
+.theme p.lead{color:rgb(255 255 255/.85);font-size:13px;margin:0 0 28px}
+.fond-s{background-image:url(../fonds-peints/out/lagune-5.jpg)}.fond-c{background-image:url(../fonds-peints/out/aube-6.jpg)}
+.grid{display:grid;grid-template-columns:repeat(6,168px);grid-auto-rows:168px;gap:16px}
+.bonjour{grid-column:1/span 2;grid-row:1}.minuteur{grid-column:3;grid-row:1}.compte{grid-column:4;grid-row:1}.vol{grid-column:5/span 2;grid-row:1}
+.cahier{grid-column:1/span 2;grid-row:2/span 2}.focus{grid-column:3/span 2;grid-row:2}.taches{grid-column:5/span 2;grid-row:2}
+.revisions{grid-column:3;grid-row:3}.flash{grid-column:4;grid-row:3}.habitudes{grid-column:5/span 2;grid-row:3}
+.notes{grid-column:1;grid-row:4}.quiz{grid-column:2;grid-row:4}.raccourcis{grid-column:3/span 2;grid-row:4}.heure{grid-column:5;grid-row:4}.guide{grid-column:6;grid-row:4}
+.c .respiration{grid-column:1/span 2;grid-row:1/span 2}.c .ambiance{grid-column:3/span 2;grid-row:1}.c .playlist{grid-column:5/span 2;grid-row:1}
+.c .lecture{grid-column:3/span 2;grid-row:2}.c .pause{grid-column:5;grid-row:2}.c .jardin{grid-column:6;grid-row:2}
+.c .inspiration{grid-column:1/span 2;grid-row:3}.c .cinq{grid-column:3;grid-row:3}.c .fenetre{grid-column:4/span 2;grid-row:3}.c .puzzle{grid-column:6;grid-row:3}
+
+/* ---------- La carte : verre sombre, liseré clair en haut ---------- */
+.w{position:relative;overflow:hidden;border-radius:30px;background:linear-gradient(180deg,#1c1d20 0%,#141517 100%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.09),inset 0 0 0 1px rgb(255 255 255/.05),0 24px 44px -20px rgb(0 0 0/.55)}
+.w>*{position:absolute}
+.lab{left:20px;top:18px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:#9a9ba0}
+.lab svg{width:15px;height:15px;stroke:#9a9ba0}
+.rb{right:16px;top:14px;width:32px;height:32px;border-radius:50%;background:#26272b;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+.rb svg{width:15px;height:15px;stroke:#d8d9dc}
+.big{left:20px;top:44px;font-size:52px;font-weight:500;letter-spacing:-.04em;line-height:1}
+.s .big{font-size:40px}
+.big u{text-decoration:none;font-size:.42em;font-weight:500;letter-spacing:0;color:#8d8e93;margin-left:2px}
+.stat{right:20px;top:50px;text-align:right}.stat b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em}.stat span{font-size:12px;color:#8d8e93}
+.k{font-size:12px;color:#8d8e93}
+/* Capsules : vide, pleine (trame de points + lueur), la couleur suit le niveau. */
+.caps{display:flex;gap:8px;align-items:flex-end}
+.cap{position:relative;flex:1;border-radius:999px;overflow:hidden;background:linear-gradient(180deg,#1f2023,#18191b);box-shadow:inset 0 0 0 1px rgb(255 255 255/.05)}
+.cap i{position:absolute;left:0;right:0;bottom:0;border-radius:999px}
+.g i{background:radial-gradient(circle,rgb(255 255 255/.22) .8px,transparent 1.1px) 0 0/4px 4px,linear-gradient(180deg,#a6f5b8,#3e9d59);box-shadow:0 0 20px rgb(123 228 149/.35)}
+.r i{background:radial-gradient(circle,rgb(255 255 255/.2) .8px,transparent 1.1px) 0 0/4px 4px,linear-gradient(180deg,#ff9a8f,#b8382d);box-shadow:0 0 20px rgb(255 107 94/.35)}
+.a i{background:radial-gradient(circle,rgb(255 255 255/.2) .8px,transparent 1.1px) 0 0/4px 4px,linear-gradient(180deg,#ffd58a,#c98a1e);box-shadow:0 0 20px rgb(255 196 92/.3)}
+.hcap{height:8px;border-radius:4px;background:#222326;overflow:hidden}.hcap i{display:block;height:100%;border-radius:4px}
+.echelle{display:flex;justify-content:space-between;font-size:10px;color:#6f7075}
+.pill{left:16px;right:16px;bottom:14px;height:44px;border-radius:22px;background:#202124;display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;font-size:13px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
+.pill .k{margin-left:auto}
+.pill .go{width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.pill .go svg{width:14px;height:14px;stroke:#111}
+.chk{display:flex;gap:10px;align-items:center;font-size:13px;color:#e6e6e8}.chk i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px #4a4b50;flex:none}
+.chk.ok{color:#8d8e93;text-decoration:line-through}.chk.ok i{background:#7be495;box-shadow:none}
+.tile{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px;color:#8d8e93}
+.tile b{width:54px;height:54px;border-radius:18px;background:#232427;display:grid;place-items:center;font-size:20px;color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.07)}
+.seg{left:16px;right:16px;bottom:14px;height:44px;border-radius:22px;background:#202124;display:flex;padding:4px;gap:4px}
+.seg span{flex:1;border-radius:18px;display:grid;place-items:center;font-size:13px;font-weight:600;color:#8d8e93}.seg .on{background:#fff;color:#111}
+</style></head>
+<body>
+<section class="theme fond-s"><h2>Study</h2><p class="lead">Minimal Dark V2, façon EV Drive : capsules lumineuses, un grand chiffre, une seule couleur qui suit le niveau.</p><div class="grid" id="study"></div></section>
+<section class="theme fond-c"><h2>Chill</h2><p class="lead">Les 10 widgets Chill dans le même style.</p><div class="grid c" id="chill"></div></section>
+<script>
+const W = (cls, html) => `<div class="w ${cls}">${html}</div>`;
+const I = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', flag: '<path d="M4 22V4M4 4h12l-2 4 2 4H4"/>',
+  plane: '<path d="M2 16l20-8-6 14-3-6z"/>', book: '<path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h13"/>', check: '<path d="M4 12l5 5L20 6"/>',
+  cards: '<rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 013 3v11"/>', loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>',
+  pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', steps: '<path d="M5 12h14M13 6l6 6-6 6"/>', play: '<path d="M7 4l13 8-13 8z"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  wind: '<path d="M3 8h10a3 3 0 10-3-3M3 16h14a3 3 0 11-3 3M3 12h17"/>', sound: '<path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', leaf: '<path d="M11 20A7 7 0 014 13c0-6 7-10 16-10 0 9-4 16-10 16zM4 21c3-5 6-8 10-10"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>', dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/>',
+  rain: '<path d="M20 15a5 5 0 00-9.8-1.5A4 4 0 004 17h15"/><path d="M8 21l1-2M12 21l1-2M16 21l1-2"/>', puzzle: '<path d="M10 3h4v3a2 2 0 104 0V3h3v7h-3a2 2 0 100 4h3v7h-7v-3a2 2 0 10-4 0v3H3v-7h3a2 2 0 100-4H3V3z"/>',
+};
+const lab = (i, t) => `<div class="lab">${I(ICO[i])}${t}</div>`;
+const rb = i => `<div class="rb">${I(ICO[i])}</div>`;
+const big = (n, u = '', st = '') => `<div class="big" style="${st}">${n}${u ? `<u>${u}</u>` : ''}</div>`;
+const stat = (b, s, st = '') => `<div class="stat" style="${st}"><b>${b}</b><span>${s}</span></div>`;
+// n capsules verticales ; niveaux = remplissage 0..1 de chacune ; c = couleur (g, r, a).
+const caps = (niv, c, st, h) => `<div class="caps" style="${st}">${niv.map(v => `<div class="cap ${c}" style="height:${h}px"><i style="height:${v * 100}%"></i></div>`).join('')}</div>`;
+const hcap = (p, c, st = '') => `<div class="hcap ${c}" style="${st}"><i style="width:${p}%;background:${{ g: 'linear-gradient(90deg,#3e9d59,#a6f5b8)', r: 'linear-gradient(90deg,#b8382d,#ff9a8f)', a: 'linear-gradient(90deg,#c98a1e,#ffd58a)' }[c]};box-shadow:0 0 12px ${{ g: 'rgb(123 228 149/.45)', r: 'rgb(255 107 94/.45)', a: 'rgb(255 196 92/.4)' }[c]}"></i></div>`;
+const echelle = (ls, st) => `<div class="echelle" style="${st}">${ls.map(l => `<span>${l}</span>`).join('')}</div>`;
+const pill = (t, k) => `<div class="pill"><span>${t}</span><span class="k">${k}</span><span class="go">${I(ICO.arrow)}</span></div>`;
+const IMG = n => `../fonds-peints/out/${n}.jpg`;
+
+const STUDY = {
+  bonjour: () => lab('sun', 'Dimanche 20 déc') + big('15:10') + stat('3 tâches', 'à faire aujourd’hui') +
+    caps([1, 1, 1, 1, 1, 1, 1, 1, .5, 0, 0, 0, 0, 0, 0, 0], 'g', 'left:20px;right:20px;bottom:30px;gap:5px', 34) + echelle(['6 h', '10 h', '14 h', '18 h', '22 h'], 'position:absolute;left:20px;right:20px;bottom:12px'),
+  minuteur: () => lab('timer', 'Focus') + rb('play') + big('16:40') + caps([1, 1, .6, 0, 0], 'g', 'left:18px;right:18px;bottom:18px;gap:6px', 44),
+  compte: () => lab('flag', 'Partiel') + big('12', 'j') + `<div class="k" style="left:20px;top:92px">droit civil</div>` + caps([1, 1, 0, 0, 0, 0], 'r', 'left:18px;right:18px;bottom:18px;gap:5px', 30),
+  vol: () => `<svg viewBox="0 0 352 168" style="inset:0;width:100%;height:100%" aria-hidden="true"><g stroke="#232428" stroke-width="10" stroke-linecap="round" fill="none"><path d="M190 -10V180M250 -10V180M310 -10V180M150 40H370M150 100H370M150 150H370"/></g><defs><filter id="lv"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="M250 180V100H310V40" fill="none" stroke="#7be495" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#lv)" opacity=".8"/><path d="M250 180V100H310V40" fill="none" stroke="#b8f7c6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M250 118l-9 16 9-5 9 5z" fill="#fff"/></svg>` +
+    lab('plane', 'Vol de focus') + big('LYS', '', 'top:52px;font-size:40px') + `<div class="k" style="left:20px;top:100px">depuis Paris · RZ 125</div>` + `<div style="left:20px;bottom:16px;font-size:15px;font-weight:600">11 min <span class="k" style="font-weight:400">restantes</span></div>`,
+  cahier: () => lab('book', 'Cahier') + rb('arrow') + big('62', '%', 'top:46px;font-size:60px') + stat('Ch. 4', 'sur 7', 'top:54px') +
+    caps([1, 1, 1, .62, 0, 0, 0], 'g', 'left:20px;right:20px;top:124px;gap:7px', 120) + echelle(['1', '2', '3', '4', '5', '6', '7'], 'position:absolute;left:30px;right:30px;top:254px') + pill('Droit des contrats', 'Reprendre'),
+  focus: () => lab('bolt', 'Temps de focus') + big('4 h 10', '', 'font-size:44px') + stat('+35 %', 'vs semaine passée', 'top:22px') +
+    caps([.1, .3, .05, .7, 1, .55, 0], 'g', 'left:190px;right:20px;bottom:30px;gap:6px', 70) + echelle(['L', 'M', 'M', 'J', 'V', 'S', 'D'], 'position:absolute;left:196px;right:26px;bottom:12px') + `<div class="k" style="left:20px;bottom:18px">cette semaine</div>`,
+  taches: () => lab('check', 'Tâches') + big('1', '/4') + caps([1, 0, 0, 0], 'g', 'left:20px;width:120px;bottom:20px;gap:5px', 26) +
+    `<div style="left:168px;top:48px;display:flex;flex-direction:column;gap:12px">${[['Réviser le chapitre 3', 1], ['Relire le chapitre 4'], ['Fiches de procédure'], ['Appeler la scolarité']].map(([t, ok]) => `<div class="chk${ok ? ' ok' : ''}"><i></i>${t}</div>`).join('')}</div>`,
+  revisions: () => lab('loop', 'Révisions') + big('18') + `<div class="k" style="left:20px;top:90px">à revoir</div>` + hcap(45, 'a', 'position:absolute;left:20px;right:20px;bottom:24px'),
+  flash: () => lab('cards', 'Flashcards') + big('42') + `<div style="left:20px;right:20px;bottom:20px;display:flex;flex-direction:column;gap:7px">${hcap(70, 'g')}${hcap(45, 'a')}${hcap(25, 'r')}</div>`,
+  habitudes: () => lab('check', 'Habitudes') + stat('3 j', 'de suite', 'top:16px') +
+    [['Lire', [0, 0, 0, 1, 1, 1, 0]], ['Marcher', [0, 0, 0, 0, 1, 0, 0]]].map(([n, d], r) => `<div style="left:20px;right:20px;top:${58 + r * 52}px;display:flex;align-items:center;gap:14px"><span style="width:62px;font-size:13px">${n}</span>${caps(d, 'g', 'position:static;flex:1;gap:6px', 40)}</div>`).join(''),
+  notes: () => lab('pen', 'Notes') + `<div style="left:20px;right:16px;top:50px"><div style="font-size:16px;font-weight:600;margin-bottom:6px">Idées mémoire</div><div class="k" style="line-height:1.6">Plan en 3 parties<br>Rappeler Sam</div></div>` + `<div class="k" style="left:20px;bottom:16px">3 notes</div>`,
+  quiz: () => lab('help', 'Quiz') + big('8', '/10') + caps([1, 1, 1, 1, 1, 1, 1, 1, 0, 0], 'g', 'left:18px;right:18px;bottom:20px;gap:4px', 30),
+  raccourcis: () => lab('grid', 'Raccourcis') + `<div style="left:20px;top:56px;display:flex;gap:18px">${[['M', 'Cours'], ['B', 'BU'], ['E', 'ENT']].map(([l, n]) => `<div class="tile"><b>${l}</b>${n}</div>`).join('')}<div class="tile"><b style="background:none;box-shadow:inset 0 0 0 1.5px #3a3b3f;color:#8d8e93">+</b>Ajouter</div></div>`,
+  heure: () => lab('clock', 'Paris') + big('15:10') + `<div class="k" style="left:20px;top:92px">dimanche</div>` + hcap(57, 'g', 'position:absolute;left:20px;right:20px;bottom:24px'),
+  guide: () => lab('steps', 'Guide') + big('2', '/3') + `<div class="k" style="left:20px;top:92px">Crée tes cartes</div>` + caps([1, .5, 0], 'g', 'left:18px;right:18px;bottom:20px;gap:6px', 26),
+};
+const CHILL = {
+  respiration: () => lab('wind', 'Respiration') + big('Inspire', '', 'font-size:44px') + `<div class="k" style="left:20px;top:100px">4 s, puis expire 6 s</div>` +
+    `<div class="caps" style="left:136px;right:136px;top:128px"><div class="cap g" style="height:150px"><i style="height:64%"></i></div></div>` + `<div class="seg"><span>1 min</span><span class="on">3 min</span><span>5 min</span></div>`,
+  ambiance: () => lab('sound', 'Ambiance sonore') + caps([.7, .4, 0, 0, 0], 'g', 'left:20px;right:20px;top:48px;gap:12px', 80) + echelle(['Pluie', 'Vent', 'Feu', 'Avion', 'Bruit'], 'position:absolute;left:22px;right:22px;bottom:14px;font-size:11px;color:#9a9ba0'),
+  playlist: () => `<img src="${IMG('lagune-5')}" alt="" style="left:14px;top:14px;width:140px;height:140px;border-radius:20px;object-fit:cover">` + `<div class="lab" style="left:170px">${I(ICO.music)}Spotify</div>` +
+    `<div style="left:170px;top:46px;font-size:20px;font-weight:600">Focus calme</div><div class="k" style="left:170px;top:74px">32 titres · 1 h 48</div>` + hcap(38, 'g', 'position:absolute;left:170px;right:66px;bottom:32px') + `<div class="rb" style="top:auto;bottom:16px;width:40px;height:40px;background:#fff">${I('<path d="M8 5v14M16 5v14"/>').replace('stroke-width="2"', 'stroke-width="3" style="stroke:#111"')}</div>`,
+  lecture: () => `<div style="left:16px;top:16px;width:92px;height:136px;border-radius:6px 16px 16px 6px;background:linear-gradient(180deg,#2a2b2f,#1e1f22);box-shadow:inset 5px 0 0 #34353a;padding:14px 10px 0 16px;font:400 13px/1.2 Georgia,serif;color:#d8d9dc">Le Comte de Monte-Cristo</div>` +
+    `<div class="lab" style="left:128px">${I(ICO.book)}Lecture</div>` + big('27', '%', 'left:128px') + hcap(27, 'g', 'position:absolute;left:128px;right:20px;top:110px') + `<div class="k" style="left:128px;top:128px;font-style:italic">« Attendre et espérer. »</div>`,
+  pause: () => lab('eye', 'Pause') + big('20', 's') + `<div class="k" style="left:20px;top:92px">regarde au loin</div>` + hcap(66, 'a', 'position:absolute;left:20px;right:20px;bottom:24px'),
+  jardin: () => lab('leaf', 'Jardin') + big('J6') + `<div class="k" style="left:20px;top:92px">arrosé ce matin</div>` + caps([1, 1, 1, 1, 1, 1, 0, 0], 'g', 'left:18px;right:18px;bottom:20px;gap:4px', 26),
+  inspiration: () => lab('image', 'Inspiration') + `<div style="left:16px;right:16px;bottom:16px;top:48px;display:flex;gap:10px">${['lagune-5', 'aube-6', 'braise-2'].map(n => `<img src="${IMG(n)}" alt="" style="flex:1;min-width:0;border-radius:16px;object-fit:cover">`).join('')}</div>`,
+  cinq: () => lab('dice', '5 minutes') + big('5', 'min') + `<div class="k" style="left:20px;top:92px">une activité calme</div>` + `<div class="pill" style="left:14px;right:14px;padding-left:14px"><span style="white-space:nowrap">Tirer au hasard</span><span class="go" style="margin-left:auto">${I(ICO.arrow)}</span></div>`,
+  fenetre: () => `<img src="${IMG('aube-6')}" alt="" style="inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.5) saturate(.8)">` + Array.from({ length: 14 }, (_, i) => `<i style="left:${4 + i * 7}%;top:${10 + (i * 37) % 110}px;width:1.5px;height:${14 + (i % 3) * 7}px;background:rgb(255 255 255/.5)"></i>`).join('') +
+    `<div class="lab" style="color:#e6e6e8">${I(ICO.rain).replace('aria-hidden', 'style="stroke:#e6e6e8" aria-hidden')}Fenêtre</div>` + `<div class="pill" style="left:auto;width:150px"><span>Pluie</span><span class="go" style="margin-left:auto">${I(ICO.play)}</span></div>`,
+  puzzle: () => lab('puzzle', 'Puzzle') + `<div class="k" style="right:20px;top:20px">1/8</div>` + `<div style="left:30px;right:30px;top:48px;bottom:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[0, 1, 0, 0, 1, 0, 2, 0, 3].map(v => `<i style="border-radius:10px;background:${['#26272b', '#3a3b40', '#7be495', 'none'][v]};${v === 3 ? 'box-shadow:inset 0 0 0 1.5px #3a3b3f;' : ''}${v === 2 ? 'box-shadow:0 0 14px rgb(123 228 149/.5)' : ''}"></i>`).join('')}</div>`,
+};
+const SM = ['minuteur', 'compte', 'revisions', 'flash', 'notes', 'quiz', 'heure', 'guide'], SM_C = ['pause', 'jardin', 'cinq', 'puzzle'];
+const ORDRE = ['bonjour', 'minuteur', 'compte', 'vol', 'cahier', 'focus', 'taches', 'revisions', 'flash', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide'];
+const ORDRE_C = ['respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle'];
+document.getElementById('study').innerHTML = ORDRE.map(id => W(`${id}${SM.includes(id) ? ' s' : ''}`, STUDY[id]())).join('');
+document.getElementById('chill').innerHTML = ORDRE_C.map(id => W(`${id}${SM_C.includes(id) ? ' s' : ''}`, CHILL[id]())).join('');
+</script>
+</body></html>

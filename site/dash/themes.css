@@ -342,7 +342,13 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 :root[data-modele=glass] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
 .fini-carte[data-apercu-modele=glass] {
   -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%);
-  border:1px solid rgb(255 255 255/.45); border-radius:28px;
+  border:0; border-radius:28px;
+}
+/* Rebord de la maquette : un liseré en dégradé, vif en haut à gauche et en bas à droite, presque invisible au milieu. */
+:root[data-modele=glass] :is(.hello,#bonjour-banner.widget,.widget:not(.zoomed):where(:not(.etude-sheet,[data-widget=etude])))::before {
+  content:""; position:absolute; inset:0; z-index:3; border-radius:inherit; pointer-events:none; padding:1px;
+  background:linear-gradient(160deg,rgb(255 255 255/.8),rgb(255 255 255/.12) 38%,rgb(255 255 255/.05) 62%,rgb(255 255 255/.4));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
 }
 :root[data-modele=glass][data-theme=dark] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
 .fini-carte[data-apercu-modele=glass] {
@@ -356,13 +362,13 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
   color-scheme:light;
   --ink:#17191c; --slate:rgb(23 25 28/.62); --rule:rgb(23 25 28/.12); --edge:rgb(23 25 28/.22); --field:rgb(255 255 255/.5); --tint:rgb(23 25 28/.07);
   --press:rgb(23 25 28/.12); --field-hover:rgb(255 255 255/.65); --paper:#fff; --ground:#f2f3f5; --glass-solid:#f7f8fa; --accent:#1f9d4a; --on-accent:#fff;
-  background:linear-gradient(180deg,rgb(255 255 255/.62),rgb(255 255 255/.42)); color:#17191c; border-color:rgb(255 255 255/.7);
+  background:linear-gradient(180deg,rgb(255 255 255/.62),rgb(255 255 255/.42)); color:#17191c;
   box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 20px 44px -22px rgb(0 0 0/.35);
 }
 :root[data-modele=glass][data-theme=dark] .widget.zoomed {background:rgb(16 18 22/.88)}
 :root[data-modele=glass]:not([data-theme=dark]) .widget.zoomed {background:rgb(255 255 255/.9)}
 /* Le mode clair ou sombre se choisit encore dans Personnaliser : c'est lui qui choisit le verre. */
-:root[data-modele=glass] .settings [aria-labelledby=set-theme] {display:block}
+:root[data-modele=glass] .settings section:has(> #set-theme) {display:block}
 /* Verre clair : encre foncée sur les faces (textes gris, bulles, pilules, cases). */
 :root[data-modele=glass]:not([data-theme=dark]) .t-face {color:#17191c}
 :root[data-modele=glass]:not([data-theme=dark]) .t-face .t-k,
@@ -387,3 +393,52 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 /* La barre de gauche n'a pas de panneau dans les thèmes : en verre clair, elle garde ses couleurs du mode sombre pour rester lisible sur le fond. */
 :root[data-modele=glass]:not([data-theme=dark]) :is(.topbar,.bar-mode) {color-scheme:dark;--ink:#f2f2f0;--slate:#a3a4a8;--paper:#2a2a2d;--tint:rgba(255,255,255,.07);--press:rgba(255,255,255,.12);--edge:rgba(255,255,255,.16);--field:rgba(255,255,255,.06);--field-hover:rgba(255,255,255,.12)}
 :root[data-modele=glass]:not([data-theme=dark]) .widget[data-widget=fenetre] .t-face {color:#fff}
+
+/* ——— Minimal Dark V2, façon EV Drive (20 déc. 2026). Maquette validée : maquette/themes-widgets/ev.html.
+   Carte en verre sombre avec un liseré clair en haut ; capsules et barres prennent l'accent choisi (--ev). Glass garde la V1. ——— */
+:root[data-modele=minimal] {--ev:#7be495}
+:root[data-modele=minimal] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
+.fini-carte[data-apercu-modele=minimal] {
+  --slate:#8d8e93; --accent:var(--ev); --on-accent:#0d0d0e;
+  background:linear-gradient(180deg,#1c1d20,#141517); border-radius:30px;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.09),inset 0 0 0 1px rgb(255 255 255/.05),0 24px 44px -20px rgb(0 0 0/.55);
+}
+:root[data-modele=minimal] .widget.zoomed {background:#141517}
+.t-face .e-lab {left:20px;top:18px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 40px);font:500 13px var(--sans);color:#9a9ba0;white-space:nowrap}
+.t-face .e-lab svg {flex:none;width:15px;height:15px}
+.t-face .e-lab span {overflow:hidden;text-overflow:ellipsis}
+.t-face .e-big {left:20px;top:44px;font:500 52px/1 var(--sans);letter-spacing:-.04em;white-space:nowrap}
+.t-face .e-big u {margin-left:2px;font-size:.42em;letter-spacing:0;text-decoration:none;color:#8d8e93}
+.t-face .e-titre {font:600 20px/1.2 var(--sans);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-face .e-stat {right:20px;top:50px;text-align:right}
+.t-face .e-stat b {display:block;font:600 20px var(--sans);letter-spacing:-.01em}
+.t-face .e-stat span {font:400 12px var(--sans);color:#8d8e93}
+.t-face .e-pied {font:600 15px var(--sans)}
+.t-face .e-caps {display:flex;gap:8px;align-items:stretch}
+.t-face .e-cap {position:relative;flex:1;min-width:0;border-radius:999px;overflow:hidden;background:linear-gradient(180deg,#1f2023,#18191b);box-shadow:inset 0 0 0 1px rgb(255 255 255/.05)}
+.t-face .e-cap i {position:absolute;left:0;right:0;bottom:0;border-radius:999px;--c:var(--ev);
+  background:radial-gradient(circle,rgb(255 255 255/.22) .8px,transparent 1.1px) 0 0/4px 4px,linear-gradient(180deg,color-mix(in srgb,var(--c) 60%,#fff),color-mix(in srgb,var(--c) 75%,#000));
+  box-shadow:0 0 20px color-mix(in srgb,var(--c) 40%,transparent)}
+.t-face .e-r .e-cap i,.t-face .e-bar.e-r i {--c:#ff6b5e}
+.t-face .e-a .e-cap i,.t-face .e-bar.e-a i {--c:#ffc45c}
+.t-face .e-bar {height:8px;border-radius:4px;background:#222326;overflow:hidden;--c:var(--ev)}
+.t-face .e-bar i {display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 75%,#000),color-mix(in srgb,var(--c) 60%,#fff));box-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,transparent)}
+.t-face .e-echelle {display:flex;justify-content:space-between;font:400 10px var(--sans);color:#6f7075}
+.t-face .e-rang {display:flex;align-items:center;gap:14px;font:400 13px var(--sans)}
+.t-face .e-rang > span {width:62px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-face .e-sons {display:flex;gap:12px}
+.t-face .e-son {flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;color:#9a9ba0;font:400 11px var(--sans);cursor:pointer}
+.t-face .e-son[aria-pressed=true] {color:#fff}
+.t-face .e-son:focus-visible {outline:2px solid #fff;outline-offset:2px;border-radius:12px}
+.t-face .e-souffle .e-cap i {animation:e-souffle 10s ease-in-out infinite}
+@keyframes e-souffle {0%,100% {height:30%} 40% {height:100%}}
+@media (prefers-reduced-motion:reduce) {.t-face .e-souffle .e-cap i {animation:none;height:64%}}
+.t-face .t-go.e-go {top:12px;right:14px;bottom:auto;width:36px;min-height:36px;height:36px;padding:0;background:#26272b;color:#d8d9dc;font-size:0;box-shadow:inset 0 1px 0 rgb(255 255 255/.08)}
+/* Le bouton garde son texte (Démarrer, Pause, Reprendre) comme nom accessible ; on n'en montre que l'icône. */
+.t-face .t-go.e-go::before {content:"";display:block;width:14px;height:14px;margin:auto;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;
+  --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 4l13 8-13 8z'/%3E%3C/svg%3E")}
+.t-face .t-go.e-go[data-etat=pause]::before {--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E")}
+.t-face .t-go.e-pill {left:16px;right:16px;bottom:14px;min-height:44px;background:#202124;color:#fff;font:500 13px var(--sans);text-align:left;padding:0 16px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
+:root[data-modele=minimal] .widget[data-widget=minuteur] .t-go.e-go {left:auto;right:16px;transform:none;top:14px;bottom:auto;background:#26272b}
+/* La couleur d'accent se choisit dans Personnaliser pour Minimal Dark : elle colore capsules et barres. */
+:root[data-modele=minimal] .settings section:has(> #accent-label) {display:block}
