@@ -15,8 +15,8 @@
       if (target.origin === location.origin && ['/dashboard.html', '/espace'].includes(target.pathname)) destination = target.href;
       const code = params.get('code');
       sessionStorage.setItem('flowzvi:notion-return', JSON.stringify(code && !params.has('error')
-        ? { code, state: pending.state }
-        : { cancelled: true }));
+        ? { code, state: pending.state, pour: pending.pour }
+        : { cancelled: true, pour: pending.pour }));
     }
   } catch {}
   location.replace(destination);

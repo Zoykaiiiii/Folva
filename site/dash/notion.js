@@ -1,4 +1,4 @@
-// Notion : relie le widget Tâches principal à une base Notion, synchronisée dans les deux sens par la fonction
+// Notion : relie le widget Tâches principal à une base Notion, et le widget Notes à une page, synchronisés dans les deux sens par la fonction
 // serveur « notion » (supabase/functions/notion). Retour de la connexion : notion-retour.html.
 window.renzviNotion = (() => {
   async function appel(body) {
@@ -15,16 +15,18 @@ window.renzviNotion = (() => {
     if (!j.status || j.status === 'error') throw new Error('Notion indisponible');
     return j;
   }
-  async function relier() {
+  // pour : le widget qui reprend la connexion au retour ('taches' ou 'notes').
+  async function relier(pour = 'taches') {
     const j = await appel({ action: 'start' });
     const state = new URL(j.url).searchParams.get('state');
-    sessionStorage.setItem('flowzvi:notion-oauth', JSON.stringify({ state, returnTo: location.pathname + location.search }));
+    sessionStorage.setItem('flowzvi:notion-oauth', JSON.stringify({ state, pour, returnTo: location.pathname + location.search }));
     location.assign(j.url);
   }
-  // Le code rapporté par notion-retour.html, une seule fois.
-  function retour() {
+  // Le code rapporté par notion-retour.html, une seule fois, au widget qui l'a demandé.
+  function retour(pour = 'taches') {
     try {
       const r = JSON.parse(sessionStorage.getItem('flowzvi:notion-return'));
+      if (!r || (r.pour ?? 'taches') !== pour) return null;
       sessionStorage.removeItem('flowzvi:notion-return');
       return r;
     } catch { return null; }

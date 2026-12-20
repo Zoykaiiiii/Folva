@@ -94,7 +94,7 @@ dialog.integ-fiche{width:min(440px,100vw - 24px)}
 :root[data-theme=dark] .integ-badge.ok{background:rgba(31,157,85,.2);color:#7ee2a8}
 :root[data-theme=dark] .integ-badge.beta{background:rgba(99,102,241,.22);color:#c7d2fe}
 /* Dans les widgets */
-.tasks-notion{display:block;margin-top:12px}
+:is(.tasks-notion,.notes-notion){display:block;margin-top:12px}
 .q-integ{margin-top:10px}
 /* Thèmes de widgets (labo) : même forme, la matière change. */
 :root[data-modele=pixel] .integ-pill{border-radius:6px;font-family:ui-monospace,Menlo,monospace;box-shadow:0 0 0 2px #fff}

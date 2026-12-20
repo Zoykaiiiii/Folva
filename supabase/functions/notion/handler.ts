@@ -131,6 +131,102 @@ function nettoyer(brut: unknown): Tache[] | null {
   return out
 }
 
+// Notes ↔ une page Notion. Une ligne de la note = un bloc de texte simple de la page.
+// Folva ne touche qu'aux blocs de texte sans enfants : images, sous-pages, tableaux, listes imbriquées restent intacts.
+export const MAX_NOTE = 15000
+const TEXTES = new Set(['paragraph', 'heading_1', 'heading_2', 'heading_3', 'bulleted_list_item', 'numbered_list_item', 'to_do', 'quote', 'callout'])
+export type Bloc = { id: string; type: string; text: string | null } // text null : bloc que Folva ne touche pas
+export const hache = (s: string) => empreinte({ text: s, done: false })
+
+// deno-lint-ignore no-explicit-any
+export function lireBloc(b: any): Bloc {
+  const ok = TEXTES.has(b?.type) && !b.has_children
+  // deno-lint-ignore no-explicit-any
+  return { id: b.id, type: b.type, text: ok ? (b[b.type]?.rich_text ?? []).map((x: any) => x.plain_text ?? '').join('') : null }
+}
+export const texteDe = (blocs: Bloc[]) => blocs.filter(b => b.text !== null).map(b => b.text).join('\n')
+// Notion limite un morceau de texte à 2000 caractères.
+const riche = (t: string) => (t.match(/[\s\S]{1,2000}/g) ?? []).map(content => ({ type: 'text', text: { content } }))
+// deno-lint-ignore no-explicit-any
+export const titreDe = (p: any) => ((Object.values(p?.properties ?? {}) as any[]).find(x => x?.type === 'title')?.title ?? []).map((x: any) => x.plain_text ?? '').join('').trim().slice(0, 80) || 'Sans titre'
+export const blocNeuf = (t: string, type = 'paragraph') => ({ object: 'block', type, [type]: { rich_text: riche(t) } })
+
+type Ligne = { text: string; type: string }
+export type Etape =
+  | { op: 'garder'; id: string }
+  | { op: 'modifier'; id: string; type: string; text: string }
+  | { op: 'supprimer'; id: string }
+  | { op: 'inserer'; apres: string | null; lignes: Ligne[] }
+
+// Étapes pour passer des blocs de la page aux lignes de la note, dans l'ordre de la page (diff par plus longue sous-suite commune).
+// Un « inserer » avec apres = null se place après le dernier bloc écrit avant lui (connu seulement à l'exécution).
+export function planNote(blocs: Bloc[], lignes: string[]): Etape[] {
+  const vieux = blocs.filter(b => b.text !== null)
+  const n = vieux.length, m = lignes.length
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1))
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = vieux[i].text === lignes[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
+  const plan: Etape[] = []
+  let i = 0, j = 0
+  // Entre deux lignes communes : on réécrit les blocs en place, puis on supprime ou on ajoute le surplus.
+  const trou = (fi: number, fj: number) => {
+    const k = Math.min(fi - i, fj - j)
+    for (let x = 0; x < k; x++) plan.push({ op: 'modifier', id: vieux[i + x].id, type: vieux[i + x].type, text: lignes[j + x] })
+    for (let x = i + k; x < fi; x++) plan.push({ op: 'supprimer', id: vieux[x].id })
+    if (j + k < fj) plan.push({ op: 'inserer', apres: null, lignes: lignes.slice(j + k, fj).map(text => ({ text, type: 'paragraph' })) })
+    i = fi; j = fj
+  }
+  while (i < n && j < m) {
+    let fi = i, fj = j
+    while (fi < n && fj < m && vieux[fi].text !== lignes[fj]) { if (L[fi + 1][fj] >= L[fi][fj + 1]) fi++; else fj++ }
+    if (fi >= n || fj >= m) break
+    trou(fi, fj)
+    plan.push({ op: 'garder', id: vieux[i].id }); i++; j++
+  }
+  trou(n, m)
+  // Insertion avant tout bloc gardé : on la place après le bloc qui précède dans la page.
+  const premier = plan.findIndex(e => e.op !== 'supprimer')
+  const e = plan[premier]
+  if (e?.op === 'inserer') {
+    const suite = plan.slice(premier + 1).find(x => x.op === 'garder' || x.op === 'modifier') as { id: string } | undefined
+    const partis = new Set(plan.flatMap(x => x.op === 'supprimer' ? [x.id] : []))
+    const k = suite ? blocs.findIndex(b => b.id === suite.id) : blocs.length
+    const avant = blocs.slice(0, k).filter(b => !partis.has(b.id)).at(-1)
+    if (avant) e.apres = avant.id
+    else if (suite) {
+      // Le premier bloc de la page est gardé : Notion (API 2022-06-28) ne sait pas insérer en tête.
+      // shortcut: ce bloc prend la première ligne et sa ligne redescend dans un bloc neuf de même type ; passer à l'API « position » si gênant.
+      const g = plan[plan.indexOf(suite as Etape)] as Extract<Etape, { op: 'garder' | 'modifier' }>
+      const texteG = g.op === 'modifier' ? g.text : vieux.find(b => b.id === g.id)!.text!
+      const typeG = blocs[0].type
+      plan.splice(plan.indexOf(g), 1)
+      plan.splice(premier, 1,
+        { op: 'modifier', id: g.id, type: typeG, text: e.lignes[0].text },
+        { op: 'inserer', apres: null, lignes: [...e.lignes.slice(1), { text: texteG, type: typeG }] })
+    }
+  }
+  return plan
+}
+
+// Exécute le plan. Renvoie false si la limite d'écritures est atteinte (la suite à la prochaine synchro).
+export async function ecrireNote(page: string, plan: Etape[], n: {
+  modifier(id: string, type: string, text: string): Promise<void>
+  supprimer(id: string): Promise<void>
+  inserer(page: string, apres: string | null, lignes: Ligne[]): Promise<string[]>
+}, max = 60) {
+  let dernier: string | null = null, ecritures = 0
+  for (const e of plan) {
+    if (e.op === 'garder') { dernier = e.id; continue }
+    if (ecritures >= max) return false
+    if (e.op === 'modifier') { await n.modifier(e.id, e.type, e.text); dernier = e.id; ecritures++ }
+    else if (e.op === 'supprimer') { await n.supprimer(e.id); ecritures++ }
+    else for (let x = 0; x < e.lignes.length; x += 100) {
+      const ids = await n.inserer(page, x ? dernier : e.apres ?? dernier, e.lignes.slice(x, x + 100))
+      dernier = ids.at(-1) ?? dernier; ecritures++
+    }
+  }
+  return true
+}
+
 export function notionSession(settings: Settings, store: Store, request: typeof fetch = fetch) {
   const origin = settings.redirectUri ? new URL(settings.redirectUri).origin : ''
   let cle: Promise<CryptoKey> | undefined
@@ -156,7 +252,7 @@ export function notionSession(settings: Settings, store: Store, request: typeof 
     if (!authorization?.startsWith('Bearer ')) return json({ status: 'error' }, 401)
     const body = await req.json().catch(() => null)
     const action = body?.action
-    if (!['etat', 'start', 'finish', 'bases', 'choisir', 'sync', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
+    if (!['etat', 'start', 'finish', 'bases', 'choisir', 'sync', 'pages', 'note', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
     if (!settings.clientId || !settings.clientSecret || !settings.encryptionKey) return json({ status: 'error' }, 503)
     try {
       const auth = await request(`${settings.supabaseUrl}/auth/v1/user`, { headers: { authorization, apikey: settings.publishableKey }, signal: AbortSignal.timeout(8000) })
@@ -184,8 +280,11 @@ export function notionSession(settings: Settings, store: Store, request: typeof 
         const data = await r.json().catch(() => ({}))
         if (!r.ok || typeof data.access_token !== 'string') return json({ status: 'error' }, 502)
         const workspace = String(data.workspace_name ?? 'Notion').slice(0, 80)
-        await store.save(user, { workspace, credential: await seal(data.access_token, `token:${user}`), base: null, base_nom: null, connus: [] })
-        return json({ status: 'ready', workspace, base: null })
+        // Relier de nouveau (pour partager une page de plus) garde la base des Tâches du même espace.
+        const avant = await store.find(user)
+        const garde = avant?.workspace === workspace ? { base: avant.base, base_nom: avant.base_nom, connus: avant.connus } : { base: null, base_nom: null, connus: [] }
+        await store.save(user, { workspace, credential: await seal(data.access_token, `token:${user}`), ...garde })
+        return json({ status: 'ready', workspace, base: garde.base && { id: garde.base, nom: garde.base_nom } })
       }
 
       const lien = await store.find(user)
@@ -226,6 +325,58 @@ export function notionSession(settings: Settings, store: Store, request: typeof 
         const nom = (base.title ?? []).map((x: { plain_text: string }) => x.plain_text).join('').trim().slice(0, 80) || 'Sans titre'
         await store.save(user, { ...lien, base: base.id, base_nom: nom, connus: [] })
         return json({ status: 'ready', workspace: lien.workspace, base: { id: base.id, nom } })
+      }
+
+      if (action === 'pages') {
+        const r = await appel('/search', { method: 'POST', body: JSON.stringify({ filter: { property: 'object', value: 'page' }, sort: { direction: 'descending', timestamp: 'last_edited_time' }, page_size: 50 }) })
+        const fin = await perdu(r); if (fin) return fin
+        if (!r.ok) return json({ status: 'error' }, 502)
+        const data = await r.json()
+        // Les lignes d'une base (tâches…) ne sont pas des notes.
+        // deno-lint-ignore no-explicit-any
+        const pages = (data.results ?? []).filter((p: any) => p.parent?.type !== 'database_id').map((p: any) => ({ id: p.id, nom: titreDe(p) }))
+        return json({ status: 'ok', workspace: lien.workspace, pages })
+      }
+      if (action === 'note') {
+        const { page, text, h } = body
+        if (typeof page !== 'string' || !/^[0-9a-f-]{32,36}$/i.test(page) || typeof text !== 'string' || text.length > MAX_NOTE || (h !== null && (typeof h !== 'string' || h.length > 20))) return json({ status: 'error' }, 400)
+        const rp = await appel(`/pages/${page}`)
+        const fin = await perdu(rp); if (fin) return fin
+        if (rp.status === 404) return json({ status: 'page' })
+        if (!rp.ok) return json({ status: 'error' }, 502)
+        const meta = await rp.json()
+        if (meta.archived || meta.in_trash) return json({ status: 'page' })
+        const nom = titreDe(meta)
+        const blocs: Bloc[] = []
+        let curseur: string | undefined
+        for (let i = 0; ; i++) {
+          if (i === 5) return json({ status: 'longue' })
+          const r = await appel(`/blocks/${page}/children?page_size=100${curseur ? `&start_cursor=${curseur}` : ''}`)
+          if (!r.ok) return json({ status: 'error' }, 502)
+          const data = await r.json()
+          blocs.push(...(data.results ?? []).map(lireBloc))
+          if (!data.has_more) break
+          curseur = data.next_cursor
+        }
+        const laBas = texteDe(blocs)
+        if (laBas.length > MAX_NOTE) return json({ status: 'longue' })
+        // Première liaison : rien ne se perd, la page passe d'abord et la note de Folva suit.
+        let cible = text
+        if (h === null) cible = !text.trim() || laBas === text ? laBas : !laBas.trim() ? text : `${laBas}\n\n${text}`
+        else if (hache(text) === h) cible = laBas // rien changé ici : Notion fait foi
+        if (cible.length > MAX_NOTE) return json({ status: 'longue' })
+        if (cible === laBas) return json({ status: 'ok', nom, text: cible, h: hache(cible) })
+        const ok = await ecrireNote(page, planNote(blocs, cible.split('\n')), {
+          async modifier(id, type, t) { const r = await appel(`/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ [type]: { rich_text: riche(t) } }) }); if (!r.ok) throw new Error(`Notion ${r.status}`) },
+          async supprimer(id) { const r = await appel(`/blocks/${id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 404) throw new Error(`Notion ${r.status}`) },
+          async inserer(parent, apres, lignes) {
+            const r = await appel(`/blocks/${parent}/children`, { method: 'PATCH', body: JSON.stringify({ children: lignes.map(l => blocNeuf(l.text, l.type)), ...(apres ? { after: apres } : {}) }) })
+            if (!r.ok) throw new Error(`Notion ${r.status}`)
+            return ((await r.json()).results ?? []).map((b: { id: string }) => b.id)
+          },
+        })
+        // Pas fini (page très modifiée) : l'empreinte reste l'ancienne, la prochaine synchro reprend l'écart.
+        return json({ status: 'ok', nom, text: cible, h: ok ? hache(cible) : h, ...(ok ? {} : { reste: true }) })
       }
 
       // sync

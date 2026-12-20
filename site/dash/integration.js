@@ -200,12 +200,13 @@ window.folvaInteg = (() => {
   }
 
   // Fenêtre d'accord avant d'aller chez Notion : la même depuis Tâches et depuis Personnaliser.
-  function relierNotion() {
+  function relierNotion(pour = 'taches') {
+    const notes = pour === 'notes';
     fenetre({
-      service: 'notion', titre: 'Relier Notion à Folva', sous: 'Tes tâches restent les mêmes des deux côtés.',
-      peut: ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
-      jamais: ['Jamais tes autres pages Notion'],
-      bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(),
+      service: 'notion', titre: 'Relier Notion à Folva', sous: notes ? 'Ta note reste la même des deux côtés.' : 'Tes tâches restent les mêmes des deux côtés.',
+      peut: notes ? ['Lire et modifier la page que tu choisis', 'Coche cette page chez Notion à l’étape suivante'] : ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
+      jamais: notes ? ['Jamais tes autres pages Notion', 'Jamais tes images ni tes sous-pages'] : ['Jamais tes autres pages Notion'],
+      bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(pour),
     });
   }
 
@@ -218,7 +219,7 @@ window.folvaInteg = (() => {
     // Relier part directement vers Notion. Le widget Tâches est ajouté s'il manque : c'est lui qui reçoit le retour de Notion.
     const relier = () => { fermer?.(); if (!qOuvrir('taches')) qAjouterWidget('taches'); relierNotion(); };
     const cartes = [
-      { s: 'notion', texte: 'Tes tâches synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
+      { s: 'notion', texte: 'Tes tâches et ta note synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
       { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
       { s: 'drive', texte: 'Importer un PDF de cours dans le Cahier.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir le Cahier', ouvrir('cahier')] : null },
       { s: 'gmail', texte: 'Zvi rédige tes mails, tu valides avant l’envoi.', badge: ['Bêta', 'beta'], pied: 'Sur demande, pendant la bêta.' },

@@ -2747,9 +2747,120 @@ const WIDGETS = [
       } catch {}
       const notes = Object.assign(el('textarea', 'notes'), { placeholder: 'Une idée, une liste, un numéro…', maxLength: MAX_NOTES_LENGTH, value: text, readOnly: lectureSeule });
       notes.setAttribute('aria-labelledby', `title-${instance}`);
-      notes.oninput = () => save({ ...peer?.('notes'), text: notes.value });
+      // Notion (dash/notion.js) : seulement la note principale, liée à une page ; le lien voyage avec la note.
+      let lien = data?.notion?.p ? data.notion : null;
+      const notion = instance === 'notes' && !apercu && !lectureSeule && window.renzviNotion ? notesNotion() : null;
+      const sauver = () => save({ ...peer?.('notes'), text: notes.value, notion: lien ?? undefined });
+      notes.oninput = () => { sauver(); notion?.planifier(); };
       body.append(notes);
-      if (!apercu && peer) return qEcouter(instance, instance, () => { notes.value = peer('notes')?.text ?? ''; });
+      if (notion) body.append(notion.barre);
+      notion?.demarrer();
+      if (!apercu && peer) {
+        const stop = qEcouter(instance, instance, () => { const d = peer('notes'); notes.value = d?.text ?? ''; lien = d?.notion?.p ? d.notion : null; notion?.planifier(); });
+        return () => { stop?.(); notion?.arreter(); };
+      }
+      return () => notion?.arreter();
+
+      function notesNotion() {
+        const barre = el('div', 'notes-notion');
+        barre.setAttribute('aria-live', 'polite');
+        const I = window.folvaInteg;
+        let minuterie = null, enCours = false, encore = false, fini = false, derniereSynchro = 0, probleme = null, horloge = null;
+        const erreur = () => I.pastille({ service: 'notion', etat: 'erreur', sous: probleme.texte, onRetry: probleme.action, retryLabel: probleme.bouton });
+        function dessinerBarre() {
+          if (probleme) return barre.replaceChildren(erreur());
+          if (!lien) return barre.replaceChildren(I.pastille({ service: 'notion', etat: 'off', titre: 'Relier Notion', onClick: relier }));
+          barre.replaceChildren(I.pastille({
+            service: 'notion', etat: enCours || !derniereSynchro ? 'synchro' : 'ok', titre: `Notion · ${lien.nom}`,
+            sous: `À jour · ${I.depuis(derniereSynchro)}`, onSync: () => synchro(),
+            choix: [['Synchroniser maintenant', () => synchro()], ['Changer de page', () => choisirPage()], ['Délier', delier, true]],
+          }));
+        }
+        const signaler = (texte, action, bouton = 'Réessayer') => { probleme = { texte, action: () => { probleme = null; dessinerBarre(); action(); }, bouton }; dessinerBarre(); };
+        const autoriser = () => I.relierNotion('notes');
+        // Déjà relié pour les Tâches : on passe directement au choix de la page.
+        async function relier() {
+          let j;
+          try { j = await window.renzviNotion.appel({ action: 'pages' }); } catch { return signaler('Notion ne répond pas', relier); }
+          if (j.status === 'missing') return autoriser();
+          montrerPages(j);
+        }
+        async function choisirPage() {
+          let j;
+          try { j = await window.renzviNotion.appel({ action: 'pages' }); } catch { return signaler('Notion ne répond pas', choisirPage); }
+          if (j.status === 'missing') return signaler('Notion a été délié', autoriser, 'Relier');
+          montrerPages(j);
+        }
+        function montrerPages(j) {
+          const pages = j.pages ?? [];
+          // Aucune page partagée : il faut repasser chez Notion pour en cocher une.
+          if (!pages.length) return signaler('Aucune page partagée avec Folva', autoriser, 'Partager');
+          I.choisir({
+            service: 'notion', titre: 'Choisis ta page',
+            sous: `${j.workspace ? `${j.workspace} · ` : ''}${pages.length} page${pages.length > 1 ? 's' : ''} partagée${pages.length > 1 ? 's' : ''}`,
+            options: pages.map(p => ({ id: p.id, nom: p.nom, ok: true, sous: 'Le texte de la page et ta note ne font plus qu’un' })),
+            bouton: 'Relier cette page',
+            onChoix(id) {
+              lien = { p: id, nom: pages.find(p => p.id === id)?.nom ?? 'Notion', h: null };
+              probleme = null; derniereSynchro = 0; sauver(); synchro();
+            },
+          });
+        }
+        async function delier() {
+          if (!await qConfirmer('Délier Notion', 'Ta note reste dans Folva et dans Notion, mais ne se synchronise plus.', 'Délier')) return;
+          lien = null; probleme = null; derniereSynchro = 0; sauver(); dessinerBarre();
+        }
+        async function synchro() {
+          if (fini || !lien) return;
+          if (enCours) { encore = true; return; }
+          enCours = true;
+          dessinerBarre();
+          const envoye = notes.value, page = lien.p;
+          try {
+            const j = await window.renzviNotion.appel({ action: 'note', page, text: envoye, h: lien.h ?? null });
+            if (lien?.p !== page) return; // délié ou changé pendant la synchro
+            if (j.status === 'missing') { lien = null; sauver(); return signaler('Notion a été délié', autoriser, 'Relier'); }
+            if (j.status === 'page') return signaler('La page n’est plus partagée', choisirPage, 'Changer');
+            if (j.status === 'longue') return signaler('Page trop longue pour une note', choisirPage, 'Changer');
+            lien = { p: page, nom: j.nom ?? lien.nom, h: j.h };
+            // Écrit pendant la synchro : on ne l'écrase pas, une autre synchro suit.
+            if (notes.value !== envoye) encore = true;
+            else if (j.text !== envoye) notes.value = j.text;
+            if (j.reste) encore = true;
+            sauver();
+            derniereSynchro = Date.now(); probleme = null;
+          } catch { probleme = { texte: 'Notion ne répond pas', action: () => { probleme = null; synchro(); }, bouton: 'Réessayer' }; }
+          finally {
+            enCours = false;
+            dessinerBarre();
+            if (encore) { encore = false; planifier(); }
+          }
+        }
+        function planifier() {
+          if (!lien || fini) return;
+          clearTimeout(minuterie);
+          minuterie = setTimeout(synchro, 3000);
+        }
+        let derniere = 0;
+        const visible = () => { if (document.visibilityState === 'visible' && Date.now() - derniere > 120000) { derniere = Date.now(); synchro(); } };
+        async function demarrer() {
+          dessinerBarre();
+          document.addEventListener('visibilitychange', visible);
+          horloge = setInterval(() => { if (lien && !enCours && !probleme) dessinerBarre(); }, 60000);
+          const r = window.renzviNotion.retour('notes');
+          if (r?.code) {
+            barre.replaceChildren(I.pastille({ service: 'notion', etat: 'connexion' }));
+            try {
+              const j = await window.renzviNotion.appel({ action: 'finish', code: r.code, state: r.state });
+              if (j.status === 'ready') { dessinerBarre(); return choisirPage(); }
+            } catch {}
+            return signaler('La connexion n’a pas abouti', autoriser);
+          }
+          if (lien) { derniere = Date.now(); synchro(); }
+        }
+        const arreter = () => { fini = true; clearTimeout(minuterie); clearInterval(horloge); document.removeEventListener('visibilitychange', visible); };
+        return { barre, planifier, demarrer, arreter };
+      }
     },
   },
   {

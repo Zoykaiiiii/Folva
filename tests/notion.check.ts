@@ -1,7 +1,7 @@
 // node --test tests/notion.check.ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { empreinte, fusionner, lirePage, lireSchema, notionSession, proprietes, type Lien, type Tache } from '../supabase/functions/notion/handler.ts'
+import { blocNeuf, ecrireNote, empreinte, fusionner, lireBloc, lirePage, lireSchema, notionSession, planNote, proprietes, texteDe, type Bloc, type Lien, type Tache } from '../supabase/functions/notion/handler.ts'
 
 const schemaStatut = lireSchema({ properties: {
   Nom: { type: 'title' },
@@ -121,4 +121,132 @@ test('La fonction : session, origine, connexion OAuth, jeton jamais renvoyé', a
   assert.deepEqual(await (await req({ action: 'sync', items: [] })).json(), { status: 'base' })
   assert.deepEqual(await (await req({ action: 'disconnect' })).json(), { status: 'missing' })
   assert.equal(liens.size, 0)
+})
+
+// Fausse page Notion : applique les écritures de ecrireNote comme le ferait l'API.
+function faussePage(blocs: Bloc[]) {
+  let n = 0
+  const journal: string[] = []
+  const api = {
+    async modifier(id: string, _t: string, text: string) { journal.push('modifier'); blocs.find(b => b.id === id)!.text = text },
+    async supprimer(id: string) { journal.push('supprimer'); blocs.splice(blocs.findIndex(b => b.id === id), 1) },
+    async inserer(_p: string, apres: string | null, lignes: { text: string; type: string }[]) {
+      journal.push('inserer')
+      const neufs = lignes.map(l => ({ id: `n${++n}`, type: l.type, text: l.text }))
+      const k = apres === null ? blocs.length : blocs.findIndex(b => b.id === apres) + 1
+      assert.ok(apres === null || k > 0, `ancre inconnue ${apres}`)
+      blocs.splice(k, 0, ...neufs)
+      return neufs.map(b => b.id)
+    },
+  }
+  return { blocs, journal, api }
+}
+const page = (...t: (string | null)[]): Bloc[] => t.map((text, i) => ({ id: `b${i}`, type: text === null ? 'image' : 'paragraph', text }))
+
+test('Note : le diff ne réécrit que les lignes changées et ne touche jamais aux blocs non texte', async () => {
+  const cas: [(string | null)[], string][] = [
+    [['a', 'b', 'c'], 'a\nb\nc'],
+    [['a', 'b', 'c'], 'a\nX\nc'],
+    [['a', 'b', 'c'], 'zéro\na\nb\nc'],
+    [['a', null, 'b'], 'a\nb\nc'],
+    [[null, 'a'], 'top\na'],
+    [['a', 'b'], ''],
+    [[], 'un\ndeux'],
+    [[null], 'un'],
+    [['a', 'b', 'c', 'd'], 'd\nc\nb\na'],
+    [['x', 'a'], 'top\na'],
+  ]
+  for (const [avant, apres] of cas) {
+    const f = faussePage(page(...avant))
+    const images = f.blocs.filter(b => b.text === null).map(b => b.id)
+    assert.equal(await ecrireNote('p', planNote(f.blocs, apres.split('\n')), f.api), true)
+    assert.equal(texteDe(f.blocs), apres, JSON.stringify(avant))
+    assert.deepEqual(f.blocs.filter(b => b.text === null).map(b => b.id), images, 'images gardées')
+  }
+  const f = faussePage(page('a', 'b', 'c', 'd', 'e'))
+  await ecrireNote('p', planNote(f.blocs, ['a', 'b', 'C', 'd', 'e']), f.api)
+  assert.deepEqual(f.journal, ['modifier'], 'une ligne changée = une écriture')
+  // Au hasard : toujours le bon texte à la fin.
+  let graine = 7
+  const hasard = (k: number) => (graine = (graine * 1103515245 + 12345) % 2 ** 31) % k
+  for (let essai = 0; essai < 300; essai++) {
+    const mots = ['a', 'b', 'c', 'd', '']
+    const avant = Array.from({ length: hasard(7) }, () => hasard(6) === 0 ? null : mots[hasard(5)])
+    const apres = Array.from({ length: hasard(7) + 1 }, () => mots[hasard(5)]).join('\n')
+    const f = faussePage(page(...avant))
+    await ecrireNote('p', planNote(f.blocs, apres.split('\n')), f.api)
+    assert.equal(texteDe(f.blocs), apres, `${JSON.stringify(avant)} → ${JSON.stringify(apres)}`)
+  }
+})
+
+test('Note : lecture des blocs, morceaux de 2000 caractères, limite d’écritures', async () => {
+  assert.deepEqual(lireBloc({ id: 'x', type: 'to_do', to_do: { rich_text: [{ plain_text: 'Lire ' }, { plain_text: 'ch. 4' }] } }), { id: 'x', type: 'to_do', text: 'Lire ch. 4' })
+  assert.equal(lireBloc({ id: 'x', type: 'toggle', has_children: true, toggle: { rich_text: [] } }).text, null)
+  assert.equal(lireBloc({ id: 'x', type: 'paragraph', has_children: true, paragraph: { rich_text: [] } }).text, null, 'bloc avec enfants : intouchable')
+  assert.equal(blocNeuf('x'.repeat(4500)).paragraph.rich_text.length, 3)
+  const f = faussePage(page('a', 'b', 'c'))
+  assert.equal(await ecrireNote('p', planNote(f.blocs, ['1', '2', '3']), f.api, 2), false)
+  assert.equal(f.journal.length, 2)
+  assert.equal(await ecrireNote('p', planNote(f.blocs, ['1', '2', '3']), f.api, 2), true, 'la suite à la synchro suivante')
+  assert.equal(texteDe(f.blocs), '1\n2\n3')
+})
+
+test('Note : la fonction relie une page, rien ne se perd à la première liaison, puis synchro dans les deux sens', async () => {
+  const origin = 'https://folva.example'
+  const PAGE = '0123456789abcdef0123456789abcdef'
+  let blocs: { id: string; type: string; text: string }[] = [{ id: 'b1', type: 'heading_1', text: 'Idées' }, { id: 'b2', type: 'paragraph', text: 'venue de Notion' }]
+  let existe = true, n = 0
+  const faux = (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url)), m = init?.method ?? 'GET'
+    const corps = init?.body ? JSON.parse(String(init.body)) : {}
+    if (u.pathname === '/auth/v1/user') return Response.json({ id: 'u1' })
+    if (u.pathname === '/v1/search') return Response.json({ results: [
+      { id: PAGE, parent: { type: 'workspace' }, properties: { title: { type: 'title', title: [{ plain_text: 'Brouillon' }] } } },
+      { id: 'ligne', parent: { type: 'database_id' }, properties: { Nom: { type: 'title', title: [{ plain_text: 'Une tâche' }] } } }] })
+    if (u.pathname === `/v1/pages/${PAGE}`) return existe ? Response.json({ id: PAGE, properties: { title: { type: 'title', title: [{ plain_text: 'Brouillon' }] } } }) : new Response('{}', { status: 404 })
+    if (u.pathname === `/v1/blocks/${PAGE}/children` && m === 'GET') return Response.json({ has_more: false, results: blocs.map(b => ({ id: b.id, type: b.type, [b.type]: { rich_text: [{ plain_text: b.text }] } })) })
+    if (u.pathname === `/v1/blocks/${PAGE}/children` && m === 'PATCH') {
+      const neufs = corps.children.map((c: any) => ({ id: `n${++n}`, type: c.type, text: c[c.type].rich_text.map((r: any) => r.text.content).join('') }))
+      const k = corps.after ? blocs.findIndex(b => b.id === corps.after) + 1 : blocs.length
+      blocs.splice(k, 0, ...neufs)
+      return Response.json({ results: neufs.map((b: { id: string }) => ({ id: b.id })) })
+    }
+    const id = u.pathname.split('/').at(-1)
+    const b = blocs.find(x => x.id === id)
+    if (b && m === 'PATCH') { b.text = corps[b.type].rich_text.map((r: any) => r.text.content).join(''); return Response.json({}) }
+    if (b && m === 'DELETE') { blocs = blocs.filter(x => x !== b); return Response.json({}) }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+  const lien: Lien = { workspace: 'W', credential: '', base: 'base1', base_nom: 'Tâches', connus: [] }
+  const liens = new Map<string, Lien>()
+  const settings = { supabaseUrl: 'https://sb.example', publishableKey: 'pk', clientId: 'cid', clientSecret: 'cs', redirectUri: `${origin}/notion-retour.html`,
+    encryptionKey: btoa(String.fromCharCode(...new Uint8Array(32).fill(3))) }
+  // Jeton scellé par la fonction elle-même : passer par finish.
+  const h = notionSession(settings, { find: async u => liens.get(u), save: async (u, l) => { liens.set(u, l) }, remove: async u => { liens.delete(u) } },
+    (async (url: string | URL, init?: RequestInit) => String(url).endsWith('/oauth/token') ? Response.json({ access_token: 'tok', workspace_name: 'W' }) : faux(url, init)) as typeof fetch)
+  const req = async (body: object) => (await h(new Request('https://fn.example/notion', { method: 'POST', body: JSON.stringify(body),
+    headers: { origin, authorization: 'Bearer x', 'x-requested-with': 'XmlHttpRequest', 'content-type': 'application/json' } }))).json()
+  liens.set('u1', lien)
+  const state = new URL((await req({ action: 'start' })).url).searchParams.get('state')
+  assert.deepEqual(await req({ action: 'finish', code: 'c', state }), { status: 'ready', workspace: 'W', base: { id: 'base1', nom: 'Tâches' } }, 'relier de nouveau garde la base des Tâches')
+
+  assert.deepEqual((await req({ action: 'pages' })).pages, [{ id: PAGE, nom: 'Brouillon' }], 'les lignes de base sont exclues')
+  // Première liaison : la page d'abord, la note de Folva ensuite, écrite aussi dans Notion.
+  let r = await req({ action: 'note', page: PAGE, text: 'note de Folva', h: null })
+  assert.equal(r.text, 'Idées\nvenue de Notion\n\nnote de Folva')
+  assert.equal(blocs.map(b => b.text).join('\n'), r.text)
+  assert.equal(blocs[0].type, 'heading_1', 'le titre reste un titre')
+  // Changé dans Folva : part vers Notion.
+  r = await req({ action: 'note', page: PAGE, text: 'Idées\nvenue de Notion\n\nmodifiée ici', h: r.h })
+  assert.equal(blocs.at(-1)!.text, 'modifiée ici')
+  // Changé dans Notion : revient.
+  blocs[1].text = 'retouchée dans Notion'
+  r = await req({ action: 'note', page: PAGE, text: 'Idées\nvenue de Notion\n\nmodifiée ici', h: r.h })
+  assert.equal(r.text, 'Idées\nretouchée dans Notion\n\nmodifiée ici')
+  assert.equal(r.nom, 'Brouillon')
+  assert.equal((await req({ action: 'note', page: PAGE, text: 'x', h: 'h' })).status, 'ok')
+  assert.equal((await h(new Request('https://fn.example/notion', { method: 'POST', body: JSON.stringify({ action: 'note', page: '../x', text: '', h: null }),
+    headers: { origin, authorization: 'Bearer x', 'x-requested-with': 'XmlHttpRequest' } }))).status, 400)
+  existe = false
+  assert.deepEqual(await req({ action: 'note', page: PAGE, text: 'x', h: null }), { status: 'page' })
 })
