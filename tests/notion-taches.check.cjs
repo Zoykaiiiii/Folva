@@ -80,6 +80,12 @@ const { start } = require('./demo.cjs');
     await w.getByRole('menuitem', { name: 'Délier' }).click();
     await fiche().getByRole('button', { name: 'Délier', exact: true }).click();
     await w.getByRole('button', { name: 'Relier Notion' }).waitFor();
+    // Depuis Personnaliser : « Relier » ouvre tout de suite la fenêtre de connexion Notion (plus de détour par un widget).
+    await page.evaluate(() => document.getElementById('open-custom').click());
+    await page.locator('#integ-slot .integ-card', { hasText: 'Notion' }).getByRole('button', { name: 'Relier' }).click();
+    assert.equal(await page.evaluate(() => document.getElementById('settings').open), false, 'Personnaliser se ferme');
+    await fiche().getByRole('button', { name: 'Continuer vers Notion' }).waitFor();
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(700);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.equal(b.rows.taches.items.length, 3);

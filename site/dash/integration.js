@@ -199,14 +199,26 @@ window.folvaInteg = (() => {
     return d;
   }
 
+  // Fenêtre d'accord avant d'aller chez Notion : la même depuis Tâches et depuis Personnaliser.
+  function relierNotion() {
+    fenetre({
+      service: 'notion', titre: 'Relier Notion à Folva', sous: 'Tes tâches restent les mêmes des deux côtés.',
+      peut: ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
+      jamais: ['Jamais tes autres pages Notion'],
+      bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(),
+    });
+  }
+
   // Le centre « Intégrations » de Personnaliser : une carte par service, état honnête.
   function centre(slot, { userId, labo, fermer }) {
     let notion = null;
     try { notion = JSON.parse(localStorage.getItem(`flowzvi:notion:${userId}`)); } catch {}
     const driveOk = ['client-id', 'api-key', 'project-number'].every(k => document.querySelector(`meta[name="flowzvi-drive-${k}"]`)?.content);
     const ouvrir = id => () => { fermer?.(); if (!qOuvrir(id)) qAjouterWidget(id); };
+    // Relier part directement vers Notion. Le widget Tâches est ajouté s'il manque : c'est lui qui reçoit le retour de Notion.
+    const relier = () => { fermer?.(); if (!qOuvrir('taches')) qAjouterWidget('taches'); relierNotion(); };
     const cartes = [
-      { s: 'notion', texte: 'Tes tâches synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: [notion ? 'Gérer' : 'Relier', ouvrir('taches'), !notion] },
+      { s: 'notion', texte: 'Tes tâches synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
       { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
       { s: 'drive', texte: 'Importer un PDF de cours dans le Cahier.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir le Cahier', ouvrir('cahier')] : null },
       { s: 'gmail', texte: 'Zvi rédige tes mails, tu valides avant l’envoi.', badge: ['Bêta', 'beta'], pied: 'Sur demande, pendant la bêta.' },
@@ -232,5 +244,5 @@ window.folvaInteg = (() => {
     slot.replaceChildren(grille);
   }
 
-  return { logo, pastille, fenetre, choisir, centre, depuis, NOMS };
+  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, NOMS };
 })();
