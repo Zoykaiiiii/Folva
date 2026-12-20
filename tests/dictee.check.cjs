@@ -46,10 +46,11 @@ const SANS = () => { window.SpeechRecognition = undefined; window.webkitSpeechRe
   const area = page => page.locator('[data-widget=dictee] .dictee-text');
   const status = page => page.locator('[data-widget=dictee] .dictee-status');
 
-  // 0. Hors labo : pas de widget Dictée.
+  // 0. Hors labo : la Dictée est publique depuis le 20 déc. 2026 (avec le cadenas Pro).
   {
     const { page, context } = await open({ width: 1440, height: 900 }, 'horslabo', { labo: 0 });
-    assert.equal(await page.locator('[data-widget=dictee]').count(), 0, 'caché hors labo');
+    await page.click('#open-add');
+    assert.match(await page.textContent('#catalog'), /Dictée/, 'visible hors labo');
     await context.close();
   }
 
@@ -109,11 +110,24 @@ const SANS = () => { window.SpeechRecognition = undefined; window.webkitSpeechRe
     await page.evaluate(() => { window.__sr.onerror({ error: 'not-allowed' }); window.__sr.onend(); });
     await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .voice-pill').getAttribute('aria-pressed') === 'false');
     assert.match(await status(page).textContent(), /micro est refusé/);
-    // 5. La reconnaissance s'arrête seule (silence) : le bouton suit, les mots entendus sont gardés.
+    // 5. La reconnaissance s'arrête seule (pause) : les mots entendus sont gardés et l'écoute repart, sans doublon.
     await pill(page).click();
+    const avant = await page.evaluate(() => window.__starts);
     await page.evaluate(() => { window.__dire(['fin naturelle']); window.__sr.onend(); });
+    await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.endsWith('fin naturelle'));
+    assert.equal(await page.evaluate(() => window.__starts), avant + 1, 'l’écoute repart après une pause');
+    assert.equal(await pill(page).getAttribute('aria-pressed'), 'true', 'le bouton reste en écoute');
+    await page.evaluate(() => window.__dire(['puis la suite'], 'provisoire'));
+    await pill(page).click();
+    await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.endsWith('fin naturelle puis la suite'));
+    assert.equal(await pill(page).getAttribute('aria-pressed'), 'false');
+    assert.equal((await area(page).inputValue()).split('fin naturelle').length, 2, 'aucun mot en double');
+    // 5 bis. Le navigateur n'envoie jamais la fin : au bout de 2 s, tout ce qui a été entendu est gardé, et le bouton s'arrête.
+    await pill(page).click();
+    await page.evaluate(() => { window.__sr.stop = () => {}; window.__dire(['sans fin'], 'presque'); });
+    await pill(page).click();
+    await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.endsWith('sans fin presque'), null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .voice-pill').getAttribute('aria-pressed') === 'false');
-    assert.ok((await area(page).inputValue()).endsWith('fin naturelle'));
     // 6. Écrire à la main reste possible, et tout revient après rechargement.
     await area(page).fill('Texte corrigé à la main.');
     await page.waitForTimeout(900);

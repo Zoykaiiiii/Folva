@@ -1,4 +1,4 @@
-// Widget « Dictée » (labo ?labo=1) : appuie sur le micro (VoicePill, React Bits, construit par prototype/scripts/build-dictee.mjs),
+// Widget « Dictée » : appuie sur le micro (VoicePill, React Bits, construit par prototype/scripts/build-dictee.mjs),
 // parle, ton texte s'écrit dans la note. La voix devient du texte grâce à la reconnaissance vocale du navigateur
 // (Web Speech API, en français) : aucun service payant, aucune clé. Sur Chrome et Edge, l'audio est envoyé aux serveurs
 // de Google ou Microsoft pour être transcrit ; Firefox et certains navigateurs intégrés n'ont pas cette fonction.
@@ -57,33 +57,50 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
     pill.update({ ...props, disabled: true });
   }
 
+  // Erreurs qui arrêtent la dictée ; les autres (silence, coupure du navigateur) relancent l'écoute sans rien dire.
+  const FATALES = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported']);
+  // Android renvoie souvent la phrase entière à chaque résultat en mode continu (mots en double) : là, une phrase par écoute,
+  // relancée aussitôt.
+  const CONTINU = !/Android/i.test(navigator.userAgent);
   function start() {
-    const s = { finals: '', cancelled: false, failed: false, rec: new SR() };
+    const s = { text: '', heard: '', cancelled: false, stopping: false, fatal: false, ended: false, added: false, timer: 0, rec: new SR() };
     session = s;
-    Object.assign(s.rec, { lang: 'fr-FR', continuous: true, interimResults: true });
+    Object.assign(s.rec, { lang: 'fr-FR', continuous: CONTINU, interimResults: true, maxAlternatives: 1 });
+    // Le texte de l'écoute en cours est reconstruit à chaque fois depuis tous les résultats : rien n'est compté deux fois.
     s.rec.onresult = e => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) s.finals += ` ${t}`; else interim += t;
-      }
-      if (session === s) live.textContent = `${s.finals} ${interim}`.replace(/\s+/g, ' ').trim();
+      const all = Array.from(e.results);
+      s.text = all.filter(r => r.isFinal).map(r => r[0].transcript).join(' ');
+      s.heard = all.map(r => r[0].transcript).join(' ');
+      if (session === s) live.textContent = s.heard.replace(/\s+/g, ' ').trim();
     };
     s.rec.onerror = e => {
-      if (e.error === 'aborted') return;
-      s.failed = true;
+      if (e.error === 'aborted' || !FATALES.has(e.error)) return;
+      s.fatal = true;
       say(ERREURS[e.error] ?? 'La dictée s’est arrêtée sur une erreur. Réessaie.', true);
     };
+    // Chaque fin d'écoute ajoute les mots validés par le navigateur.
+    // Si la personne n'a pas arrêté, l'écoute repart : une pause ne coupe plus la dictée.
     s.rec.onend = () => {
-      if (!s.cancelled) commit(s.finals);
-      if (session === s) {
-        session = null;
-        live.textContent = '';
-        stopPill(); // la reconnaissance a pu s'arrêter seule (silence, erreur) : le bouton suit
+      if (s.ended) return;
+      if (!s.cancelled && s.text.trim()) { commit(s.text); s.added = true; }
+      s.text = s.heard = '';
+      if (session === s && !s.stopping && !s.fatal && !s.cancelled) {
+        try { s.rec.start(); live.textContent = ''; return; } catch {}
       }
+      finish(s);
     };
     try { s.rec.start(); say('J’écoute… Appuie de nouveau pour terminer, glisse vers la gauche pour annuler.'); }
     catch { session = null; say('La dictée n’a pas pu démarrer. Réessaie.', true); stopPill(); }
+  }
+  function finish(s) {
+    if (s.ended) return;
+    s.ended = true;
+    clearTimeout(s.timer);
+    if (session === s) {
+      session = null;
+      live.textContent = '';
+      stopPill(); // l'écoute s'est arrêtée sur une erreur : le bouton suit
+    }
   }
   function stop(reason) {
     if (reason === 'disabled' && restoring) { restoring = false; setTimeout(() => { if (!gone) pill.update({ ...props }); }); }
@@ -91,13 +108,15 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
     if (!s) return;
     if (reason === 'cancel' || reason === 'unmount') {
       s.cancelled = true;
-      session = null;
-      live.textContent = '';
+      finish(s);
       s.rec.abort();
-      if (reason === 'cancel') say('Dictée annulée : rien n’a été ajouté.');
+      if (reason === 'cancel') say(s.added ? 'Dictée annulée : la dernière phrase n’a pas été ajoutée.' : 'Dictée annulée : rien n’a été ajouté.');
     } else {
+      s.stopping = true;
       say('Transcription…');
       s.rec.stop(); // les derniers mots arrivent, puis onend les ajoute
+      // Certains navigateurs n'envoient jamais la fin : au bout de 2 s, on garde tout ce qui a été entendu, provisoire compris.
+      s.timer = setTimeout(() => { if (s.ended) return; commit(s.heard || s.text); s.text = s.heard = ''; finish(s); s.rec.abort(); }, 2000);
     }
   }
 
