@@ -7,7 +7,7 @@ const path = require('node:path');
 const { build } = require('../prototype/node_modules/esbuild');
 const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
-const { dispose } = require('./menu.cjs');
+const { dispose, choisirVue } = require('./menu.cjs');
 
 (async () => {
   const srv = await start();
@@ -369,7 +369,7 @@ const { dispose } = require('./menu.cjs');
   // 4. Présentation Pages : le personnage ne cache pas les points de pagination.
   {
     const { page, context } = await open({ width: 1440, height: 900 }, 'pages', { query: '&vues=1' });
-    await page.locator('#vue-pick').getByRole('button', { name: 'Pages' }).click();
+    await choisirVue(page, 'Pages');
     await page.waitForSelector('.board[data-vue=pages]');
     const dots = page.locator('.pg-dots');
     if (await dots.isVisible()) assert.equal(overlap(await box(dots), await box(launch(page))), false, 'points de pagination dégagés');

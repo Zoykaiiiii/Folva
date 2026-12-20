@@ -4,7 +4,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/vues.check.cjs   (VIDEO=dossier pour filmer le parcours principal)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { dispose, goMode, options } = require('./menu.cjs');
+const { dispose, goMode, options, choisirVue } = require('./menu.cjs');
 const { start } = require('./demo.cjs');
 
 (async () => {
@@ -30,7 +30,7 @@ const { start } = require('./demo.cjs');
   };
   const saved = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
   const settle = page => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running'));
-  const pick = (page, name) => page.getByRole('group', { name: 'Présentation' }).getByRole('button', { name, exact: true });
+  const pick = (page, name) => page.getByRole('group', { name: 'Disposition des widgets', includeHidden: true }).getByRole('button', { name, exact: true, includeHidden: true });
   const pos = (page, id) => page.locator(`#board [data-widget=${id}]`).evaluate(b => { const r = b.getBoundingClientRect(), a = b.parentElement.getBoundingClientRect(); return { x: Math.round(r.left - a.left), y: Math.round(r.top - a.top) }; });
   const timer = page => page.locator('#board [data-widget=minuteur] [role=timer]').textContent();
 
@@ -49,7 +49,7 @@ const { start } = require('./demo.cjs');
     const tachesAvant = db.rows.taches.items.length;
     const grille = await pos(page, 'taches');
 
-    await pick(page, 'Tableau libre').click();
+    await choisirVue(page, 'Tableau libre');
     await page.waitForSelector('#board[data-vue=libre]');
     assert.ok(await page.evaluate(() => window.glissements > 0), 'les widgets glissent vers leur place');
     await settle(page);
@@ -120,7 +120,7 @@ const { start } = require('./demo.cjs');
     assert.equal(db.rows.taches.items.length, tachesAvant);
 
     // Retour à la grille : les boîtes retrouvent leur place, sans reste de la présentation.
-    await pick(page, 'Grille').click();
+    await choisirVue(page, 'Grille');
     await settle(page);
     assert.equal(await page.getAttribute('#board', 'data-vue'), null);
     assert.equal(await page.locator('#board .widget[style*="--x"], .vue-grip').count(), 0, 'plus aucune trace du tableau');
@@ -134,7 +134,7 @@ const { start } = require('./demo.cjs');
   // 2. Hors labo : pas de sélecteur, la grille, et les dispositions enregistrées ne sont pas effacées.
   {
     const { page, context, db } = await open({ bac: 'hors', labo: '1' });
-    await pick(page, 'Tableau libre').click();
+    await choisirVue(page, 'Tableau libre');
     await saved(page);
     await page.goto(`${srv.url}/dashboard.html?profil=vues&bac=hors&vues=0`);
     await page.waitForSelector('#board .widget:not([hidden])');
@@ -153,7 +153,7 @@ const { start } = require('./demo.cjs');
   // 3. Mouvement réduit : tout se met en place sans trajet.
   {
     const { page, context } = await open({ reducedMotion: 'reduce' });
-    await pick(page, 'Tableau libre').click();
+    await choisirVue(page, 'Tableau libre');
     await page.waitForSelector('#board[data-vue=libre]');
     assert.equal(await page.evaluate(() => window.glissements), 0, 'aucun glissement');
     await page.locator('#board [data-widget=taches] .zoom').click({ force: true });
@@ -165,7 +165,7 @@ const { start } = require('./demo.cjs');
   // 4. Téléphone : le tableau se lit de haut en bas, sans défilement de côté ni poignée.
   {
     const { page, context, db } = await open({ viewport: { width: 390, height: 844 }, bac: 'tel' });
-    await pick(page, 'Tableau libre').click();
+    await choisirVue(page, 'Tableau libre');
     await page.waitForSelector('#board[data-vue=libre-liste]');
     assert.ok(await page.isVisible('.vue-note'), 'explication sur téléphone');
     assert.equal(await page.locator('.vue-grip:visible').count(), 0);
@@ -174,7 +174,7 @@ const { start } = require('./demo.cjs');
     assert.equal(lefts.length, 1, 'une seule colonne');
     await saved(page);
     assert.equal(db.rows.ecran.vues.page.study, 'libre');
-    await pick(page, 'Grille').click();
+    await choisirVue(page, 'Grille');
     assert.equal(await page.locator('.vue-note').count(), 0, 'explication retirée');
     await context.close();
   }
@@ -183,7 +183,7 @@ const { start } = require('./demo.cjs');
   {
     const { page, context } = await open({ bac: 'panne' });
     await page.route('**/vues/libre.js', r => r.abort());
-    await pick(page, 'Tableau libre').click();
+    await choisirVue(page, 'Tableau libre');
     await page.waitForFunction(() => /n'a pas pu se charger/.test(document.getElementById('page-note').textContent));
     assert.equal(await page.getAttribute('#board', 'data-vue'), null, 'grille toujours là');
     await page.locator('#board [data-widget=taches] input').first().fill('Toujours utilisable');

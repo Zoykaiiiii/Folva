@@ -7,6 +7,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
+const { choisirVue } = require('./menu.cjs');
 
 (async () => {
   const srv = await start();
@@ -23,7 +24,7 @@ const { start } = require('./demo.cjs');
   };
   const dbOf = bac => srv.bac('plein', bac);
   const choosePages = async page => {
-    await page.locator('#vue-pick').getByRole('button', { name: 'Pages' }).click();
+    await choisirVue(page, 'Pages');
     await page.waitForSelector('.board[data-vue=pages]');
     await settle(page);
   };

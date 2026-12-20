@@ -10,6 +10,11 @@ const showMenu = async page => {
 const custom = async page => { await showMenu(page); await page.locator('#open-custom').click(); await page.waitForSelector('#settings[open]'); };
 const closeCustom = async page => { await page.click('#settings-close'); await page.waitForSelector('#settings', { state: 'hidden' }); };
 const dispose = async page => { await custom(page); await page.click('#layout-edit'); await page.waitForSelector('#settings', { state: 'hidden' }); };
+// La disposition (Grille, Tableau libre, Pages…) se choisit en haut de Personnaliser.
+const choisirVue = async (page, name) => { await custom(page); await page.locator('#vue-pick').getByRole('button', { name, exact: true }).click(); await closeCustom(page);
+  // Sur téléphone et tablette, le tiroir du menu reste ouvert : on le referme comme quelqu'un qui a fini.
+  await page.locator('#bar-toggle').evaluate(b => { if (innerWidth < 1024 && b.getAttribute('aria-expanded') === 'true') b.click(); });
+};
 const openMe = async page => { await showMenu(page); await page.locator('#me').click(); };
 // Carte du compte : les réglages sont repliés ; on déplie la section voulue (Abonnement, Parrainage, Verrouillage…).
 const acctSection = async (page, name) => {
@@ -43,4 +48,4 @@ const options = async (page, title) => {
   const b = page.getByRole('button', { name: `Options de ${title} : ordre, taille, page` });
   if (await b.getAttribute('aria-expanded') !== 'true') await b.click();
 };
-module.exports = { showMenu, custom, closeCustom, dispose, openMe, acctSection, openWheel, modeNames, goMode, modeNow, wheelShut, options };
+module.exports = { showMenu, choisirVue, custom, closeCustom, dispose, openMe, acctSection, openWheel, modeNames, goMode, modeNow, wheelShut, options };

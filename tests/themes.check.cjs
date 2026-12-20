@@ -67,9 +67,9 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       for (const id of C) await page.locator(`[data-widget=${id}] > .t-face:not([hidden])`).waitFor();
       // Bonjour quitte le haut du tableau et devient une carte de la grille.
       assert.equal(await page.evaluate(() => document.getElementById('bonjour-banner').parentNode.id), 'board');
-      const place = id => page.evaluate(id => { const r = document.querySelector(`[data-widget=${id}]`).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }, id);
-      const [resp, amb] = [await place('respiration'), await place('ambiance')];
-      assert.ok(resp[0] < amb[0] && resp[1] === amb[1], 'Respiration à gauche d’Ambiance, sur la même ligne, comme le canvas');
+      // Les cartes glissent à leur place après le changement de mode : on attend la fin du mouvement.
+      const ok = await page.waitForFunction(() => { const [r, a] = ['respiration', 'ambiance'].map(id => document.querySelector(`[data-widget=${id}]`).getBoundingClientRect()); return r.left < a.left && Math.round(r.top) === Math.round(a.top); }, null, { timeout: 5000 }).then(() => true, () => false);
+      assert.ok(ok, 'Respiration à gauche d’Ambiance, sur la même ligne, comme le canvas');
       assert.match(await page.locator('[data-widget=lecture] .t-face').textContent(), /Monte-Cristo.*27%/s);
       // Ambiance : une tuile allume le vrai son (la Pluie est déjà allumée par défaut, on prend le Vent).
       const vent = () => page.locator('[data-widget=ambiance] .t-face').getByRole('button', { name: 'Vent', exact: true });

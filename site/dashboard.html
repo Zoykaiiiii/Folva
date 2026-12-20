@@ -498,8 +498,7 @@ dialog.cat[open]{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr
 @media (prefers-reduced-motion:no-preference){.veil:not([hidden]){animation:veil-in .24s var(--ease) both}}
 @keyframes veil-in{from{opacity:0}}
 /* Présentation de la page (labo ?vues=1) : un choix à part des modes, qui sont des usages. */
-.vue-pick{display:flex;align-items:center;gap:10px;margin-left:auto}
-.vue-label{font-size:12px;color:var(--slate)}
+.settings .vue-pick{order:-2}
 /* Curseurs : piste fine, partie remplie, bouton blanc entouré d'un halo au survol et au clavier. --p est posé par fillRange(). */
 input[type=range]{-webkit-appearance:none;appearance:none;height:24px;padding:0;background:none;accent-color:var(--accent);cursor:pointer;--p:50%}
 input[type=range]:focus{outline:none}
@@ -532,7 +531,6 @@ input[type=range]:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){.is-thumb{transition:none}}
 .wall-zoom{margin-top:16px;max-width:420px}
 .wall-zoom p{margin-top:6px;font-size:12px;color:var(--slate)}
-.screen-tools .vue-pick{margin-right:auto}
 .screen-tools #saved{order:2}
 /* Le canal d'annonce reste disponible quand Bonjour est masqué. */
 .screen-tools #saved:not(.bad){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -4452,9 +4450,11 @@ if (!sb) {
     for (const b of pick.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === now);
   }
   function vuePicker() {
-    const wrap = el('div', 'vue-pick');
+    // Dans Personnaliser, tout en haut (Damien, 20 déc. 2026) : plus de barre au-dessus des widgets.
+    const wrap = el('section', 'set-sec vue-pick');
     wrap.id = 'vue-pick';
-    const label = el('span', 'vue-label', 'Présentation');
+    wrap.setAttribute('aria-labelledby', 'vue-label');
+    const label = el('h4', '', 'Disposition des widgets');
     label.id = 'vue-label';
     const choices = el('div', 'choices');
     choices.setAttribute('role', 'group');
@@ -4467,7 +4467,7 @@ if (!sb) {
         saveScreen();
         drawVuePick();
         applyVue(true);
-        $('custom-live').textContent = `Présentation : ${v.name}.`;
+        $('custom-live').textContent = `Disposition : ${v.name}.`;
       });
       b.dataset.vue = v.id;
       choices.append(b);
@@ -6117,7 +6117,7 @@ if (!sb) {
     const start = el('div', 'actions');
     start.append(button('primary', 'Choisir un widget', () => openCatalog(user)));
     $('board-empty').append(start);
-    if (VUES_LABO && !$('vue-pick')) document.querySelector('.screen-tools').append(vuePicker());
+    if (VUES_LABO && !$('vue-pick')) document.querySelector('#settings .set-body').prepend(vuePicker());
     for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), user);
     drawPages();
     drawAide();
