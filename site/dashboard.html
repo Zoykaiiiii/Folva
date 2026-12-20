@@ -3536,8 +3536,8 @@ const WIDGETS = [
     },
   },
 ];
-// Widgets en préparation (labo: true) : codés et poussés, mais cachés des utilisateurs jusqu'à la session design.
-// Visibles avec ?labo=1 dans l'adresse, gardé sur cet appareil ; ?labo=0 pour revenir à la version publique.
+// Labo (?labo=1, gardé sur cet appareil ; ?labo=0 pour sortir) : outils d'essai seulement (tout débloqué, ?plan=, Zvi, choix du thème).
+// Depuis le 20 déc. 2026, tous les widgets, thèmes et présentations sont publics (Damien : « passe tout en public »).
 const LABO = (() => {
   try {
     const q = new URLSearchParams(location.search).get('labo');
@@ -3546,9 +3546,9 @@ const LABO = (() => {
   } catch { return false; }
 })();
 // Modèle Illustratif (verre sombre, widgets dessinés façon Apple) : labo seulement, jusqu'à validation de Damien.
-if (LABO) LOOK.modele.push(['illustratif', 'Illustratif']);
+LOOK.modele.push(['illustratif', 'Illustratif']);
 // Thèmes Pixel, Glow et Minimal Dark (dash/themes.js) : labo aussi, jusqu'à ce que tous les widgets aient leur face.
-if (LABO) LOOK.modele.push(...window.FOLVA_THEMES);
+LOOK.modele.push(...window.FOLVA_THEMES);
 // Labo Chill : un drapeau à part (?chill=1, ?chill=0 pour sortir), pour tester Chill sans montrer les widgets Study en préparation.
 // Ce n'est pas une sécurité : les données restent protégées par la base. Les widgets Chill du labo ne sont dans aucun mode ni premier lancement.
 const CHILL_LABO = (() => {
@@ -3575,8 +3575,8 @@ const VUES_LABO = (() => {
   try {
     const q = new URLSearchParams(location.search).get('vues');
     if (q != null) localStorage.setItem('renzvi:vues', q === '1' ? '1' : '');
-    return localStorage.getItem('renzvi:vues') === '1';
-  } catch { return false; }
+    return localStorage.getItem('renzvi:vues') !== '0';
+  } catch { return true; }
 })();
 const VUES = [
   { id: 'grille', name: 'Grille' },
@@ -3643,7 +3643,6 @@ function lockChip() {
   chip.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.500" width="8" height="5.500" rx="1.200"/><path d="M4 5.500V4a2 2 0 0 1 4 0v1.500"/></svg>Pro';
   return chip;
 }
-for (let i = WIDGETS.length - 1; i >= 0; i--) if (!PAYANT.has(WIDGETS[i].id) && (WIDGETS[i].labo === 'chill' ? !CHILL_LABO : WIDGETS[i].labo && !LABO)) WIDGETS.splice(i, 1);
 for (const m of MODES) m.widgets = m.widgets.filter(id => WIDGETS.some(w => w.id === id) && (LABO || !PAYANT.has(id)));
 
 function block(text) {
@@ -4146,9 +4145,9 @@ if (!sb) {
       entry.backBtn = button('ghost zoom-back', 'Retour au tableau', () => zoom(null));
       head.append(entry.zoomBtn, entry.backBtn);
     }
-    // Face illustrée (modèle Illustratif, labo) : montrée au repos à la place du contenu ; un clic hors contrôle ouvre la vue agrandie.
+    // Face illustrée (modèle Illustratif) : montrée au repos à la place du contenu ; un clic hors contrôle ouvre la vue agrandie.
     const open = () => { if (entry.zoomBtn && zoomed !== entry) zoom(entry); };
-    const face = LABO ? (node, update) => {
+    const face = (node, update) => {
       node.classList.add('face');
       node.addEventListener('click', e => {
         if (e.target.closest('button,a,input,label,select') || document.body.matches('.customizing,.pages-editing,.dragging')) return;
@@ -4158,7 +4157,7 @@ if (!sb) {
       // Un widget peut porter deux faces (Illustratif et thème) : les deux se redessinent.
       const avant = entry.faceUpdate;
       entry.faceUpdate = avant && update ? () => { avant(); update(); } : update ?? avant;
-    } : undefined;
+    };
     // Un widget qui plante ne doit pas emporter tout l'écran.
     const peerId = id => id === type ? w.id : peerIn(id, pageOf(w.id));
     try { const ctx = {
@@ -5246,7 +5245,7 @@ if (!sb) {
       $('settings').querySelector('.set-body').scrollTop = 0;
       for (const key of ['titre', 'texte']) $(`fonts-${key}`).showChoice();
       drawLayoutPages();
-      window.folvaInteg.centre($('integ-slot'), { userId, labo: LABO, fermer: () => $('settings').close() });
+      window.folvaInteg.centre($('integ-slot'), { userId, labo: true, fermer: () => $('settings').close() });
     };
     $('settings-close').onclick = () => $('settings').close();
     // Un clic à côté du panneau le ferme : seul le fond invisible du dialogue reçoit ce clic.
@@ -6449,8 +6448,8 @@ if (!sb) {
     const box = el('section', 'widget glass');
     const instance = availableInstance(w.id, currentPage);
     if (WIDGET_MODELS[w.id]) box.dataset.widgetModel = widgetModel(w.id, instance);
-    // Labo : l'aperçu prend les couleurs du thème, rangées par type de widget.
-    if (LABO || box.dataset.widgetModel || w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
+    // L'aperçu prend les couleurs du thème, rangées par type de widget.
+    box.dataset.widget = w.id;
     box.dataset.size = pickedSize;
     iconeVide(box, w.id);
     const meta = el('p', 'meta'), body = el('div', 'body'), boxHead = el('div', 'head');

@@ -149,7 +149,7 @@ async function stroke(page, canvas, from = [.3, .5], to = [.7, .5]) {
     await showMenu(page); await page.click('#open-add');
     const chill = await page.textContent('#catalog');
     for (const t of TITLES) assert.ok(chill.includes(t), `?chill=1 montre « ${t} »`);
-    assert.ok(!chill.includes('Guide Study'), '?chill=1 ne montre pas les widgets Study en préparation');
+    assert.ok(chill.includes('Guide Study'), 'les widgets Study sont publics depuis le 20 déc. 2026');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#chill-labo').isVisible(), true);
     await page.goto(`${base}/dashboard.html?chill=0`);
