@@ -3,6 +3,7 @@
 // l'appli est fermée, donc on n'en promet pas).
 // Import en lecture seule par lien .ics (Google, Outlook, Apple, emploi du temps) : la fonction serveur « agenda » lit le
 // lien ; ses rendez-vous vont dans « importes » (champ src), remplacés à chaque mise à jour, jamais modifiés ici.
+// Outlook peut aussi se connecter (dash/outlook.js) : une source d'url « outlook: », lue dans Microsoft Graph par le navigateur.
 // Gratuit : rendez-vous ponctuels, vues jour et semaine, modification. Pro : répétitions et modèles.
 // Utilise Q, qFiche, qConfirmer, qChamp, qInput, qSelect, qPro, qVerrou, qProChip, qEcouter (quotidien/core.js) et el, button (dashboard.html).
 
@@ -150,7 +151,8 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
 
   // ---------- Agendas importés (liens .ics, lecture seule) ----------
   // Le service d'un lien, pour son logo : Google, Outlook, sinon un agenda générique.
-  const serviceDe = url => /google\.com/i.test(url) ? 'agenda' : /(outlook|office365?|live)\.com/i.test(url) ? 'outlook' : 'ics';
+  const OUTLOOK = 'outlook:';
+  const serviceDe = url => url === OUTLOOK ? 'outlook' : /google\.com/i.test(url) ? 'agenda' : /(outlook|office365?|live)\.com/i.test(url) ? 'outlook' : 'ics';
   function dessinerPastille() {
     integ.hidden = !sources.length || apercu;
     if (integ.hidden) return integ.replaceChildren();
@@ -158,6 +160,12 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const service = serviceDe(sources[0].url);
     const titre = `${sources[0].nom}${sources.length > 1 ? ` + ${sources.length - 1}` : ''}`;
     const enErreur = sources.find(x => x.err);
+    // Outlook : l'accès a expiré ou a été retiré chez Microsoft, il faut se reconnecter (pas un problème de lien).
+    if (enErreur?.url === OUTLOOK) {
+      const expire = /expiré/.test(enErreur.err);
+      return integ.replaceChildren(I.pastille({ service: 'outlook', etat: 'erreur', sous: expire ? 'Accès expiré' : 'Indisponible',
+        retryLabel: expire ? 'Reconnecter' : 'Réessayer', onRetry: expire ? relierOutlook : () => actualiser(enErreur.id) }));
+    }
     if (enErreur) return integ.replaceChildren(I.pastille({ service, etat: 'erreur', sous: `${enErreur.nom} : lien illisible`, onRetry: () => actualiser(enErreur.id) }));
     const maj = Math.max(0, ...sources.map(x => x.maj ?? 0));
     integ.replaceChildren(I.pastille({
@@ -181,6 +189,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
         maj.ariaLabel = `Actualiser ${x.nom}`;
         const retirer = button('ghost', 'Retirer', async () => {
           if (!await qConfirmer('Retirer l’agenda', `« ${x.nom} » et ses rendez-vous importés disparaissent de Folva. L’agenda d’origine n’est pas touché.`, 'Retirer')) return;
+          if (x.url === OUTLOOK) window.renzviOutlook.appel({ action: 'disconnect' }).catch(() => {});
           sources = sources.filter(y => y.id !== x.id); importes = importes.filter(e => e.src !== x.id); persist(); dessiner();
         });
         retirer.ariaLabel = `Retirer ${x.nom}`;
@@ -190,6 +199,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
       }
       enfants.push(ul);
     } else enfants.push(el('p', 'q-aide', 'Google Agenda, Outlook, Apple ou l’emploi du temps de ton école : colle leur lien .ics, tes cours et rendez-vous s’affichent ici.'));
+    if (!sources.some(x => x.url === OUTLOOK) && sources.length < AGENDA_MAX_SOURCES) enfants.push(window.folvaInteg.pastille({ service: 'outlook', etat: 'off', titre: 'Connecter Outlook', onClick: relierOutlook }));
     const ajout = button('ghost', 'Importer un agenda', ficheSource);
     ajout.disabled = sources.length >= AGENDA_MAX_SOURCES;
     enfants.push(ajout);
@@ -202,6 +212,13 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const { data } = await sb.auth.getSession().catch(() => ({ data: null }));
     if (!data?.session) return erreur('Connecte-toi pour importer un agenda.');
     const today = Q.aujourdhui();
+    if (url === OUTLOOK) {
+      try {
+        const j = await window.renzviOutlook.rendezVous(Q.plus(today, -AGENDA_IMPORT_AVANT), Q.plus(today, AGENDA_IMPORT_APRES), Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (j.status === 'ok') return j;
+        return erreur(j.status === 'reconnect' || j.status === 'missing' ? 'Accès Outlook expiré : reconnecte Outlook.' : 'Outlook indisponible pour le moment.');
+      } catch { return erreur('Outlook indisponible pour le moment. Réessaie plus tard.'); }
+    }
     try {
       const r = await fetch(`${SUPABASE_URL}/functions/v1/agenda`, {
         method: 'POST',
@@ -238,6 +255,24 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     dessiner();
   }
 
+  // Connexion Microsoft : pas de lien à copier, et l'agenda se met à jour tout seul.
+  function relierOutlook() {
+    if (apercu) return;
+    window.folvaInteg.fenetre({
+      service: 'outlook', titre: 'Connecter Outlook à Folva', sous: 'Tes rendez-vous Outlook s’affichent dans ton Agenda.',
+      peut: ['Lire les rendez-vous de ton calendrier Outlook'], jamais: ['Jamais tes mails', 'Jamais de modification de ton calendrier'],
+      bouton: 'Continuer vers Microsoft', onContinue: () => window.renzviOutlook.relier('agenda', { agenda: true, mails: false }),
+    });
+  }
+  async function ajouterOutlook() {
+    if (sources.some(x => x.url === OUTLOOK) || sources.length >= AGENDA_MAX_SOURCES) return;
+    const x = { id: crypto.randomUUID(), url: OUTLOOK, nom: 'Outlook' };
+    sources = [...sources, x];
+    persist();
+    dessiner();
+    actualiser(x.id);
+  }
+
   function ficheSource() {
     if (apercu || sources.length >= AGENDA_MAX_SOURCES) return;
     const form = el('form', 'q-form');
@@ -245,6 +280,9 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const url = qInput('url', { required: true, maxLength: 2000, placeholder: 'https://…  ou  webcal://…' });
     const nom = qInput('text', { maxLength: 40, placeholder: 'Facultatif : Cours, Travail…' });
     const aide = el('ul', 'q-aide q-import-aide');
+    // Dans un bloc, pour garder la taille de la pastille (le formulaire étire ses enfants).
+    const outlook = sources.some(x => x.url === OUTLOOK) ? null : el('div');
+    outlook?.append(window.folvaInteg.pastille({ service: 'outlook', etat: 'off', titre: 'Connecter Outlook à Folva', onClick: () => { dlg.close(); relierOutlook(); } }));
     for (const ligneAide of [
       'Google Agenda : Paramètres › ton agenda › « Adresse secrète au format iCal ».',
       'Outlook : Paramètres › Calendrier › Calendriers partagés › Publier un calendrier › lien ICS.',
@@ -258,7 +296,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const envoyer = Object.assign(el('button', 'primary', 'Importer'), { type: 'submit' });
     const actions = el('div', 'q-actions');
     actions.append(button('ghost', 'Annuler', () => dlg.close()), envoyer);
-    form.append(qChamp('Lien de l’agenda', url), qChamp('Nom', nom), aide, prive, erreur, actions);
+    form.append(qChamp('Lien de l’agenda', url), qChamp('Nom', nom), aide, prive, ...(outlook ? [outlook] : []), erreur, actions);
     form.onsubmit = async ev => {
       ev.preventDefault();
       erreur.hidden = true;
@@ -497,10 +535,16 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     e.detail.ok = true;
   };
   document.addEventListener('renzvi:agenda', ouvrir);
-  // Mise à jour des agendas importés à l'ouverture, au plus toutes les 6 heures.
-  for (const x of sources) if (!x.maj || Date.now() - x.maj > AGENDA_IMPORT_PERIODE) actualiser(x.id);
+  // Mise à jour des agendas importés à l'ouverture, au plus toutes les 6 heures (Outlook connecté : toutes les 15 minutes).
+  const aJour = () => { for (const x of sources) if (!x.maj || Date.now() - x.maj > (x.url === OUTLOOK ? 15 * 60e3 : AGENDA_IMPORT_PERIODE)) actualiser(x.id); };
+  aJour();
+  // Retour de Microsoft (outlook-retour.html) : on termine la connexion, puis Outlook devient une source.
+  const rOutlook = !apercu && window.renzviOutlook?.retour('agenda');
+  if (rOutlook?.code) window.renzviOutlook.appel({ action: 'finish', code: rOutlook.code, state: rOutlook.state })
+    .then(j => j.status === 'ready' && j.agenda ? ajouterOutlook() : qConfirmer('Outlook', 'Microsoft n’a pas donné accès au calendrier. Ton école bloque peut-être les applis externes : utilise le lien .ics.', 'OK'))
+    .catch(() => qConfirmer('Outlook', 'La connexion à Outlook n’a pas abouti. Réessaie.', 'OK'));
   // Le jour change pendant que l'écran reste ouvert : les « Aujourd'hui » et « Demain » se mettent à jour.
-  const minute = setInterval(dessiner, 60000);
+  const minute = setInterval(() => { dessiner(); if (document.visibilityState === 'visible') aJour(); }, 60000);
   const stop = qEcouter('agenda', 'agenda', () => { lire(peer('agenda')); dessiner(); });
   return () => { clearInterval(minute); stop(); document.removeEventListener('renzvi:agenda', ouvrir); };
 }

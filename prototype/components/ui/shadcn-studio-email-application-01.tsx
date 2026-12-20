@@ -105,6 +105,11 @@ function ContactAvatar({ name, src, small = false }: { name: string; src?: strin
   )
 }
 
+// Le nom du service dans les libellés (« Ouvrir dans Gmail », « … dans Outlook »), réglé par Courrier à chaque rendu.
+// shortcut: valeur de module, suffit tant qu'un seul Mail est ouvert ; passer par un contexte React s'il y en a plusieurs.
+let SERVICE = 'Gmail'
+export const setMailService = (nom: string) => { SERVICE = nom }
+
 const relativeTime = new Intl.RelativeTimeFormat('fr', { style: 'short' })
 
 function mailDate(date?: Date) {
@@ -119,7 +124,7 @@ function mailDate(date?: Date) {
 }
 
 const orderOptions = [
-  { id: 'default', label: 'Ordre Gmail' },
+  { id: 'default', get label() { return `Ordre ${SERVICE}` } },
   { id: 'newest', label: 'Plus récents' },
   { id: 'oldest', label: 'Plus anciens' },
 ] as const
@@ -204,12 +209,12 @@ function DraftEditor({ body, onBodyChange, gmailUrl, onSend, reply = false }: {
         {reply ? 'Ta réponse' : 'Message'}
         <textarea ref={field} value={body} readOnly={sending} onChange={event => { setCopyStatus(''); onBodyChange(event.target.value) }} autoFocus={reply} />
       </label>
-      {!onSend && <p className="mail-draft-help">Copie ton texte puis envoie-le dans Gmail.</p>}
+      {!onSend && <p className="mail-draft-help">Copie ton texte puis envoie-le dans {SERVICE}.</p>}
       <div className="mail-draft-actions">
         {onSend && <Button className="mail-send" onClick={() => void send()} disabled={sending || !body.trim()}><Send aria-hidden="true" />{sending ? 'Envoi…' : 'Envoyer'}</Button>}
         <Button variant="outline" disabled={!body.trim()} onClick={() => void copy()}>Copier le texte</Button>
         <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: onSend ? 'ghost' : 'default' })}>
-          <ExternalLink aria-hidden="true" /> Continuer dans Gmail
+          <ExternalLink aria-hidden="true" /> Continuer dans {SERVICE}
         </a>
       </div>
       <span className="mail-draft-help" role="status">{copyStatus}</span>
@@ -235,7 +240,7 @@ function MessageImage({ image }: { image: MailImage }) {
 function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: boolean }) {
   const [showRemote, setShowRemote] = useState(false)
   const parts = typeof message.body === 'string' ? [message.body].filter(Boolean) : message.body
-  const content = parts.length ? parts : ['Ouvre la conversation dans Gmail pour consulter le contenu de ce message.']
+  const content = parts.length ? parts : [`Ouvre la conversation dans ${SERVICE} pour consulter le contenu de ce message.`]
   const displayRemote = message.autoImages || showRemote
   const hasRemote = content.some(part => typeof part !== 'string' && part.remote)
   return (
@@ -322,7 +327,7 @@ function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDra
           <Check aria-hidden="true" /> Créer une tâche
         </Button>}
         {source && !replying && <a href={source} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'ghost' })}>
-          <ExternalLink aria-hidden="true" /> Ouvrir dans Gmail
+          <ExternalLink aria-hidden="true" /> Ouvrir dans {SERVICE}
         </a>}
         {taskAction && <span role="status" className={taskAction.status ? 'mail-draft-help cw:w-full' : 'cw:sr-only'}>{taskAction.status}</span>}
       </div>

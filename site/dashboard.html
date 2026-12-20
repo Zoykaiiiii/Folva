@@ -1440,6 +1440,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/code-slots.js"></script>
 <script src="dash/zvi-outils.js"></script>
 <script src="dash/notion.js"></script>
+<script src="dash/outlook.js"></script>
 <script src="dash/integration.js"></script>
 <script src="dash/lock.js"></script>
 <script src="dash/spotlight.js"></script>
@@ -1458,6 +1459,9 @@ const WHOP_ON = false;
 // Limites choisies pour rester sous les 64 Ko par widget imposés par la base, même en caractères spéciaux.
 const MAX_TASKS = 100, MAX_TASK_LENGTH = 140, MAX_HABITS = 12, MAX_HABIT_LENGTH = 60, MAX_NOTES_LENGTH = 15000;
 const gmailSource = url => typeof url === 'string' && /^https:\/\/mail\.google\.com\/mail\/u\/[\w.%+@-]+\/#all\/[\w-]+$/.test(url);
+// Une tâche créée depuis un mail Outlook garde le lien Outlook du message (donné par Microsoft).
+const outlookSource = url => typeof url === 'string' && url.length <= 2000 && /^https:\/\/outlook\.(office|office365|live)\.com\/\S*$/.test(url);
+const mailSource = url => gmailSource(url) || outlookSource(url);
 const SAVE_DELAY = 600, SAVE_RETRY = 5000;
 const BREATH_CHOICES = [1, 3, 5], BREATH_IN = 4000, BREATH_OUT = 6000;
 const BREAKS = [
@@ -2560,10 +2564,11 @@ const WIDGETS = [
         });
         remove.ariaLabel = `Supprimer : ${task.text}`;
         li.append(label);
-        if (gmailSource(task.source)) {
+        if (mailSource(task.source)) {
+          const service = gmailSource(task.source) ? 'Gmail' : 'Outlook';
           const source = Object.assign(el('a', 'task-source'), {
-            href: task.source, target: '_blank', rel: 'noopener noreferrer', title: 'Ouvrir dans Gmail',
-            ariaLabel: `Ouvrir la conversation Gmail de « ${task.text} »`,
+            href: task.source, target: '_blank', rel: 'noopener noreferrer', title: `Ouvrir dans ${service}`,
+            ariaLabel: `Ouvrir la conversation ${service} de « ${task.text} »`,
           });
           source.append(window.renzviIcone('courrier'));
           li.append(source);
@@ -5421,7 +5426,8 @@ if (!sb) {
   let courrierLoading = null, unmountCourrier = null, courrierAnimation = null;
   let courrierGeneration = 0;
   let lectureGmailActive;
-  const moduleCourrier = () => import('./dash/courrier.js?v=10');
+  const MAIL_OUTLOOK = new URLSearchParams(location.search).has('mailoutlook'); // en attente : seulement pour les tests
+  const moduleCourrier = () => import('./dash/courrier.js?v=11');
   const gmailConfigure = () => {
     const config = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
     return !!config?.content && (!config.dataset.origin || config.dataset.origin === location.origin);
@@ -5534,11 +5540,14 @@ if (!sb) {
           configured: gmailConfigure(),
           returned,
           requestSession: body => sessionCourrier(body, generation, mailUserId),
+          // Outlook dans Mail : codé et testé (tests/courrier-outlook.check.cjs), en attente : l'Agenda Outlook sort d'abord.
+          // Pour l'ouvrir à tous : MAIL_OUTLOOK = true.
+          ...(MAIL_OUTLOOK && { requestOutlook: body => window.renzviOutlook.appel(body), returnedOutlook: window.renzviOutlook?.retour('mail') ?? undefined }),
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: fermerCourrier,
           onReadRevoked: () => lectureGmailActive?.abort(),
           addTask: async (subject, source) => {
-            if (!gmailSource(source)) throw new Error('Cette conversation est introuvable.');
+            if (!mailSource(source)) throw new Error('Cette conversation est introuvable.');
             if (ecritureZvi) await ecritureZvi;
             if (generation !== courrierGeneration) throw new Error('Mail est fermé.');
             const id = peerIn('taches', currentPage);
@@ -5546,7 +5555,7 @@ if (!sb) {
             const items = listOf(widget.items);
             if (!items.some(task => task.source === source)) {
               if (items.length >= MAX_TASKS) throw new Error(`Ta liste est pleine (${MAX_TASKS} tâches).`);
-              const text = subject.trim().slice(0, MAX_TASK_LENGTH) || 'Message Gmail';
+              const text = subject.trim().slice(0, MAX_TASK_LENGTH) || 'Message';
               const task = { id: crypto.randomUUID(), text, done: false, source };
               queueSave(id, { ...widget, items: [task, ...items] }, 'courrier');
             }
@@ -5576,6 +5585,10 @@ if (!sb) {
     courrierButton.hidden = planActuel !== 'worker' || $('screen').hidden;
     if (!courrierButton.hidden) {
       terminerRetourCourrier();
+      // Retour de Microsoft pour Mail : Courrier se rouvre et termine la connexion.
+      try {
+        if (MAIL_OUTLOOK && !lock?.isLocked() && JSON.parse(sessionStorage.getItem('flowzvi:outlook-return'))?.pour === 'mail') courrierButton.click();
+      } catch {}
       try {
         if (!brouillonCourrierRepris && !lock?.isLocked() && sessionStorage.getItem(`flowzvi:mail-draft:${userId}`)) {
           brouillonCourrierRepris = true;

@@ -6,7 +6,9 @@ import { header, listThreads, messageContent, type MailContent, type Message, ty
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
 import { PermissionChoices, saveChoices, savedChoices, type Choice, type Choices } from './permissions'
 import { prepareMessage, type PendingDraft } from './send'
-import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
+import { GMAIL, useGmailSession, type GmailReturn, type GmailSessionRequest, type MailService } from './session'
+import { lienOutlook, outlookMail } from '../components/ui/outlook-mail'
+import { setMailService } from '@/components/ui/shadcn-studio-email-application-01'
 import { Logo } from '../components/Bits'
 function messageDate(raw?: string) {
   const date = new Date(Number(raw))
@@ -34,8 +36,27 @@ function mailSummary(thread: Thread): Email {
   }
 }
 
+const OUTLOOK: MailService = {
+  nom: 'Outlook', appel: outlookMail,
+  autorisation: url => url.origin === 'https://login.microsoftonline.com',
+  retour: { cle: 'flowzvi:outlook-oauth', extra: { pour: 'mail' } },
+}
+// La fonction serveur « outlook » sert l'Agenda et Mail : ici, seulement les droits mails (lecture et envoi vont ensemble).
+type OutlookResult = { status: string; email?: string; token?: string; expiresAt?: number; mails?: boolean; url?: string }
+export type OutlookRequest = (body: object) => Promise<OutlookResult>
+const versOutlook = (request: OutlookRequest): GmailSessionRequest => async body => {
+  const r = await request(body.action === 'start' ? { action: 'start', agenda: false, mails: true } : body)
+  if (r.status === 'authorize') return { status: 'authorize', url: r.url! }
+  if (r.status === 'reconnect') return { status: 'reconnect', email: r.email! }
+  if (r.status !== 'ready' || !r.mails) return { status: 'missing' }
+  return { status: 'ready', email: r.email!, token: r.token!, expiresAt: r.expiresAt!, read: true, send: true }
+}
+
 type Props = {
   userId: string
+  requestOutlook?: OutlookRequest
+  returnedOutlook?: GmailReturn
+  outlookIcon?: string
   configured: boolean
   requestSession: GmailSessionRequest
   returned?: GmailReturn
@@ -45,9 +66,19 @@ type Props = {
   onReadRevoked?: () => void
 }
 
-export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, addTask, onClose, onReadRevoked }: Props) {
+export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, requestOutlook, returnedOutlook, outlookIcon = '/landing/logos/outlook.svg', addTask, onClose, onReadRevoked }: Props) {
   const [expanded, setExpanded] = useState(false)
-  const gmail = useGmailSession(configured, requestSession, returned)
+  const [outlookRequest] = useState(() => requestOutlook && versOutlook(requestOutlook))
+  const outlook = useGmailSession(Boolean(outlookRequest), outlookRequest ?? (async () => ({ status: 'missing' })), returnedOutlook, OUTLOOK)
+  const google = useGmailSession(configured, requestSession, returned)
+  // Outlook d'abord (ouvert à tous) ; Gmail reste en bêta pour les comptes déjà reliés ou qui le choisissent.
+  const [choix, setChoix] = useState<'gmail'>()
+  const relie = (x: typeof google) => x.status === 'ready' || x.status === 'reconnect'
+  // Outlook injoignable (pas encore configuré sur le serveur) : Mail reste sur Gmail comme avant.
+  const gmail = relie(outlook) ? outlook : relie(google) || choix === 'gmail' || !outlookRequest || outlook.status === 'retry' ? google : outlook
+  const service = gmail === outlook ? OUTLOOK : GMAIL
+  const icone = service === OUTLOOK ? outlookIcon : gmailIcon || '/dash/gmail.png'
+  setMailService(service.nom)
   const { email, error } = gmail
   const connected = gmail.status === 'ready'
   const key = `flowzvi:mail-permissions:${userId}`
@@ -156,7 +187,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
       setThreads(previous => page ? [...previous, ...result.threads.filter(thread => !previous.some(item => item.id === thread.id))] : result.threads)
       setNextPage(result.nextPage)
     } catch {
-      if (!controller.signal.aborted) setListError('Impossible de joindre Gmail. Réessaie.')
+      if (!controller.signal.aborted) setListError(`Impossible de joindre ${service.nom}. Réessaie.`)
     } finally {
       if (!controller.signal.aborted) setListLoading(false)
     }
@@ -184,7 +215,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
         })))
         if (!controller.signal.aborted) setDetail({ id: thread.id, messages })
       })
-      .catch(() => { if (!controller.signal.aborted) setDetailError('Impossible de joindre Gmail. Réessaie.') })
+      .catch(() => { if (!controller.signal.aborted) setDetailError(`Impossible de joindre ${service.nom}. Réessaie.`) })
     return () => controller.abort()
   }, [canRead, email, selectedId, detailRevision])
 
@@ -300,7 +331,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
     })
   }
 
-  const conversationUrl = (id: string) => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${encodeURIComponent(id)}`
+  const conversationUrl = (id: string) => service === OUTLOOK ? lienOutlook(id) : `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${encodeURIComponent(id)}`
 
   async function createTask(thread: Thread) {
     setSavingTask(true)
@@ -339,7 +370,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
     }),
   }
   if (!connected) {
-    const checking = gmail.status === 'checking'
+    const checking = gmail.status === 'checking' || outlook.status === 'checking' && !choix
     const retry = gmail.status === 'retry'
     return (
       <section className="courrier courrier-connect" ref={shell}>
@@ -350,19 +381,20 @@ export default function Courrier({ userId, configured, requestSession, returned,
           <div className="courrier-connect-logos" aria-hidden="true">
             <span className="courrier-connect-tile">{flowzviMark}</span>
             <ArrowDown size={22} strokeWidth={1.5} />
-            <span className="courrier-connect-tile courrier-connect-gmail"><img src={gmailIcon || '/dash/gmail.png'} width="32" height="32" alt="" /></span>
+            <span className="courrier-connect-tile courrier-connect-gmail"><img src={icone} width="32" height="32" alt="" /></span>
           </div>
-          <h1 id="courrier-title">Connecter Gmail</h1>
+          <h1 id="courrier-title">Connecter {service.nom}</h1>
           <p id="courrier-description">Consulte tes mails et transforme un message en tâche.</p>
-          {expired && <p className="courrier-connect-status system-message">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
-          {!configured && <p className="courrier-connect-status system-message">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
+          {expired && <p className="courrier-connect-status system-message">Ta connexion {service.nom} a expiré. <span translate="no">{email}</span></p>}
+          {service === GMAIL && !configured && <p className="courrier-connect-status system-message">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
           {error && <p className="courrier-connect-status system-message" role="alert">{error}</p>}
-          {configured && !retry && <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />}
+          {(service === OUTLOOK || configured) && !retry && <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />}
           <div className={retry || error || expired || gmail.busy ? "courrier-connect-actions system-message" : "courrier-connect-actions"}>
-            <button type="button" className="courrier-google" disabled={!configured || gmail.busy || (!retry && choices.read !== 'allow' && choices.send !== 'allow')} onClick={retry ? gmail.retry : () => void authorize()}>
-              {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
-              {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
+            <button type="button" className="courrier-google" disabled={(service === GMAIL && !configured) || gmail.busy || (!retry && choices.read !== 'allow' && choices.send !== 'allow')} onClick={retry ? gmail.retry : () => void authorize()}>
+              {!retry && <img src={service === OUTLOOK ? outlookIcon : '/dash/google-g.png'} width="18" height="18" alt="" />}
+              {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : service === OUTLOOK ? 'Continuer avec Microsoft' : 'Continuer avec Google'}
             </button>
+            {service === OUTLOOK && configured && !retry && !expired && <button type="button" className="courrier-cancel" onClick={() => setChoix('gmail')}>Utiliser Gmail (bêta)</button>}
             <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
           </div>
         </>}
@@ -378,18 +410,18 @@ export default function Courrier({ userId, configured, requestSession, returned,
         <h1 id="courrier-title">{flowzviMark}Mail</h1>
         {email && (
           <details className="courrier-account">
-            <summary aria-label="Réglages du compte Gmail">
-              <img src={gmailIcon || '/dash/gmail.png'} alt="" width="24" height="24" /><span translate="no" title={email}>{email}</span><ChevronDown size={14} aria-hidden="true" />
+            <summary aria-label={`Réglages du compte ${service.nom}`}>
+              <img src={icone} alt="" width="24" height="24" /><span translate="no" title={email}>{email}</span><ChevronDown size={14} aria-hidden="true" />
             </summary>
             <div className="courrier-account-detail">
-              <strong>Compte Gmail</strong>
+              <strong>Compte {service.nom}</strong>
               <span translate="no">{email}</span>
               <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />
               <label><input type="checkbox" checked={autoImages} onChange={event => setAutoImages(event.target.checked)} /> Toujours afficher les images distantes</label>
               {((choices.read === 'allow' && !gmail.read) || (choices.send === 'allow' && !gmail.send)) &&
-                <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>Continuer avec Google</button>}
+                <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>{service === OUTLOOK ? 'Continuer avec Microsoft' : 'Continuer avec Google'}</button>}
               <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => { onReadRevoked?.(); void gmail.disconnect() }}>
-                {gmail.busy ? 'Déconnexion…' : 'Déconnecter de Mail'}
+                {gmail.busy ? 'Déconnexion…' : service === OUTLOOK ? 'Déconnecter Outlook (Mail et Agenda)' : 'Déconnecter de Mail'}
               </button>
               {error && <p role="alert">{error}</p>}
             </div>
@@ -404,9 +436,9 @@ export default function Courrier({ userId, configured, requestSession, returned,
         <p role="status" className="courrier-send-consent">Brouillon retrouvé. L’envoi reste à autoriser.</p>
       )}
       {confirmSend && <div className="courrier-send-consent" role="group" aria-label="Autorisation d’envoi">
-        <p>Google doit autoriser Folva à envoyer des mails depuis ce compte. Ton brouillon sera conservé pendant la connexion.</p>
+        <p>{service === OUTLOOK ? 'Microsoft' : 'Google'} doit autoriser Folva à envoyer des mails depuis ce compte. Ton brouillon sera conservé pendant la connexion.</p>
         <div>
-          <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorizeSend()}>Autoriser l’envoi avec Google</button>
+          <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorizeSend()}>Autoriser l’envoi avec {service === OUTLOOK ? 'Microsoft' : 'Google'}</button>
           <button type="button" className="courrier-control" disabled={gmail.busy} onClick={closeSendConsent}>Plus tard</button>
           <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => setChoice('send', 'deny')}>Refuser</button>
         </div>
@@ -447,7 +479,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
           <button type="button" className="courrier-control" onClick={() => setDetailRevision(value => value + 1)}>Réessayer</button></div> :
           !currentDetail ? <p role="status">Chargement du message…</p> : undefined}
         source={selectedId && currentDetail && email ? conversationUrl(selectedId) : undefined}
-        composeUrl={email ? `https://mail.google.com/mail/u/${encodeURIComponent(email)}/?view=cm&fs=1` : undefined}
+        composeUrl={email ? service === OUTLOOK ? 'https://outlook.office.com/mail/deeplink/compose' : `https://mail.google.com/mail/u/${encodeURIComponent(email)}/?view=cm&fs=1` : undefined}
         taskAction={selected ? {
           disabled: !currentDetail || savingTask || taskStatus === 'Tâche enregistrée',
           status: taskStatus,
