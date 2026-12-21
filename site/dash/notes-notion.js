@@ -40,9 +40,9 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   const enCache = id => { try { return JSON.parse(localStorage.getItem(cle(id))); } catch { return null; } };
   const garder = p => { try { localStorage.setItem(cle(p.id), JSON.stringify(p)); } catch {} };
 
-  // Session Folva expirée : recharger la page la renouvelle. Sinon Notion ne répond pas.
+  // Session Folva fermée ailleurs (déconnexion sur un autre appareil) : recharger ne suffit pas, il faut se reconnecter.
   const panne = (e, action) => e?.message === 'session' || e?.message === 'Session Folva indisponible'
-    ? { texte: 'Session expirée', bouton: 'Recharger', action: () => location.reload() }
+    ? { texte: 'Session expirée', bouton: 'Se reconnecter', action: () => sb.auth.signOut({ scope: 'local' }) }
     : { texte: 'Notion ne répond pas', bouton: 'Réessayer', action };
   function ouvrir(id) {
     ouverte = id;
