@@ -250,3 +250,70 @@ test('Note : la fonction relie une page, rien ne se perd à la première liaison
   existe = false
   assert.deepEqual(await req({ action: 'note', page: PAGE, text: 'x', h: null }), { status: 'page' })
 })
+
+test('Page entière : texte riche, blocs affichés, modification sans perdre le gras ni les liens', async () => {
+  const { rendreBloc, segmentsValides, versRiche } = await import('../supabase/functions/notion/handler.ts')
+  const p = rendreBloc({ id: 'b1', type: 'paragraph', paragraph: { rich_text: [
+    { type: 'text', plain_text: 'Folva ', annotations: { bold: true } },
+    { type: 'text', plain_text: 'site', href: 'https://folva.app', annotations: {} },
+  ] } })
+  assert.deepEqual(p, { id: 'b1', t: 'paragraph', r: [{ x: 'Folva ', b: 1 }, { x: 'site', h: 'https://folva.app' }], m: 1 })
+  const mention = rendreBloc({ id: 'b2', type: 'paragraph', paragraph: { rich_text: [{ type: 'mention', plain_text: '@Damien' }] } })
+  assert.equal(mention.m, undefined, 'une mention ne se modifie pas depuis Folva')
+  assert.deepEqual(rendreBloc({ id: 'b3', type: 'to_do', to_do: { checked: true, rich_text: [] } }).c, true)
+  assert.equal(rendreBloc({ id: 'b4', type: 'image', image: { type: 'file', file: { url: 'https://s3/x.png' }, caption: [] } }).u, 'https://s3/x.png')
+  assert.deepEqual(rendreBloc({ id: 'b5', type: 'table_row', table_row: { cells: [[{ type: 'text', plain_text: 'A' }], []] } }).rows, [[[{ x: 'A' }], []]])
+  assert.equal(segmentsValides([{ x: 'a', h: 'javascript:alert(1)' }]), null, 'lien dangereux refusé')
+  assert.equal(segmentsValides('x'), null)
+  const riche = versRiche(segmentsValides([{ x: 'Gras', b: 1, h: 'https://folva.app' }])!)
+  assert.deepEqual(riche, [{ type: 'text', text: { content: 'Gras', link: { url: 'https://folva.app' } }, annotations: { bold: true, italic: false, strikethrough: false, underline: false, code: false } }])
+})
+
+test('Page entière : la fonction lit les blocs et leurs enfants, puis modifie, ajoute et supprime un bloc', async () => {
+  const origin = 'https://folva.example'
+  const PAGE = '0123456789abcdef0123456789abcdef', T = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', B = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+  const enfants: Record<string, any[]> = {
+    [PAGE]: [
+      { id: B, type: 'paragraph', has_children: false, paragraph: { rich_text: [{ type: 'text', plain_text: 'Bonjour', annotations: { bold: true } }] } },
+      { id: T, type: 'toggle', has_children: true, toggle: { rich_text: [{ type: 'text', plain_text: 'Repli' }] } },
+      { id: 'tab', type: 'table', has_children: true, table: {} },
+      { id: 'sp', type: 'child_page', has_children: true, child_page: { title: 'Sous-page' } },
+    ],
+    [T]: [{ id: 'k1', type: 'to_do', has_children: false, to_do: { checked: false, rich_text: [{ type: 'text', plain_text: 'Dedans' }] } }],
+    tab: [{ id: 'r1', type: 'table_row', table_row: { cells: [[{ type: 'text', plain_text: 'A1' }]] } }],
+  }
+  const ecrits: any[] = []
+  const faux = (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url)), m = init?.method ?? 'GET'
+    if (u.pathname === '/auth/v1/user') return Response.json({ id: 'u1' })
+    if (String(url).endsWith('/oauth/token')) return Response.json({ access_token: 'tok', workspace_name: 'W' })
+    if (u.pathname === `/v1/pages/${PAGE}`) return Response.json({ id: PAGE, url: 'https://www.notion.so/p', icon: { type: 'emoji', emoji: '📘' }, cover: { type: 'external', external: { url: 'https://img/c.jpg' } }, properties: { title: { type: 'title', title: [{ plain_text: 'Fiche' }] } } })
+    const parts = u.pathname.split('/')
+    if (parts[2] === 'blocks' && parts[4] === 'children' && m === 'GET') return Response.json({ has_more: false, results: enfants[parts[3]] ?? [] })
+    ecrits.push({ m, chemin: u.pathname, corps: init?.body ? JSON.parse(String(init.body)) : null })
+    if (m === 'PATCH' && parts[4] === 'children') return Response.json({ results: [{ id: 'neuf' }] })
+    return Response.json({})
+  }) as typeof fetch
+  const liens = new Map<string, Lien>()
+  const h = notionSession({ supabaseUrl: 'https://sb.example', publishableKey: 'pk', clientId: 'cid', clientSecret: 'cs', redirectUri: `${origin}/notion-retour.html`,
+    encryptionKey: btoa(String.fromCharCode(...new Uint8Array(32).fill(3))) }, { find: async u => liens.get(u), save: async (u, l) => { liens.set(u, l) }, remove: async u => { liens.delete(u) } }, faux)
+  const req = async (body: object) => (await h(new Request('https://fn.example/notion', { method: 'POST', body: JSON.stringify(body),
+    headers: { origin, authorization: 'Bearer x', 'x-requested-with': 'XmlHttpRequest', 'content-type': 'application/json' } }))).json()
+  const state = new URL((await req({ action: 'start' })).url).searchParams.get('state')
+  await req({ action: 'finish', code: 'c', state })
+
+  const { page } = await req({ action: 'lire', page: PAGE })
+  assert.equal(page.nom, 'Fiche'); assert.deepEqual(page.icone, { e: '📘' }); assert.equal(page.couverture, 'https://img/c.jpg')
+  assert.deepEqual(page.blocs[0].r, [{ x: 'Bonjour', b: 1 }])
+  assert.equal(page.blocs[1].k[0].r[0].x, 'Dedans', 'les enfants d’un bloc repliable sont lus')
+  assert.deepEqual(page.blocs[2].rows, [[[{ x: 'A1' }]]], 'tableau lu')
+  assert.equal(page.blocs[3].n, 'Sous-page'); assert.equal(page.blocs[3].k, undefined, 'une sous-page n’est pas lue avec la page')
+
+  assert.equal((await req({ action: 'bloc', id: 'k1k1k1k1k1k1k1k1k1k1k1k1k1k1k1k1', type: 'to_do', r: [{ x: 'Dedans' }], coche: true })).status, 'ok')
+  assert.deepEqual(ecrits.at(-1).corps.to_do.checked, true)
+  assert.equal((await req({ action: 'bloc', id: B, type: 'image', r: [] })).status, 'error', 'un bloc image ne se réécrit pas')
+  assert.deepEqual(await req({ action: 'ajouter', parent: PAGE, apres: B, r: [] }), { status: 'ok', id: 'neuf' })
+  assert.equal(ecrits.at(-1).corps.after, B)
+  assert.equal((await req({ action: 'supprimer', id: B })).status, 'ok')
+  assert.equal(ecrits.at(-1).m, 'DELETE')
+})

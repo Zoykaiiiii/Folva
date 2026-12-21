@@ -38,6 +38,8 @@
     }
   };
   const NS = 'http://www.w3.org/2000/svg';
+  // Notes : la page Notion ouverte (titre et premières lignes, gardés par dash/notes-notion.js), sinon Ma note.
+  const texteNotes = ctx => { const d = ctx.peer('notes'); return d?.ouverte && d.apercu ? [d.apercu.nom, ...(d.apercu.lignes ?? [])].join('\n') : String(d?.text ?? ''); };
   const OR = '#e2a22e', GRIS = ['#c4c4c1', '#a9a9a6', '#8a8a87', '#6c6c69'];
   const B = '#5b9cf5', V = '#6ee07a';
   const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text ?? '' });
@@ -192,7 +194,7 @@
     notes(ctx) {
       return {
         evenement: 'renzvi:donnees',
-        etat: () => { const t = String(ctx.peer('notes')?.text ?? ''); const lignes = t.split('\n').filter(x => x.trim()); return { mot: (lignes[0] || '').trim().split(/\s+/)[0] || 'Vide', n: lignes.length }; },
+        etat: () => { const t = texteNotes(ctx); const lignes = t.split('\n').filter(x => x.trim()); return { mot: (lignes[0] || '').trim().split(/\s+/)[0] || 'Vide', n: lignes.length }; },
         pixel: s => [px(...S, put => { [[20, 3], [26, 1], [15, 1], [23, 1], [11, 0]].slice(0, Math.max(1, s.n)).forEach(([l, g], j) => { for (let i = 0; i < l; i++) put(4 + i, 4 + j * 3, GRIS[g]); }); put(28, 4, OR); put(29, 4, OR); }), big(court(s.mot, 7), 'font-size:24px'), tag('Notes', `${s.n} ligne${s.n > 1 ? 's' : ''}`)],
       };
     },
@@ -392,7 +394,7 @@
       return [g('t-labl', 'Habitudes', 'color:#a5f3fc'), grille, g('t-foot', top.serie ? `${court(top.nom, 14)} · ${top.serie} jour${top.serie > 1 ? 's' : ''} de suite` : `${court(top.nom, 14)} · à commencer`, 'color:#a5f3fc')];
     },
     notes: (s, w, h, ctx) => {
-      const lignes = String(ctx.peer('notes')?.text ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      const lignes = texteNotes(ctx).split('\n').map(x => x.trim()).filter(Boolean);
       const post = g('', '', 'left:18px;right:18px;top:20px;bottom:20px;border-radius:10px 20px 10px 10px;background:#fff3a6;color:#3a3110;padding:10px 12px;font:400 11px/19px var(--sans);transform:rotate(-3deg);box-shadow:0 0 34px rgb(255 230 120/.35);overflow:hidden');
       post.append(el('b', 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', lignes[0] || 'Vide'));
       for (const l of lignes.slice(1, 4)) post.append(el('div', 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis', `— ${l.replace(/^[-—•*]+\s*/, '')}`));
@@ -553,7 +555,7 @@
       return [ttl('Habitudes'), grille];
     },
     notes: (s, w, h, ctx) => {
-      const lignes = String(ctx.peer('notes')?.text ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      const lignes = texteNotes(ctx).split('\n').map(x => x.trim()).filter(Boolean);
       const bloc = g('', '', 'left:22px;right:18px;top:56px;font:400 13px/22px var(--sans)');
       bloc.append(el('b', 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', lignes[0] || 'Vide'));
       for (const l of lignes.slice(1, 3)) bloc.append(el('div', 'color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', l.replace(/^[-—•*]+\s*/, '')));
@@ -732,7 +734,7 @@
       return [lab('check', 'Habitudes'), stat(s.l[0].serie ? `${s.l[0].serie} j` : '—', 'de suite', 'top:16px'), ...rangs];
     },
     notes: (s, w, h, ctx) => {
-      const lignes = String(ctx.peer('notes')?.text ?? '').split('\n').map(x => x.trim()).filter(Boolean);
+      const lignes = texteNotes(ctx).split('\n').map(x => x.trim()).filter(Boolean);
       const bloc = g('', '', 'left:20px;right:16px;top:50px');
       bloc.append(el('b', 'display:block;font:600 16px/22px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis', lignes[0] || 'Vide'));
       for (const l of lignes.slice(1, 3)) bloc.append(el('div', 'font:400 12px/20px var(--sans);color:#8d8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', l.replace(/^[-—•*]+\s*/, '')));

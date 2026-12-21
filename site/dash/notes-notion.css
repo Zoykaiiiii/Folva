@@ -1,0 +1,110 @@
+/* Widget Notes : Ma note et pages Notion (dash/notes-notion.js).
+   Tout passe par les variables du widget (--ink, --slate, --rule, --press, --field) : la même page suit chaque thème. */
+.nn{flex:1;min-height:0;display:flex;flex-direction:column}
+.nn-col{display:none}
+.nn-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.nn [hidden]{display:none!important}
+
+/* ——— Au repos : l'aperçu de la page, coupé en fondu ; un clic l'ouvre ——— */
+.nn-page{flex:1;min-height:0;overflow:hidden;cursor:pointer;color:var(--ink);font-size:13px;line-height:1.5;
+  -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.widget:not(.zoomed) .nn-page :is(.nn-ouvrir,.nn-fin,.nn-probleme){display:none}
+.widget:not(.zoomed) .nn-page *{pointer-events:none}
+.widget:not(.zoomed) .nn-couv{height:56px;border-radius:10px}
+.widget:not(.zoomed) .nn-tete{gap:6px}
+.widget:not(.zoomed) .nn-sur-couv{margin-top:-14px}
+.widget:not(.zoomed) .nn-icone{font-size:22px;width:28px;height:28px}
+.widget:not(.zoomed) .nn-page .nn-titre{font-size:16px}
+.widget:not(.zoomed) .nn-corps{gap:4px}
+.widget:not(.zoomed) .nn-page :is(.nn-h1,.nn-h2,.nn-h3){font-size:14px;margin-top:6px}
+.widget:not(.zoomed) .nn-image img{max-height:90px}
+
+/* ——— Vue agrandie : colonne à gauche, page au centre ——— */
+.widget.widget.zoomed .body:has(> .nn){width:100%;max-width:1240px;overflow:hidden}
+.widget.zoomed .nn{flex-direction:row;gap:clamp(16px,3vw,40px)}
+.widget.zoomed .nn-col{display:flex;flex-direction:column;gap:2px;flex:none;width:clamp(200px,22%,260px);min-height:0;overflow:auto;padding:4px 12px 4px 0;border-right:1px solid var(--rule)}
+.widget.zoomed .nn-main{flex:1;min-width:0}
+.widget.zoomed .nn .notes{font-size:17px;line-height:1.6;height:auto}
+.widget.zoomed .nn-page{overflow:auto;overscroll-behavior:contain;cursor:auto;-webkit-mask-image:none;mask-image:none;font-size:16px;line-height:1.6;padding-bottom:40px}
+.widget.zoomed .nn-page > :not(.nn-couv){max-width:720px;margin-inline:auto}
+@container widget (max-width:640px){
+  .widget.zoomed .nn{flex-direction:column}
+  .widget.zoomed .nn-col{width:auto;max-height:34%;border-right:0;border-bottom:1px solid var(--rule);padding:0 0 10px}
+}
+
+.nn-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.nn-item:hover{background:var(--press)}
+.nn-item[aria-current=page]{background:color-mix(in srgb,var(--ink) 10%,transparent);font-weight:600}
+.nn-nom{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nn-ic{flex:none;width:16px;height:16px;opacity:.8;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nn-sec{display:flex;align-items:center;gap:8px;padding:18px 10px 6px;color:var(--slate);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.nn-sec .integ-tile{width:22px;height:22px;border-radius:6px}
+.nn-sec .integ-tile svg{width:14px;height:14px}
+.nn-rang{display:flex;align-items:center}
+.nn-sous{padding-left:18px}
+.nn-sous .nn-item{min-height:34px;font-size:13px;color:color-mix(in srgb,var(--ink) 80%,transparent)}
+.nn-retirer{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--slate);font-size:18px;line-height:1;cursor:pointer;opacity:.55}
+.nn-retirer:hover,.nn-retirer:focus-visible{opacity:1;background:var(--press)}
+.nn-bas{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.nn-ajouter{min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--slate);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.nn-ajouter:hover{background:var(--press);color:var(--ink)}
+.nn-etat{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--slate);font-size:12px}
+.nn-point{flex:none;width:7px;height:7px;border-radius:99px;background:#1f9d55}
+.nn-attente{background:var(--slate)}
+
+/* ——— La page, comme dans Notion ——— */
+.nn-couv{display:block;width:100%;height:clamp(110px,22cqh,200px);object-fit:cover;border-radius:14px}
+.nn-tete{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:8px}
+.nn-sur-couv{margin-top:-34px;position:relative}
+.nn-icone{display:grid;place-items:center;width:56px;height:56px;font-size:44px;line-height:1;object-fit:cover;border-radius:12px}
+.widget .nn-page .nn-titre{margin:0;font-family:inherit;font-size:clamp(24px,3.4cqw,34px);font-weight:700;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+.nn-ouvrir{color:var(--slate);font-size:13px;text-decoration:none}
+.nn-ouvrir:hover{color:var(--ink);text-decoration:underline}
+.nn-corps{display:flex;flex-direction:column;gap:6px;margin-top:18px}
+.nn-t{min-height:1.5em;outline:none;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nn-t[contenteditable=true]:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 18%,transparent)}
+.nn-t[contenteditable=true]:empty:focus::before{content:'Écris ici…';color:var(--slate)}
+.nn-p{margin:0}
+.widget .nn-page :is(.nn-h1,.nn-h2,.nn-h3){margin:20px 0 2px;font-family:inherit;color:var(--ink);font-weight:700;line-height:1.25}
+.widget .nn-page .nn-h1{font-size:1.75em}.widget .nn-page .nn-h2{font-size:1.4em}.widget .nn-page .nn-h3{font-size:1.15em}
+.nn-g{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.nn-k{display:flex;flex-direction:column;gap:6px;padding-left:22px}
+.nn-li,.nn-todo{display:flex;align-items:flex-start;gap:8px}
+.nn-puce{flex:none;min-width:14px;color:var(--slate);text-align:right}
+.nn-todo input{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:var(--ink);cursor:pointer}
+.nn-fait > .nn-g > .nn-t{color:var(--slate);text-decoration:line-through}
+.nn-quote{margin:4px 0;padding:2px 0 2px 14px;border-left:3px solid var(--ink);font-size:1.05em}
+.nn-callout{display:flex;gap:12px;padding:14px 16px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nn-emoji{flex:none;font-size:1.2em;line-height:1.4}
+.nn-hr{width:100%;border:0;border-top:1px solid var(--rule);margin:10px 0}
+.nn-image{margin:6px 0;display:flex;flex-direction:column;gap:6px}
+.nn-image img{display:block;max-width:100%;height:auto;border-radius:10px}
+.nn-image figcaption{color:var(--slate);font-size:.85em}
+.nn-code{margin:4px 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;white-space:pre}
+.nn-t code{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+.nn-t a,.nn-image a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+.nn-repli > summary{display:flex;align-items:flex-start;gap:8px;list-style:none;cursor:pointer}
+.nn-repli > summary::-webkit-details-marker{display:none}
+.nn-repli > summary::before{content:'';flex:none;width:0;height:0;margin-top:.55em;border-left:6px solid var(--slate);border-block:4.5px solid transparent;transition:transform .15s}
+.nn-repli[open] > summary::before{transform:rotate(90deg)}
+.nn-repli > summary > .nn-t{flex:1;font-weight:600}
+.nn-repli > .nn-k{margin-top:6px}
+.nn-table{overflow-x:auto}
+.nn-table table{border-collapse:collapse;font-size:.9em}
+.nn-table td{padding:6px 10px;border:1px solid var(--rule);vertical-align:top}
+.nn-souspage{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ink) 25%,transparent);cursor:pointer}
+.nn-souspage:hover{background:var(--press)}
+.nn-lien{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:10px 14px;border:1px solid var(--rule);border-radius:12px;color:var(--ink);font-weight:600;font-size:.9em;text-decoration:none}
+.nn-lien:hover{background:var(--press)}
+.nn-lien-u{color:var(--slate);font-weight:400;white-space:nowrap}
+.nn-sommaire{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+.nn-somm{min-height:32px;padding:4px 0;border:0;background:none;color:var(--slate);font:inherit;font-size:.92em;text-align:left;text-decoration:underline;text-decoration-color:transparent;cursor:pointer}
+.nn-somm:hover{color:var(--ink);text-decoration-color:currentColor}
+.nn-somm2{padding-left:14px}.nn-somm3{padding-left:28px}
+.nn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.nn-colonne{display:flex;flex-direction:column;gap:6px}
+.nn-eq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nn-fin{display:block;width:100%;min-height:56px;border:0;background:none;cursor:text}
+.nn-probleme{margin-bottom:12px}
+.nn-vide{color:var(--slate);margin:24px 0}
+@media (prefers-reduced-motion:reduce){.nn-repli > summary::before{transition:none}}

@@ -203,9 +203,9 @@ window.folvaInteg = (() => {
   function relierNotion(pour = 'taches') {
     const notes = pour === 'notes';
     fenetre({
-      service: 'notion', titre: 'Relier Notion à Folva', sous: notes ? 'Ta note reste la même des deux côtés.' : 'Tes tâches restent les mêmes des deux côtés.',
-      peut: notes ? ['Lire et modifier la page que tu choisis', 'Coche cette page chez Notion à l’étape suivante'] : ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
-      jamais: notes ? ['Jamais tes autres pages Notion', 'Jamais tes images ni tes sous-pages'] : ['Jamais tes autres pages Notion'],
+      service: 'notion', titre: 'Relier Notion à Folva', sous: notes ? 'Tes pages Notion s’affichent dans Notes, comme dans Notion.' : 'Tes tâches restent les mêmes des deux côtés.',
+      peut: notes ? ['Afficher et modifier les pages que tu choisis', 'Coche ces pages chez Notion à l’étape suivante'] : ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
+      jamais: notes ? ['Jamais les pages que tu ne partages pas', 'Jamais tes images : elles s’affichent seulement'] : ['Jamais tes autres pages Notion'],
       bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(pour),
     });
   }

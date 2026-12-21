@@ -151,6 +151,64 @@ const riche = (t: string) => (t.match(/[\s\S]{1,2000}/g) ?? []).map(content => (
 export const titreDe = (p: any) => ((Object.values(p?.properties ?? {}) as any[]).find(x => x?.type === 'title')?.title ?? []).map((x: any) => x.plain_text ?? '').join('').trim().slice(0, 80) || 'Sans titre'
 export const blocNeuf = (t: string, type = 'paragraph') => ({ object: 'block', type, [type]: { rich_text: riche(t) } })
 
+// Notes affiche la page entière, comme dans Notion. Texte riche : x texte, b gras, i italique, s barré, u souligné, c code, h lien.
+export type Seg = { x: string; b?: 1; i?: 1; s?: 1; u?: 1; c?: 1; h?: string }
+export type Rendu = { id: string; t: string; r?: Seg[]; m?: 1; c?: boolean; e?: string; u?: string; l?: string; n?: string; rows?: Seg[][][]; k?: Rendu[] }
+// Blocs dont le texte se modifie depuis Folva (le reste s'affiche seulement).
+export const MODIFIABLES = new Set([...TEXTES, 'toggle'])
+const AVEC_ENFANTS = new Set([...MODIFIABLES, 'column_list', 'column', 'synced_block', 'table'])
+const lienSur = (h: unknown) => typeof h === 'string' && /^https?:\/\//.test(h) ? h.slice(0, 2000) : typeof h === 'string' && /^\/[0-9a-f]{32}/.test(h) ? `https://www.notion.so${h.slice(0, 200)}` : undefined
+// deno-lint-ignore no-explicit-any
+export function lireRiche(rt: any[]): { r: Seg[]; m: boolean } {
+  let m = true
+  const r = (rt ?? []).map(x => {
+    if (x.type !== 'text') m = false // mention, équation : affichées, pas modifiables (elles seraient perdues)
+    const a = x.annotations ?? {}, seg: Seg = { x: String(x.plain_text ?? '') }
+    if (a.bold) seg.b = 1; if (a.italic) seg.i = 1; if (a.strikethrough) seg.s = 1; if (a.underline) seg.u = 1; if (a.code) seg.c = 1
+    const h = lienSur(x.href); if (h) seg.h = h
+    return seg
+  })
+  return { r, m }
+}
+export function segmentsValides(r: unknown): Seg[] | null {
+  if (!Array.isArray(r) || r.length > 200) return null
+  let total = 0
+  const out: Seg[] = []
+  for (const s of r) {
+    if (!s || typeof s.x !== 'string') return null
+    total += s.x.length
+    const seg: Seg = { x: s.x }
+    for (const k of ['b', 'i', 's', 'u', 'c'] as const) if (s[k]) seg[k] = 1
+    if (s.h !== undefined) { const h = lienSur(s.h); if (!h) return null; seg.h = h }
+    out.push(seg)
+  }
+  return total > MAX_NOTE ? null : out
+}
+export const versRiche = (r: Seg[]) => r.flatMap(s => (s.x.match(/[\s\S]{1,2000}/g) ?? []).map(content => ({
+  type: 'text', text: { content, ...(s.h ? { link: { url: s.h } } : {}) },
+  annotations: { bold: !!s.b, italic: !!s.i, strikethrough: !!s.s, underline: !!s.u, code: !!s.c },
+})))
+// deno-lint-ignore no-explicit-any
+const fichier = (f: any) => f?.type === 'external' ? f.external?.url : f?.type === 'file' ? f.file?.url : undefined
+// deno-lint-ignore no-explicit-any
+export function rendreBloc(b: any): Rendu {
+  const t = b?.type, v = b?.[t] ?? {}, out: Rendu = { id: b.id, t }
+  if (MODIFIABLES.has(t)) { const { r, m } = lireRiche(v.rich_text); out.r = r; if (m) out.m = 1 }
+  if (t === 'to_do') out.c = v.checked === true
+  if (t === 'callout' && v.icon?.type === 'emoji') out.e = v.icon.emoji
+  if (t?.startsWith('heading_') && v.is_toggleable) out.l = 'toggle'
+  if (['image', 'video', 'file', 'pdf'].includes(t)) { out.u = fichier(v); out.r = lireRiche(v.caption).r }
+  if (['bookmark', 'embed', 'link_preview'].includes(t)) out.u = lienSur(v.url)
+  if (t === 'code') { out.l = String(v.language ?? ''); out.r = lireRiche(v.rich_text).r }
+  if (t === 'child_page' || t === 'child_database') out.n = String(v.title ?? '').slice(0, 120) || 'Sans titre'
+  if (t === 'equation') out.r = [{ x: String(v.expression ?? '') }]
+  // deno-lint-ignore no-explicit-any
+  if (t === 'table_row') out.rows = [(v.cells ?? []).map((c: any[]) => lireRiche(c).r)]
+  return out
+}
+// deno-lint-ignore no-explicit-any
+export const iconeDe = (i: any) => i?.type === 'emoji' ? { e: i.emoji } : fichier(i) ? { u: fichier(i) } : null
+
 type Ligne = { text: string; type: string }
 export type Etape =
   | { op: 'garder'; id: string }
@@ -252,7 +310,7 @@ export function notionSession(settings: Settings, store: Store, request: typeof 
     if (!authorization?.startsWith('Bearer ')) return json({ status: 'error' }, 401)
     const body = await req.json().catch(() => null)
     const action = body?.action
-    if (!['etat', 'start', 'finish', 'bases', 'choisir', 'sync', 'pages', 'note', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
+    if (!['etat', 'start', 'finish', 'bases', 'choisir', 'sync', 'pages', 'note', 'lire', 'bloc', 'ajouter', 'supprimer', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
     if (!settings.clientId || !settings.clientSecret || !settings.encryptionKey) return json({ status: 'error' }, 503)
     try {
       const auth = await request(`${settings.supabaseUrl}/auth/v1/user`, { headers: { authorization, apikey: settings.publishableKey }, signal: AbortSignal.timeout(8000) })
@@ -336,6 +394,82 @@ export function notionSession(settings: Settings, store: Store, request: typeof 
         // deno-lint-ignore no-explicit-any
         const pages = (data.results ?? []).filter((p: any) => p.parent?.type !== 'database_id').map((p: any) => ({ id: p.id, nom: titreDe(p) }))
         return json({ status: 'ok', workspace: lien.workspace, pages })
+      }
+      const idOk = (x: unknown) => typeof x === 'string' && /^[0-9a-f-]{32,36}$/i.test(x)
+      if (action === 'lire') {
+        if (!idOk(body.page)) return json({ status: 'error' }, 400)
+        const rp = await appel(`/pages/${body.page}`)
+        const fin = await perdu(rp); if (fin) return fin
+        if (rp.status === 404) return json({ status: 'page' })
+        if (!rp.ok) return json({ status: 'error' }, 502)
+        const meta = await rp.json()
+        if (meta.archived || meta.in_trash) return json({ status: 'page' })
+        // Les blocs, puis les enfants (blocs repliables, listes imbriquées, colonnes, tableaux) par lots de 3 : la limite de Notion.
+        let appels = 0, total = 0
+        const enfants = async (id: string): Promise<Rendu[] | null> => {
+          const out: Rendu[] = []
+          let curseur: string | undefined
+          do {
+            if (++appels > 60 || total > 800) return null
+            const r = await appel(`/blocks/${id}/children?page_size=100${curseur ? `&start_cursor=${curseur}` : ''}`)
+            if (!r.ok) throw new Error(`Notion ${r.status}`)
+            const data = await r.json()
+            // deno-lint-ignore no-explicit-any
+            for (const b of data.results ?? []) { const x = rendreBloc(b); if (b.has_children && AVEC_ENFANTS.has(b.type)) (x as any)._ = 1; out.push(x) }
+            total += (data.results ?? []).length
+            curseur = data.has_more ? data.next_cursor : undefined
+          } while (curseur)
+          return out
+        }
+        const blocs = await enfants(meta.id)
+        if (!blocs) return json({ status: 'longue' })
+        let niveau = blocs
+        for (let p = 0; p < 3 && niveau.length; p++) {
+          // deno-lint-ignore no-explicit-any
+          const a = niveau.filter(x => (x as any)._), suivant: Rendu[] = []
+          for (let i = 0; i < a.length; i += 3) {
+            await Promise.all(a.slice(i, i + 3).map(async x => {
+              // deno-lint-ignore no-explicit-any
+              delete (x as any)._
+              const k = await enfants(x.id)
+              if (!k) return
+              if (x.t === 'table') { x.rows = k.map(row => row.rows?.[0] ?? []); return }
+              x.k = k; suivant.push(...k)
+            }))
+          }
+          niveau = suivant
+        }
+        // deno-lint-ignore no-explicit-any
+        const nettoie = (l: Rendu[]) => l.forEach(x => { delete (x as any)._; if (x.k) nettoie(x.k) })
+        nettoie(blocs)
+        return json({ status: 'ok', page: { id: meta.id, nom: titreDe(meta), url: meta.url, icone: iconeDe(meta.icon), couverture: fichier(meta.cover) ?? null, blocs } })
+      }
+      if (action === 'bloc') {
+        const r = segmentsValides(body.r)
+        if (!idOk(body.id) || !MODIFIABLES.has(body.type) || !r || (body.coche !== undefined && typeof body.coche !== 'boolean')) return json({ status: 'error' }, 400)
+        const rb = await appel(`/blocks/${body.id}`, { method: 'PATCH', body: JSON.stringify({ [body.type]: { rich_text: versRiche(r), ...(body.type === 'to_do' && body.coche !== undefined ? { checked: body.coche } : {}) } }) })
+        const fin = await perdu(rb); if (fin) return fin
+        if (rb.status === 404) return json({ status: 'page' })
+        return rb.ok ? json({ status: 'ok' }) : json({ status: 'error' }, 502)
+      }
+      if (action === 'ajouter') {
+        const r = segmentsValides(body.r ?? [])
+        const type = body.type ?? 'paragraph'
+        if (!idOk(body.parent) || (body.apres !== null && !idOk(body.apres)) || !r || !MODIFIABLES.has(type)) return json({ status: 'error' }, 400)
+        const rb = await appel(`/blocks/${body.parent}/children`, { method: 'PATCH', body: JSON.stringify({ children: [{ object: 'block', type, [type]: { rich_text: versRiche(r) } }], ...(body.apres ? { after: body.apres } : {}) }) })
+        const fin = await perdu(rb); if (fin) return fin
+        if (rb.status === 404) return json({ status: 'page' })
+        if (!rb.ok) return json({ status: 'error' }, 502)
+        // Avec « after », Notion renvoie aussi les blocs qui suivent : le nouveau est celui qui suit « apres ».
+        const res = (await rb.json()).results ?? []
+        const k = body.apres ? res.findIndex((b: { id: string }) => b.id === body.apres) + 1 : res.length - 1
+        return json({ status: 'ok', id: res[k]?.id ?? res.at(-1)?.id })
+      }
+      if (action === 'supprimer') {
+        if (!idOk(body.id)) return json({ status: 'error' }, 400)
+        const rb = await appel(`/blocks/${body.id}`, { method: 'DELETE' })
+        const fin = await perdu(rb); if (fin) return fin
+        return rb.ok || rb.status === 404 ? json({ status: 'ok' }) : json({ status: 'error' }, 502)
       }
       if (action === 'note') {
         const { page, text, h } = body
