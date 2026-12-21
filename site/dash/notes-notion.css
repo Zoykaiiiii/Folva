@@ -11,7 +11,8 @@
 .widget:not(.zoomed) .nn-page :is(.nn-ouvrir,.nn-fin,.nn-probleme){display:none}
 .widget:not(.zoomed) .nn-page *{pointer-events:none}
 /* Au repos, la page ne grandit pas le widget : elle remplit la place qu'il a déjà, dans tous les thèmes. */
-.widget:not(.zoomed) .nn-main:has(> .nn-page:not([hidden])){contain:size}
+.widget:not(.zoomed) .nn-main{position:relative}
+.widget:not(.zoomed) .nn-page{position:absolute;inset:0}
 .widget:not(.zoomed) .nn-couv{height:34px;border-radius:8px}
 .widget:not(.zoomed) .nn-tete{gap:4px}
 .widget:not(.zoomed) .nn-sur-couv{margin-top:-12px}
