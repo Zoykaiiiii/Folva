@@ -1,17 +1,20 @@
 "use client";
 
-// Dernière partie de l'accueil (12 déc. 2026, d'après l'artefact « Folva — partie Zvi ») :
-// 1. « Ton assistant IA. » se remplit au défilement, puis Zvi monte et se présente (pistes A et B de l'artefact) ; 2. démo façon keynote (démo 3 de l'artefact) :
-// une demande géante s'écrit à gauche, Zvi répond, le widget concerné change en grand à droite ; 3. ce que Zvi sait faire (uniquement des actions réelles, cf. outils-zvi.ts).
+// Dernière partie de l'accueil (22 déc. 2026, planche « Landing : la partie Zvi » du canvas, intro A et démo 1) :
+// 1. « Ton assistant IA. » se remplit au défilement, puis Zvi saute de mot en mot et se présente ; 2. démo façon keynote :
+// une demande géante s'écrit à gauche, un personnage fait l'action dans le widget à droite ; 3. ce que Zvi sait faire
+// (uniquement des actions réelles, cf. outils-zvi.ts), un personnage sort de derrière chaque carte.
+import { COULEUR_DE, Zvi, type Expression, type Forme } from "@/chat/zvi";
 import { PixelChamp } from "@/components/landing/Pixels";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Langue } from "@/lib/langue";
+import "@/chat/zvi.css";
 import "./zvi-scene.css";
 
 // Textes en français et en anglais (la page passe la langue choisie par proxy.ts d'après le navigateur).
 const TXT = {
   fr: {
-    titre: "Ton assistant IA.", bonjour: "Bonjour. Moi, c’est Zvi.", dans: "Ton assistant dans Folva.", zvi: "Zvi, l’assistant de Folva",
+    titre: "Ton assistant IA.", sauts: [[0, 1, "haut"], [4, 7, "bas"], [10, 12, "bas"], [14, 16, "haut"]], bonjour: "Bonjour. Moi, c’est Zvi.", dans: "Ton assistant dans Folva.",
     demandes: [
       "Ajoute « Relire le chapitre 4 » à mes tâches pour demain",
       "Lance 25 minutes de focus",
@@ -35,9 +38,10 @@ const TXT = {
       ["Ton tableau", "Il ajoute, déplace, agrandit ou retire tes widgets, et change de page pour toi."],
     ],
     mails: "Mails : Zvi lit et envoie tes mails Gmail, en bêta pour quelques testeurs.",
+    offre: "Zvi et ses quatre personnages (original, chat, chien, dauphin) font partie de l’offre Worker.",
   },
   en: {
-    titre: "Your AI assistant.", bonjour: "Hi. I’m Zvi.", dans: "Your assistant in Folva.", zvi: "Zvi, the Folva assistant",
+    titre: "Your AI assistant.", sauts: [[0, 1, "haut"], [5, 7, "haut"], [8, 11, "bas"], [14, 16, "bas"]], bonjour: "Hi. I’m Zvi.", dans: "Your assistant in Folva.",
     demandes: [
       "Add “Reread chapter 4” to my tasks for tomorrow",
       "Start 25 minutes of focus",
@@ -61,15 +65,34 @@ const TXT = {
       ["Your board", "He adds, moves, resizes or removes your widgets, and switches pages for you."],
     ],
     mails: "Email: Zvi reads and sends your Gmail messages, in beta for a few testers.",
+    offre: "Zvi and his four characters (original, cat, dog, dolphin) are part of the Worker plan.",
   },
 } satisfies Record<Langue, unknown>;
 type Textes = (typeof TXT)["fr"];
+const LIGNES = [94, 80, 88, 62]; // largeur en % des lignes de la note
 const DUREE = 6500; // une demande : frappe 0-2 s, réflexion 2,2-3 s, action 3-6 s, sortie 6-6,5 s
 const FOCUS = 1500;
 const VITESSE = 1.6; // la démo tourne 1,6 fois plus vite que les temps ci-dessus (≈ 4 s par demande)
 
-function Visage({ className }: { className: string }) {
-  return <span className={className}><i className="zs-oeil" style={{ left: "32.1%" }} /><i className="zs-oeil" style={{ left: "62.5%" }} /></span>;
+// Le personnage de chaque demande, puis celui de chaque carte avec sa réaction.
+const ACTEURS: Forme[] = ["chien", "chat", "dauphin", "original"];
+const CARTES: [Forme, Expression][] = [["chien", "opened"], ["chat", "focus"], ["dauphin", "opened"], ["original", "opened"], ["chien", "waiting"], ["chat", "opened"]];
+
+const borne = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+const mix = (a: number, b: number, q: number) => a + (b - a) * q;
+const freine = (q: number) => 1 - Math.pow(1 - q, 3);
+const Perso = ({ forme, pixel, expression }: { forme: Forme; pixel: number; expression?: Expression }) =>
+  <Zvi forme={forme} couleur={COULEUR_DE[forme]} pixel={pixel} expression={expression} />;
+
+function useTelephone() {
+  const [petit, setPetit] = useState(false);
+  useEffect(() => {
+    const m = matchMedia("(max-width: 599px)"), maj = () => setPetit(m.matches);
+    maj();
+    m.addEventListener("change", maj);
+    return () => m.removeEventListener("change", maj);
+  }, []);
+  return petit;
 }
 
 // Icônes des 6 capacités, dans l'ordre de TXT.capacites.
@@ -82,36 +105,75 @@ const ICONES = [
   <><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><path d="M17 14v6M14 17h6" /></>,
 ];
 
-// Intro (piste A + fin de la piste B) : la scène reste collée pendant 320 % de hauteur d'écran.
-// « Ton assistant IA. » se remplit lettre à lettre, s'efface vers le haut, Zvi monte du bas jusqu'au centre,
-// ouvre les yeux, puis « Bonjour. Moi, c'est Zvi. ».
+// Intro A : la scène reste collée pendant le défilement. Le titre se remplit lettre à lettre ; ensuite le défilement choisit
+// le mot où Zvi doit être, et il y va saut par saut, à sa vitesse (jamais figé en l'air). Remonter la page le fait repartir.
+const LARGEUR = 11; // cases du Zvi original
 function IntroZvi({ t }: { t: Textes }) {
-  const TITRE = t.titre;
-  const bloc = useRef<HTMLDivElement>(null);
+  const TITRE = t.titre, SAUTS = t.sauts;
+  const bloc = useRef<HTMLDivElement>(null), titre = useRef<HTMLHeadingElement>(null), zvi = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
   const [vu, setVu] = useState(false);
+  const [places, setPlaces] = useState<{ pixel: number; points: [number, number][] } | null>(null);
+  const [etape, setEtape] = useState(0); // 0 : hors écran, 1 à 4 : posé sur le mot
+  const [parle, setParle] = useState(false);
+  const enVol = useRef(false);
 
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setVu(true); setP(1); return; }
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduit) { setVu(true); setP(1); setEtape(SAUTS.length); }
+    // Où se poser : le milieu de quelques lettres, à la hauteur des capitales ou des minuscules de Mona Sans.
+    const mesurer = () => {
+      const h = titre.current, texte = h?.firstChild, scene = h?.offsetParent?.getBoundingClientRect();
+      if (!h || !texte || !scene) return;
+      const taille = parseFloat(getComputedStyle(h).fontSize), zone = document.createRange();
+      const points = SAUTS.map(([a, b, haut]): [number, number] => {
+        zone.setStart(texte, a as number); zone.setEnd(texte, b as number);
+        const r = zone.getBoundingClientRect();
+        return [r.left - scene.left + r.width / 2, r.top - scene.top + r.height / 2 - taille * (haut === "haut" ? 0.365 : 0.163)];
+      });
+      const pixel = Math.min(7, Math.max(3, Math.round(taille / 18)));
+      setPlaces({ pixel, points: [[-LARGEUR * pixel, points[0][1] + taille], ...points] });
+    };
     let image = 0;
     const maj = () => {
       image = 0;
       const r = bloc.current?.getBoundingClientRect();
-      if (r) setP(Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))));
+      if (r && !reduit) setP(Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))));
     };
     const demander = () => { if (!image) image = requestAnimationFrame(maj); };
     const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVu(true); o.disconnect(); } }, { threshold: 0.2 });
+    const taille = new ResizeObserver(mesurer);
     if (bloc.current) o.observe(bloc.current);
+    if (titre.current) { taille.observe(titre.current); if (titre.current.offsetParent) taille.observe(titre.current.offsetParent); }
+    document.fonts.ready.then(mesurer);
     maj();
     addEventListener("scroll", demander, { passive: true });
     addEventListener("resize", demander);
-    return () => { o.disconnect(); cancelAnimationFrame(image); removeEventListener("scroll", demander); removeEventListener("resize", demander); };
-  }, []);
+    return () => { o.disconnect(); taille.disconnect(); cancelAnimationFrame(image); removeEventListener("scroll", demander); removeEventListener("resize", demander); };
+  }, [SAUTS]);
 
-  const c = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
-  const e = (t: number) => 1 - Math.pow(1 - t, 3);
-  const w = 100 / TITRE.length, pf = c(p, 0, 0.34) * (100 + w), q = e(c(p, 0.38, 0.7)), r = e(c(p, 0.72, 0.84));
-  const oeil = { transform: `scaleY(${(0.06 + 0.94 * r).toFixed(3)})` };
+  const cible = [0.42, 0.52, 0.61, 0.7].filter((seuil) => p >= seuil).length;
+  useEffect(() => {
+    if (!places || etape === cible || enVol.current || !zvi.current) return;
+    const suivante = etape + Math.sign(cible - etape), [x0, y0] = places.points[etape], [x1, y1] = places.points[suivante];
+    const haut = places.pixel * (etape && suivante ? 12 : 22);
+    const images = Array.from({ length: 13 }, (_, k) => { const q = k / 12; return { transform: `translate(${mix(x0, x1, q)}px, ${mix(y0, y1, q) - Math.sin(q * Math.PI) * haut}px)` }; });
+    enVol.current = true;
+    const saut = zvi.current.animate(images, { duration: 400 });
+    saut.onfinish = () => { enVol.current = false; setEtape(suivante); };
+  }, [places, etape, cible]);
+
+  // Arrivé au bout, il se réjouit, puis dit bonjour avec la légende.
+  const pose = etape === SAUTS.length, bonjour = pose && p >= 0.8;
+  useEffect(() => {
+    if (!bonjour) return;
+    setParle(true);
+    const fin = setTimeout(() => setParle(false), 1500);
+    return () => { clearTimeout(fin); setParle(false); };
+  }, [bonjour]);
+
+  const w = 100 / TITRE.length, pf = borne(p, 0, 0.4) * (100 + w);
+  const [x, y] = places?.points[etape] ?? [0, 0];
 
   return (
     <div ref={bloc} className={"zs-intro" + (vu ? " vu" : "")}>
@@ -120,19 +182,19 @@ function IntroZvi({ t }: { t: Textes }) {
         <div className="zs-groupe">
           {/* Texte d'un seul tenant (lisible par Google et les lecteurs d'écran) ; le remplissage lettre à lettre est un dégradé clippé au texte,
               dont le bord avance d'une largeur de lettre environ (w %) à chaque lettre remplie. */}
-          <h2 id="fz-s4-titre" className="zs-titre"
-            style={{ opacity: 1 - c(q, 0.25, 0.9), transform: `translate(-50%, calc(-50% - ${(q * 30).toFixed(2)}svh)) scale(${(1 - 0.3 * q).toFixed(3)})`,
-              color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
+          <h2 ref={titre} id="fz-s4-titre" className="zs-titre"
+            style={{ color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
               backgroundImage: `linear-gradient(90deg, #fff ${(pf - w).toFixed(2)}%, rgb(44 44 44) ${pf.toFixed(2)}%)` }}>
             {TITRE}
           </h2>
-          <span className="zs-zvi" role="img" aria-label={t.zvi}
-            style={{ opacity: Math.min(1, q * 2), transform: `translateY(${((1 - q) * 70).toFixed(2)}svh) scale(${(0.82 + 0.18 * q).toFixed(3)})` }}>
-            <i className="zs-oeil" style={{ left: "32.1%", ...oeil }} />
-            <i className="zs-oeil" style={{ left: "62.5%", ...oeil }} />
-          </span>
+          {places && (
+            <div ref={zvi} className="zs-zvi" data-etape={etape} style={{ transform: `translate(${x}px, ${y}px)` }}>
+              <Perso forme="original" pixel={places.pixel} expression={parle ? "speaking" : pose && !bonjour ? "opened" : "idle"} />
+              {etape > 0 && <span key={etape} className="zs-poussiere" style={{ "--px": `${places.pixel}px` } as CSSProperties}><i /><i /></span>}
+            </div>
+          )}
         </div>
-        <div className="zs-legende" style={{ opacity: c(p, 0.8, 0.95) }}>
+        <div className="zs-legende" style={{ opacity: borne(p, 0.8, 0.93) }}>
           <p>{t.bonjour}</p>
           <span>{t.dans}</span>
         </div>
@@ -141,9 +203,64 @@ function IntroZvi({ t }: { t: Textes }) {
   );
 }
 
+// L'eau du dauphin, en bas du widget Agenda, et les gouttes quand il en sort (à droite) puis y retombe (à gauche).
+function Eau({ t, pixel }: { t: number; pixel: number }) {
+  const niveau = borne(t, 1700, 2200) * (1 - borne(t, 4300, 5000));
+  return (
+    <>
+      {niveau > 0 && <span className="zs-vagues">{Array.from({ length: 40 }, (_, j) => <i key={j} style={{ height: Math.round((pixel * 4 + Math.sin(j * 0.9 + t / 320) * pixel * 1.6) * niveau) }} />)}</span>}
+      {([[2300, 88], [3700, 14]] as const).map(([debut, x]) => {
+        const q = borne(t, debut, debut + 900);
+        return q > 0 && q < 1 && Array.from({ length: 12 }, (_, j) => {
+          const a = Math.PI * (0.12 + 0.76 * (j / 11)), d = freine(q) * pixel * (12 + (j * 5) % 9);
+          return <i key={`${debut}-${j}`} className="zs-goutte" style={{ left: `${x}%`, width: pixel, height: pixel, opacity: 1 - q * q, transform: `translate(${Math.round(Math.cos(a) * d)}px, ${Math.round(q * q * pixel * 20 - Math.sin(a) * d)}px)` }} />;
+        });
+      })}
+    </>
+  );
+}
+
+// Les six cartes : une fois visibles, un personnage sort de derrière chacune, l'une après l'autre, puis tout se calme.
+function Cartes({ t, pixel }: { t: Textes; pixel: number }) {
+  const liste = useRef<HTMLUListElement>(null);
+  const [vus, setVus] = useState<boolean[]>([]);
+  const [actifs, setActifs] = useState<boolean[]>([]);
+  useEffect(() => {
+    const cartes = [...(liste.current?.children ?? [])], minuteries: ReturnType<typeof setTimeout>[] = [];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setVus(cartes.map(() => true)); return; }
+    const mettre = (k: number, oui: boolean) => (avant: boolean[]) => { const apres = [...avant]; apres[k] = oui; return apres; };
+    let libre = 0; // l'heure à laquelle la prochaine carte peut s'allumer
+    const o = new IntersectionObserver((entrees) => {
+      for (const e of entrees) {
+        if (!e.isIntersecting) continue;
+        o.unobserve(e.target);
+        const k = cartes.indexOf(e.target), debut = Math.max(performance.now() + 150, libre);
+        libre = debut + 450;
+        minuteries.push(setTimeout(() => { setVus(mettre(k, true)); setActifs(mettre(k, true)); }, debut - performance.now()),
+          setTimeout(() => setActifs(mettre(k, false)), debut - performance.now() + 1400));
+      }
+    }, { threshold: 0.6 });
+    cartes.forEach((c) => o.observe(c));
+    return () => { o.disconnect(); minuteries.forEach(clearTimeout); };
+  }, []);
+  return (
+    <ul ref={liste} className="zs-cartes">
+      {t.capacites.map(([titre, texte], k) => (
+        <li key={titre} data-actif={actifs[k] || undefined}>
+          <span className={"zs-surgit" + (vus[k] ? " vu" : "")}><span><Perso forme={CARTES[k][0]} pixel={pixel} expression={actifs[k] || CARTES[k][1] === "focus" ? CARTES[k][1] : "idle"} /></span></span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[k]}</svg>
+          <h3>{titre}</h3>
+          <p>{texte}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ZviScene({ lang }: { lang: Langue }) {
   const t_ = TXT[lang], DEMANDES = t_.demandes, REPONSES = t_.reponses, WIDGETS = t_.widgets;
   const demo = useRef<HTMLDivElement>(null);
+  const telephone = useTelephone(), pixel = telephone ? 3 : 5;
   const [T, setT] = useState(0);
   const [lecture, setLecture] = useState(false);
   const [lance, setLance] = useState(false);
@@ -172,7 +289,7 @@ export default function ZviScene({ lang }: { lang: Langue }) {
   }, [lecture]);
 
   const i = Math.floor(T / DUREE), t = T % DUREE;
-  const c = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const c = borne;
   const apres = t >= 3000, action = apres && t < 6000, frappe = lance && t < 2000;
   const n = frappe ? Math.floor(DEMANDES[i].length * Math.min(1, t / 1900)) : DEMANDES[i].length;
   const entree = lance ? c(t, 0, 500) : 1, sortie = c(t, 6000, 6500), op = Math.min(entree, 1 - sortie);
@@ -181,13 +298,19 @@ export default function ZviScene({ lang }: { lang: Langue }) {
   const taches = [
     { texte: t_.taches[0], quand: "", fait: true, neuf: false },
     { texte: t_.taches[1], quand: t_.auj, fait: false, neuf: false },
-    ...(i === 0 && apres ? [{ texte: t_.taches[2], quand: t_.demain, fait: false, neuf: true }] : []),
+    ...(i === 0 && t >= 2000 ? [{ texte: t_.taches[2], quand: t_.demain, fait: false, neuf: true }] : []),
   ];
   const evenements = [
     { jour: t_.jeu, heure: "10:00", titre: t_.cours, neuf: false },
     ...(i === 2 && apres ? [{ jour: t_.ven, heure: "09:00", titre: t_.partiel, neuf: true }] : []),
   ];
-  const info = [t_.aFaire(taches.filter((x) => !x.fait).length), apres ? t_.enCours : t_.pret, t_.semaine, t_.notes(apres ? 1 : 0)][i];
+  const info = [t_.aFaire(apres ? 2 : 1), apres ? t_.enCours : t_.pret, t_.semaine, t_.notes(t >= 2100 ? 1 : 0)][i];
+  // Les gestes, calés sur le même temps que la démo. `pas` : le petit rebond de la marche.
+  const pas = (oui: boolean) => (oui && Math.floor(t / 180) % 2 ? -Math.ceil(pixel / 2) : 0);
+  const pousse = freine(c(t, 2000, 3000)); // chien
+  const bond = c(t, 1500, 2200), marche = c(t, 2200, 2900); // chat : saute sur le widget, puis marche jusqu'au milieu
+  const vol = c(t, 2300, 3700), sorti = freine(c(t, 4000, 4500)); // dauphin
+  const ecrit = c(t, 2100, 4100) * LIGNES.length, ligne = Math.min(LIGNES.length - 1, Math.floor(ecrit)); // original
   const aller = (j: number) => { setLance(true); setLecture(true); setT(j * DUREE); };
   const basculer = () => { if (!lance) { aller(0); return; } setLecture((x) => !x); };
 
@@ -205,19 +328,24 @@ export default function ZviScene({ lang }: { lang: Langue }) {
             <p className="zs-numero">{String(i + 1).padStart(2, "0")} / 04 · {t_.tuDemandes}</p>
             <p className="zs-demande" style={{ opacity: op }}>{DEMANDES[i].slice(0, n)}{frappe && <i className="zs-curseur" />}</p>
             <div className="zs-reponse" aria-live="polite">
-              <Visage className="zs-avatar" />
               {t >= 2200 && t < 3000 && lance && <span className="zs-points" aria-label={t_.reflechit}><i /><i /><i /></span>}
               {(action || !lance) && <p key={i} className="zs-pop">{REPONSES[i]}</p>}
             </div>
           </div>
 
-          <div className={"zs-carte" + (action ? " zs-hl" : "")} style={{ opacity: op, transform: `translateY(${((1 - entree) * 40 - sortie * 40).toFixed(1)}px)` }}>
+          <div className={`zs-carte zs-carte-${i}` + (action ? " zs-hl" : "")} style={{ opacity: op, transform: `translateY(${((1 - entree) * 40 - sortie * 40).toFixed(1)}px)` }}>
             <div className="zs-carte-tete"><b>{WIDGETS[i]}</b><span>{info}</span></div>
             {i === 0 && taches.map((x) => (
-              <div key={x.texte} className={"zs-ligne" + (x.fait ? " zs-fait" : "") + (x.neuf ? " zs-neuf" : "")}>
+              <div key={x.texte} className={"zs-ligne" + (x.fait ? " zs-fait" : "")} style={x.neuf ? { transform: `translateX(${((1 - pousse) * 560).toFixed(1)}px)` } : undefined}>
                 <span className="zs-case" /><span className="zs-l-texte">{x.texte}</span><span className="zs-quand">{x.quand}</span>
+                {x.neuf && <span className="zs-acteur zs-chien" style={{ transform: `translateY(${pas(pousse < 0.97)}px)` }}><Perso forme="chien" pixel={pixel} expression={pousse < 0.97 ? "idle" : "opened"} /></span>}
               </div>
             ))}
+            {i === 1 && bond > 0 && (
+              <span className="zs-acteur zs-chat" style={{ left: `${mix(mix(118, 86, bond), 50, marche)}%`, transform: `translate(-50%, ${Math.round((1 - bond) * 260 - Math.sin(bond * Math.PI) * 190) + pas(marche > 0 && marche < 1)}px)${apres ? "" : " scaleX(-1)"}` }}>
+                <Perso forme="chat" pixel={pixel} expression={apres ? "focus" : "idle"} />
+              </span>
+            )}
             {i === 1 && (
               <div className="zs-minuteur">
                 <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle cx="50" cy="50" r="44" style={{ strokeDashoffset: 276.5 * (1 - sec / FOCUS) }} /></svg>
@@ -229,8 +357,20 @@ export default function ZviScene({ lang }: { lang: Langue }) {
                 <span className="zs-heure"><small>{x.jour}</small><b>{x.heure}</b></span><span className="zs-trait" /><span className="zs-l-texte">{x.titre}</span>
               </div>
             ))}
-            {i === 3 && (apres
-              ? <div className="zs-note zs-neuf"><b>{t_.essentiel}</b><i style={{ width: "94%" }} /><i style={{ width: "80%" }} /><i style={{ width: "88%" }} /><i style={{ width: "70%" }} /><i style={{ width: "52%" }} /></div>
+            {i === 2 && (
+              <span className="zs-bassin" aria-hidden="true">
+                {vol > 0 && vol < 1 && <span className="zs-acteur" style={{ left: `${mix(88, 14, vol)}%`, bottom: `${(Math.sin(vol * Math.PI) * 82 - 18).toFixed(1)}%`, transform: `translateX(-50%) rotate(${((0.5 - vol) * 80).toFixed(1)}deg) scaleX(-1)` }}><Perso forme="dauphin" pixel={pixel} /></span>}
+                {sorti > 0 && <span className="zs-acteur" style={{ left: "50%", bottom: pixel * 2, transform: `translate(-50%, ${((1 - sorti) * 140).toFixed(1)}%)` }}><Perso forme="dauphin" pixel={pixel} expression="opened" /></span>}
+                <Eau t={t} pixel={pixel} />
+              </span>
+            )}
+            {i === 3 && (t >= 2100
+              ? <div className="zs-note"><b>{t_.essentiel}</b>{LIGNES.map((large, j) => (
+                <span key={large} className="zs-trace" style={{ width: `${large}%` }}>
+                  <i style={{ transform: `scaleX(${c(ecrit, j, j + 1)})` }} />
+                  {j === ligne && <span className="zs-acteur zs-plume" style={{ left: `${c(ecrit, j, j + 1) * 100}%`, transform: `translate(-50%, ${pas(ecrit < LIGNES.length)}px)` }}><Perso forme="original" pixel={pixel - 1} expression={ecrit < LIGNES.length ? "idle" : "opened"} /></span>}
+                </span>
+              ))}</div>
               : <p className="zs-vide">{t_.vide}</p>)}
           </div>
         </div>
@@ -248,16 +388,8 @@ export default function ZviScene({ lang }: { lang: Langue }) {
           <h2>{t_.capTitre}</h2>
           <p>{t_.capTexte}</p>
         </div>
-        <ul className="zs-cartes">
-          {t_.capacites.map(([titre, texte], k) => (
-            <li key={titre}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[k]}</svg>
-              <h3>{titre}</h3>
-              <p>{texte}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="zs-mails">{t_.mails}</p>
+        <Cartes t={t_} pixel={telephone ? 3 : 4} />
+        <p className="zs-mails">{t_.offre}<br />{t_.mails}</p>
       </div>
     </section>
   );

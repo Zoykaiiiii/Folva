@@ -65,6 +65,3 @@
 .fz-faq-item summary i { --p: linear-gradient(currentColor, currentColor);
   background: var(--p) 5px 0 / 4px 4px no-repeat, var(--p) 0 5px / 4px 4px no-repeat, var(--p) 5px 5px / 4px 4px no-repeat, var(--p) 10px 5px / 4px 4px no-repeat, var(--p) 5px 10px / 4px 4px no-repeat; }
 .fz-faq-item[open] summary i { background: var(--p) 0 5px / 4px 4px no-repeat, var(--p) 5px 5px / 4px 4px no-repeat, var(--p) 10px 5px / 4px 4px no-repeat; }
-
-/* Zvi : yeux en trois pixels empilés. */
-.zs-oeil { border-radius: 3px; background: repeating-linear-gradient(to bottom, #171717 0 30%, transparent 30% 35%); }

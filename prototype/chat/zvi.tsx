@@ -1,4 +1,4 @@
-// Zvi en pixels : quatre formes, sept couleurs, cinq poses propres à chaque animal. Dessins : zvi-dessins.ts, mouvements : chat.css.
+// Zvi en pixels : quatre formes, sept couleurs, cinq poses propres à chaque animal. Dessins : zvi-dessins.ts, mouvements : zvi.css.
 import React from "react";
 import { DESSINS } from "./zvi-dessins";
 

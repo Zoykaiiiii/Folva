@@ -27,7 +27,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.ok(c.height >= (viewport.width < 900 ? 44 : 40) - 0.5, `${name} : appel assez grand (${c.height})`);
       assert.equal(await page.locator('.fz-hero a[href="/tarifs"]').count(), 2, 'annonce et second bouton vers les tarifs');
       const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.fz')).backgroundColor);
-      assert.equal(bg, colorScheme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)', `${name} : fond ${colorScheme}`);
+      assert.equal(bg, 'rgb(255, 255, 255)', `${name} : toujours blanc, même en ${colorScheme}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} : pas de défilement horizontal`);
       // Hero façon Notion : une grande capture centrée (2504 × 1566) sous les boutons, son haut visible à l'arrivée.
       const hero = await page.evaluate(() => { const r = document.querySelector('.fz-hero-img').getBoundingClientRect(); const b = document.querySelector('.fz-act').getBoundingClientRect(); return { ...r.toJSON(), sousBoutons: r.top - b.bottom }; });
@@ -54,8 +54,8 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.ok(s2.imgs.every((f) => Math.abs(f.width / f.height - 2520 / 1576) < 0.02), `${name} : images au format 2520 × 1576`);
       // Dernière partie : Zvi en scène, puis la démo (cadre dans l'écran) et les 6 capacités.
       const zs = await page.evaluate(() => {
-        const s4 = document.querySelector('.fz-s4'), zv = s4.querySelector('.zs-zvi'), zvi = { width: zv.offsetWidth, height: zv.offsetHeight }, cadre = s4.querySelector('.zs-keynote').getBoundingClientRect();
-        return { last: s4.nextElementSibling?.className === 'fz-faq' && s4.nextElementSibling.nextElementSibling?.className === 'fz-cta' && !s4.nextElementSibling.nextElementSibling.nextElementSibling, rond: Math.abs(zvi.width - zvi.height) < 1, zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
+        const s4 = document.querySelector('.fz-s4'), zvi = s4.querySelector('.zs-zvi > .zvi').getBoundingClientRect(), cadre = s4.querySelector('.zs-keynote').getBoundingClientRect();
+        return { last: s4.nextElementSibling?.className === 'fz-faq' && s4.nextElementSibling.nextElementSibling?.className === 'fz-cta' && !s4.nextElementSibling.nextElementSibling.nextElementSibling, zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
       });
       assert.ok(zs.last, `${name} : après Zvi, la FAQ puis l'appel final, en dernier`);
       assert.equal(await page.locator('.fz-faq details').count(), 8, `${name} : 8 questions`);
@@ -65,7 +65,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
       await q.click();
       assert.equal(await page.locator('.fz-cta [data-invite]').getAttribute('href'), '/login.html', `${name} : appel final vers l'inscription`);
       assert.equal(zs.fond, 'rgb(0, 0, 0)', `${name} : partie Zvi sur fond noir`);
-      assert.ok(zs.rond && zs.zvi >= 190, `${name} : Zvi en grand et rond`);
+      assert.ok(zs.zvi >= 33 && zs.zvi <= 77, `${name} : Zvi petit, posé sur le titre (${zs.zvi}px)`);
       assert.ok(zs.right <= viewport.width + 1, `${name} : démo dans l'écran`);
       assert.equal(zs.cartes, 6, `${name} : six capacités de Zvi`);
       if (viewport.width >= 900) {
