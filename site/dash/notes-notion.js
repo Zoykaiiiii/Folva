@@ -40,6 +40,10 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   const enCache = id => { try { return JSON.parse(localStorage.getItem(cle(id))); } catch { return null; } };
   const garder = p => { try { localStorage.setItem(cle(p.id), JSON.stringify(p)); } catch {} };
 
+  // Session Folva expirée : recharger la page la renouvelle. Sinon Notion ne répond pas.
+  const panne = (e, action) => e?.message === 'session' || e?.message === 'Session Folva indisponible'
+    ? { texte: 'Session expirée', bouton: 'Recharger', action: () => location.reload() }
+    : { texte: 'Notion ne répond pas', bouton: 'Réessayer', action };
   function ouvrir(id) {
     ouverte = id;
     page = id ? enCache(id) : null;
@@ -70,7 +74,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
         const t = pages.find(p => p.p === id); if (t) t.nom = page.nom;
         apercuPage = resume(page); sauver();
       }
-    } catch { if (ouverte === id) probleme = { texte: 'Notion ne répond pas', bouton: 'Réessayer', action: () => lire(id) }; }
+    } catch (e) { if (ouverte === id) probleme = panne(e, () => lire(id)); }
     finally { chargement = false; if (ouverte === id && !vue.contains(document.activeElement) && !attente.size) dessiner(); else dessinerCol(); }
   }
   // Pour les faces des thèmes : le titre et les premières lignes de texte (cases pas encore cochées comprises).
@@ -119,6 +123,10 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
       const bas = el('div', 'nn-bas');
       bas.append(bouton('nn-ajouter', '+ Ajouter une page', ajouter));
       if (relie === false && !pages.length) bas.replaceChildren(I.pastille({ service: 'notion', etat: 'off', titre: 'Relier Notion', onClick: () => I.relierNotion('notes') }));
+      else if (probleme && !ouverte) {
+        const pb = probleme;
+        bas.append(I.pastille({ service: 'notion', etat: 'erreur', sous: pb.texte, onRetry: () => { probleme = null; dessinerCol(); pb.action(); }, retryLabel: pb.bouton }));
+      }
       else if (ouverte) {
         const etat = el('div', 'nn-etat');
         etat.append(el('span', chargement ? 'nn-point nn-attente' : 'nn-point'), el('span', '', chargement ? 'Notion · mise à jour…' : `Notion · ${lueA ? `à jour ${I.depuis(lueA)}` : 'en cache'}`));
@@ -130,7 +138,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   }
   async function ajouter() {
     let j;
-    try { j = await N.appel({ action: 'pages' }); } catch { probleme = { texte: 'Notion ne répond pas', bouton: 'Réessayer', action: ajouter }; return dessiner(); }
+    try { j = await N.appel({ action: 'pages' }); } catch (e) { probleme = panne(e, ajouter); return dessiner(); }
     if (j.status === 'missing') { relie = false; return I.relierNotion('notes'); }
     relie = true;
     const libres = (j.pages ?? []).filter(p => !pages.some(x => x.p === p.id));

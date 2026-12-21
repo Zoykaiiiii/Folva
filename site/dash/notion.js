@@ -11,6 +11,8 @@ window.renzviNotion = (() => {
       cache: 'no-store',
       signal: AbortSignal.timeout(90_000),
     });
+    // 401 : la session Folva a expiré (pas Notion).
+    if (r.status === 401) throw new Error('session');
     const j = await r.json().catch(() => ({}));
     if (!j.status || j.status === 'error') throw new Error('Notion indisponible');
     return j;
