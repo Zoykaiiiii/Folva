@@ -449,6 +449,7 @@ dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
 .pw-card h3{font-size:16px;line-height:22px}
 .pw-tag{margin-top:2px;color:var(--slate);font-size:13px;line-height:18px}
 .pw-prix{margin-top:16px;font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pw-lancement{margin-top:4px;font-size:12px;line-height:16px;font-weight:500}
 .pw-prix small{margin-left:4px;color:var(--slate);font-size:13px;font-weight:500;letter-spacing:0}
 .pw-card ul{flex:1;display:grid;align-content:start;gap:8px;margin:20px 0 24px;padding:0;list-style:none;font-size:14px;line-height:20px}
 .pw-card li{display:flex;gap:8px}
@@ -3656,8 +3657,8 @@ const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin'
 const GRATUIT_PAGES = 1;
 const PLANS = {
   gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
 };
 let planActuel = 'gratuit';
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
@@ -7130,7 +7131,7 @@ if (!sb) {
       prix.append(el('small', '', plan.prix ? 'TTC / mois' : 'pour toujours'));
       const list = el('ul');
       for (const f of plan.inclus) { const li = el('li'); li.innerHTML = check; li.append(el('span', '', f)); list.append(li); }
-      card.append(nom, el('p', 'pw-tag', plan.tag), prix, list);
+      card.append(nom, el('p', 'pw-tag', plan.tag), prix, ...(plan.lancement ? [el('p', 'pw-lancement', plan.lancement)] : []), list);
       if (id === planActuel) card.append(el('p', 'pw-now', 'Ton plan actuel'));
       else if (id !== 'gratuit' && WHOP_ON && planActuel === 'gratuit') {
         const checkout = button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => openWhop(checkout, id));

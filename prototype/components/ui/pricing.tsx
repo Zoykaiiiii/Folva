@@ -79,6 +79,8 @@ export interface PricingPlan {
   buttonText: string;
   href: string;
   isPopular?: boolean;
+  /** Prix de lancement : la hausse annoncée avec sa date, en mensuel et en annuel. */
+  lancement?: { mois: string; an: string };
   /** Bloc en plus sous la liste (ex. logos des intégrations de Worker). */
   extra?: React.ReactNode;
 }
@@ -248,6 +250,7 @@ function PricingCard({ plan, index, currency, locale }: { plan: PricingPlan; ind
           {plan.price !== "0" && <span>{isMonthly ? libelles(locale).factureM : libelles(locale).factureA}</span>}
           {!isMonthly && annualTotal && (locale.startsWith("en") ? ` · ${annualTotal} / year, tax incl.` : ` · ${annualTotal} TTC / an`)}
         </p>
+        {plan.lancement && <p className="text-xs font-medium text-foreground mt-1">{isMonthly ? plan.lancement.mois : plan.lancement.an}</p>}
 
         <ul role="list" className="mt-8 space-y-3 text-sm leading-6 text-left text-muted-foreground">
           {plan.features.map(feature => (
