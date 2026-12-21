@@ -32,7 +32,7 @@ const OUT = process.argv[2];
       assert.equal(await modeNow(page), 'Chill', 'le mode change tout de suite');
       assert.equal(await page.locator('#app').count(), 2, 'copie figée de l’écran de départ pendant la transition');
       await page.waitForSelector('canvas.fv-pixels', { state: 'attached', timeout: 2000 });
-      if (OUT) for (const [i, t] of [60, 200, 330, 470].entries()) {
+      if (OUT) for (const [i, t] of [100, 330, 540, 770].entries()) {
         await page.waitForTimeout(Math.max(0, t - (Date.now() - debut)));
         await page.screenshot({ path: `${OUT}/px-${i}.png` });
       }

@@ -126,7 +126,7 @@
   // chaque carré passe par 24, 12 et 6 px avant d'être net, donc le milieu est net pendant que les bords sont encore en pixels.
   // OUVRE = PALIER × niveaux : le dernier carré s'ouvre quand le premier devient net. La copie figée, alors toute couverte,
   // est retirée à ce moment-là, sans jamais être découpée (la redécouper à chaque image coûtait ~130 ms par image).
-  const PALIER = 55, NIVEAUX = [GROS, 24, 12, 6], OUVRE = PALIER * NIVEAUX.length;
+  const PALIER = 90, NIVEAUX = [GROS, 24, 12, 6], OUVRE = PALIER * NIVEAUX.length;
   let enCours = false;
   // changer() fait le vrai changement de mode (et peut rendre une promesse : la page est prête quand elle se résout).
   window.folvaPixelMode = async changer => {
