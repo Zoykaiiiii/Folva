@@ -61,8 +61,8 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   // ——— Pixels : N cases, chacune avec une place « éparse » et une place « rangée » (blocs de 5 × 3, comme des cartes). ———
-  function pixels(box) {
-    const N = 150, P = 9, COLS = 40, ROWS = 16; // grille de 40 × 16 cases de 9 px, sur 360 × 144 px (en %)
+  // Par défaut : grille de 40 × 16 cases de 9 px, sur 360 × 144 px (en %). Sur PC, le fond plein écran passe une grille plus large.
+  function pixels(box, COLS = 40, ROWS = 16, N = 150) {
     let g = 7;
     const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
     const slots = [];
@@ -102,8 +102,11 @@
     root.setAttribute('aria-label', 'Bienvenue sur Folva');
     const page = el('div', 'fn-page');
     const pix = el('div', 'fn-pix');
-    const ranger = pixels(pix);
-    root.append(page, pix);
+    // Sur PC (CSS, ≥ 900 px) : un second voile de pixels couvre tout l'écran, évidé au centre pour laisser la colonne du texte nette.
+    const fondPix = el('div', 'fn-pix fn-pix-fond');
+    const rangers = [pixels(pix), pixels(fondPix, 96, 54, 450)];
+    const ranger = k => rangers.forEach(f => f(k));
+    root.append(fondPix, page, pix);
     document.body.append(root);
     document.body.classList.add('funnel-ouvert');
 

@@ -115,5 +115,11 @@ body.funnel-ouvert{overflow:hidden}
 .fn-pix i[data-vif]{background:#111}
 .fn-pix i.range{background:#d9d9d6}
 .fn-sombre .fn-pix i{background:#26272b}.fn-sombre .fn-pix i.range{background:#2e3034}.fn-sombre .fn-pix i[data-vif]{background:#7be495}
+/* PC : pixels en fond sur les côtés, centre évidé (la colonne de 440 px reste sans pixels derrière le texte). */
+.fn-pix-fond{display:none}
+@media (min-width:900px){.fn-pix-fond{display:block;left:0;top:0;width:100%;height:100%;transform:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(50% - 340px),transparent calc(50% - 250px) calc(50% + 250px),#000 calc(50% + 340px));
+  mask-image:linear-gradient(90deg,#000 calc(50% - 340px),transparent calc(50% - 250px) calc(50% + 250px),#000 calc(50% + 340px))}
+  .fn-pix-fond i{width:calc(100% / 96 - 6px)}}
 @media (min-width:700px){.fn-ecran{padding-top:6vh}}
 @media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li{animation:none;opacity:1}.fn-pix i{transition:none}}
