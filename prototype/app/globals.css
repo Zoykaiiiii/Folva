@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "../components/ui/loading-state.css";
+/* Site toujours en clair (21 déc. 2026) : les classes dark: ne s'appliquent qu'à l'intérieur d'un élément .dark, jamais selon le réglage de l'appareil. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-background: hsl(var(--background));

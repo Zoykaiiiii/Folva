@@ -1,12 +1,12 @@
 /* Accueil Folva, premier écran (9 déc. 2026). Composition et composants d'après la référence Framer (cook/refs/R01),
-   en noir et blanc : sombre ou clair selon le réglage du navigateur. Tout passe par ces variables. */
+   en noir et blanc, toujours en clair (décision de Damien, 21 déc. 2026 : la landing reste blanche même en mode sombre). Tout passe par ces variables. */
 .fz {
-  --bg: #000; --ink: #fff; --muted: #999; --soft: #666;
-  --btn: #fff; --btn-ink: #000; --btn-2: #242424; --btn-2-hover: #333; --btn-hover: #ccc;
-  --tile: #111; --tile-ink: #666; --frame-line: #212121; --card: #080808; --focus: #0099ff;
+  --bg: #fff; --ink: #000; --muted: #666; --soft: #999;
+  --btn: #000; --btn-ink: #fff; --btn-2: #ebebeb; --btn-2-hover: #ddd; --btn-hover: #333;
+  --tile: #f2f2f2; --tile-ink: #999; --frame-line: #e5e5e5; --card: #f7f7f7; --focus: #0099ff;
   --display: clamp(2.5rem, 5.8vw, 5.3rem);
   --k: min(1px, 100vw / 1600); /* 1px des mesures Framer à 1600px, réduit sur les écrans plus étroits */
-  color-scheme: dark;
+  color-scheme: light;
   min-height: 100svh;
   background: var(--bg);
   color: var(--ink);
@@ -16,14 +16,6 @@
   letter-spacing: -0.01em;
   font-feature-settings: "cv01", "cv05", "cv09", "cv11";
   overflow-x: clip;
-}
-@media (prefers-color-scheme: light) {
-  .fz {
-    --bg: #fff; --ink: #000; --muted: #666; --soft: #999;
-    --btn: #000; --btn-ink: #fff; --btn-2: #ebebeb; --btn-2-hover: #ddd; --btn-hover: #333;
-    --tile: #f2f2f2; --tile-ink: #999; --frame-line: #e5e5e5; --card: #f7f7f7;
-    color-scheme: light;
-  }
 }
 .fz :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 100px; }
 .fz ::selection { background: var(--focus); color: #fff; }
