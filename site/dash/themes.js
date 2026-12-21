@@ -194,6 +194,8 @@
     notes(ctx) {
       return {
         evenement: 'renzvi:donnees',
+        // Page Notion ouverte : la face s'efface, le widget montre la vraie page (couverture, icône, titre).
+        cacher: () => !!ctx.peer('notes')?.ouverte,
         etat: () => { const t = texteNotes(ctx); const lignes = t.split('\n').filter(x => x.trim()); return { mot: (lignes[0] || '').trim().split(/\s+/)[0] || 'Vide', n: lignes.length }; },
         pixel: s => [px(...S, put => { [[20, 3], [26, 1], [15, 1], [23, 1], [11, 0]].slice(0, Math.max(1, s.n)).forEach(([l, g], j) => { for (let i = 0; i < l; i++) put(4 + i, 4 + j * 3, GRIS[g]); }); put(28, 4, OR); put(29, 4, OR); }), big(court(s.mot, 7), 'font-size:24px'), tag('Notes', `${s.n} ligne${s.n > 1 ? 's' : ''}`)],
       };
@@ -878,7 +880,7 @@
       prevu = 0;
       const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
-      node.hidden = !THEMES.includes(t) || !dessin;
+      node.hidden = !THEMES.includes(t) || !dessin || !!def.cacher?.();
       if (node.hidden) return node.replaceChildren();
       const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
       if (!w || !h) return;

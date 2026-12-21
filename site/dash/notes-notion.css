@@ -10,10 +10,12 @@
   -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .widget:not(.zoomed) .nn-page :is(.nn-ouvrir,.nn-fin,.nn-probleme){display:none}
 .widget:not(.zoomed) .nn-page *{pointer-events:none}
-.widget:not(.zoomed) .nn-couv{height:56px;border-radius:10px}
-.widget:not(.zoomed) .nn-tete{gap:6px}
-.widget:not(.zoomed) .nn-sur-couv{margin-top:-14px}
-.widget:not(.zoomed) .nn-icone{font-size:22px;width:28px;height:28px}
+/* Au repos, la page ne grandit pas le widget : elle remplit la place qu'il a déjà, dans tous les thèmes. */
+.widget:not(.zoomed) .nn-main:has(> .nn-page:not([hidden])){contain:size}
+.widget:not(.zoomed) .nn-couv{height:34px;border-radius:8px}
+.widget:not(.zoomed) .nn-tete{gap:4px}
+.widget:not(.zoomed) .nn-sur-couv{margin-top:-12px}
+.widget:not(.zoomed) .nn-icone{font-size:18px;width:24px;height:24px}
 .widget:not(.zoomed) .nn-page .nn-titre{font-size:16px}
 .widget:not(.zoomed) .nn-corps{gap:4px}
 .widget:not(.zoomed) .nn-page :is(.nn-h1,.nn-h2,.nn-h3){font-size:14px;margin-top:6px}
