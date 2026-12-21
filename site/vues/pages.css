@@ -2,7 +2,8 @@
    Le tableau devient une rangée de pages qui défile à l'horizontale, aimantée page par page. */
 .pg-viewport:has(>.board[data-vue=pages]){
   margin-inline:calc(-1 * var(--pg-left)) calc(-1 * var(--pg-right));
-  padding-block:16px;margin-block:-16px;
+  /* 48 px en bas : l'ombre portée des widgets (Glass, Minimal Dark) n'est plus coupée net au-dessus des points (Damien, 21 déc.). */
+  padding-block:16px 48px;margin-block:-16px -48px;
   overflow-x:auto;overflow-y:hidden;scroll-padding-left:var(--pg-left);
   scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none
 }
