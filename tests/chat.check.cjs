@@ -32,23 +32,10 @@ const { dispose, choisirVue } = require('./menu.cjs');
   const box = async loc => loc.boundingBox();
   const inside = (a, w, h) => a.x >= 0 && a.y >= 0 && a.x + a.width <= w && a.y + a.height <= h;
   const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  const face = (page, area) => page.locator(`${area} [data-slot=live-orb]`).first();
+  const face = (page, area) => page.locator(`${area} [data-slot=zvi]`).first();
   const pose = (page, area, expression) => face(page, area).and(page.locator(`[data-expression=${expression}]`)).waitFor();
-  // Mesure le visage affiché, indépendamment du moteur qui a produit l'image.
-  const eyes = orb => orb.locator('canvas').evaluate(canvas => {
-    const { width, height } = canvas;
-    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
-    let left = width, right = -1, top = height, bottom = -1, count = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i + 3] < 240 || Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > 55) continue;
-      const x = i / 4 % width, y = Math.floor(i / 4 / width);
-      left = Math.min(left, x); right = Math.max(right, x);
-      top = Math.min(top, y); bottom = Math.max(bottom, y);
-      count++;
-    }
-    return { x: (left + right + 1) / (2 * width), width: right - left + 1, height: bottom - top + 1, count };
-  });
-  const painted = orb => orb.locator('canvas:not([style*="opacity: 0"])').waitFor({ state: 'visible' });
+  // Hauteur des yeux de l'image affichée, en cases.
+  const eyes = zvi => zvi.locator('.zvi-1 rect[fill="#1b1b1d"]').evaluateAll(r => ({ count: r.length, pose: r[0]?.closest('.zvi').dataset.pose }));
 
   // 0. Hors labo : rien n'est chargé.
   {
@@ -82,12 +69,10 @@ const { dispose, choisirVue } = require('./menu.cjs');
     assert.ok(inside(b, 1440, 900) && b.x + b.width > 1400 && b.y + b.height > 860, `en bas à droite (${b.x},${b.y})`);
     assert.ok(b.width >= 44 && b.height >= 44, 'cible de 44 px au moins');
     const closedFace = face(page, '.chat-ia-launch');
-    await painted(closedFace);
-    assert.ok((await eyes(closedFace)).count > 0, 'les yeux sont peints dans le bouton');
+    assert.ok((await eyes(closedFace)).count > 0, 'les yeux sont dessinés dans le bouton');
     for (const [x, y] of [[0, 0], [1439, 899], [b.x + b.width / 2, b.y + b.height / 2]]) {
       await page.mouse.move(x, y);
       await page.waitForTimeout(250);
-      assert.ok(Math.abs((await eyes(closedFace)).x - .5) < .22, 'le pointeur ne dirige pas le regard');
       assert.deepEqual(await box(launch(page)), b, 'le bouton reste immobile');
     }
     await shot(page, 'bureau-ferme');
@@ -102,7 +87,7 @@ const { dispose, choisirVue } = require('./menu.cjs');
     const p = await box(panel(page));
     assert.equal(p.width, 350);
     assert.equal(p.height, 460);
-    assert.equal(b.y - (p.y + p.height), 12, 'écart avec le personnage');
+    assert.equal((await box(launch(page))).y - (p.y + p.height), 12, 'écart avec le personnage');
     assert.deepEqual(await widgets(), before, 'aucun widget ne bouge');
     assert.match(await panel(page).textContent(), /Pas encore branché/, 'l’état du branchement est dit');
     await shot(page, 'bureau-ouvert');
@@ -183,12 +168,9 @@ const { dispose, choisirVue } = require('./menu.cjs');
     await launch(page).click();
     await expectPose('idle');
     assert.deepEqual(await reactions(), ['opened']);
-    await painted(avatar);
-    const idle = await eyes(avatar);
+    assert.equal((await eyes(avatar)).pose, 'calme');
     await send('Une question');
-    await painted(avatar);
-    const waiting = await eyes(avatar);
-    assert.ok(waiting.height < idle.height && waiting.width < idle.width, JSON.stringify({ idle, waiting }));
+    assert.equal((await eyes(avatar)).pose, 'pense');
     const reply = panel(page).locator('[role=log] .chat-ia-reply').first();
     await reply.locator('[data-expression=waiting]').waitFor();
     const loader = reply.locator('.loading-state');
@@ -198,8 +180,6 @@ const { dispose, choisirVue } = require('./menu.cjs');
     assert.equal(await pixels.first().evaluate(pixel => getComputedStyle(pixel).animationName), 'pixel-on');
     await loader.getByText(/^[1-9]\d*\.\d+s$/).waitFor();
     await shot(page, 'zvi-attente');
-    await page.mouse.move(20, 20, { steps: 5 });
-    assert.ok(Math.abs((await eyes(avatar)).x - .5) < .05);
     const reponse = 'Une réponse complète qui reste lisible quand la phrase dépasse la largeur du panneau.\nLigne suivante.';
     await page.evaluate(reponse => {
       document.addEventListener('animationstart', event => {
@@ -227,7 +207,7 @@ const { dispose, choisirVue } = require('./menu.cjs');
     const { lines, heights } = await page.evaluate(() => window.zviReveal);
     assert.ok(lines > reponse.split('\n').length, 'les retours à la ligne automatiques comptent');
     assert.deepEqual(heights, [1, 2, lines], 'la réponse apparaît par lignes entières');
-    const characterBox = await box(reply.locator('[data-slot=live-orb]'));
+    const characterBox = await box(reply.locator('[data-slot=zvi]'));
     const answerX = (await box(answer)).x;
     assert.ok(characterBox.x + characterBox.width < answerX, 'Zvi est à gauche de la réponse');
     await expectPose('idle');
@@ -236,10 +216,10 @@ const { dispose, choisirVue } = require('./menu.cjs');
     assert.deepEqual(await reactions(), ['opened', 'waiting', 'replied']);
 
     await send('Une autre question');
-    const visagesDuFil = panel(page).locator('[role=log] [data-slot=live-orb]');
+    const visagesDuFil = panel(page).locator('[role=log] [data-slot=zvi]');
     await visagesDuFil.and(page.locator('[data-expression=waiting]')).waitFor();
     assert.equal(await visagesDuFil.count(), 1, 'un seul visage pendant la deuxième réponse');
-    assert.equal(await reply.locator('[data-slot=live-orb]').count(), 0);
+    assert.equal(await reply.locator('[data-slot=zvi]').count(), 0);
     assert.equal((await box(answer)).x, answerX, 'la réponse précédente reste alignée');
     await page.evaluate(() => window.zviRequests[1].reject(new Error('Service indisponible')));
     await panel(page).getByText('La réponse n’a pas abouti.').waitFor();
@@ -255,7 +235,7 @@ const { dispose, choisirVue } = require('./menu.cjs');
     await panel(page).getByRole('button', { name: 'Arrêter' }).click();
     await expectPose('idle');
     assert.ok(await page.evaluate(() => window.zviRequests[2].signal.aborted));
-    assert.equal(await reply.locator('[data-slot=live-orb]').count(), 1, 'après annulation, le visage revient à la dernière réponse');
+    assert.equal(await reply.locator('[data-slot=zvi]').count(), 1, 'après annulation, le visage revient à la dernière réponse');
 
     await send('À interrompre en fermant');
     await field(page).focus();
@@ -298,18 +278,18 @@ const { dispose, choisirVue } = require('./menu.cjs');
     assert.equal(await perso.getAttribute('aria-expanded'), 'true');
     await shot(page, 'bureau-perso-verre');
     await panel(page).getByRole('button', { name: 'Nuit' }).click();
-    await panel(page).getByRole('button', { name: 'Noir' }).click();
+    await panel(page).getByRole('button', { name: 'Encre' }).click();
     assert.equal(await panel(page).getAttribute('data-style'), 'nuit');
     assert.notEqual(await fond(), verre, 'le fond change');
     assert.equal(await panel(page).getByRole('button', { name: 'Nuit' }).getAttribute('aria-pressed'), 'true');
     await shot(page, 'bureau-perso-nuit');
+    await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     await page.reload();
     await page.waitForSelector('#renzvi-chat .chat-ia-launch');
     await launch(page).click();
     assert.equal(await panel(page).getAttribute('data-style'), 'nuit', 'style gardé au rechargement');
     await panel(page).getByRole('button', { name: 'Personnaliser le chat' }).click();
-    assert.equal(await panel(page).getByRole('button', { name: 'Noir' }).getAttribute('aria-pressed'), 'true', 'personnage gardé');
-    await panel(page).getByRole('button', { name: 'Couleur du thème' }).click();
+    assert.equal(await panel(page).getByRole('button', { name: 'Encre' }).getAttribute('aria-pressed'), 'true', 'personnage gardé');
     await panel(page).getByRole('button', { name: 'Verre' }).click();
     assert.equal(await panel(page).getAttribute('data-style'), 'verre');
     await context.close();
@@ -394,7 +374,7 @@ const { dispose, choisirVue } = require('./menu.cjs');
     assert.equal(p.width, touch ? 366 : 350);
     assert.equal(p.height, touch ? 460 : 424);
     const log = panel(page).getByRole('log');
-    assert.equal((await box(log.locator('[data-slot=live-orb]'))).width, 44);
+    assert.equal((await box(log.locator('[data-slot=zvi]'))).width, 44, 'Zvi d’origine : 11 cases de 4 px');
     const accueil = log.locator('.chat-ia-empty p').first();
     const premierAccueil = await accueil.textContent();
     assert.match(premierAccueil, /\?$/);
@@ -464,19 +444,11 @@ const { dispose, choisirVue } = require('./menu.cjs');
 
   // 6. Mouvement réduit : pas d'animation à l'ouverture.
   {
-    const { page, context } = await open({ width: 1440, height: 900 }, 'reduit', { reduced: true, profil: 'simple', prepare: page => page.addInitScript(() =>
-      localStorage.setItem('renzvi:chat', JSON.stringify({ orbe: 'blanc' }))) });
-    const orb = face(page, '#renzvi-chat-panel header');
+    const { page, context } = await open({ width: 1440, height: 900 }, 'reduit', { reduced: true, profil: 'simple' });
     await launch(page).dispatchEvent('click');
     await pose(page, '#renzvi-chat-panel header', 'opened');
-    await painted(orb);
-    const opened = await eyes(orb.and(page.locator('[data-expression=opened]')));
     await pose(page, '#renzvi-chat-panel header', 'idle');
-    await painted(orb);
-    const still = await eyes(orb);
-    assert.ok(opened.height > still.height && still.count > 0, 'les yeux passent de la réaction d’ouverture au repos '+JSON.stringify({opened,still}));
-    await page.mouse.move(50, 50);
-    assert.deepEqual(await eyes(orb), still);
+    assert.deepEqual(await page.locator('#renzvi-chat .zvi').evaluateAll(z => z.flatMap(n => n.getAnimations({ subtree: true }))), [], 'Zvi ne bouge pas');
     assert.equal(await panel(page).evaluate(n => getComputedStyle(n).transitionDuration.split(',').every(d => d.trim() === '0s')), true);
     await context.close();
   }

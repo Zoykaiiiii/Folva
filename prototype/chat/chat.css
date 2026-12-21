@@ -6,35 +6,93 @@
 @import "tw-animate-css";
 @import "../components/ui/loading-state.css";
 @source "../components/ui/ai-prompt-box.tsx";
-@source "../components/ui/live-orb.tsx";
+@source "./zvi.tsx";
 @source "../components/ui/loading-state.tsx";
 @source "./ChatIA.tsx";
 
 /* Remise à zéro limitée à l'îlot et aux bulles d'aide du composant (portées dans <body>), au plus bas niveau de priorité. */
 :where(#renzvi-chat, [data-radix-popper-content-wrapper]) :where(*, ::before, ::after) { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
-:where(#renzvi-chat) :where(button, textarea) { background: none; font: inherit; color: inherit; }
+:where(#renzvi-chat) :where(button, textarea, input) { background: none; font: inherit; color: inherit; }
 :where(#renzvi-chat) :where(ol) { list-style: none; }
 :where(#renzvi-chat) :where(h2) { font-family: inherit; letter-spacing: 0; }
 
 /* Place : le personnage en bas à droite, le panneau au-dessus de lui. */
 .chat-ia-launch { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 35; width: 52px; height: 52px; }
+/* Fermé : la place de la pose la plus large (21 cases de 4 px), pour qu'aucune ne sorte de l'écran. */
+.chat-ia-launch[aria-expanded=false] { right: calc(8px + env(safe-area-inset-right)); width: 84px; height: 60px; border-radius: 12px; }
+
+/* Zvi : pieds posés en bas de sa boîte ; les grandes poses débordent sans rien pousser. */
+.zvi { position: relative; display: block; flex: none; pointer-events: none; }
+.zvi > svg { position: absolute; left: 0; bottom: 0; max-width: none; }
+.zvi-2 { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot=live-orb][data-expression] > div > span {
-    transition: width 160ms ease-out, height 160ms ease-out, left 160ms ease-out, top 160ms ease-out;
-  }
-  [data-slot=live-orb][data-expression=idle] > div > span { animation: chat-ia-blink 5.8s ease-in-out infinite, chat-ia-gaze 14s ease-in-out infinite; }
+  /* Tout avance case par case (steps), comme un vrai dessin en pixels. */
+  .zvi[data-pose=calme] .zvi-1 { animation: zvi-cache 4.6s step-end infinite; }
+  .zvi[data-pose=calme] .zvi-2 { animation: zvi-montre 4.6s step-end infinite; }
+  .zvi[data-pose=content] .zvi-1:not(:only-child) { animation: zvi-alterne .36s step-end infinite; }
+  .zvi[data-pose=content] .zvi-2 { animation: zvi-alterne .36s step-end -.18s infinite; }
+  .zvi[data-pose=content]:is([data-forme=original], [data-forme=dauphin]) :is(.zvi-corps, .zvi-signal) { animation: zvi-saut .6s step-end infinite; }
+  .zvi[data-pose=pense] :is(.zvi-signal, .zvi-decor) { animation: zvi-clignote .9s step-end infinite; }
+  .zvi[data-pose=alerte] .zvi-signal { animation: zvi-clignote .4s step-end 6; }
+  .zvi[data-pose=alerte] .zvi-corps { animation: zvi-sursaut .3s step-end 2; }
+  .zvi[data-pose=dort]:not([data-forme=dauphin]) .zvi-decor { animation: zvi-clignote 2.4s step-end infinite; }
+  .zvi[data-expression=speaking] > svg { animation: zvi-parle .42s step-end infinite; }
+  .zvi-bouche { animation: zvi-bouche .21s step-end infinite; }
 }
-[data-slot=live-orb][data-expression=idle][data-paused] > div > span { animation-play-state: paused; }
-@keyframes chat-ia-gaze {
-  0%, 8%, 16%, 45%, 53%, 81%, 90%, 100% { translate: 0 0; scale: 1; }
-  10%, 14% { translate: -280% 0; }
-  47%, 51% { translate: 280% 0; }
-  83%, 88% { translate: 0 -27%; scale: 1 1.13; }
+@keyframes zvi-cache { 0% { visibility: visible; } 96% { visibility: hidden; } }
+@keyframes zvi-montre { 0% { visibility: hidden; } 96% { visibility: visible; } }
+@keyframes zvi-alterne { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes zvi-saut { 0% { transform: none; } 50% { transform: translateY(1px); } 75% { transform: translateY(2px); } }
+@keyframes zvi-clignote { 0% { opacity: 1; } 60% { opacity: .25; } }
+@keyframes zvi-sursaut { 0% { transform: translateY(-1px); } 50% { transform: none; } }
+@keyframes zvi-parle { 0% { transform: translateY(-1px); } 50% { transform: none; } }
+@keyframes zvi-bouche { 0% { visibility: visible; } 50% { visibility: hidden; } }
+
+/* Ce que Zvi dit tout seul : une petite bulle à sa gauche (au-dessus de lui sur téléphone). */
+.chat-ia-rappel-zone { position: fixed; right: calc(96px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 35; width: min(270px, 100vw - 24px); }
+.chat-ia-rappel { --large: min(270px, 100vw - 24px); width: var(--large); margin-left: auto; padding: 12px 14px; border-radius: 16px; background: var(--paper, #fff); color: var(--ink, #17191c); font-size: 15px; line-height: 1.4; box-shadow: 0 0 0 1px var(--edge, rgba(23,25,28,.1)), 0 14px 34px -14px rgba(0,0,0,.5); overflow-wrap: anywhere; }
+/* La bulle grandit avec ce que Zvi dit : une ligne d'attente, la phrase, puis les boutons. */
+.chat-ia-rappel-pli { display: grid; grid-template-rows: 1fr; }
+.chat-ia-rappel-pli > * { min-height: 0; overflow: hidden; width: calc(var(--large) - 28px); }
+.chat-ia-rappel-actions > div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.chat-ia-rappel-actions > div::before { content: ""; width: 100%; height: 4px; }
+.chat-ia-rappel[data-etat=fini] .chat-ia-rappel-actions > div { overflow: visible; } /* le contour du focus */
+.chat-ia-rappel-texte { min-height: 21px; overflow: hidden; }
+.chat-ia-rappel[data-etat=attend] { width: 60px; }
+.chat-ia-rappel[data-etat=attend] .chat-ia-rappel-pli, .chat-ia-rappel[data-etat=parle] .chat-ia-rappel-actions { grid-template-rows: 0fr; }
+/* 36 px à l'œil, 44 px au doigt (::after). */
+#renzvi-chat .chat-ia-rappel button { position: relative; min-height: 36px; margin-block: 4px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--ink, #17191c); color: var(--paper, #fff); }
+#renzvi-chat .chat-ia-rappel button::after { content: ""; position: absolute; inset: -4px 0; }
+#renzvi-chat .chat-ia-rappel button + button, #renzvi-chat .chat-ia-rappel button:only-child { background: var(--tint, rgba(23,25,28,.08)); color: inherit; }
+@media (max-width: 727px) { .chat-ia-rappel-zone { right: calc(12px + env(safe-area-inset-right)); bottom: calc(88px + env(safe-area-inset-bottom)); } }
+/* Un pixel relie la bulle à Zvi. */
+.chat-ia-rappel { position: relative; transform-origin: calc(100% + 24px) calc(100% - 20px); }
+.chat-ia-rappel::after { content: ""; position: absolute; right: -8px; bottom: 16px; width: 8px; height: 8px; background: inherit; }
+@media (max-width: 727px) {
+  .chat-ia-rappel { transform-origin: calc(100% - 50px) calc(100% + 24px); }
+  .chat-ia-rappel::after { right: 26px; bottom: -8px; }
 }
-@keyframes chat-ia-blink {
-  0%, 96%, 100% { transform: scaleY(1); }
-  98% { transform: scaleY(.29); }
+::highlight(zvi-a-venir) { color: transparent; }
+.chat-ia-rappel-points { position: absolute; left: 14px; top: 18px; display: none; gap: 4px; }
+.chat-ia-rappel-points > i { width: 8px; height: 8px; background: currentColor; }
+.chat-ia-rappel[data-etat=attend] .chat-ia-rappel-points { display: flex; }
+.chat-ia-rappel[data-etat=attend] p, .chat-ia-rappel:is([data-etat=attend], [data-etat=parle]) .chat-ia-rappel-actions { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-ia-rappel { transition: width .28s cubic-bezier(.2,.9,.3,1); }
+  .chat-ia-rappel-pli { transition: grid-template-rows .28s cubic-bezier(.2,.9,.3,1); }
+  .chat-ia-rappel { animation: zvi-bulle-sort .36s cubic-bezier(.2,.9,.3,1) both; }
+  .chat-ia-rappel[data-etat=part] { animation: zvi-bulle-part .18s ease-in both; pointer-events: none; }
+  .chat-ia-rappel-points > i { animation: zvi-point .6s step-end infinite; }
+  .chat-ia-rappel-points > i:nth-child(2) { animation-delay: .1s; }
+  .chat-ia-rappel-points > i:nth-child(3) { animation-delay: .2s; }
+  .chat-ia-rappel[data-etat=fini] button { animation: zvi-bouton .24s cubic-bezier(.2,.8,.2,1) both; }
+  .chat-ia-rappel[data-etat=fini] button + button { animation-delay: .07s; }
 }
+@keyframes zvi-bulle-sort { 0% { opacity: 0; transform: scale(.2); } 65% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
+@keyframes zvi-bulle-part { to { opacity: 0; transform: scale(.4); } }
+@keyframes zvi-point { 0%, 100% { transform: none; } 20% { transform: translateY(-4px); } 50% { transform: none; } }
+@keyframes zvi-bouton { from { opacity: 0; transform: translateY(6px); } }
+
 .chat-ia-panel {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right));
@@ -49,7 +107,9 @@
 @starting-style { .chat-ia-panel { opacity: 0; transform: translateY(8px) scale(.98); } }
 .chat-ia-head { flex: none; gap: 8px; padding: 6px 10px 6px 12px; }
 .chat-ia-head .chat-ia-icon { width: 44px; height: 44px; }
-#renzvi-chat-perso { min-height: 0; max-height: 42%; overflow-y: auto; }
+/* Les réglages prennent la place du fil : à deux, chacun serait coupé. */
+#renzvi-chat-perso:not([hidden]) { flex: 1; min-height: 0; align-content: start; overflow-y: auto; }
+#renzvi-chat-perso[hidden], #renzvi-chat [role=log][hidden] { display: none; }
 .chat-ia-empty { align-content: safe center; gap: 4px; padding-block: 8px; }
 .chat-ia-compose { flex: none; padding: 4px 10px 10px; }
 .chat-ia-compose .chat-ia-input {
@@ -85,23 +145,11 @@
     animation: chat-ia-reveal clamp(160ms, calc(110ms * var(--chat-reveal-lines, 1)), 1.6s)
       steps(var(--chat-reveal-lines, 1), jump-start) both;
   }
-  [data-slot=live-orb][data-expression=speaking] { animation: chat-ia-speak 720ms ease-in-out; }
-  [data-slot=live-orb][data-expression=limit] { animation: chat-ia-startled 280ms ease-out; }
 }
 @keyframes chat-ia-reveal {
   from { max-height: 0; }
   to { max-height: var(--chat-reveal-height, 0px); }
 }
-@keyframes chat-ia-speak {
-  0%, 32%, 64%, 100% { transform: translateY(0) scale(1); }
-  16%, 48% { transform: translateY(-1px) scale(1.03,.97); }
-  84% { transform: translateY(-3px) scale(.97,1.04); }
-}
-@keyframes chat-ia-startled {
-  25% { transform: translateX(-2px) scale(1.06); }
-  65% { transform: translateX(2px); }
-}
-
 /* Les deux styles du chat (« Personnaliser le chat »). Tout passe par ces variables, lues aussi par le composant (ai-prompt-box.tsx).
    Verre : le verre du dashboard, donc il suit déjà le mode clair/sombre, l'accent, le flou et les coins choisis dans Personnaliser. */
 .chat-ia-panel[data-style=verre] {
@@ -120,12 +168,13 @@
   --chat-hover: #2E3033; --chat-send: #fff; --chat-on-send: #1F2023; --chat-error: #fca5a5; --chat-choix: #3a3c40;
   color-scheme: dark; box-shadow: 0 16px 48px rgba(0,0,0,.35);
 }
-/* Nuit : un fin contour garde le personnage Noir visible sur le fond noir. */
-:is(.chat-ia-panel, .chat-ia-launch)[data-style=nuit] [data-slot=live-orb] { border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
 /* Choix de « Personnaliser le chat » : le choix actif est une pastille pleine, un pas de ton au-dessus du fond. */
 .chat-ia-choix { color: var(--chat-muted); transition: background-color .15s, color .15s; }
 .chat-ia-choix:hover { color: var(--chat-ink); }
 .chat-ia-choix[aria-pressed=true] { background: var(--chat-choix); color: var(--chat-ink); font-weight: 600; }
+.chat-ia-couleur > span { width: 26px; height: 26px; border-radius: 7px; }
+.chat-ia-couleur[aria-pressed=true] > span { box-shadow: 0 0 0 2px var(--chat-bg), 0 0 0 4px var(--chat-ink); }
+.chat-ia-nom { background: var(--chat-choix); }
 :where(#renzvi-chat) :focus-visible { outline: 2px solid var(--chat-send, var(--accent)); outline-offset: 2px; }
 
 /* Jamais par-dessus le verrou, la vue agrandie, ni pendant qu'on dispose les widgets. */

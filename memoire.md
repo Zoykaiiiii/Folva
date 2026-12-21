@@ -1094,3 +1094,13 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Fichiers : `site/dash/notes-notion.js`, `site/dash/notes-notion.css` ; `dashboard.html` n'a plus qu'un appel.
 - Tests : `node --test tests/notion.check.ts` (9 OK) ; `NODE_PATH=~/pw/node_modules node tests/notion-notes.check.cjs` OK (réécrit) ; agrandi, dictée, notion-taches OK. `dashboard-mobile`, `parcours`, `retrait` échouent déjà avant ce changement.
 - **À faire** : déployer la fonction `notion` AVANT de pousser le site (sinon « Notion ne répond pas »). Pas testé avec la vraie page de Damien.
+
+## 78. Zvi en pixels, personnalisable (21-22 déc. 2026, Claude, poussé sur main)
+- **Demande de Damien** : Zvi en couleur, au choix original (lutin vert), chat, chien ou dauphin, avec des réactions propres à chaque animal, et qui parle tout seul de ce qu'il y a à faire. Canvas validé : planche « Zvi en couleur » (artefact `04baf06b-0d5c-4387-aee6-665223d15e9e`).
+- **Remplace** le rond (LiveOrb) dans le tableau : bouton en bas à droite, chat, réponses. `components/ui/live-orb.tsx` n'est plus utilisé par le chat. **La landing garde l'ancien Zvi rond** (son intro est à refaire).
+- Dessins : `prototype/chat/zvi-dessins.ts` (case par case) ; affichage : `prototype/chat/zvi.tsx` ; mouvements : `prototype/chat/chat.css`. Après une modif : `cd prototype && node scripts/build-chat.mjs`.
+- Réglages dans « Personnaliser le chat » : forme, 7 couleurs, nom, messages oui/non. Gardés sur le compte (`ecran.zvi`).
+- Messages : `site/dash/zvi-rappels.js`, phrases écrites d'avance, zéro IA. 3 par jour et par appareil, une heure entre deux, jamais pendant le minuteur (Zvi dort).
+- Bulle animée (22 déc., `prototype/chat/bulle.tsx`) : sort de Zvi, trois pixels d'attente, texte lettre par lettre (CSS Highlight, texte d'un coup sur vieux navigateurs), bouche qui bouge, puis les boutons.
+- Accès inchangé : Zvi reste réservé à Worker (et au labo). Ouvrir l'original et ses messages à tous, et les animaux à Pro : proposé, **pas tranché**.
+- Tests : `node tests/zvi-rappels.test.cjs` ; `NODE_PATH=~/pw/node_modules node tests/zvi-idle.check.cjs` ; `chat.check.cjs` (sensible à la charge de la machine : à lancer seul). `zvi-dashboard`, `personnalisation`, `dashboard-mobile`, `parcours` échouaient déjà avant.

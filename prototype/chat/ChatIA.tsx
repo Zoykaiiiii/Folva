@@ -2,8 +2,9 @@
 import React from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { PromptInputBox } from "@/components/ui/ai-prompt-box";
-import { LiveOrb, WEBGL_COLORS, type LiveOrbExpression } from "@/components/ui/live-orb";
 import LoadingState from "@/components/ui/loading-state";
+import { Bulle } from "./bulle";
+import { COULEURS, COULEUR_DE, FORMES, NOM_MAX, Zvi, lirePerso, type Couleur, type Expression, type Forme, type Perso } from "./zvi";
 
 type Historique = { role: "user" | "assistant"; content: string; source?: "lecture" }[];
 type Suite = (signal: AbortSignal) => Promise<Retour>;
@@ -22,43 +23,22 @@ type Message = { id: number; texte: string } & (
 // Le service résout la promesse quand la réponse entière est prête.
 export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string | Retour | Plan>;
 
-// Réglages du chat, choisis dans « Personnaliser le chat » et gardés sur cet appareil.
-// shortcut: localStorage seulement (pas suivi d'un appareil à l'autre) ; passer par le compte (LOOK du dashboard) si Damien le veut partout.
+// Style du panneau, gardé sur cet appareil. Le Zvi choisi (forme, couleur, nom, messages) suit le compte : voir renzviZviPerso.
 type Style = "verre" | "nuit";
-type Orbe = "irise" | "accent" | "blanc" | "noir";
-type Reglages = { style: Style; orbe: Orbe };
 const STYLES: { id: Style; nom: string }[] = [{ id: "verre", nom: "Verre" }, { id: "nuit", nom: "Nuit" }];
-const ORBES: { id: Orbe; nom: string; fond: string }[] = [
-  { id: "irise", nom: "Irisé", fond: `linear-gradient(135deg, ${WEBGL_COLORS.join(", ")})` },
-  { id: "accent", nom: "Couleur du thème", fond: "var(--accent, #7C5CFF)" },
-  { id: "blanc", nom: "Blanc", fond: "#F4F4F5" },
-  { id: "noir", nom: "Noir", fond: "#18181B" },
-];
 const CLE = "renzvi:chat";
-function lireReglages(): Reglages {
-  try {
-    const r = JSON.parse(localStorage.getItem(CLE) || "{}");
-    return {
-      style: STYLES.some(x => x.id === r.style) ? r.style : "verre",
-      orbe: ORBES.some(x => x.id === r.orbe) ? r.orbe : "irise",
-    };
-  } catch { return { style: "verre", orbe: "irise" }; }
-}
-// La couleur d'accent choisie dans Personnaliser (hexadécimale), pour le personnage « Couleur du thème ».
-function accentDuTheme() {
-  const css = getComputedStyle(document.documentElement);
-  const hex = (v: string, d: string) => (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v.trim()) ? v.trim() : d);
-  return { color: hex(css.getPropertyValue("--accent"), "#7C5CFF"), eyeColor: hex(css.getPropertyValue("--on-accent"), "#FAFAFA") };
+function lireStyle(): Style {
+  try { return JSON.parse(localStorage.getItem(CLE) || "{}").style === "nuit" ? "nuit" : "verre"; } catch { return "verre"; }
 }
 
-// Le personnage de l'assistant : LiveOrb (components/ui/live-orb.tsx, composant fourni).
-// Sans WebGL, le composant montre lui-même un visage en CSS. Décoratif : le nom vient du bouton ou du titre.
-function Personnage({ size, orbe, accent, expression = "idle" }: { size: number; orbe: Orbe; accent: { color: string; eyeColor: string }; expression?: LiveOrbExpression }) {
-  const props = orbe === "irise" ? { variant: "webgl" as const }
-    : orbe === "accent" ? { variant: "custom" as const, ...accent }
-    : { variant: orbe === "blanc" ? "white" as const : "black" as const };
-  return <span aria-hidden="true" className="pointer-events-none grid shrink-0"><LiveOrb shared interactive={false} size={size} expression={expression} {...props} /></span>;
-}
+// Ce que le dashboard fournit (site/dashboard.html). Absent : Zvi d'origine, sans message spontané.
+type Rappel = { texte: string; pose: Expression; action?: { libelle: string; faire: () => void } };
+const tableau = () => window as Window & {
+  renzviZviPerso?: { lire: () => unknown; ecrire: (perso: Perso) => void };
+  renzviZviRappel?: () => Rappel | null;
+  renzviZviConcentre?: () => boolean;
+};
+const PREMIER_RAPPEL = 8000, RAPPEL_VISIBLE = 30000;
 
 const ACCUEILS = [
   "On commence ?",
@@ -83,7 +63,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const [revealId, setRevealId] = React.useState<number | null>(null);
   const [actionsEnCours, setActionsEnCours] = React.useState(false);
   const pending = attenteId !== null;
-  const [reaction, setReaction] = React.useState<LiveOrbExpression>("idle");
+  const [reaction, setReaction] = React.useState<Expression>("idle");
   const reactionTimer = React.useRef(0);
   const request = React.useRef<AbortController | null>(null);
   const actionRequest = React.useRef<AbortController | null>(null);
@@ -94,13 +74,19 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const follow = React.useRef(true);
   const reading = React.useRef(0); // où on lisait dans le fil à la fermeture
   const id = React.useRef(0);
-  const [reglages, setReglages] = React.useState<Reglages>({ style: "verre", orbe: "irise" });
+  const [style, setStyle] = React.useState<Style>(lireStyle);
+  const [zvi, setZvi] = React.useState<Perso>(() => lirePerso(tableau().renzviZviPerso?.lire()));
+  const [concentre, setConcentre] = React.useState(false); // le minuteur tourne : Zvi dort et se tait
+  const [rappel, setRappel] = React.useState<Rappel | null>(null);
+  const [rappelFini, setRappelFini] = React.useState(false); // la bulle est en train de partir
+  const [parle, setParle] = React.useState(false);
+  const bulle = React.useRef<HTMLDivElement>(null);
+  const retirerRappel = React.useCallback(() => { setRappel(null); setRappelFini(false); setParle(false); }, []);
   const [perso, setPerso] = React.useState(false); // la zone « Personnaliser le chat » est ouverte
-  const [accent, setAccent] = React.useState({ color: "#7C5CFF", eyeColor: "#FAFAFA" });
-  const reagir = React.useCallback((expression: LiveOrbExpression) => {
+  const reagir = React.useCallback((expression: Expression) => {
     clearTimeout(reactionTimer.current);
     setReaction(expression);
-    if (expression !== "idle") reactionTimer.current = window.setTimeout(() => setReaction("idle"), 650);
+    if (expression !== "idle") reactionTimer.current = window.setTimeout(() => setReaction("idle"), 1200);
   }, []);
   const annuler = React.useCallback(() => {
     if (actionRequest.current) return;
@@ -113,27 +99,61 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     request.current?.abort();
     request.current = null;
   }, []);
-  React.useEffect(() => { setReglages(lireReglages()); }, []);
+  const reglerStyle = (next: Style) => {
+    setStyle(next);
+    try { localStorage.setItem(CLE, JSON.stringify({ style: next })); } catch {}
+  };
+  const reglerZvi = (r: Partial<Perso>) => {
+    const next = { ...zvi, ...r };
+    setZvi(next);
+    tableau().renzviZviPerso?.ecrire(lirePerso(next));
+  };
+  // Une couleur jamais choisie suit la forme : le chat arrive orange, le dauphin bleu.
+  const choisirForme = (forme: Forme) => {
+    reglerZvi({ forme, ...(zvi.couleur === COULEUR_DE[zvi.forme] && { couleur: COULEUR_DE[forme] }) });
+    reagir("replied");
+  };
+
   React.useEffect(() => {
-    if (reglages.orbe !== "accent") return;
-    const sync = () => {
-      const next = accentDuTheme();
-      setAccent(prev => prev.color === next.color && prev.eyeColor === next.eyeColor ? prev : next);
+    const suivre = () => setConcentre(tableau().renzviZviConcentre?.() ?? false);
+    suivre();
+    document.addEventListener("renzvi:donnees", suivre);
+    return () => document.removeEventListener("renzvi:donnees", suivre);
+  }, []);
+
+  // Messages spontanés : seulement quand Zvi est visible, seul, et que rien d'autre n'attend une réponse.
+  React.useEffect(() => {
+    if (open) retirerRappel();
+    else if (concentre) setRappelFini(true);
+    if (open || concentre || zvi.muet || rappel) return;
+    let delai = 0;
+    const dire = () => {
+      const bouton = launch.current;
+      if (document.hidden || !bouton?.getClientRects().length || bouton.closest("[inert]") || document.querySelector("dialog[open]")) return;
+      const suivant = tableau().renzviZviRappel?.();
+      if (suivant) { setRappelFini(false); setRappel(suivant); }
     };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-accent", "data-theme"] });
-    return () => observer.disconnect();
-  }, [reglages.orbe]);
-  const regler = (r: Partial<Reglages>) => setReglages(prev => {
-    const next = { ...prev, ...r };
-    try { localStorage.setItem(CLE, JSON.stringify(next)); } catch {}
-    return next;
-  });
+    const bientot = () => { clearTimeout(delai); delai = window.setTimeout(dire, PREMIER_RAPPEL); };
+    bientot();
+    const horloge = window.setInterval(dire, 60000);
+    document.addEventListener("renzvi:donnees", bientot);
+    return () => { clearTimeout(delai); clearInterval(horloge); document.removeEventListener("renzvi:donnees", bientot); };
+  }, [open, concentre, zvi.muet, rappel]);
+  // La bulle s'en va seule, sauf si on est en train de la lire ou de la viser.
+  React.useEffect(() => {
+    if (!rappel) return;
+    let minuterie = 0;
+    const partir = () => {
+      if (bulle.current?.matches(":hover, :focus-within")) minuterie = window.setTimeout(partir, 5000);
+      else setRappelFini(true);
+    };
+    minuterie = window.setTimeout(partir, RAPPEL_VISIBLE);
+    return () => clearTimeout(minuterie);
+  }, [rappel]);
 
   // Sur téléphone, le clavier s’ouvre au toucher du champ pour laisser le fil visible à l’ouverture.
   const toggle = React.useCallback((next: boolean, refocus = true) => {
-    if (!next && log.current) reading.current = log.current.scrollTop;
+    if (!next && log.current?.clientHeight) reading.current = log.current.scrollTop;
     if (!next) {
       annuler();
       setRevealId(null);
@@ -170,8 +190,8 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
 
   // Un panneau masqué perd sa position de défilement : on la remet dès qu'il réapparaît.
   React.useLayoutEffect(() => {
-    if (open && log.current) log.current.scrollTop = reading.current;
-  }, [open]);
+    if (open && !perso && log.current) log.current.scrollTop = reading.current;
+  }, [open, perso]);
 
   // Le fil ne redescend que si on était déjà en bas (ou pour son propre envoi) : lire l'historique n'est jamais interrompu.
   React.useLayoutEffect(() => {
@@ -257,6 +277,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
 
   const onSend = (message: string, files?: File[]) => {
     if (request.current) return;
+    setPerso(false);
     follow.current = true;
     const extra = files?.length ? ` (${files.length} image jointe)` : "";
     const sent: Message = { id: ++id.current, role: "moi", texte: message + extra };
@@ -281,14 +302,14 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
       setMsgs(m => [...m, sent]);
       void demander({ texte: message, fichiers: files, historique });
     } else {
-      const note: Message = { id: ++id.current, role: "note", texte: "Zvi n'est pas encore branché : ton message n'est parti nulle part." };
+      const note: Message = { id: ++id.current, role: "note", texte: `${zvi.nom} n'est pas encore branché : ton message n'est parti nulle part.` };
       setMsgs(m => [...m, sent, note]);
       reagir("error");
     }
   };
 
-  const expression = open ? (pending ? "waiting" : reaction) : "idle";
-  const apparence = { orbe: reglages.orbe, accent };
+  const expression: Expression = open ? (pending ? "waiting" : reaction) : concentre ? "focus" : parle ? "speaking" : rappel?.pose ?? "idle";
+  const apparence = { forme: zvi.forme, couleur: zvi.couleur };
   const personnage = { ...apparence, expression };
   const messages: Message[] = attenteId === null ? msgs : [...msgs, { id: attenteId, role: "attente", texte: "" }];
   const avatarId = attenteId ?? msgs.reduce<number | null>(
@@ -313,18 +334,18 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         tabIndex={-1}
         hidden={!open}
         onKeyDown={onKeyDown}
-        data-style={reglages.style}
+        data-style={style}
         className="chat-ia-panel flex flex-col overflow-hidden rounded-3xl border border-[var(--chat-edge)] bg-[var(--chat-bg)] text-[var(--chat-ink)]"
       >
         <header className="chat-ia-head flex items-center">
-          <Personnage size={32} {...personnage} />
+          <Zvi pixel={2} {...personnage} />
           <div className="min-w-0 flex-1">
-            <h2 id="renzvi-chat-titre" className="text-[15px] font-semibold leading-5">Zvi</h2>
+            <h2 id="renzvi-chat-titre" className="truncate text-[15px] font-semibold leading-5" translate="no">{zvi.nom}</h2>
             {!repondre && <p id="renzvi-chat-statut" role="status" className="text-[13px] leading-[18px] text-[var(--chat-muted)]">Pas encore branché</p>}
           </div>
           <button
             type="button"
-            onClick={() => setPerso(v => !v)}
+            onClick={() => { if (!perso && log.current) reading.current = log.current.scrollTop; setPerso(!perso); }}
             aria-label="Personnaliser le chat"
             aria-expanded={perso}
             aria-controls="renzvi-chat-perso"
@@ -343,24 +364,48 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         </header>
 
         <div id="renzvi-chat-perso" hidden={!perso} className="mx-4 mb-3 grid gap-3 rounded-2xl bg-[var(--chat-bubble)] p-3">
+          <div role="group" aria-labelledby="renzvi-chat-forme" className="grid gap-1.5">
+            <p id="renzvi-chat-forme" className="text-[13px] text-[var(--chat-muted)]">Personnage</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {FORMES.map(([id, nom]) => (
+                <button key={id} type="button" aria-pressed={zvi.forme === id} onClick={() => choisirForme(id)}
+                  className="chat-ia-choix grid min-h-[64px] content-end justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs leading-tight">
+                  <Zvi forme={id} couleur={zvi.forme === id ? zvi.couleur : COULEUR_DE[id]} pixel={2} />
+                  {nom}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-labelledby="renzvi-chat-couleur" className="grid gap-1.5">
+            <p id="renzvi-chat-couleur" className="text-[13px] text-[var(--chat-muted)]">Couleur</p>
+            <div className="grid grid-cols-7">
+              {(Object.keys(COULEURS) as Couleur[]).map(id => (
+                <button key={id} type="button" aria-label={COULEURS[id][0]} aria-pressed={zvi.couleur === id} onClick={() => reglerZvi({ couleur: id })}
+                  className="chat-ia-couleur grid h-11 place-items-center"><span aria-hidden="true" style={{ background: COULEURS[id][1] }} /></button>
+              ))}
+            </div>
+          </div>
+          <label className="grid gap-1.5 text-[13px] text-[var(--chat-muted)]">Son nom
+            <input type="text" maxLength={NOM_MAX} autoComplete="off" defaultValue={zvi.nom} translate="no"
+              onBlur={e => { const { nom } = lirePerso({ nom: e.target.value }); e.target.value = nom; if (nom !== zvi.nom) reglerZvi({ nom }); }}
+              onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+              className="chat-ia-nom h-11 rounded-xl px-3 text-[16px] text-[var(--chat-ink)]" />
+          </label>
+          <div role="group" aria-labelledby="renzvi-chat-rappels" className="grid gap-1.5">
+            <p id="renzvi-chat-rappels" className="text-[13px] text-[var(--chat-muted)]">Il te parle de tes tâches (3 fois par jour maximum)</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {([["Oui", false], ["Non", true]] as const).map(([nom, muet]) => (
+                <button key={nom} type="button" aria-pressed={zvi.muet === muet} onClick={() => reglerZvi({ muet })}
+                  className="chat-ia-choix h-10 rounded-xl text-sm font-medium">{nom}</button>
+              ))}
+            </div>
+          </div>
           <div role="group" aria-labelledby="renzvi-chat-style" className="grid gap-1.5">
             <p id="renzvi-chat-style" className="text-[13px] text-[var(--chat-muted)]">Style</p>
             <div className="grid grid-cols-2 gap-1.5">
               {STYLES.map(x => (
-                <button key={x.id} type="button" aria-pressed={reglages.style === x.id} onClick={() => regler({ style: x.id })}
+                <button key={x.id} type="button" aria-pressed={style === x.id} onClick={() => reglerStyle(x.id)}
                   className="chat-ia-choix h-10 rounded-xl text-sm font-medium">{x.nom}</button>
-              ))}
-            </div>
-          </div>
-          <div role="group" aria-labelledby="renzvi-chat-orbe" className="grid gap-1.5">
-            <p id="renzvi-chat-orbe" className="text-[13px] text-[var(--chat-muted)]">Personnage</p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {ORBES.map(x => (
-                <button key={x.id} type="button" aria-pressed={reglages.orbe === x.id} onClick={() => regler({ orbe: x.id })}
-                  className="chat-ia-choix grid min-h-[64px] justify-items-center gap-1 rounded-xl px-1 py-2 text-xs leading-tight">
-                  <span aria-hidden="true" className="h-7 w-7 rounded-full ring-1 ring-[var(--chat-edge)]" style={{ background: x.fond }} />
-                  {x.nom}
-                </button>
               ))}
             </div>
           </div>
@@ -368,6 +413,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
 
         <div
           ref={log}
+          hidden={perso}
           role="log"
           aria-label="Messages"
           tabIndex={0}
@@ -376,9 +422,9 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         >
           {msgs.length === 0 ? (
             <div className="chat-ia-empty grid min-h-full justify-items-center px-2 text-center">
-              <Personnage size={44} {...personnage} />
+              <Zvi pixel={4} {...personnage} />
               <p className="text-[15px] font-semibold">{ACCUEILS[accueil]}</p>
-              {!repondre && <p className="system-message text-sm leading-relaxed text-[var(--chat-muted)]">Zvi n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
+              {!repondre && <p className="system-message text-sm leading-relaxed text-[var(--chat-muted)]">{zvi.nom} n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
             </div>
           ) : (
             <ol className="flex flex-col gap-3">
@@ -386,12 +432,12 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                 <li key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--chat-bubble)] px-3.5 py-2 text-[15px] leading-normal">{m.texte}</li>
               ) : m.role === "zvi" || m.role === "attente" ? (
                 <li key={m.id} className="chat-ia-reply flex items-start gap-2.5 self-start" data-reveal={m.id === revealId || undefined}>
-                  <div aria-hidden="true" className="w-[30px] shrink-0">
-                    {m.id === avatarId && <Personnage size={30} {...apparence} expression={m.role === "attente" ? "waiting" : m.id === revealId ? "speaking" : "idle"} />}
+                  <div aria-hidden="true" className="w-[42px] shrink-0">
+                    {m.id === avatarId && <Zvi pixel={2} {...apparence} expression={m.role === "attente" ? "waiting" : m.id === revealId ? "speaking" : "idle"} />}
                   </div>
                   {m.role === "attente" ? (
                     <div className="chat-ia-thought">
-                      <LoadingState label={actionsEnCours ? "Zvi applique les changements…" : "Zvi réfléchit…"} variant={actionsEnCours ? "Drive" : "Dots"} />
+                      <LoadingState label={actionsEnCours ? `${zvi.nom} applique les changements…` : `${zvi.nom} réfléchit…`} variant={actionsEnCours ? "Drive" : "Dots"} />
                     </div>
                   ) : (
                     <div className="min-w-0">
@@ -418,8 +464,8 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                 </li>
               ) : m.role === "erreur" ? (
                 <li key={m.id} className="system-message chat-ia-reply flex items-start gap-2.5 self-start text-[13px] leading-snug text-[var(--chat-error)]">
-                  <div aria-hidden="true" className="w-[30px] shrink-0">
-                    {m.id === avatarId && <Personnage size={30} {...apparence} expression="limit" />}
+                  <div aria-hidden="true" className="w-[42px] shrink-0">
+                    {m.id === avatarId && <Zvi pixel={2} {...apparence} expression="limit" />}
                   </div>
                   <div className="min-w-0 break-words pt-1">
                     <p>{m.texte}</p>
@@ -438,17 +484,21 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         </div>
       </div>
 
+      <div role="status" ref={bulle} className="chat-ia-rappel-zone">
+        {rappel && !open && <Bulle key={rappel.texte} texte={rappel.texte} action={rappel.action} ferme={rappelFini} onParle={setParle} onFin={retirerRappel} />}
+      </div>
+
       <button
         ref={launch}
         type="button"
         onClick={() => toggle(!open)}
-        aria-label={open ? "Fermer Zvi" : "Ouvrir Zvi"}
-        data-style={reglages.style}
+        aria-label={`${open ? "Fermer" : "Ouvrir"} ${zvi.nom}`}
+        data-style={style}
         aria-expanded={open}
         aria-controls="renzvi-chat-panel"
-        className={`chat-ia-launch grid place-items-center rounded-full shadow-[0_6px_20px_rgba(23,25,28,0.22)] ${open ? "bg-[var(--paper,#fff)] text-[var(--ink,#1F2023)] ring-1 ring-black/5" : ""}`}
+        className={`chat-ia-launch grid ${open ? "place-items-center rounded-full bg-[var(--paper,#fff)] text-[var(--ink,#1F2023)] shadow-[0_6px_20px_rgba(23,25,28,0.22)] ring-1 ring-black/5" : "items-end"}`}
       >
-        {open ? <X className="h-5 w-5" /> : <Personnage size={52} {...personnage} />}
+        {open ? <X className="h-5 w-5" /> : <Zvi pixel={4} {...personnage} />}
       </button>
     </>
   );

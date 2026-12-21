@@ -1485,6 +1485,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/layout.js"></script>
 <script src="dash/code-slots.js"></script>
 <script src="dash/zvi-outils.js"></script>
+<script src="dash/zvi-rappels.js"></script>
 <script src="dash/notion.js"></script>
 <script src="dash/notes-notion.js"></script>
 <script src="dash/outlook.js"></script>
@@ -6121,6 +6122,40 @@ if (!sb) {
     window.renzviZvi = planActuel === 'worker' ? repondreZvi : undefined;
     document.dispatchEvent(new Event('renzvi:zvi'));
   }
+  // Le Zvi choisi (forme, couleur, nom, messages) suit le compte, comme le reste de l'écran.
+  window.renzviZviPerso = { lire: () => screen.zvi, ecrire: perso => { screen.zvi = perso; saveScreen(); } };
+  const minuteurTourne = () => window.renzviMinuteurLive?.()?.state === 'run';
+  window.renzviZviConcentre = minuteurTourne;
+  // La session qui vient de finir : seule une vraie session (15 min ou plus) mérite un mot, dans les deux minutes.
+  let focusZvi = null, finiZvi = null;
+  document.addEventListener('renzvi:donnees', ({ detail }) => {
+    if (detail.widget !== 'minuteur') return;
+    const m = stored.minuteur, avant = focusZvi;
+    focusZvi = { run: !!m?.run?.end, minutes: focusLog(m)[dayKey(new Date())] ?? 0 };
+    const fait = Math.round(focusZvi.minutes - (avant?.minutes ?? 0));
+    if (avant?.run && !m?.run && fait >= 15) finiZvi = { fait, quand: Date.now() };
+  });
+  // Le prochain message spontané de Zvi, ou null. Le demander, c'est le compter comme dit.
+  // shortcut: compteur gardé par appareil (3 par jour sur le téléphone et 3 sur le PC) ; passer par le compte si c'est trop.
+  window.renzviZviRappel = () => {
+    if (minuteurTourne()) return null;
+    const cle = `flowzvi:zvi-rappels:${userId}`, jour = Q.aujourdhui(), minutes = Q.maintenant();
+    let vus = [];
+    try { const v = JSON.parse(localStorage.getItem(cle)); if (v?.jour === jour) vus = listOf(v.vus); } catch {}
+    const poses = type => screen.widgets.filter(id => widgetType(id) === type && mounted.has(id)).flatMap(id => listOf(stored[id]?.items));
+    const rappel = rappelZvi({ jour, minutes, vus, taches: poses('taches'), compte: poses('compte'),
+      agenda: mounted.has('agenda') ? Q.evenementsAgenda(stored.agenda) : [], fini: finiZvi && Date.now() - finiZvi.quand < 12e4 ? finiZvi.fait : 0 });
+    if (!rappel) return null;
+    finiZvi = null;
+    try { localStorage.setItem(cle, JSON.stringify({ jour, vus: [...vus, { cle: rappel.cle, t: minutes }] })); } catch { return null; } // sans mémoire, il se répéterait
+    const live = rappel.focus && window.renzviMinuteurLive?.();
+    return { texte: rappel.texte, pose: rappel.pose, ...(live?.state === 'idle' && { action: { libelle: 'Lancer 25 min', faire: () => {
+      const m = window.renzviMinuteurLive?.();
+      if (m?.state !== 'idle') return;
+      m.minutes(25);
+      m.toggle();
+    } } }) };
+  };
   // L'îlot React est chargé à la demande pour Worker et le labo.
   function chargerZvi() {
     configurerZvi();
@@ -6970,6 +7005,7 @@ if (!sb) {
     screen.where = Object.fromEntries(Object.entries(saved.where ?? {}).filter(([id, page]) => known(id) && screen.pages.some(p => p.id === page)));
     screen.vues = cleanVues(saved.vues, known);
     screen.profil = cleanProfil(saved.profil);
+    screen.zvi = saved.zvi; // vérifié par l'îlot du chat (lirePerso, prototype/chat/zvi.tsx)
     currentPage = screen.pages[0].id;
     try {
       const last = localStorage.getItem('renzvi:page');
