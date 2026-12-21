@@ -80,20 +80,34 @@
       box.append(n);
       return { n, e: [ex, ey], s: slots[i % slots.length] };
     });
+    // Les pixels vivent : toutes les 0,7 s, quelques pixels épars glissent ailleurs et quelques blocs scintillent.
+    let kNow = 0;
+    const bouge = setInterval(() => {
+      if (!box.isConnected) return clearInterval(bouge);
+      for (const [i, p] of pts.entries()) {
+        if (r() > .1) continue;
+        if (i < kNow * N) { p.n.dataset.ton = String(Math.floor(r() * 3)); continue; }
+        p.e = [Math.min(COLS - 1, Math.max(0, p.e[0] + Math.round((r() - .5) * 6))), Math.min(ROWS - 1, Math.max(0, p.e[1] + Math.round((r() - .5) * 4)))];
+        placer(i, p);
+      }
+    }, 700);
+    const placer = (i, p) => {
+      const k = kNow, range = i < k * N, [x, y] = range ? p.s : p.e;
+      p.n.style.left = `${(x / COLS) * 100}%`;
+      p.n.style.top = `${(y / ROWS) * 100}%`;
+      p.n.style.opacity = range ? '1' : String(Math.max(0, 1 - k * 1.3) * (y / ROWS) * 1.2);
+      p.n.classList.toggle('range', range);
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clearInterval(bouge);
     return k => {
       // k de 0 (épars) à 1 (rangé) : les k × N premiers rejoignent un bloc, les autres restent épars et s'éclaircissent.
-      for (const [i, p] of pts.entries()) {
-        const range = i < k * N, [x, y] = range ? p.s : p.e;
-        p.n.style.left = `${(x / COLS) * 100}%`;
-        p.n.style.top = `${(y / ROWS) * 100}%`;
-        p.n.style.opacity = range ? '1' : String(Math.max(0, 1 - k * 1.3) * (y / ROWS) * 1.2);
-        p.n.classList.toggle('range', range);
-      }
+      kNow = k;
+      pts.forEach((p, i) => placer(i, p));
     };
   }
 
-  // fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ themes = [], theme = 'minimal', fonds = [], envoyerPhoto, preparer, fini }) => {
+  // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], envoyerPhoto, preparer, fini }) => {
     const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null };
     let photo = null, photoNote = '';
     const root = el('div', 'funnel');
@@ -115,6 +129,12 @@
     let ici = 'bienvenue';
     const fermer = () => { root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
     const passer = () => { preparer?.(null); fermer(); };
+    // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
+    const ouvrir = () => {
+      if (!window.folvaPixelMode) return fermer();
+      document.body.classList.remove('funnel-ouvert');
+      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => root.remove());
+    };
 
     const bouton = (cls, texte, action) => { const b = el('button', cls); b.type = 'button'; b.textContent = texte; b.onclick = action; return b; };
     const haut = (n, k) => {
@@ -157,8 +177,8 @@
     function aller(etape) {
       ici = etape;
       const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin'), k = questions.indexOf(etape);
-      ranger(etape === 'bienvenue' ? 0 : etape === 'fin' ? 1 : (k + 1) / (questions.length + 1));
-      root.classList.toggle('fn-sombre', etape === 'fin');
+      ranger(etape === 'bienvenue' ? 0 : etape === 'fin' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1));
+      root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
       const v = el('div', `fn-ecran fn-${etape}`);
       const bas = el('div', 'fn-bas');
@@ -308,7 +328,13 @@
           l.append(li);
         }
         v.append(mini, l);
-        bas.append(bouton('fn-btn', 'Ouvrir mon Folva', fermer));
+        bas.append(bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
+      }
+      else if (etape === 'accueil') {
+        const h = el('h1', 'fn-titre', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.');
+        h.tabIndex = -1;
+        v.append(h, el('p', 'fn-sous', 'Ton tableau arrive.'));
+        setTimeout(ouvrir, 1600);
       }
       v.append(bas);
       page.replaceChildren(v);

@@ -6851,6 +6851,7 @@ if (!sb) {
   function lancerFunnel(user) {
     const peints = ['lagune', 'aube', 'jardin', 'braise', 'lavande', 'fumee'].map(id => WALLPAPERS.find(w => w.id === id)).filter(Boolean);
     window.folvaFunnel({
+      nom: firstName(user),
       themes: window.FOLVA_THEMES || [],
       theme: 'minimal',
       fonds: [...peints.map(w => [w.id, w.name, `assets/${w.file}`]), ['blanc', 'Blanc', 'assets/fond-blanc.svg'], ['noir', 'Noir', 'assets/fond-noir.svg']],

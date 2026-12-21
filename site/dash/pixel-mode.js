@@ -129,7 +129,8 @@
   const PALIER = 90, NIVEAUX = [GROS, 24, 12, 6], OUVRE = PALIER * NIVEAUX.length;
   let enCours = false;
   // changer() fait le vrai changement de mode (et peut rendre une promesse : la page est prête quand elle se résout).
-  window.folvaPixelMode = async changer => {
+  // depart (facultatif) : l'élément affiché à remplacer (le funnel), à la place de la copie figée de l'écran ; il est retiré à la fin.
+  window.folvaPixelMode = async (changer, depart) => {
     if (enCours || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
     enCours = true;
     const W = innerWidth, H = innerHeight;
@@ -138,7 +139,8 @@
     const x = calque.getContext('2d');
     let change = null, fige = null;
     try {
-      fige = figer();
+      fige = depart ? Object.assign(depart, { inert: true }) : figer();
+      if (depart) depart.style.zIndex = '38'; // sous le calque de pixels, comme la copie figée
       document.body.append(calque);
       // Le vrai changement se fait tout de suite, sous la copie : le mode est à jour même si l'animation est coupée.
       // Sans fondu du fond ni arrivée des widgets, sinon on dessinerait un écran à moitié posé.
