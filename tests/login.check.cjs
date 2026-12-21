@@ -230,9 +230,9 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.waitForSelector('#logout', { state: 'visible' });
     const menu = await page.locator('#menu').boundingBox();
     assert.ok(menu.x >= 0 && menu.x + menu.width <= width && menu.y + menu.height <= 800, `menu coupé à ${width}`);
-    await acctSection(page, 'Parrainage');
-    await page.waitForSelector('#ref-row:not([hidden])');
-    await page.keyboard.press('Escape');
+    await acctSection(page, 'Verrouillage');
+    await page.keyboard.press('Escape'); // page → liste
+    await page.keyboard.press('Escape'); // liste → fermée
     await page.waitForSelector('#logout', { state: 'hidden' });
     assert.deepEqual(errors, []);
     await context.close();
@@ -480,27 +480,14 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await context.close();
   }
 
-  // Menu du compte : abonnement réel, lien de parrainage copiable, panne signalée puis réessayée.
+  // Menu du compte : l'abonnement réel en tête de carte (le parrainage n'y est plus).
   {
-    const { context, page, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, {}, d => { d.failRpc = true; });
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { context, page } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } });
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.widget');
     await openMe(page);
-    await page.waitForFunction(() => /indisponible/.test(document.getElementById('ref-info').textContent));
-    assert.equal(await page.isVisible('#ref-row'), false);
     assert.ok(await page.getByText('Gratuit', { exact: true }).isVisible());
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#logout', { state: 'hidden' });
-    db.failRpc = false;
-    await openMe(page);
-    await acctSection(page, 'Parrainage');
-    await page.waitForSelector('#ref-row:not([hidden])');
-    assert.equal(await page.inputValue('#ref-link'), `${base}/login.html?ref=ABCD1234`);
-    assert.equal(await page.textContent('#ref-info'), 'Ton code : ABCD1234 · 1 filleul');
-    await page.click('#ref-copy');
-    await page.waitForFunction(() => document.getElementById('ref-copy').textContent === 'Copié');
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${base}/login.html?ref=ABCD1234`);
+    assert.equal(await page.locator('#menu').getByText('Parrainage').count(), 0);
     await shot(page, 'menu-compte');
     await context.close();
   }

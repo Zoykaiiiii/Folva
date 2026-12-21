@@ -269,36 +269,58 @@ body:not(.drawer-open) .mark span{display:none}
 @media (prefers-reduced-motion:reduce){.topbar,.topbar .bar-nav,.drawer-open .topbar,.bar-toggle,.bar-toggle .chev,.bar-btn,dialog.settings,#menu,#menu:popover-open{transition:none;animation:none}}
 
 /* Carte du compte : sort du bouton « Mon compte ». Surface, bord et lumière : SpotlightCard (dash/spotlight.css), posée à l'ouverture.
-   En-tête et déconnexion restent en place ; seule la liste défile quand un réglage déplié dépasse la hauteur de l'écran. */
+   Les pages défilent si elles dépassent la hauteur de l'écran. */
 #menu{position:fixed;inset:auto auto var(--account-bottom,12px) calc(var(--account-edge,0px) + 12px);margin:0;width:min(340px,100vw - 24px);max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:var(--r-panel);color:var(--ink);transform-origin:bottom left;transition:transform var(--duration-quick) var(--ease-smooth-out),opacity var(--duration-quick) var(--ease-smooth-out),display var(--duration-quick) allow-discrete,overlay var(--duration-quick) allow-discrete}
 #menu:popover-open{display:flex;flex-direction:column;transition-duration:var(--duration-fast)}
 #menu:not(:popover-open){opacity:0;transform:scale(var(--scale-tiny));pointer-events:none}
 @starting-style{#menu:popover-open{opacity:0;transform:scale(var(--scale-medium))}}
 @media (min-width:1024px){#menu{overflow-y:auto;overscroll-behavior:contain}}
 @media (max-width:1023px){#menu{inset:auto 12px calc(12px + env(safe-area-inset-bottom)) 12px;width:auto;max-width:440px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-inline:auto;transform-origin:bottom center}}
-.acct-head{flex:none;padding:20px 20px 12px}
-.acct-av{display:grid;place-items:center;width:56px;height:56px;overflow:hidden;border-radius:50%;background:var(--tint);font-size:19px;font-weight:600;letter-spacing:.02em}
+.acct-vue{position:relative;flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+.acct-page{padding:16px}
+.acct-head{display:flex;align-items:center;gap:12px;padding:4px 4px 14px}
+.acct-av{display:grid;place-items:center;flex:none;width:40px;height:40px;overflow:hidden;border-radius:50%;background:var(--ink);color:var(--paper);font-size:14px;font-weight:600;letter-spacing:.02em}
 .acct-av img{width:100%;height:100%;object-fit:cover}
-#menu .acct-name{display:-webkit-box;margin-top:14px;overflow:hidden;font-family:var(--sans);font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.015em;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-#who{margin-top:2px;font-size:14px;line-height:20px;color:var(--slate);overflow-wrap:anywhere}
-.acct-plan{margin-top:12px}
-#plan-nom{display:inline-block;min-height:24px;padding:3px 10px;border:0;border-radius:var(--pill);background:var(--tint);color:inherit;font:inherit;font-size:12px;line-height:18px;font-weight:600;cursor:pointer}
-#plan-nom:hover{background:var(--accent);color:var(--on-accent)}
-.acct-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 4px}
-.acct-row > summary,.acct-btn,.acct-note{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-control);background:none;color:var(--ink);font-size:14px;font-weight:500;text-align:left;list-style:none;cursor:pointer;transition:background-color .15s}
-.acct-row > summary::-webkit-details-marker{display:none}
-.acct-row > summary > span,.acct-btn > span{flex:1;min-width:0}
-.acct-row > summary small{font-size:13px;font-weight:400;color:var(--slate);white-space:nowrap}
-:is(.acct-row > summary,.acct-btn):hover{background:var(--tint)}
-:is(.acct-row > summary,.acct-btn):active{background:var(--press)}
-.acct-note{color:var(--slate);font-weight:400;cursor:default}
-#menu .acct-list svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round}
+.acct-qui{min-width:0}
+#menu .acct-name{display:-webkit-box;overflow:hidden;font-family:var(--sans);font-size:16px;line-height:21px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#who{margin-top:1px;font-size:13px;line-height:18px;color:var(--slate);overflow-wrap:anywhere}
+/* Le plan en tête : en Gratuit, un bloc plein (encre) et le bouton pour passer à Pro ; payant, un bloc calme. */
+.acct-offre{margin-bottom:8px;padding:18px 18px 16px;border-radius:14px;background:var(--ink);color:var(--paper)}
+.acct-offre-nom{font-size:30px;line-height:1;font-weight:600;letter-spacing:-.03em}
+.acct-offre-info{margin:8px 0 14px;font-size:13.5px;line-height:1.45;opacity:.72}
+.acct-cta{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:40px;padding:0 16px;border:0;border-radius:var(--pill);background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s var(--ease)}
+.acct-cta small{font-size:13px;font-weight:500;color:var(--slate)}
+.acct-cta:hover{transform:scale(1.015)}.acct-cta:active{transform:scale(.98)}
+.acct-offre:not([data-plan=gratuit]){padding:12px 14px;background:var(--tint);color:var(--ink)}
+.acct-offre:not([data-plan=gratuit]) .acct-offre-nom{font-size:20px;letter-spacing:-.02em}
+.acct-offre:not([data-plan=gratuit]) .acct-offre-info{margin:4px 0 6px;font-size:13px;color:var(--slate);opacity:1}
+.acct-offre:not([data-plan=gratuit]) .acct-cta{width:auto;height:32px;margin-left:-10px;padding:0 10px;background:none;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.acct-offre:not([data-plan=gratuit]) .acct-cta small{display:none}
+.acct-list{margin-bottom:8px;padding:4px;border-radius:14px;background:var(--tint)}
+.acct-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:14.5px;font-weight:500;text-align:left;cursor:pointer;transition:background-color .15s}
+.acct-btn > span{flex:1;min-width:0}
+.acct-btn small{font-size:13.5px;font-weight:400;color:var(--slate);white-space:nowrap}
+.acct-btn:hover{background:var(--tint)}
+.acct-btn:active{background:var(--press)}
+.acct-note{color:var(--slate);font-weight:400;cursor:default}.acct-note:hover{background:none}
+#menu .acct-page svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round}
+#menu .acct-chev{width:14px;height:14px;color:var(--slate)}
 #menu .acct-btn svg[viewBox="0 0 24 24"]{stroke-width:1.700}
-.acct-chev{color:var(--slate);transition:transform .2s var(--ease)}
-.acct-row[open] > summary .acct-chev{transform:rotate(90deg)}
-.acct-more{padding:2px 12px 14px 40px}
+.acct-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 0}
+#menu .acct-foot .link{margin:0;color:var(--slate);font-size:13px;font-weight:400;text-decoration:none}
+#menu .acct-foot .link:hover{color:var(--ink)}
+#menu .out{width:auto;height:36px;padding:0 10px;border-radius:9px;background:none;color:var(--error);font-size:14px}
+#menu .out:hover{background:var(--tint)}
+/* Les pages : un bouton retour, un titre, le réglage. Le glissement est joué en JS (Web Animations). */
+.acct-top{display:flex;align-items:center;gap:4px;margin:-4px -4px 10px}
+.acct-back{display:flex;align-items:center;gap:2px;height:36px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--slate);font:inherit;font-size:14px;cursor:pointer}
+.acct-back:hover{background:var(--tint);color:var(--ink)}
+#menu .acct-back svg{width:14px;height:14px;stroke-width:1.800}
+#menu .acct-top h3{margin-left:4px;font-family:var(--sans);font-size:16px;font-weight:600}
+.acct-more{padding:0 4px 4px}
 .acct-more .desc{font-size:13px;line-height:1.45}
-.acct-foot{flex:none;padding:8px 16px 16px}
+#menu [data-language-picker] summary{display:none}
+#menu [data-language-picker] form{display:grid;grid-template-columns:1fr auto;gap:8px}
 .out{display:block;width:100%;height:44px;border:0;border-radius:var(--pill);background:var(--tint);color:var(--ink);font-weight:500;transition:background-color .15s,transform .15s}
 .out:hover{background:var(--press)}
 .out:active{transform:scale(.98)}
@@ -1065,10 +1087,10 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 .fav-act svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.600;stroke-linecap:round;stroke-linejoin:round}
 /* Verrou de l'appareil, dans le menu du compte. */
 #menu .lock-set{padding:0;border:0}
-#menu .lock-set h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* le titre est déjà la ligne dépliée */
+#menu .lock-set h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* le titre est déjà celui de la page */
 #menu .lock-set .set-row{margin-top:8px}
 #menu .lock-set .set-row label{font-size:14px}
-#menu .lock-state{display:none} /* déjà dans la ligne : « Activé » ou « Désactivé » */
+#menu .lock-set .lock-state{display:none} /* déjà dans la ligne : « Activé » ou « Désactivé » */
 #menu .lock-tools{margin-top:0}
 #menu .lock-help{margin-top:10px}
 #menu .lock-more summary{display:inline-block;padding:10px 0 6px;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -1162,46 +1184,41 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 </header>
 <button class="bar-mode" id="bar-mode" type="button" hidden><span class="bar-mode__name" id="bar-mode-name"></span></button>
 <div class="bar-scrim" aria-hidden="true"></div>
-<!-- Carte du compte : SpotlightCard (site/dash/spotlight.js) posée à l'ouverture. Les réglages se déplient un à la fois. -->
+<!-- Carte du compte : SpotlightCard (site/dash/spotlight.js) posée à l'ouverture.
+     Une liste, et des pages (Verrouillage, Langue) qui glissent dans la même carte : chevron = ouvre une page, sans chevron = action. -->
 <div id="menu" popover aria-labelledby="acct-name">
-  <div class="acct-head">
-    <span class="acct-av" id="acct-av" aria-hidden="true"></span>
-    <h2 class="acct-name" id="acct-name">Mon compte</h2>
-    <p id="who" translate="no"></p>
-    <p class="acct-plan"><span class="visually-hidden">Abonnement : </span><button type="button" id="plan-nom" aria-describedby="plan-voir">Gratuit</button><span class="visually-hidden" id="plan-voir">Voir les plans</span></p>
-  </div>
-  <div class="acct-list" id="acct-list">
-    <details class="acct-row" name="acct">
-      <summary><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.500" width="12" height="9" rx="1.500"/><path d="M2 6.500h12"/></svg><span>Abonnement</span><svg class="acct-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></summary>
-      <div class="acct-more"><p class="desc" id="plan-info">Tu es en Gratuit.</p><button class="ghost" id="plan-plans" type="button">Voir les plans</button></div>
-    </details>
-    <details class="acct-row" name="acct">
-      <summary><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.500" cy="5.500" r="2.500"/><path d="M2 13c.6-2.300 2.400-3.500 4.500-3.500s3.900 1.200 4.500 3.500M12.500 5v4M10.500 7h4"/></svg><span>Parrainage</span><small id="ref-count"></small><svg class="acct-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></summary>
-      <div class="acct-more">
-        <div class="ref" id="ref-row" hidden>
-          <input id="ref-link" type="text" readonly aria-label="Ton lien de parrainage">
-          <button class="ghost" id="ref-copy" type="button">Copier</button>
-        </div>
-        <p class="desc" id="ref-info" role="status">Chargement…</p>
-      </div>
-    </details>
-    <div class="acct-row" data-install-row>
-      <button class="acct-btn" type="button" data-install><span>Installer l'app</span></button>
+  <div class="acct-vue" id="acct-vue">
+  <section class="acct-page" data-page="home">
+    <div class="acct-head">
+      <span class="acct-av" id="acct-av" aria-hidden="true"></span>
+      <div class="acct-qui"><h2 class="acct-name" id="acct-name">Mon compte</h2><p id="who" translate="no"></p></div>
     </div>
-    <p class="acct-row acct-note" data-installed hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 8.500l3 3 6-7"/></svg><span>Application installée sur cet appareil</span></p>
-    <details class="acct-row" name="acct">
-      <summary><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.500"/><path d="M5.500 7V5a2.500 2.500 0 0 1 5 0v2"/></svg><span>Verrouillage de l’écran</span><small id="lock-state"></small><svg class="acct-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></summary>
-      <div class="acct-more" id="acct-lock"></div>
-    </details>
-    <div class="acct-row">
+    <div class="acct-offre" id="acct-offre" data-plan="gratuit">
+      <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour l’IA sur tes cours et 12 pages par mode.</p>
+      <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
+    </div>
+    <div class="acct-list" id="acct-list">
+      <button class="acct-btn" type="button" data-go="lock"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.500"/><path d="M5.500 7V5a2.500 2.500 0 0 1 5 0v2"/></svg><span>Verrouillage de l’écran</span><small id="lock-state"></small><svg class="acct-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></button>
+      <button class="acct-btn" type="button" data-go="langue"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c1.800 1.700 2.600 3.700 2.600 6S9.800 12.300 8 14C6.200 12.300 5.400 10.300 5.400 8S6.200 3.700 8 2"/></svg><span>Langue</span><small id="langue-now"></small><svg class="acct-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></button>
+      <div data-install-row><button class="acct-btn" type="button" data-install><span>Installer l'app</span></button></div>
+      <p class="acct-btn acct-note" data-installed hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.500 8.500l3 3 6-7"/></svg><span>Application installée sur cet appareil</span></p>
       <button class="acct-btn" id="aide-open" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.300 6.200a1.800 1.800 0 1 1 2.500 1.700c-.5.200-.8.600-.8 1.100v.4M8 11.500v.01"/></svg><span>Revoir les premiers pas</span></button>
     </div>
-  </div>
-  <div class="acct-foot">
-    <div data-language-picker></div>
-    <a class="link" href="/legal.html#navigateur">Confidentialité et cookies</a>
-    <button class="out" id="logout" type="button">Se déconnecter</button>
+    <div class="acct-foot">
+      <a class="link" href="/legal.html#navigateur">Confidentialité et cookies</a>
+      <button class="out" id="logout" type="button">Se déconnecter</button>
+    </div>
     <p class="msg" id="logout-msg" role="alert"></p>
+  </section>
+  <section class="acct-page" data-page="lock" aria-labelledby="acct-lock-title" hidden>
+    <div class="acct-top"><button class="acct-back" type="button" data-back><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.500 5.500 8l4.500 4.500"/></svg><span>Compte</span></button><h3 id="acct-lock-title">Verrouillage de l’écran</h3></div>
+    <div class="acct-more" id="acct-lock"></div>
+  </section>
+  <section class="acct-page" data-page="langue" aria-labelledby="acct-langue-title" hidden>
+    <div class="acct-top"><button class="acct-back" type="button" data-back><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.500 5.500 8l4.500 4.500"/></svg><span>Compte</span></button><h3 id="acct-langue-title">Langue</h3></div>
+    <div class="acct-more" data-language-picker></div>
+  </section>
   </div>
 </div>
 
@@ -3775,7 +3792,7 @@ if (!sb) {
   // shortcut: si deux appareils sont ouverts en même temps, le dernier qui enregistre un widget écrase l'autre ; à revoir si des utilisateurs s'en plaignent.
   const pending = new Map();
   const mounted = new Map();
-  let userId, saveTimer, saving = null, loaded = false, stored = {}, photoUrl = null, videoUrl = null, referral = null;
+  let userId, saveTimer, saving = null, loaded = false, stored = {}, photoUrl = null, videoUrl = null;
   let ecritureZvi = null;
   let notesZvi = false;
   let videoXL = false;
@@ -5394,6 +5411,8 @@ if (!sb) {
   const sidebar = $('bar'), accountMenu = $('menu'), accountButton = $('me');
   function placeAccount() {
     if (narrow.matches) return;
+    // Sur une page (Verrouillage, Langue), le bas de la carte ne bouge pas : seule la hauteur glisse.
+    if (accountMenu.matches(':popover-open') && (accountMenu.dataset.page ?? 'home') !== 'home') return;
     const edge = sidebar.getBoundingClientRect().right;
     // Garde la marge basse tant que la carte arrive à hauteur du bouton.
     const height = accountMenu.offsetHeight;
@@ -7081,16 +7100,6 @@ if (!sb) {
     // Refusé ou accepté, c'est réglé ; seule une panne justifie de réessayer à la prochaine visite.
     if (!error) try { localStorage.removeItem('renzvi:ref'); } catch {}
   }
-  async function loadReferral() {
-    if (referral) return;
-    const { data, error } = await sb.rpc('get_my_referral');
-    if (error || !data?.[0]) { $('ref-info').textContent = 'Code indisponible pour le moment.'; return; }
-    referral = data[0];
-    $('ref-link').value = `${location.origin}/login.html?ref=${referral.referral_code}`;
-    $('ref-row').hidden = false;
-    $('ref-info').textContent = `Ton code : ${referral.referral_code} · ${plural(referral.referral_count, 'filleul')}`;
-    $('ref-count').textContent = plural(referral.referral_count, 'filleul');
-  }
   // Le plan en vigueur vient de Supabase, y compris au retour du checkout de test.
   // Réservé à Pro : renvoie true (et ouvre les plans) si le compte est en Gratuit.
   function verrou(raison) {
@@ -7120,22 +7129,25 @@ if (!sb) {
       drawPages();
     }
     $('plan-nom').textContent = plan.nom;
+    $('acct-offre').dataset.plan = plan.id;
+    $('plan-cta').textContent = plan.id === 'gratuit' ? 'Passer à Pro' : 'Voir les plans';
+    $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Tu es en Gratuit.';
+      $('plan-info').textContent = 'Passe à Pro pour l’IA sur tes cours et 12 pages par mode.';
       return plan.id;
     }
     const prix = (plan.prix_mensuel_ttc_centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
     const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const quand = !fin ? '' : ab.statut === 'annule' ? ` · résilié, actif jusqu'au ${fin}` : ab.statut === 'essai' ? ` · essai jusqu'au ${fin}` : ` · renouvellement le ${fin}`;
-    $('plan-info').textContent = `${prix} TTC par mois${quand}.`;
+    $('plan-info').textContent = `${prix} TTC par mois${quand}`;
     if ((WHOP_ON || plan.id === 'worker') && ab?.fin) {
       const delay = Date.parse(ab.fin) - Date.now();
       if (delay > 0) planDeadline = setTimeout(loadPlan, Math.min(delay + 500, 2 ** 31 - 1));
     }
     return plan.id;
   }
-  $('menu').addEventListener('toggle', e => { if (e.newState === 'open') { loadReferral(); loadPlan(); } });
+  $('menu').addEventListener('toggle', e => { if (e.newState === 'open') loadPlan(); });
   loadPlan(); // au démarrage aussi : les cadenas du catalogue en dépendent
   if (WHOP_ON) {
     addEventListener('focus', loadPlan);
@@ -7176,7 +7188,7 @@ if (!sb) {
     }
   }
 
-  $('plan-nom').onclick = $('plan-plans').onclick = () => openPaywall();
+  $('plan-plans').onclick = () => openPaywall();
   let pixels = [];
   function openPaywall(raison) {
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
@@ -7231,12 +7243,57 @@ if (!sb) {
       else spot = window.spotlightCard?.(menu, { ...look, intensity: 0.12, spotlightSize: 220, borderGlow: 0.5, proximity: 60 }) ?? null;
       return;
     }
-    // Rouverte, la carte repart de son premier écran : réglages repliés.
-    for (const d of menu.querySelectorAll('details[open]')) d.open = false;
+    // Rouverte, la carte repart de sa liste.
+    acctPage('home', false);
     spotOff = setTimeout(() => { if (!menu.matches(':popover-open')) { spot?.destroy(); spot = null; } }, 400);
   });
-  // Un réglage déplié vient en vue dans la liste (la carte ne dépasse jamais l'écran).
-  for (const d of $('menu').querySelectorAll('.acct-row')) d.addEventListener('toggle', () => { if (d.open) d.scrollIntoView({ block: 'nearest' }); });
+  // Pages de la carte : la liste part à gauche, la page arrive de droite, la hauteur de la carte suit (300 ms) ; « Compte » fait l'inverse.
+  const acctVue = $('acct-vue');
+  let acctAnims = [], acctDone = null;
+  function acctPage(name, animate = true) {
+    // Un glissement en cours s'arrête net : l'ancienne page est rangée tout de suite (pas plus tard, par-dessus la nouvelle).
+    for (const a of acctAnims) a.cancel();
+    acctAnims = [];
+    acctDone?.();
+    const from = acctVue.querySelector('.acct-page:not([hidden])'), to = acctVue.querySelector(`.acct-page[data-page="${name}"]`);
+    if (!to || from === to) return;
+    for (const d of to.querySelectorAll('[data-language-picker] details')) d.open = true; // le choix tout de suite, sans dépliage
+    $('menu').dataset.page = name;
+    const h0 = acctVue.offsetHeight;
+    from.hidden = true;
+    to.hidden = false;
+    acctVue.scrollTop = 0;
+    const back = name === 'home';
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const h1 = acctVue.offsetHeight, ease = 'cubic-bezier(.32,.72,0,1)', d = 300;
+      // L'ancienne page reste visible le temps de partir, posée par-dessus.
+      from.hidden = false;
+      Object.assign(from.style, { position: 'absolute', inset: '0 0 auto 0' });
+      acctAnims = [
+        acctVue.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: d, easing: ease }),
+        from.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${back ? 100 : -30}%)`, opacity: 0 }], { duration: d, easing: ease }),
+        to.animate([{ transform: `translateX(${back ? -30 : 100}%)`, opacity: back ? 0 : 1 }, { transform: 'none', opacity: 1 }], { duration: d, easing: ease }),
+      ];
+      const done = acctDone = () => { from.hidden = true; from.style.position = from.style.inset = ''; acctDone = null; };
+      acctAnims[1].finished.then(() => { if (acctDone === done) done(); }, () => {});
+    }
+    if (animate) (back ? acctVue.querySelector(`[data-go="${from.dataset.page}"]`) : to.querySelector('[data-back]'))?.focus({ preventScroll: true });
+  }
+  for (const b of acctVue.querySelectorAll('[data-go]')) b.onclick = () => acctPage(b.dataset.go);
+  for (const b of acctVue.querySelectorAll('[data-back]')) b.onclick = () => acctPage('home');
+  // Échap sur une page revient à la liste ; sur la liste, ferme la carte.
+  $('menu').addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || ($('menu').dataset.page ?? 'home') === 'home' || e.defaultPrevented) return;
+    e.preventDefault();
+    e.stopPropagation();
+    acctPage('home');
+  });
+  // La langue choisie, écrite à droite de la ligne ; sa page montre le choix tout de suite.
+  const langueNow = () => {
+    try { $('langue-now').textContent = new Intl.DisplayNames([document.documentElement.lang], { type: 'language' }).of(document.documentElement.lang).replace(/^./, c => c.toUpperCase()); } catch {}
+  };
+  langueNow();
+  document.addEventListener('renzvi:language', langueNow);
   // Toucher ou cliquer à côté ferme la carte sans actionner ce qui est dessous (le navigateur ferme, on avale le clic).
   let swallowAt = 0;
   addEventListener('pointerdown', e => {
@@ -7252,14 +7309,6 @@ if (!sb) {
     e.preventDefault();
     e.stopPropagation();
   }, true);
-  $('ref-copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($('ref-link').value);
-      $('ref-copy').textContent = 'Copié';
-      setTimeout(() => { $('ref-copy').textContent = 'Copier'; }, 2000);
-    } catch { $('ref-link').select(); }
-  };
-
   let entree = null;
   async function enter(user) {
     userId = user.id;

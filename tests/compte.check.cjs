@@ -74,9 +74,11 @@ const { openMe, acctSection } = require('./menu.cjs');
       await page.setViewportSize(viewport);
       await done();
       assert.ok(await isOpen(page), 'la carte reste ouverte au redimensionnement');
-      await page.locator('#logout').click({ trial: true });
-      const logout = await page.locator('#logout').boundingBox();
-      assert.ok(logout.y >= 12 && logout.y + logout.height <= viewport.height - 12);
+      // Sur une page, le retour vers la liste reste à portée (la déconnexion est sur la liste).
+      const back = page.locator('#menu .acct-page[data-page=lock] [data-back]');
+      await back.click({ trial: true });
+      const r = await back.boundingBox();
+      assert.ok(r.y >= 12 && r.y + r.height <= viewport.height - 12);
     }
     await context.close();
   }
@@ -90,24 +92,27 @@ const { openMe, acctSection } = require('./menu.cjs');
     assert.equal(await page.textContent('#who'), 'lea@exemple.fr');
     assert.equal(await page.textContent('#acct-av'), 'LM', 'initiales, sans photo');
     assert.equal(await page.textContent('#plan-nom'), 'Gratuit');
-    assert.equal(await page.locator('#menu details[open]').count(), 0, 'réglages repliés au départ');
-    await page.waitForFunction(() => document.getElementById('ref-count').textContent === '0 filleul');
+    assert.equal(await page.locator('#acct-offre').getAttribute('data-plan'), 'gratuit');
+    assert.match(await page.textContent('#plan-plans'), /^Passer à Pro\d/, 'le bouton dit quoi faire, prix à côté');
     assert.equal(await page.textContent('#lock-state'), 'Désactivé');
-    for (const name of ['Abonnement', 'Parrainage', 'Installer l\'app', 'Verrouillage de l’écran', 'Revoir les premiers pas', 'Se déconnecter'])
-      assert.ok(await page.locator('#menu').locator('summary, button').filter({ hasText: name }).first().isVisible(), name);
+    assert.equal(await page.locator('#menu').getByText('Parrainage').count(), 0, 'plus de parrainage');
+    for (const name of ['Passer à Pro', 'Installer l\'app', 'Verrouillage de l’écran', 'Langue', 'Revoir les premiers pas', 'Se déconnecter'])
+      assert.ok(await page.locator('#menu').locator('button').filter({ hasText: name }).first().isVisible(), name);
 
-    // Une section à la fois ; rouverte, la carte repart repliée.
-    await acctSection(page, 'Parrainage');
-    assert.ok(await page.isVisible('#ref-link'));
+    // Une page glisse dans la carte, le bas de la carte ne bouge pas ; rouverte, la carte repart de la liste.
+    const bas = (await page.locator('#menu').boundingBox()).y + (await page.locator('#menu').boundingBox()).height;
     await acctSection(page, 'Verrouillage');
-    assert.equal(await page.locator('#menu details.acct-row[open]').count(), 1, 'une seule section ouverte');
+    assert.equal(await page.isVisible('#acct-offre'), false, 'la liste a laissé place à la page');
     assert.ok(await page.getByRole('button', { name: 'Choisir un code' }).isVisible());
+    await page.waitForTimeout(400);
+    const rv = await page.locator('#menu').boundingBox();
+    assert.ok(Math.abs(rv.y + rv.height - bas) < 1, 'le bas de la carte reste en place');
     assert.equal(await page.isVisible('.lock-more p'), false, 'les limites sont à un clic');
     await page.locator('.lock-more summary').click();
-    assert.match(await page.locator('.lock-more p').textContent(), /il suffit de te reconnecter/);
+    assert.match(await page.locator('.lock-more p').textContent(), /reconnecte-toi/);
     const r = await page.locator('#menu').boundingBox();
     assert.ok(r.y >= 0 && r.y + r.height <= 900, 'déplié, la carte tient dans l’écran');
-    assert.ok(await page.locator('#logout').isVisible(), 'la déconnexion reste à portée');
+    assert.ok(await page.locator('#menu .acct-page[data-page=lock] [data-back]').isVisible(), 'le retour vers la liste reste à portée');
 
     // Lumière : posée à l'ouverture, derrière le contenu, sans prendre les clics ; elle suit la souris.
     const light = page.locator('#menu > .spotlight-card__light');
@@ -115,7 +120,7 @@ const { openMe, acctSection } = require('./menu.cjs');
     assert.deepEqual(await page.locator('#menu > [class^=spotlight-card__]').evaluateAll(n => n.map(x => getComputedStyle(x).pointerEvents)), ['none', 'none', 'none', 'none']);
     await page.mouse.move(r.x + r.width / 2, r.y + 60, { steps: 6 });
     await page.waitForFunction(() => +document.querySelector('#menu > .spotlight-card__light').style.opacity > 0);
-    assert.equal(await page.evaluate(() => { const b = document.getElementById('acct-name').getBoundingClientRect(); return document.elementFromPoint(b.left + 4, b.top + 4)?.id; }), 'acct-name', 'le texte reste au-dessus');
+    assert.equal(await page.evaluate(() => { const b = document.getElementById('acct-lock-title').getBoundingClientRect(); return document.elementFromPoint(b.left + 4, b.top + 4)?.id; }), 'acct-lock-title', 'le texte reste au-dessus');
 
     // Clic à côté : la carte se ferme, le dashboard dessous ne reçoit rien ; le clic suivant passe.
     await spy(page);
@@ -128,12 +133,16 @@ const { openMe, acctSection } = require('./menu.cjs');
     assert.equal(await page.locator('#menu [class^=spotlight-card__]').count(), 0, 'lumière retirée après fermeture');
     await openMe(page);
     await page.waitForSelector('#menu:popover-open');
-    assert.equal(await page.locator('#menu details[open]').count(), 0, 'rouverte : repliée');
+    assert.ok(await page.isVisible('#acct-offre'), 'rouverte : la liste');
 
-    // Clavier : Entrée déplie, Échap ferme et rend le focus à « Mon compte ».
-    await page.locator('#menu .acct-row > summary', { hasText: 'Abonnement' }).focus();
+    // Clavier : Entrée ouvre la page, Échap revient à la liste (focus sur la ligne), Échap ferme et rend le focus à « Mon compte ».
+    await page.locator('#menu [data-go=langue]').focus();
     await page.keyboard.press('Enter');
-    assert.ok(await page.isVisible('#plan-info'));
+    await page.locator('#menu .acct-page[data-page=langue]').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.matches('[data-back]')), true, 'le focus suit la page');
+    await page.keyboard.press('Escape');
+    await page.locator('#acct-offre').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.go), 'langue');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.getElementById('menu').matches(':popover-open'));
     assert.equal(await page.evaluate(() => document.activeElement.id), 'me');
@@ -148,7 +157,9 @@ const { openMe, acctSection } = require('./menu.cjs');
     await acctSection(page, 'Verrouillage');
     const r = await page.locator('#menu').boundingBox();
     assert.ok(r.x >= 12 && r.x + r.width <= 378 && r.y >= 0 && r.y + r.height <= 844 - 12, 'dans l’écran, avec ses marges');
-    assert.ok(await page.locator('#logout').isVisible());
+    await page.locator('#menu .acct-page[data-page=lock] [data-back]').tap();
+    await page.waitForFunction(() => !document.getElementById('acct-vue').getAnimations({ subtree: true }).length);
+    assert.ok(await page.locator('#logout').isVisible(), 'retour à la liste : la déconnexion est là');
     await spy(page);
     await page.touchscreen.tap(195, 60);
     await page.waitForFunction(() => !document.getElementById('menu').matches(':popover-open'));

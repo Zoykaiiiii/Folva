@@ -253,14 +253,12 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     await context.close();
   }
 
-  // 5. Compte : informations, parrainage, verrou de l'appareil, déconnexion ; l'apparence n'y est plus.
+  // 5. Compte : informations, abonnement, verrou de l'appareil, déconnexion ; l'apparence n'y est plus.
   {
     const { page, context } = await open({ width: 1440, height: 900 }, 'compte');
     await openMe(page);
     const menu = page.locator('#menu');
-    await acctSection(page, 'Parrainage');
-    await page.waitForSelector('#ref-row:not([hidden])');
-    for (const text of ['Abonnement', 'Parrainage', 'Verrouillage de l’écran', 'Se déconnecter']) assert.ok(await menu.getByText(text, { exact: true }).first().isVisible(), text);
+    for (const text of ['Passer à Pro', 'Verrouillage de l’écran', 'Langue', 'Se déconnecter']) assert.ok(await menu.getByText(text, { exact: true }).first().isVisible(), text);
     assert.equal(await menu.getByText('Thème, couleurs et polices').count(), 0);
     assert.equal(await page.textContent('#plan-nom'), 'Gratuit', 'sans abonnement : Gratuit');
     const r = await menu.boundingBox();

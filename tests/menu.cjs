@@ -16,10 +16,13 @@ const choisirVue = async (page, name) => { await custom(page); await page.locato
   await page.locator('#bar-toggle').evaluate(b => { if (innerWidth < 1024 && b.getAttribute('aria-expanded') === 'true') b.click(); });
 };
 const openMe = async page => { await showMenu(page); await page.locator('#me').click(); };
-// Carte du compte : les réglages sont repliés ; on déplie la section voulue (Abonnement, Parrainage, Verrouillage…).
+// Carte du compte : une liste, et des pages qui glissent (Verrouillage, Langue) ; on ouvre la page voulue.
 const acctSection = async (page, name) => {
-  const s = page.locator('#menu .acct-row > summary', { hasText: name });
-  if (!await s.evaluate(n => n.parentElement.open)) await s.click();
+  const go = page.locator('#menu [data-go]', { hasText: name });
+  const id = await go.getAttribute('data-go');
+  if (await page.locator(`#menu .acct-page[data-page="${id}"]`).isHidden()) await go.click();
+  await page.locator(`#menu .acct-page[data-page="${id}"]`).waitFor();
+  await page.waitForFunction(() => !document.getElementById('acct-vue').getAnimations({ subtree: true }).length); // fin du glissement
 };
 const wheelShut = page => page.waitForFunction(() => !document.querySelector('dialog.mode-wheel[open]'));
 const openWheel = async page => { await showMenu(page); await page.click('#open-modes'); await page.waitForSelector('dialog.mode-wheel[open] .option-wheel'); };

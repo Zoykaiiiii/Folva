@@ -24,6 +24,7 @@ const { openMe } = require('./menu.cjs');
     const host = page.locator('[data-language-picker]');
     const select = host.locator('select');
     const choose = async language => {
+      if (await page.locator('#menu [data-go=langue]').isVisible()) await page.click('#menu [data-go=langue]'); // tableau : la page Langue de la carte
       if (await host.locator('form').isHidden()) await host.locator('summary').click();
       await select.selectOption(language);
       await host.locator('button').click();
