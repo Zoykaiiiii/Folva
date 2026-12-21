@@ -10,7 +10,9 @@ import PiedDePage from "@/components/landing/PiedDePage";
 import Fin, { TXT as FAQ } from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
 import { SITE, langueDe, metaPage, type Langue } from "@/lib/langue";
+import { PixelBande, PixelChamp, PixelEtiquette, PixelFleche, PixelGlyphe, Point } from "@/components/landing/Pixels";
 import "./accueil.css";
+import "./pixels.css";
 
 
 // Textes de l'accueil en français et en anglais (la langue vient de proxy.ts, d'après le navigateur).
@@ -32,7 +34,7 @@ const TXT = {
       { id: "focus", titre: "Focus", alt: "Minuteur focus Folva en cours, avec le temps de concentration du jour", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
       { id: "perso", titre: "Personnalisation", alt: "Réglages de personnalisation Folva : thème, couleur, fond d'écran et police", texte: "Tout se règle à ton goût : thème, couleur, fond d'écran, et même ta propre police. Ton tableau ne ressemble à aucun autre." },
     ],
-    integrations: "Intégrations", emploi: "Emploi du temps",
+    etiS2: "Ton tableau", integrations: "Intégrations", emploi: "Emploi du temps",
     s3: ["Tout en un,", "sans changer d'appli."],
     s3texte: "Ton tableau se branche aux outils que tu utilises déjà : tes cours sur Google Drive, ton agenda, ton emploi du temps, tes notes Notion et ta musique sur Spotify.",
     gmail: "Gmail est en bêta pour quelques testeurs.",
@@ -55,7 +57,7 @@ const TXT = {
       { id: "focus", titre: "Focus", alt: "Folva focus timer running, with today's focus time", texte: "Start a timer or a focus flight. Your focus time is tracked to the second." },
       { id: "perso", titre: "Customization", alt: "Folva customization settings: theme, color, wallpaper and font", texte: "Make it yours: theme, color, wallpaper, even your own font. No two boards look the same." },
     ],
-    integrations: "Integrations", emploi: "Class schedule",
+    etiS2: "Your board", integrations: "Integrations", emploi: "Class schedule",
     s3: ["All in one,", "no app switching."],
     s3texte: "Your board connects to the tools you already use: your classes on Google Drive, your calendar, your class schedule, your Notion notes and your music on Spotify.",
     gmail: "Gmail is in beta for a few testers.",
@@ -111,20 +113,25 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       <main id="contenu">
       <section className="fz-hero">
         <div className="fz-intro">
-          <a className="fz-news" href="/tarifs">{t.news} <span aria-hidden="true">→</span></a>
-          <h1>{t.h1}</h1>
+          <a className="fz-news" href="/tarifs"><PixelGlyphe />{t.news} <span aria-hidden="true">→</span></a>
+          <h1><Point>{t.h1}</Point></h1>
           <p className="fz-lead">{t.lead}</p>
           <div className="fz-act">
-            <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}</AccountLink>
+            <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}<PixelFleche /></AccountLink>
             <a className="fz-btn fz-btn-2" href="/tarifs">{t.voirTarifs}</a>
           </div>
         </div>
         {/* Hero façon Notion : une grande capture du tableau sous les boutons. Fichier : site/landing/hero-tableau.webp (2504 × 1566). */}
-        <Visuel nom="hero-tableau.webp" w={2504} h={1566} alt={t.altHero} sizes="(max-width: 1300px) 100vw, 1252px" priority className="fz-hero-img" />
+        <div className="px-cadre">
+          <Visuel nom="hero-tableau.webp" w={2504} h={1566} alt={t.altHero} sizes="(max-width: 1300px) 100vw, 1252px" priority className="fz-hero-img" />
+        </div>
+        <PixelBande sorte="clair" />
+        <PixelChamp />
       </section>
 
       <section className="fz-s2" aria-labelledby="fz-s2-titre">
-        <h2 id="fz-s2-titre">{t.s2[0]}<br /> {t.s2[1]}<br /> {t.s2[2]}</h2>
+        <PixelEtiquette>{t.etiS2}</PixelEtiquette>
+        <h2 id="fz-s2-titre">{t.s2[0]}<br /> {t.s2[1]}<br /> <Point>{t.s2[2]}</Point></h2>
         <div className="fz-tour">
           <ol className="fz-tour-list">
             {TOUR.map((t, i) => (
@@ -136,7 +143,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
           </ol>
           <div className="fz-tour-imgs">
             {TOUR.map((t, i) => (
-              <figure key={t.id} style={{ ["--n" as string]: i }}>
+              <figure key={t.id} className="px-cadre" style={{ ["--n" as string]: i }}>
                 <Visuel nom={`tour-${t.id}.webp`} w={2520} h={1576} alt={t.alt} sizes="(max-width: 899px) 100vw, 1260px" className="fz-frame" />
               </figure>
             ))}
@@ -159,7 +166,8 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
           <li className="fz-tuile fz-tuile-centre"><Logo className="fz-logo" /><span className="fz-masque">Folva</span></li>
         </ul>
         <div className="fz-s3-texte">
-          <h2 id="fz-s3-titre">{t.s3[0]}<br /> {t.s3[1]}</h2>
+          <PixelEtiquette>{t.integrations}</PixelEtiquette>
+          <h2 id="fz-s3-titre">{t.s3[0]}<br /> <Point>{t.s3[1]}</Point></h2>
           <p>{t.s3texte}</p>
           <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="Logo Gmail" width={20} height={20} loading="lazy" />{t.gmail}</p>
           <p className="fz-s3-beta fz-s3-bientot"><span className="fz-s3-logos" aria-hidden="true">{A_VENIR.filter((g) => g.src || g.d || g.Icone).map((g) => <LogoIntegration key={g.nom} g={g} />)}</span>
@@ -169,7 +177,9 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* Dernière partie : Zvi en scène, sa démo et ce qu'il sait faire (components/landing/ZviScene.tsx). */}
+      <PixelBande sorte="noir" />
       <ZviScene lang={lang} />
+      <PixelBande sorte="retour" />
       {/* FAQ et appel final (components/landing/Fin.tsx). */}
       <Fin lang={lang} />
       </main>

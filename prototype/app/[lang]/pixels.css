@@ -1,0 +1,70 @@
+/* Touches pixels de l'accueil (components/landing/Pixels.tsx), planche « Landing V2 » du 21 déc. 2026.
+   Pixels de 9 px sur une grille de 12 px. Couleurs tirées de --ink et --bg : marche en clair comme en sombre.
+   Fixes pour l'instant : les animations viendront plus tard. Règle : jamais de pixel derrière du texte. */
+.fz { --px-gris: color-mix(in srgb, var(--ink) 13%, var(--bg)); --px-point: color-mix(in srgb, var(--ink) 15%, transparent); }
+
+/* Champ de pixels sur les côtés. --px-l : largeur de chaque côté, choisie pour rester hors du texte. */
+.fz-hero { position: relative; }
+.fz-hero > :not(.px-champ) { position: relative; z-index: 1; }
+.px-champ { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.px-champ i { position: absolute; top: 0; bottom: 0; left: 0; width: var(--px-l, 0px); background: var(--px-gris);
+  -webkit-mask: var(--m) left top / auto repeat-y; mask: var(--m) left top / auto repeat-y; }
+.px-champ i.px-d { left: auto; right: 0; -webkit-mask-position: right top; mask-position: right top; }
+.px-champ i.px-e { background: var(--ink); }
+.px-champ-champ .px-g { --m: url(/landing/pixels/champ-g.svg); } .px-champ-champ .px-g.px-d { --m: url(/landing/pixels/champ-gd.svg); }
+.px-champ-champ .px-e { --m: url(/landing/pixels/champ-e.svg); } .px-champ-champ .px-e.px-d { --m: url(/landing/pixels/champ-ed.svg); }
+.px-champ-zvi .px-g { --m: url(/landing/pixels/zvi-g.svg); background: #262626; } .px-champ-zvi .px-g.px-d { --m: url(/landing/pixels/zvi-gd.svg); }
+.px-champ-zvi i.px-e { --m: url(/landing/pixels/zvi-e.svg); background: #7be495; } .px-champ-zvi .px-e.px-d { --m: url(/landing/pixels/zvi-ed.svg); }
+.fz-hero .px-champ { --px-l: clamp(0px, calc(50% - 360px), 420px); }
+.zs-scene .px-champ { --px-l: clamp(0px, calc(50% - 600px), 360px); }
+@media (max-width: 899px) { .px-champ { display: none; } }
+
+/* Bandes entre les parties. */
+.px-bande { height: 84px; -webkit-mask: var(--m) left top / auto repeat-x; mask: var(--m) left top / auto repeat-x; }
+.px-bande-noir { --m: url(/landing/pixels/bande-bas.svg); background: #000; margin-bottom: -1px; }
+.px-bande-retour { --m: url(/landing/pixels/bande-haut.svg); background: #000; margin-top: -1px; }
+.px-bande-clair { position: relative; height: 72px; margin-top: -1px; --m: url(/landing/pixels/clair-g.svg); background: var(--px-gris); }
+.px-bande-clair::after { content: ""; position: absolute; inset: 0; background: var(--ink); -webkit-mask: url(/landing/pixels/clair-e.svg) left top / auto repeat-x; mask: url(/landing/pixels/clair-e.svg) left top / auto repeat-x; }
+
+/* Trame de points des widgets Pixel en fond des parties claires. */
+.fz-s2, .fz-s3, .fz-faq { background-image: radial-gradient(circle, var(--px-point) 1px, transparent 1.3px); background-size: 12px 12px; }
+
+/* Cadres d'images : un pixel à chaque coin. */
+.px-cadre { position: relative; }
+.px-cadre::after { content: ""; position: absolute; inset: -5px; z-index: 2; pointer-events: none;
+  background: linear-gradient(var(--ink), var(--ink)) left top / 9px 9px no-repeat, linear-gradient(var(--ink), var(--ink)) right top / 9px 9px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 9px 9px no-repeat, linear-gradient(var(--ink), var(--ink)) right bottom / 9px 9px no-repeat; }
+.fz-hero .px-cadre { width: min(1252px, calc(100% - 48px)); margin: 56px auto 0; }
+.fz-hero .px-cadre .fz-hero-img { width: 100%; margin: 0; }
+.fz-tour-imgs figure { position: relative; }
+
+/* Point final des titres : un pixel. Le « . » reste dans le texte, caché. */
+.px-point { display: inline-block; width: .16em; height: .16em; margin-left: .06em; overflow: hidden; border-radius: .02em; background: var(--ink); color: transparent; vertical-align: baseline; }
+.fz-s4 .px-point { background: #fff; }
+
+/* Badge du haut : carré de 3 × 3 pixels. */
+.px-glyphe { display: inline-grid; grid-template-columns: repeat(3, 3px); gap: 1px; margin-right: 2px; }
+.px-glyphe i { width: 3px; height: 3px; border-radius: .5px; background: currentColor; }
+.px-glyphe i:nth-child(2n) { background: var(--px-gris); }
+
+/* Flèche en pixels du bouton principal. */
+.px-fleche { display: inline-grid; grid-template-columns: repeat(4, 3px); grid-template-rows: repeat(5, 3px); gap: 1px; margin-left: 8px; }
+.px-fleche i { border-radius: .5px; background: currentColor; }
+.px-fleche i.v { background: transparent; }
+
+
+/* Étiquette au-dessus des titres de partie. */
+.px-eti { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: var(--muted); font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.px-eti i { width: 7px; height: 7px; border-radius: 1px; background: var(--ink); }
+
+/* Onglets : la barre de l'onglet actif devient une colonne de pixels. */
+.fz-tour-list li::before { left: -2.5px; width: 4px; background: repeating-linear-gradient(to bottom, var(--ink) 0 4px, transparent 4px 7px); }
+
+/* FAQ : + en 5 pixels, − en 3 pixels quand la réponse est ouverte. */
+.fz-faq-item summary i::before, .fz-faq-item summary i::after { display: none; }
+.fz-faq-item summary i { --p: linear-gradient(currentColor, currentColor);
+  background: var(--p) 5px 0 / 4px 4px no-repeat, var(--p) 0 5px / 4px 4px no-repeat, var(--p) 5px 5px / 4px 4px no-repeat, var(--p) 10px 5px / 4px 4px no-repeat, var(--p) 5px 10px / 4px 4px no-repeat; }
+.fz-faq-item[open] summary i { background: var(--p) 0 5px / 4px 4px no-repeat, var(--p) 5px 5px / 4px 4px no-repeat, var(--p) 10px 5px / 4px 4px no-repeat; }
+
+/* Zvi : yeux en trois pixels empilés. */
+.zs-oeil { border-radius: 3px; background: repeating-linear-gradient(to bottom, #171717 0 30%, transparent 30% 35%); }

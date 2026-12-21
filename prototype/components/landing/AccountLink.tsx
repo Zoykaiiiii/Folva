@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 /** Bouton de compte : « Créer mon espace » pour un visiteur, « Accéder à mon espace » une fois connecté (dash/session-landing.js choisit). */
-export function AccountLink({ className, children, acceder = "Accéder à mon espace" }: { className: string; children: string; acceder?: string }) {
+export function AccountLink({ className, children, acceder = "Accéder à mon espace" }: { className: string; children: ReactNode; acceder?: string }) {
   return (
     <>
       <a data-invite="" href="/login.html" className={className}>{children}</a>

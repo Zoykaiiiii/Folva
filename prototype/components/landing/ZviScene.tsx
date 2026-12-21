@@ -3,6 +3,7 @@
 // Dernière partie de l'accueil (12 déc. 2026, d'après l'artefact « Folva — partie Zvi ») :
 // 1. « Ton assistant IA. » se remplit au défilement, puis Zvi monte et se présente (pistes A et B de l'artefact) ; 2. démo façon keynote (démo 3 de l'artefact) :
 // une demande géante s'écrit à gauche, Zvi répond, le widget concerné change en grand à droite ; 3. ce que Zvi sait faire (uniquement des actions réelles, cf. outils-zvi.ts).
+import { PixelChamp } from "@/components/landing/Pixels";
 import { useEffect, useRef, useState } from "react";
 import type { Langue } from "@/lib/langue";
 import "./zvi-scene.css";
@@ -115,6 +116,7 @@ function IntroZvi({ t }: { t: Textes }) {
   return (
     <div ref={bloc} className={"zs-intro" + (vu ? " vu" : "")}>
       <div className="zs-scene">
+        <PixelChamp variante="zvi" />
         <div className="zs-groupe">
           {/* Texte d'un seul tenant (lisible par Google et les lecteurs d'écran) ; le remplissage lettre à lettre est un dégradé clippé au texte,
               dont le bord avance d'une largeur de lettre environ (w %) à chaque lettre remplie. */}
