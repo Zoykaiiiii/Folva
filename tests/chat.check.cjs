@@ -35,7 +35,7 @@ const { dispose, choisirVue } = require('./menu.cjs');
   const face = (page, area) => page.locator(`${area} [data-slot=zvi]`).first();
   const pose = (page, area, expression) => face(page, area).and(page.locator(`[data-expression=${expression}]`)).waitFor();
   // Hauteur des yeux de l'image affichée, en cases.
-  const eyes = zvi => zvi.locator('.zvi-1 rect[fill="#1b1b1d"]').evaluateAll(r => ({ count: r.length, pose: r[0]?.closest('.zvi').dataset.pose }));
+  const eyes = zvi => zvi.locator(':is(.zvi-1, .zvi-vie) rect[fill="#1b1b1d"]').evaluateAll(r => ({ count: r.length, pose: r[0]?.closest('.zvi').dataset.pose }));
 
   // 0. Hors labo : rien n'est chargé.
   {

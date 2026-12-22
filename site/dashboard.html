@@ -1486,6 +1486,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/code-slots.js"></script>
 <script src="dash/zvi-outils.js"></script>
 <script src="dash/zvi-rappels.js"></script>
+<script src="dash/zvi-phrases.js"></script>
 <script src="dash/notion.js"></script>
 <script src="dash/notes-notion.js"></script>
 <script src="dash/outlook.js"></script>
@@ -6127,13 +6128,32 @@ if (!sb) {
   const minuteurTourne = () => window.renzviMinuteurLive?.()?.state === 'run';
   window.renzviZviConcentre = minuteurTourne;
   // La session qui vient de finir : seule une vraie session (15 min ou plus) mérite un mot, dans les deux minutes.
-  let focusZvi = null, finiZvi = null;
+  let focusZvi = null, finiZvi = null, modifs = {}; // modifs : widget → date de sa dernière modification
   document.addEventListener('renzvi:donnees', ({ detail }) => {
+    modifs[detail.widget] = new Date().toISOString();
     if (detail.widget !== 'minuteur') return;
     const m = stored.minuteur, avant = focusZvi;
     focusZvi = { run: !!m?.run?.end, minutes: focusLog(m)[dayKey(new Date())] ?? 0 };
     const fait = Math.round(focusZvi.minutes - (avant?.minutes ?? 0));
     if (avant?.run && !m?.run && fait >= 15) finiZvi = { fait, quand: Date.now() };
+  });
+  // Les flashcards déjà vues au moins une fois, pour les rappels de révision. En cas de panne, Zvi n'en parle pas.
+  // shortcut: relues au chargement et à chaque changement ici, pas après une révision faite sur un autre appareil.
+  let cartesZvi = [];
+  async function lireCartesZvi() {
+    const lues = [];
+    for (let de = 0; de < CARTES.cards; de += CARTES.page) {
+      const { data, error } = await sb.from('study_cards').select('id,deck,due,last_reviewed_at').not('due', 'is', null).order('id').range(de, de + CARTES.page - 1);
+      if (error) return;
+      lues.push(...listOf(data));
+      if (listOf(data).length < CARTES.page) break;
+    }
+    cartesZvi = lues;
+  }
+  document.addEventListener('renzvi:cartes', () => { if ($('chat-ia-js')) lireCartesZvi(); });
+  document.addEventListener('renzvi:reponse', ({ detail }) => {
+    const { due, last_reviewed_at } = detail.fields, carte = cartesZvi.find(c => c.id === detail.id);
+    if (carte) Object.assign(carte, { due, last_reviewed_at });
   });
   // Le prochain message spontané de Zvi, ou null. Le demander, c'est le compter comme dit.
   // shortcut: compteur gardé par appareil (3 par jour sur le téléphone et 3 sur le PC) ; passer par le compte si c'est trop.
@@ -6142,12 +6162,23 @@ if (!sb) {
     const cle = `flowzvi:zvi-rappels:${userId}`, jour = Q.aujourdhui(), minutes = Q.maintenant();
     let vus = [];
     try { const v = JSON.parse(localStorage.getItem(cle)); if (v?.jour === jour) vus = listOf(v.vus); } catch {}
-    const poses = type => screen.widgets.filter(id => widgetType(id) === type && mounted.has(id)).flatMap(id => listOf(stored[id]?.items));
-    const rappel = rappelZvi({ jour, minutes, vus, taches: poses('taches'), compte: poses('compte'),
-      agenda: mounted.has('agenda') ? Q.evenementsAgenda(stored.agenda) : [], fini: finiZvi && Date.now() - finiZvi.quand < 12e4 ? finiZvi.fait : 0 });
+    const present = (...types) => screen.widgets.filter(id => types.includes(widgetType(id)) && mounted.has(id));
+    const poses = type => present(type).flatMap(id => listOf(stored[id]?.items));
+    const leJour = iso => iso ? dayKey(new Date(iso)) : null;
+    const utile = rappelZvi({ jour, minutes, vus, taches: poses('taches'), compte: poses('compte'),
+      agenda: mounted.has('agenda') ? Q.evenementsAgenda(stored.agenda) : [],
+      cartes: present('revisions', 'cartes').length ? cartesZvi.map(c => ({ deck: c.deck, due: leJour(c.due), vu: leJour(c.last_reviewed_at) })) : [],
+      notes: present('notes').map(id => ({ text: stored[id]?.text, modif: leJour(modifs[id]) })), fini: finiZvi && Date.now() - finiZvi.quand < 12e4 ? finiZvi.fait : 0 });
+    const clePhrases = `flowzvi:zvi-phrases:${userId}`;
+    let mem = {};
+    try { const v = JSON.parse(localStorage.getItem(clePhrases)); if (v && typeof v === 'object') mem = v; } catch {}
+    const rappel = phraseZvi({ rappel: utile, forme: screen.zvi?.forme, date: new Date(), vus, mem });
+    try { localStorage.setItem(clePhrases, JSON.stringify(mem)); } catch { return null; } // sans mémoire, il se répéterait
     if (!rappel) return null;
-    finiZvi = null;
-    try { localStorage.setItem(cle, JSON.stringify({ jour, vus: [...vus, { cle: rappel.cle, t: minutes }] })); } catch { return null; } // sans mémoire, il se répéterait
+    if (rappel === utile) {
+      finiZvi = null;
+      try { localStorage.setItem(cle, JSON.stringify({ jour, vus: [...vus, { cle: rappel.cle, t: minutes }] })); } catch { return null; }
+    }
     const live = rappel.focus && window.renzviMinuteurLive?.();
     return { texte: rappel.texte, pose: rappel.pose, ...(live?.state === 'idle' && { action: { libelle: 'Lancer 25 min', faire: () => {
       const m = window.renzviMinuteurLive?.();
@@ -6160,6 +6191,7 @@ if (!sb) {
   function chargerZvi() {
     configurerZvi();
     if ($('chat-ia-js')) return;
+    lireCartesZvi();
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'dash/chat-ia.css' }));
     document.body.append(Object.assign(document.createElement('script'), { id: 'chat-ia-js', src: 'dash/chat-ia.js', defer: true }));
   }
@@ -6970,11 +7002,12 @@ if (!sb) {
 
   async function loadBoard(user) {
     $('load-error').hidden = true;
-    const { data, error } = await sb.from('widget_state').select('widget,data').eq('user_id', user.id);
+    const { data, error } = await sb.from('widget_state').select('widget,data,updated_at').eq('user_id', user.id);
     // Sans données, on n'affiche rien : un écran vide écraserait ce qui est enregistré.
     if (error) { window.folvaEntree?.(false); $('load-error').hidden = false; $('retry').onclick = () => loadBoard(user); return; }
     loaded = true;
     stored = Object.fromEntries(data.map(row => [row.widget, row.data]));
+    modifs = Object.fromEntries(data.map(row => [row.widget, row.updated_at]));
     const saved = stored.ecran ?? {};
     const known = id => !!definitionOf(id);
     screen.widgets = [...new Set(listOf(saved.widgets))].filter(known);

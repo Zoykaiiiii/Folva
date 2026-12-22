@@ -14,6 +14,10 @@
   .zvi[data-pose=alerte] .zvi-signal { animation: zvi-clignote .4s step-end 6; }
   .zvi[data-pose=alerte] .zvi-corps { animation: zvi-sursaut .3s step-end 2; }
   .zvi[data-pose=dort]:not([data-forme=dauphin]) .zvi-decor { animation: zvi-clignote 2.4s step-end infinite; }
+  /* Endormi, il respire lentement ; le dauphin, lui, flotte. */
+  .zvi[data-pose=dort] .zvi-1:not(:only-child) { animation: zvi-alterne 2.4s step-end infinite; }
+  .zvi[data-pose=dort] .zvi-2 { animation: zvi-alterne 2.4s step-end -1.2s infinite; }
+  .zvi[data-pose=dort][data-forme=dauphin] .zvi-corps { animation: zvi-flotte 2.4s step-end infinite; }
   .zvi[data-expression=speaking] > svg { animation: zvi-parle .42s step-end infinite; }
   .zvi-bouche { animation: zvi-bouche .21s step-end infinite; }
 }
@@ -21,6 +25,7 @@
 @keyframes zvi-montre { 0% { visibility: hidden; } 96% { visibility: visible; } }
 @keyframes zvi-alterne { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes zvi-saut { 0% { transform: none; } 50% { transform: translateY(1px); } 75% { transform: translateY(2px); } }
+@keyframes zvi-flotte { 0% { transform: none; } 50% { transform: translateY(1px); } }
 @keyframes zvi-clignote { 0% { opacity: 1; } 60% { opacity: .25; } }
 @keyframes zvi-sursaut { 0% { transform: translateY(-1px); } 50% { transform: none; } }
 @keyframes zvi-parle { 0% { transform: translateY(-1px); } 50% { transform: none; } }

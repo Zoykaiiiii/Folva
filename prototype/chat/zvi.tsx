@@ -41,6 +41,51 @@ export function lirePerso(brut: unknown): Perso {
 const images = new Map([...DESSINS.matchAll(/# (\S+ \S+)\n([^#]+)/g)].map(([, cle, dessin]) => [cle, dessin.trimEnd().split("\n")]));
 // La bouche ouverte quand il parle (pose calme) : colonne, ligne, largeur.
 const BOUCHE: Record<Forme, [number, number, number]> = { original: [5, 9, 2], chat: [6, 9, 2], chien: [6, 8, 2], dauphin: [14, 8, 4] };
+
+// Au repos, chaque animal a sa vie à lui, jouée en boucle : [image, durée en ms].
+type Plan = [string, number][];
+const fois = (n: number, plan: Plan): Plan => Array.from({ length: n }, () => plan).flat();
+export const VIE: Record<Forme, Plan> = {
+  // Respire, regarde autour de lui, saute deux fois, puis fait coucou.
+  original: [
+    ...fois(3, [["calme", 520], ["respire", 520]]), ["gauche", 700], ["calme-2", 140], ["droite", 700], ["calme", 300],
+    ...fois(2, [["respire", 160], ["content", 100], ["saut", 200], ["content", 100]]), ["respire", 180],
+    ...fois(2, [["calme", 520], ["respire", 520]]), ...fois(4, [["salue", 200], ["salue-2", 200]]),
+  ],
+  // Balance la queue, bouge une oreille, se lèche la patte, puis ronronne.
+  chat: [
+    ...fois(3, [["calme", 420], ["queue", 260], ["queue-2", 420], ["queue", 260]]), ["oreille", 130], ["queue", 130], ["oreille", 130], ["calme-2", 160],
+    ...fois(5, [["leche", 260], ["leche-2", 260]]),
+    ...fois(2, [["calme", 420], ["queue", 260], ["queue-2", 420], ["queue", 260]]), ...fois(4, [["content", 260], ["content-2", 260]]),
+  ],
+  // Remue la queue, penche la tête, tire la langue, puis bondit de joie.
+  chien: [
+    ...fois(5, [["calme", 220], ["remue", 220]]), ["calme-2", 160], ["pense", 1100], ["calme", 260],
+    ...fois(6, [["langue", 170], ["langue-2", 170]]), ...fois(4, [["calme", 220], ["remue", 220]]),
+    ...fois(3, [["content", 120], ["bond", 130], ["bond-2", 130], ["content-2", 120]]),
+  ],
+  // Nage sur place, plonge, puis saute hors de l'eau.
+  dauphin: [
+    ...fois(4, [["calme", 300], ["nage", 240], ["nage-2", 300], ["nage-3", 240]]), ["calme-2", 160],
+    ["plonge", 180], ["plonge-2", 180], ["plouf", 420], ["content", 150], ["saut", 380], ["content", 150], ["plouf", 260], ["plonge-2", 180], ["plonge", 200],
+  ],
+};
+function useVie(forme: Forme, actif: boolean) {
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => {
+    if (!actif || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let i = 0, t = 0;
+    const jouer = () => {
+      setN(i);
+      t = window.setTimeout(jouer, VIE[forme][i][1]);
+      i = (i + 1) % VIE[forme].length;
+    };
+    jouer();
+    return () => { clearTimeout(t); setN(0); };
+  }, [forme, actif]);
+  return VIE[forme][n % VIE[forme].length][0];
+}
+
 const FIXES: Record<string, string> = { p: "#ff8fa8", n: "#1b1b1d", v: "#ffd43b", t: "#ff5470", b: "#a5dcff", g: "#a3a6ae" };
 
 function Image({ dessin, couleur, className }: { dessin: string[]; couleur: Couleur; className: string }) {
@@ -59,16 +104,20 @@ function Image({ dessin, couleur, className }: { dessin: string[]; couleur: Coul
 
 // `pixel` : taille d'une case en px, toujours entière pour rester net. La boîte garde la taille de la pose calme et les
 // autres poses débordent, pieds au même endroit : rien autour ne bouge quand Zvi change d'humeur.
-export function Zvi({ forme, couleur, pixel, expression = "idle" }: { forme: Forme; couleur: Couleur; pixel: number; expression?: Expression }) {
+// `vivant` : au repos, il joue sa vie (VIE) au lieu de seulement cligner des yeux.
+export function Zvi({ forme, couleur, pixel, expression = "idle", vivant = false }: { forme: Forme; couleur: Couleur; pixel: number; expression?: Expression; vivant?: boolean }) {
   const pose = POSE[expression];
-  const [boite, un, deux] = [`${forme} calme`, `${forme} ${pose}`, `${forme} ${pose}-2`].map(cle => images.get(cle));
+  const joue = vivant && expression === "idle";
+  const vie = useVie(forme, joue);
+  const image = joue ? vie : pose;
+  const [boite, un, deux] = [`${forme} calme`, `${forme} ${image}`, joue ? "" : `${forme} ${pose}-2`].map(cle => images.get(cle));
   const large = (d: string[]) => Math.max(...d.map(l => l.length));
   const w = large(un!), h = un!.length;
   return (
-    <span aria-hidden="true" data-slot="zvi" data-expression={expression} data-pose={pose} data-forme={forme}
+    <span aria-hidden="true" data-slot="zvi" data-expression={expression} data-pose={pose} data-forme={forme} data-image={image}
       className="zvi" style={{ width: large(boite!) * pixel, height: boite!.length * pixel }}>
       <svg viewBox={`0 0 ${w} ${h}`} width={w * pixel} height={h * pixel} shapeRendering="crispEdges">
-        <Image dessin={un!} couleur={couleur} className="zvi-1" />
+        <Image dessin={un!} couleur={couleur} className={joue ? "zvi-vie" : "zvi-1"} />
         {deux && <Image dessin={deux} couleur={couleur} className="zvi-2" />}
         {expression === "speaking" && <rect className="zvi-bouche" x={BOUCHE[forme][0]} y={BOUCHE[forme][1]} width={BOUCHE[forme][2]} height="1" fill="#1b1b1d" />}
       </svg>

@@ -39,6 +39,7 @@ const tableau = () => window as Window & {
   renzviZviConcentre?: () => boolean;
 };
 const PREMIER_RAPPEL = 8000, RAPPEL_VISIBLE = 30000;
+const SOMMEIL = 120000; // ms sans geste avant que Zvi s'endorme
 
 const ACCUEILS = [
   "On commence ?",
@@ -77,6 +78,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const [style, setStyle] = React.useState<Style>(lireStyle);
   const [zvi, setZvi] = React.useState<Perso>(() => lirePerso(tableau().renzviZviPerso?.lire()));
   const [concentre, setConcentre] = React.useState(false); // le minuteur tourne : Zvi dort et se tait
+  const [absent, setAbsent] = React.useState(false); // plus personne devant le tableau : Zvi s'endort
   const [rappel, setRappel] = React.useState<Rappel | null>(null);
   const [rappelFini, setRappelFini] = React.useState(false); // la bulle est en train de partir
   const [parle, setParle] = React.useState(false);
@@ -121,11 +123,25 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     return () => document.removeEventListener("renzvi:donnees", suivre);
   }, []);
 
+  // Deux minutes sans souris, clavier ni doigt : il s'endort. Le moindre geste le réveille.
+  React.useEffect(() => {
+    let minuterie = 0;
+    const geste = () => {
+      clearTimeout(minuterie);
+      setAbsent(false);
+      minuterie = window.setTimeout(() => setAbsent(true), SOMMEIL);
+    };
+    geste();
+    const gestes = ["pointermove", "pointerdown", "keydown", "wheel", "touchmove"];
+    gestes.forEach(g => window.addEventListener(g, geste, { capture: true, passive: true }));
+    return () => { clearTimeout(minuterie); gestes.forEach(g => window.removeEventListener(g, geste, { capture: true })); };
+  }, []);
+
   // Messages spontanés : seulement quand Zvi est visible, seul, et que rien d'autre n'attend une réponse.
   React.useEffect(() => {
     if (open) retirerRappel();
     else if (concentre) setRappelFini(true);
-    if (open || concentre || zvi.muet || rappel) return;
+    if (open || concentre || absent || zvi.muet || rappel) return;
     let delai = 0;
     const dire = () => {
       const bouton = launch.current;
@@ -138,7 +154,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     const horloge = window.setInterval(dire, 60000);
     document.addEventListener("renzvi:donnees", bientot);
     return () => { clearTimeout(delai); clearInterval(horloge); document.removeEventListener("renzvi:donnees", bientot); };
-  }, [open, concentre, zvi.muet, rappel]);
+  }, [open, concentre, absent, zvi.muet, rappel]);
   // La bulle s'en va seule, sauf si on est en train de la lire ou de la viser.
   React.useEffect(() => {
     if (!rappel) return;
@@ -308,7 +324,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     }
   };
 
-  const expression: Expression = open ? (pending ? "waiting" : reaction) : concentre ? "focus" : parle ? "speaking" : rappel?.pose ?? "idle";
+  const expression: Expression = open ? (pending ? "waiting" : absent ? "focus" : reaction) : concentre ? "focus" : parle ? "speaking" : absent ? "focus" : rappel?.pose ?? "idle";
   const apparence = { forme: zvi.forme, couleur: zvi.couleur };
   const personnage = { ...apparence, expression };
   const messages: Message[] = attenteId === null ? msgs : [...msgs, { id: attenteId, role: "attente", texte: "" }];
@@ -370,7 +386,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
               {FORMES.map(([id, nom]) => (
                 <button key={id} type="button" aria-pressed={zvi.forme === id} onClick={() => choisirForme(id)}
                   className="chat-ia-choix grid min-h-[64px] content-end justify-items-center gap-1.5 rounded-xl px-1 py-2 text-xs leading-tight">
-                  <Zvi forme={id} couleur={zvi.forme === id ? zvi.couleur : COULEUR_DE[id]} pixel={2} />
+                  <Zvi forme={id} couleur={zvi.forme === id ? zvi.couleur : COULEUR_DE[id]} pixel={2} vivant={open && perso} />
                   {nom}
                 </button>
               ))}
@@ -422,7 +438,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         >
           {msgs.length === 0 ? (
             <div className="chat-ia-empty grid min-h-full justify-items-center px-2 text-center">
-              <Zvi pixel={4} {...personnage} />
+              <Zvi pixel={4} {...personnage} vivant={open} />
               <p className="text-[15px] font-semibold">{ACCUEILS[accueil]}</p>
               {!repondre && <p className="system-message text-sm leading-relaxed text-[var(--chat-muted)]">{zvi.nom} n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
             </div>
@@ -498,7 +514,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         aria-controls="renzvi-chat-panel"
         className={`chat-ia-launch grid ${open ? "place-items-center rounded-full bg-[var(--paper,#fff)] text-[var(--ink,#1F2023)] shadow-[0_6px_20px_rgba(23,25,28,0.22)] ring-1 ring-black/5" : "items-end"}`}
       >
-        {open ? <X className="h-5 w-5" /> : <Zvi pixel={4} {...personnage} />}
+        {open ? <X className="h-5 w-5" /> : <Zvi pixel={4} {...personnage} vivant />}
       </button>
     </>
   );
