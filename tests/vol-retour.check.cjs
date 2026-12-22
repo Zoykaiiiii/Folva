@@ -37,8 +37,8 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
   const takeOff = async page => {
     await page.getByRole('button', { name: 'Déchirer le billet' }).click();
     await page.locator('#flight-seats button.seat').first().click();
-    await page.getByRole('button', { name: 'Décoller', exact: true }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
+    await page.locator('.fb-hello').waitFor({ state: 'detached' });
   };
   const volWidget = page => page.locator('[data-widget=vol]');
   // Les deux clics d'annulation d'un coup (dans les 3 s de la confirmation, même si le navigateur de test est lent).
@@ -54,19 +54,12 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     assert.ok(t.ratio >= 7 && t.opacity === 1, `« Déchirer le billet » lisible (${t.ratio.toFixed(1)}:1, thème ${dark ? 'sombre' : 'clair'})`);
     const stay = await contrast(page.getByRole('button', { name: 'Ne pas partir' }));
     assert.ok(stay.ratio >= 7, `« Ne pas partir » lisible (${stay.ratio.toFixed(1)}:1)`);
-    await shot(page, `vol-boutons-billet-${dark ? 'sombre' : 'clair'}`, { x: 520, y: 700, width: 400, height: 160 });
+    await shot(page, `vol-boutons-billet-${dark ? 'sombre' : 'clair'}`, { x: 420, y: 500, width: 600, height: 300 });
     await tear.click();
-    const go = page.getByRole('button', { name: 'Décoller', exact: true });
-    await go.waitFor();
-    assert.equal(await go.isDisabled(), true, 'désactivé tant qu’aucune place n’est choisie (règle inchangée)');
-    const off = await contrast(go);
-    assert.ok(off.ratio >= 4.5 && off.opacity === 1, `« Décoller » désactivé reste lisible (${off.ratio.toFixed(1)}:1)`);
+    await page.locator('#flight-seats button.seat').first().waitFor();
+    const quit = await contrast(page.getByRole('button', { name: 'Ne pas partir' }));
+    assert.ok(quit.ratio >= 7, 'on peut encore renoncer au moment de choisir sa place');
     await shot(page, `vol-boutons-cabine-${dark ? 'sombre' : 'clair'}`);
-    await page.locator('#flight-seats button.seat').first().click();
-    assert.equal(await go.isDisabled(), false);
-    const on = await contrast(go);
-    assert.ok(on.ratio >= 7, `« Décoller » actif lisible (${on.ratio.toFixed(1)}:1)`);
-    assert.notEqual(on.ratio.toFixed(1), off.ratio.toFixed(1), 'actif et désactivé se distinguent');
     await context.close();
   }
 
@@ -81,8 +74,8 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
       page.getByRole('button', { name: 'Déchirer et décoller' }).click()
     ]);
     await takeOff(page);
-    await page.getByRole('button', { name: 'Annuler le vol' }).click();
-    const sure = page.getByRole('button', { name: 'Vraiment annuler ?' });
+    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    const sure = page.getByRole('button', { name: 'Vraiment arrêter ?' });
     // Relever le fondu dans la même tâche que le clic, même avec un GPU logiciel lent.
     const fade = await sure.evaluate(b => {
       b.click();
@@ -99,8 +92,8 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     await page.waitForSelector('#flight', { state: 'hidden' });
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
     assert.equal(await page.locator('#flight').evaluate(n => n.getAnimations().length), 0, 'aucune animation laissée sur la scène');
-    assert.equal(await page.locator('#flight-window canvas').count(), 0, 'paysage arrêté');
-    assert.equal(await page.locator('#flight-scene').evaluate(n => n.childElementCount), 0);
+    assert.equal(await page.locator('#flight-view canvas').count(), 0, 'paysage arrêté');
+    assert.equal(await page.locator('#flight-seats').evaluate(n => n.childElementCount), 0);
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
     assert.equal(await page.title(), 'Mon écran — Folva');
     assert.equal(await modeNow(page), before.mode, 'même mode');
@@ -170,7 +163,7 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     await takeOff(page);
     const shade = page.getByRole('slider', { name: 'Store du hublot' });
     assert.equal(await shade.getAttribute('aria-valuenow'), '15', 'à peine baissé au départ');
-    const box = await shade.boundingBox(), view = await page.locator('#flight-view').boundingBox();
+    const box = await shade.boundingBox(), view = await page.locator('.flight-hole').boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height - 6;
     // Tirer la poignée vers le bas d'un tiers de la vitre (souris, ou doigt via des évènements tactiles).
     if (touch) {

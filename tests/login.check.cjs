@@ -115,7 +115,6 @@ async function openDashboard(browser, base, options, rows, prepare) {
   const board = async page => {
     await page.getByRole('button', { name: 'Déchirer le billet' }).click();
     await page.locator('#flight-seats button.seat').first().click();
-    await page.getByRole('button', { name: 'Décoller', exact: true }).click();
   };
 
   // Parcours complet : email invalide, trop de demandes, panne réseau, envoi, mauvais code, bon code, déconnexion.
@@ -523,21 +522,27 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await page.locator('.vol-time output').textContent(), '25 min');
     await shot(page, 'vol-0-widget');
     await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await page.waitForSelector('.scene-ticket');
+    await page.waitForSelector('.fb-ticket');
     assert.ok(await page.evaluate(() => document.fullscreenElement?.id === 'flight'), 'plein écran demandé');
-    assert.equal(await page.locator('.piece').count(), 2, 'le ticket est bien en deux morceaux');
     // Déchirer à la main : un petit coup ne suffit pas, le papier revient ; tirer le talon jusqu'au bout le déchire.
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(1800);
     await shot(page, 'vol-1-billet');
     assert.ok(await page.getByRole('button', { name: 'Déchirer le billet' }).evaluate(b => b === document.activeElement), 'le focus est sur « Déchirer le billet »');
-    const paper = await page.locator('.scene-ticket').boundingBox();
+    // La durée se règle sur le billet : la destination suit.
+    const duree = page.getByRole('slider', { name: 'Durée du vol, en minutes' });
+    assert.equal(await duree.inputValue(), '25');
+    await duree.fill('60');
+    assert.match(await page.locator('.fb-ticket').textContent(), /Rome/);
+    await duree.fill('30');
+    assert.match(await page.locator('.fb-ticket').textContent(), /Lyon/);
+    const paper = await page.locator('.fb-ticket').boundingBox();
     const grip = { x: paper.x + paper.width * .86, y: paper.y + paper.height / 2 };
     await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
     await page.mouse.move(grip.x + 60, grip.y, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(500);
-    assert.equal(await page.locator('.scene-ticket').count(), 1, 'tiré à moitié, le billet tient');
+    assert.equal(await page.locator('.fb-ticket').count(), 1, 'tiré à moitié, le billet tient');
     await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
     await page.mouse.move(grip.x + 110, grip.y + 10, { steps: 6 });
@@ -545,37 +550,24 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.mouse.move(grip.x + 220, grip.y + 20, { steps: 6 });
     await page.mouse.up();
     // La cabine : on choisit sa place, la durée se règle avec le même compteur que le widget.
-    await page.waitForSelector('#flight-seats:not(.tear):not([hidden])', { timeout: 6000 });
-    assert.equal(await page.locator('.scene-ticket').count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'Décoller', exact: true }).isDisabled(), true, 'pas de décollage sans place');
+    await page.waitForSelector('#flight-seats .fb-hull', { timeout: 6000 });
+    assert.equal(await page.locator('.fb-ticket').count(), 0);
+    await page.waitForTimeout(1200);
+    await shot(page, 'vol-3-cabine');
     const seat = page.getByRole('button', { name: 'Place 3A, côté hublot' });
     await seat.click();
     assert.equal(await seat.getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: 'Place 2D' }).click();
-    assert.equal(await seat.getAttribute('aria-pressed'), 'false', 'une seule place à la fois');
-    await seat.click();
-    const cabinDial = page.locator('#flight-seats').getByRole('spinbutton', { name: 'Durée du vol, en minutes' });
-    assert.equal(await cabinDial.getAttribute('aria-valuenow'), '25');
-    await cabinDial.press('ArrowUp');
-    assert.equal(await page.textContent('.seats-route'), 'Paris → Lyon · 30 min');
-    await cabinDial.press('PageUp');
-    assert.equal(await page.textContent('.seats-route'), 'Paris → Rome · 1 h');
-    await cabinDial.press('PageDown');
-    await page.waitForTimeout(900);
-    await shot(page, 'vol-3-cabine');
-    await page.getByRole('button', { name: 'Décoller', exact: true }).click();
-    await page.waitForSelector('#flight-run:not([hidden])', { timeout: 6000 });
+    await page.getByRole('button', { name: 'Place 2D' }).click({ force: true });
+    assert.equal(await page.locator('.seat[aria-pressed=true]').count(), 1, 'une seule place à la fois');
+    await page.waitForSelector('.fb-hello');
+    assert.match(await page.locator('.fb-hello').textContent(), /^Bon vol.*\.Paris vers Lyon, 30 min de focus$/);
+    await page.waitForSelector('#flight-run:not([hidden])', { timeout: 12000 });
     assert.equal(await page.isVisible('#flight-seats'), false);
-    assert.equal(await page.textContent('#flight-route'), 'Paris → Lyon · place 3A');
+    await page.waitForSelector('.flight-cabin', { state: 'attached' });
+    assert.equal(await page.locator('.flight-cabin').getAttribute('aria-label'), 'Paris → Lyon · place 3A');
     assert.match(await page.textContent('#flight-clock'), /^(30:00|29:\d\d)$/);
-    assert.equal(await page.locator('.vol-time output').textContent(), '30 min', 'la durée choisie dans la cabine revient dans le widget');
-
-    assert.match(await page.textContent('#flight-eta'), /^Arrivée à \d\d:\d\d$/);
-    const clock = await page.locator('#flight-clock').boundingBox();
-    const glass = await page.locator('#flight-view').boundingBox();
-    assert.ok(clock.x + clock.width < glass.x, 'le compteur reste sur la paroi à gauche du hublot');
-    assert.equal(await page.locator('#flight-phase').innerText(), 'Décollage');
-    assert.equal(await page.isVisible('.flight-wing'), true);
+    assert.equal(await page.locator('.vol-time output').textContent(), '30 min', 'la durée choisie sur le billet revient dans le widget');
+    assert.match(await page.textContent('#flight-far'), /^3[89]\d km$/);
     await shot(page, 'vol-5-compteur');
     assert.deepEqual(errors, []);
     await context.close();
@@ -591,11 +583,8 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
     assert.match(await page.textContent('#flight-clock'), /^[23]:\d\d:\d\d$/);
-    const view = await page.locator('#flight-view').boundingBox();
-    const clock = await page.locator('#flight-clock').boundingBox();
-    const route = await page.locator('#flight-route').boundingBox();
-    assert.ok(clock.y >= view.y + view.height && clock.x >= 0 && clock.x + clock.width <= 390, 'le compteur tient sous le hublot');
-    assert.ok(route.y >= view.y + view.height, 'le trajet est sous le hublot');
+    const clock = await page.locator('#flight-clock').boundingBox(), far = await page.locator('#flight-far').boundingBox();
+    assert.ok(clock.x >= 0 && clock.x + clock.width < far.x && far.x + far.width <= 390, 'le temps et la distance tiennent côte à côte');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await shot(page, 'vol-9-long');
     assert.deepEqual(errors, []);
@@ -614,13 +603,13 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
     assert.equal(await page.locator('#flight-view canvas').count(), 0);
-    assert.equal(await page.isVisible('.hublot-frame'), true, 'le hublot reste affiché devant le ciel de secours');
+    assert.equal(await page.isVisible('#flight-view'), true, 'la photo de la cabine reste affichée');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await page.clock.fastForward(5 * 60000);
     await page.waitForSelector('#flight-end:not([hidden])');
     assert.equal(await page.textContent('#flight-end-title'), 'Atterri à Nantes');
     await page.click('#flight-close');
-    assert.equal(await page.isVisible('.hublot-frame'), false);
+    assert.equal(await page.isVisible('#flight-view'), false);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -639,8 +628,8 @@ async function openDashboard(browser, base, options, rows, prepare) {
     // L'écran reste allumé après un aller-retour : le navigateur a rendu le verrou, le vol le redemande.
     await page.evaluate(() => { window.locks[0].released = true; });
     await page.waitForFunction(() => window.locks.length === 2);
-    await page.getByRole('button', { name: 'Annuler le vol' }).click();
-    await page.getByRole('button', { name: 'Vraiment annuler ?' }).click();
+    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    await page.getByRole('button', { name: 'Vraiment arrêter ?' }).click();
     await page.waitForSelector('#flight', { state: 'hidden' });
     assert.equal(await page.locator('#flight-view canvas').count(), 0, 'annulé : retour au dashboard, paysage arrêté');
     assert.deepEqual(errors, []);
@@ -667,14 +656,14 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await go.click();
     await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
-    assert.equal(await page.textContent('#flight-clock'), '05:00');
-    assert.match(await page.title(), /05:00 — Nantes/);
+    assert.match(await page.textContent('#flight-clock'), /^(05:00|04:5\d)$/);
+    assert.match(await page.title(), /^0[45]:\d\d — Nantes/);
     assert.ok(await page.locator('#app').evaluate(a => a.inert), 'le dashboard est inaccessible pendant le vol');
     await page.clock.runFor(60000);
-    assert.equal(await page.textContent('#flight-clock'), '04:00');
-    await page.getByRole('button', { name: 'Annuler le vol' }).click();
+    assert.match(await page.textContent('#flight-clock'), /^(04:00|03:5\d)$/);
+    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
     await page.clock.runFor(3100);
-    assert.equal(await page.textContent('#flight-cancel'), 'Annuler le vol', 'un clic isolé n\'annule pas');
+    assert.equal(await page.textContent('#flight-cancel'), 'Arrêter le vol', 'un clic isolé n\'annule pas');
     assert.equal(await page.isVisible('#flight-end'), false);
     await page.clock.runFor(4 * 60000);
     await page.waitForSelector('#flight-end:not([hidden])');
@@ -701,8 +690,8 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await go.click();
     await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
-    await page.getByRole('button', { name: 'Annuler le vol' }).click();
-    await page.getByRole('button', { name: 'Vraiment annuler ?' }).click();
+    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    await page.getByRole('button', { name: 'Vraiment arrêter ?' }).click();
     assert.equal(await page.textContent('#flight-end-title'), 'Vol annulé');
     // Pas de clic de plus : retour direct au dashboard, le widget dit pourquoi, le focus revient au bouton.
     await page.waitForSelector('#flight', { state: 'hidden' });

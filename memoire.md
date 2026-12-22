@@ -1114,3 +1114,14 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Une ligne sous les cartes dit que Zvi et ses personnages font partie de Worker : à changer si l'accès s'ouvre.
 - Maquettes et films : `maquette/zvi-landing/` (`node film.cjs planche|film`).
 - `tests/hero.check.cjs` : parties Zvi et fond blanc mises à jour, mais il échoue encore sur des attentes d'avant la landing pixels (3 onglets au lieu de 4, FAQ juste après Zvi).
+
+## 82. Vol de focus refait (22 déc. 2026, Claude, poussé sur main)
+- **Validé par Damien sur canvas** (https://claude.ai/artifact/MM6G4fhSVXixiWKXaR2mCw), puis codé. Remplace les sections 20, 28 et 29 pour l'apparence ; les règles (10 s de grâce, arrêt en deux clics, minutes gardées, reprise) ne changent pas.
+- Ordre : billet à déchirer (la durée se règle dessus) → plan des sièges (toucher une place fait partir, plus de bouton « Décoller ») → « Bon vol, prénom. » → transition pixels du changement de mode → cabine. « Changer de vue » passe à la carte de nuit et revient.
+- Fichiers : `site/dash/vol-embarquement.js` (billet, places, Bon vol, dessin de l'avion), `vol-cabine.js` (hublot WebGL, `voler(t, total)` calcule tout le vol, changement de vue), `vol-nuit.js` (carte de nuit), `vol.css`. Chargés seulement au départ. `startFlight` (`dashboard.html`) garde minuteur, plein écran, historique et reprise.
+- Décollage et atterrissage en temps réel, montée et descente de 24 à 75 s, la croisière prend le reste ; le jour se lève vers la moitié. Zvi et un rechargement vont droit à la cabine.
+- `folvaPixelMode` accepte un 3e et un 4e argument (`racine`, `dessine`) pour jouer dans le vol en plein écran.
+- Sans WebGL : photo de la cabine et compteur. Mouvement réduit : images fixes, sans transition. Le store se tire toujours sur la vitre.
+- **Plus utilisés, pas supprimés (à décider)** : `site/dash/vol-3d.js`, `outils/vol-modele.cjs`, et dans `site/assets/vol/` : `cabine.glb`, `cote`, `nuages`, `paroi`, `piste`, `piste-defilante`, `vitre`.
+- **Droits** : `cabine.webp`, `aile.webp`, `pluie.webp` sont à Damien (confirmé le 22 déc. 2026). La carte est dessinée à la main, sans données extérieures.
+- Tests : `vol-cabine`, `vol-retour` et la partie vol de `login` passent. `login` complet s'arrête avant le vol (9 widgets Study au lieu de 8), `language` et `dashboard-mobile` échouent aussi : mêmes erreurs sur la version commitée. Pas testé : Safari, vrai téléphone, `zvi-outils` (demande une base Supabase locale).

@@ -837,11 +837,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 #flight{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--flight-bg);color:#fff;overflow:hidden;--flight-bg:#0e1116;--flight-muted:#b4b8c0;--flight-btn:#f4f5f7;--flight-btn-hover:#dcdfe4;--flight-btn-ink:#0e1116;--flight-line:rgba(255,255,255,.4);--flight-off:rgba(255,255,255,.12);--flight-off-ink:#a3a8b1}
 #flight::backdrop{background:#0e1116}
 #flight h2,#flight p{letter-spacing:-.008em}
-.scene{position:absolute;inset:0;display:grid;place-items:center;perspective:1100px;pointer-events:none}
-.scene-ticket{position:relative;width:min(1000px,90vw);transform-style:preserve-3d;--boarding-size:clamp(11px,2.5vw,27px)}
-.piece{transform-style:preserve-3d;will-change:transform,opacity}
-.piece+.piece{position:absolute;inset:0}
-.shard{position:absolute;width:8px;height:5px;background:#fff;will-change:transform,opacity}
 .flight-end{grid-area:1/1;align-self:end;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(720px,100%);text-align:center}
 .flight-end{position:relative;animation:flight-in .6s ease-out}
 .flight-end.quick{animation:none} /* « Vol annulé » : net dès la première image du retour (350 ms) */
@@ -855,41 +850,7 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   .flight-end .primary{margin:0}
   .flight-end h2{font-size:24px}
 }
-/* Le billet à déchirer : le talon se prend à la main. */
-.stub{pointer-events:auto;cursor:grab;touch-action:none}
-.stub:active{cursor:grabbing}
-.seats.tear{justify-content:flex-end;padding-bottom:48px;pointer-events:none}
-.seats.tear .board-actions{pointer-events:auto}
-.tear-hint{font-size:18px;font-weight:500}
-.board-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-/* La cabine vue de haut, en perspective : nez au loin, quatre places par rangée, le numéro dans l'allée. */
-.seats{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:24px 16px;overflow-y:auto;text-align:center}
-.seats h2{font-size:32px;line-height:1.15;font-weight:500}
-.cabin-stage{flex:none;perspective:1400px;perspective-origin:50% 10%}
-.plane{position:relative;isolation:isolate;padding:120px 28px 40px;border-radius:50% 50% 0 0/180px 180px 0 0;background:#1a1e25;box-shadow:inset 0 0 0 2px #313844;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent);transform:rotateX(38deg) translateY(calc(var(--row,0) * -40px));transform-origin:50% 40%;transition:transform .9s cubic-bezier(.22,1,.36,1);--seat:48px} /* taste-skill-ignore : la carlingue est un dessin, son bord clair et son fondu font la forme */
-.plane.flat{transform:none;transition:none}
-.plane-wings{position:absolute;left:50%;top:58%;z-index:-1;width:300%;height:auto;transform:translate(-50%,-50%);fill:#14181e}
-.cabin{display:grid;gap:10px}
-.seat-row{display:grid;grid-template-columns:var(--seat) var(--seat) 40px var(--seat) var(--seat);gap:8px;align-items:center;justify-items:center}
-.seat-letters span,.seat-num{font-size:13px;font-weight:600;color:#7a818d;font-variant-numeric:tabular-nums}
-.seat{display:block;width:var(--seat);height:var(--seat);padding:0;border:0;border-bottom:7px solid #3a3f48;border-radius:12px 12px 8px 8px;background:#525862;cursor:pointer;transition:background-color .2s,border-color .2s,box-shadow .3s}
-.seat:hover{background:#6d737e}
-.seat.chosen{background:#f4f3ef;border-bottom-color:#c4c3bd;box-shadow:0 0 30px 4px rgba(255,255,255,.3)} /* taste-skill-ignore : la place choisie s'allume, c'est le retour du geste */
-#flight .seat:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.seats-panel{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 16px;max-width:560px}
-.seats-route{flex:1 0 100%}
-.seats-route{font-size:18px;font-weight:500}
-.seats-time{display:flex;align-items:center;gap:14px;color:var(--flight-muted)}
-#flight .dial{--field:rgba(255,255,255,.06);--paper:#1d222a;--edge:rgba(255,255,255,.14);--tint:rgba(255,255,255,.1);color:#fff}
-#flight .dial-pm button{color:#fff}
-#flight .dial-pm button:disabled{opacity:1;border-color:rgba(255,255,255,.08);color:var(--flight-off-ink)}
-.seats-panel{margin-top:-24px}
-@media (max-width:420px){.plane{--seat:44px;padding:100px 20px 32px}.seat-row{gap:6px;grid-template-columns:var(--seat) var(--seat) 32px var(--seat) var(--seat)}}
-@media (max-height:640px){
-  .seats{justify-content:flex-start;gap:8px;padding:16px}
-  .seats h2{font-size:24px}
-  .plane{padding-top:70px}
-}
+/* L'embarquement, les places et les vues du vol : dash/vol.css. */
 /* Le vol est toujours sur fond sombre, quel que soit le thème : ses boutons ont leurs propres couleurs (--flight-*),
    pas l'encre du thème (en thème sombre, elle est claire : texte clair sur bouton blanc). Le billet garde celles du thème.
    Désactivé : fond gris et texte lisible, jamais tout le bouton en transparence. */
@@ -940,7 +901,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 @media (prefers-reduced-motion:reduce){
   .drop-slot,.swatch i,#wall i,.zoom{transition:none}
   .flight-end,.widget.arrive{animation:none}
-  .seat,.plane{transition:none}
   .breath{transition:none;transform:none}
   .ring .fill{transition:none}
   .me,.out,#menu,.ghost,.primary{transition:none}
@@ -1389,35 +1349,19 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 </main>
 
 <section id="flight" role="dialog" aria-modal="true" aria-label="Vol de focus" hidden>
-  <div class="hublot" id="flight-window" hidden>
-    <div class="hublot-well">
-      <div class="hublot-view" id="flight-view">
-        <div class="flight-terrain flight-runway" aria-hidden="true"></div>
-        <div class="flight-terrain flight-clouds" aria-hidden="true"></div>
-        <div class="flight-terrain flight-coast" aria-hidden="true"></div>
-        <div class="flight-wing" aria-hidden="true"></div>
-        <div class="flight-glass">
-          <div class="flight-pane" aria-hidden="true"></div>
-          <div class="flight-rain" aria-hidden="true"></div>
-          <div class="hublot-shade" role="slider" tabindex="0" aria-label="Store du hublot" aria-orientation="vertical" aria-valuemin="8" aria-valuemax="100"></div>
-        </div>
-      </div>
-      <div class="hublot-frame" aria-hidden="true"></div>
-    </div>
+  <div class="flight-view" id="flight-view" hidden>
+    <div class="flight-hole"><div class="flight-shade" role="slider" tabindex="0" aria-label="Store du hublot" aria-orientation="vertical" aria-valuemin="8" aria-valuemax="100"></div></div>
   </div>
-  <div class="scene" id="flight-scene" aria-hidden="true"></div>
-  <div class="seats" id="flight-seats" hidden></div>
+  <div id="flight-seats" hidden></div>
   <div class="cockpit" id="flight-run" hidden>
-    <div class="flight-brand brand-lockup"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg><span id="flight-name">Vol de focus</span></div>
-    <div class="flight-readout">
-      <div class="flight-clock" id="flight-clock" role="timer" translate="no"></div>
-      <p class="flight-phase" id="flight-phase" role="status"></p>
+    <div class="flight-top">
+      <button id="flight-cancel" type="button">Arrêter le vol</button>
+      <button id="flight-change" type="button"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 7a7 7 0 0 1 12.5-2.5L16 6M16 2v4h-4M16 11a7 7 0 0 1-12.5 2.5L2 12M2 16v-4h4"/></svg><span></span></button>
     </div>
-    <div class="flight-deck">
-      <p class="flight-route" id="flight-route"></p>
-      <p class="flight-eta" id="flight-eta"></p>
+    <div class="flight-bottom">
+      <p><span id="flight-clock-label"></span><strong id="flight-clock" role="timer" aria-labelledby="flight-clock-label flight-clock" translate="no"></strong></p>
+      <p><span id="flight-far-label"></span><strong id="flight-far" translate="no"></strong></p>
     </div>
-    <button class="ghost" id="flight-cancel" type="button">Annuler le vol</button>
   </div>
   <div class="flight-alert" id="flight-alert" role="alert" hidden>
     <h2 id="flight-alert-title"></h2>
@@ -1637,11 +1581,16 @@ const MAX_SCREEN_PAGES = 6, MAX_PAGE_NAME = 24, FAV_MAX = 8, FIRST_PAGE = { id: 
 const MIN_FLIGHT = 5, MAX_FLIGHT = 180, FLIGHT_GRACE = 10000, CANCEL_CONFIRM = 3000;
 // Une durée donne une destination : plus le vol est long, plus on va loin. Ce sont des repères, pas de vrais horaires.
 const ROUTES = [
-  { upTo: 20, code: 'NTE', city: 'Nantes' }, { upTo: 30, code: 'LYS', city: 'Lyon' },
-  { upTo: 50, code: 'GVA', city: 'Genève' }, { upTo: 75, code: 'FCO', city: 'Rome' },
-  { upTo: 105, code: 'LIS', city: 'Lisbonne' }, { upTo: 150, code: 'ATH', city: 'Athènes' },
-  { upTo: MAX_FLIGHT, code: 'IST', city: 'Istanbul' },
+  { upTo: 20, code: 'NTE', city: 'Nantes', at: [-1.55, 47.22] }, { upTo: 30, code: 'LYS', city: 'Lyon', at: [4.84, 45.76] },
+  { upTo: 50, code: 'GVA', city: 'Genève', at: [6.14, 46.2] }, { upTo: 75, code: 'FCO', city: 'Rome', at: [12.5, 41.9] },
+  { upTo: 105, code: 'LIS', city: 'Lisbonne', at: [-9.14, 38.72] }, { upTo: 150, code: 'ATH', city: 'Athènes', at: [23.73, 37.98] },
+  { upTo: MAX_FLIGHT, code: 'IST', city: 'Istanbul', at: [28.98, 41.01] },
 ];
+// De Paris à la destination, à vol d'oiseau, en km.
+function flightKm({ at }) {
+  const r = Math.PI / 180, [x, y] = [2.35, 48.86];
+  return Math.acos(Math.sin(y * r) * Math.sin(at[1] * r) + Math.cos(y * r) * Math.cos(at[1] * r) * Math.cos((x - at[0]) * r)) * 6371;
+}
 const WALLPAPERS = [
   // Fonds peints : générés par code (maquette/fonds-peints/gen.html), sans image source ni droits à citer.
   { id: 'lagune', name: 'Lagune', file: 'peint-lagune.jpg' },
@@ -1741,206 +1690,12 @@ function boardingPass(ticket) {
   return pass;
 }
 
-// Le billet en deux copies du même papier, découpées le long de la même ligne irrégulière : le corps et le talon.
-function ticketPieces(ticket) {
-  const wrap = el('div', 'scene-ticket');
-  const jag = [];
-  for (let y = 0; y <= 100; y += 4) jag.push(`${72 + (y % 8 ? 0.7 : -0.7) * (0.5 + Math.random())}% ${y}%`);
-  const piece = polygon => {
-    const p = el('div', 'piece');
-    const paper = boardingPass(ticket);
-    paper.style.clipPath = `polygon(${polygon})`;
-    p.append(paper);
-    p.style.transformOrigin = '72% 50%';
-    return p;
-  };
-  const main = piece(['0 0', ...jag, '0 100%'].join(','));
-  const stub = piece(['100% 0', ...jag, '100% 100%'].join(','));
-  stub.classList.add('stub');
-  wrap.append(main, stub);
-  return { wrap, main, stub };
-}
-const play = (node, frames, options) => node.animate(frames, { fill: 'forwards', ...options }).finished;
-
-// Le papier cède : des fibres volent, le talon tombe, le billet file vers le passager.
-async function ticketFlies({ wrap, main, stub }) {
-  const rect = wrap.getBoundingClientRect();
-  const shards = Array.from({ length: 22 }, () => {
-    const s = el('i', 'shard');
-    s.style.left = '72%';
-    s.style.top = `${Math.random() * 100}%`;
-    wrap.append(s);
-    const dx = (Math.random() - .5) * rect.width * .7, dy = 120 + Math.random() * 380, dz = (Math.random() - .3) * 500;
-    return play(s, [
-      { transform: 'none', opacity: 1 },
-      { transform: `translate3d(${dx}px,${dy}px,${dz}px) rotate3d(${Math.random()},${Math.random()},${Math.random()},${200 + Math.random() * 500}deg)`, opacity: 0 },
-    ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.3,.1,.7,1)' });
-  });
-  await Promise.all([
-    play(stub, [{ transform: stub.style.transform || 'none', opacity: 1 }, { transform: 'translate3d(170px,560px,-320px) rotateX(-75deg) rotateY(48deg) rotateZ(32deg)', opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.45,.05,.8,.5)' }),
-    play(main, [{ transform: main.style.transform || 'none', opacity: 1 }, { opacity: 1, offset: .5 }, { transform: 'translate3d(-50px,-190px,980px) rotateX(-24deg) rotateY(10deg)', opacity: 0 }], { duration: 950, easing: 'cubic-bezier(.5,0,.8,.4)' }),
-    ...shards,
-  ]);
-}
-
-// Étape 1 : on déchire le billet soi-même, en tirant le talon vers la droite ou vers le bas jusqu'à ce qu'il cède.
-// Le bouton « Déchirer le billet » (souris, clavier) le déchire d'un geste. Renvoie false si on renonce.
-function tearTicket(ticket) {
-  return new Promise(resolve => {
-    const scene = $('flight-scene'), board = $('flight-seats'), still = REDUCED_MOTION();
-    const pieces = ticketPieces(ticket), { wrap, main, stub } = pieces;
-    scene.replaceChildren(wrap);
-    if (!still) wrap.animate([{ transform: 'translateY(50px) rotateX(38deg) rotateY(-24deg) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 750, easing: 'cubic-bezier(.2,1.2,.3,1)' });
-    let pull = 0, from = null, torn = false;
-    // p de 0 (intact) à 1 (sur le point de céder) ; le papier tremble quand il résiste.
-    const pose = p => {
-      const shake = p > .55 && !still ? (Math.random() - .5) * p * 2 : 0;
-      stub.style.transform = `translate(${p * 26 + shake}px,${p * 12}px) rotateZ(${p * 9}deg) rotateY(${p * 14}deg)`;
-      main.style.transform = `translateX(${-p * 7}px) rotateZ(${-p * 1.2 + shake * .2}deg)`;
-    };
-    const finish = value => { board.hidden = true; board.replaceChildren(); resolve(value); };
-    async function rip() {
-      if (torn) return;
-      torn = true;
-      from = null;
-      navigator.vibrate?.(30);
-      for (const b of board.querySelectorAll('button')) b.disabled = true;
-      // Une animation peut rester figée dans un onglet caché : le vol ne doit pas en dépendre.
-      if (!still) await Promise.race([ticketFlies(pieces).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-      scene.replaceChildren();
-      finish(true);
-    }
-    stub.onpointerdown = e => {
-      if (torn || e.button !== 0) return;
-      e.preventDefault();
-      from = { x: e.clientX, y: e.clientY };
-      stub.setPointerCapture(e.pointerId);
-    };
-    stub.onpointermove = e => {
-      if (!from) return;
-      pull = Math.min(Math.max(e.clientX - from.x, (e.clientY - from.y) * .8, 0) / 170, 1);
-      pose(pull);
-      if (pull >= 1) rip();
-    };
-    stub.onpointerup = stub.onpointercancel = () => {
-      if (!from || torn) return;
-      from = null;
-      // Pas assez tiré : le papier revient en place.
-      const was = [stub.style.transform, main.style.transform];
-      pull = 0;
-      pose(0);
-      if (!still) {
-        stub.animate([{ transform: was[0] }, { transform: stub.style.transform }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-        main.animate([{ transform: was[1] }, { transform: main.style.transform }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-      }
-    };
-    const tearNow = button('primary', 'Déchirer le billet', async () => {
-      if (torn) return;
-      if (!still) {
-        // Le même geste, joué tout seul : le papier se tend, tremble, puis cède.
-        await Promise.race([new Promise(done => {
-          const t0 = performance.now();
-          const step = now => { const p = Math.min((now - t0) / 480, 1); pose(p * p); if (p < 1) requestAnimationFrame(step); else done(); };
-          requestAnimationFrame(step);
-        }), new Promise(r => setTimeout(r, 900))]);
-      }
-      rip();
-    });
-    const actions = el('div', 'board-actions');
-    actions.append(tearNow, button('ghost', 'Ne pas partir', () => { if (!torn) { scene.replaceChildren(); finish(false); } }));
-    board.className = 'seats tear';
-    board.replaceChildren(el('p', 'tear-hint', 'Tire le talon pour embarquer'), actions);
-    board.hidden = false;
-    tearNow.focus();
-  });
-}
-
-// Étape 2 : la cabine vue de haut, en perspective, nez au loin. On touche une place, la caméra glisse jusqu'à sa rangée ;
-// on règle la durée avec le même compteur que le widget ; on décolle. Renvoie { seat, minutes }, ou null si on renonce.
-function boardCabin(ticket) {
-  return new Promise(resolve => {
-    const board = $('flight-seats'), still = REDUCED_MOTION();
-    const rows = innerHeight < 640 ? 4 : innerHeight < 860 ? 6 : 7;
-    let minutes = ticket.minutes, chosen = null;
-    const title = el('h2', '', 'Choisis ta place');
-    title.id = 'seats-title';
-    const stage = el('div', 'cabin-stage'), plane = el('div', 'plane'), cabin = el('div', 'cabin');
-    cabin.setAttribute('role', 'group');
-    cabin.setAttribute('aria-labelledby', 'seats-title');
-    const letters = el('div', 'seat-row seat-letters');
-    letters.ariaHidden = 'true';
-    for (const l of ['A', 'C', '', 'D', 'F']) letters.append(el('span', '', l));
-    cabin.append(letters);
-    const seats = [];
-    for (let r = 1; r <= rows; r++) {
-      const row = el('div', 'seat-row');
-      for (const l of ['A', 'C', '', 'D', 'F']) {
-        if (!l) { row.append(Object.assign(el('span', 'seat-num', String(r)), { ariaHidden: 'true' })); continue; }
-        const name = `${r}${l}`, b = button('seat', '', () => pick(b, name, r));
-        b.ariaLabel = `Place ${name}${l === 'A' || l === 'F' ? ', côté hublot' : ''}`;
-        b.setAttribute('aria-pressed', 'false');
-        seats.push(b);
-        row.append(b);
-      }
-      cabin.append(row);
-    }
-    plane.innerHTML = '<svg class="plane-wings" viewBox="0 0 280 90" aria-hidden="true"><path d="M140 6 279 70 279 84 140 52 1 84 1 70z"/></svg>';
-    plane.append(cabin);
-    stage.append(plane);
-
-    const route = el('p', 'seats-route');
-    const showRoute = () => { route.textContent = `Paris → ${ROUTES.find(r => minutes <= r.upTo).city} · ${durationLabel(minutes)}`; };
-    const time = el('div', 'seats-time');
-    time.append(el('span', '', 'Durée du vol'), minuteDial({ value: minutes, min: MIN_FLIGHT, max: MAX_FLIGHT, step: 5, label: 'Durée du vol, en minutes', onInput: v => { minutes = v; showRoute(); }, onCommit: () => {} }));
-    const go = button('primary', 'Décoller', () => takeOff());
-    go.disabled = true;
-    const actions = el('div', 'board-actions');
-    actions.append(go, button('ghost', 'Ne pas partir', () => finish(null)));
-    const panel = el('div', 'seats-panel');
-    panel.append(route, time, actions);
-    showRoute();
-
-    function pick(b, name, row) {
-      if (chosen?.b === b) return;
-      if (chosen) { chosen.b.classList.remove('chosen'); chosen.b.setAttribute('aria-pressed', 'false'); }
-      chosen = { b, name };
-      b.classList.add('chosen');
-      b.setAttribute('aria-pressed', 'true');
-      if (!still) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: .45 }, { transform: 'scale(1.08)' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-      // La caméra glisse le long de la cabine jusqu'à la rangée choisie.
-      plane.style.setProperty('--row', String(row - (rows + 1) / 2));
-      go.disabled = false;
-    }
-    async function takeOff() {
-      for (const b of board.querySelectorAll('button')) b.disabled = true;
-      if (!still) {
-        const fade = board.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' });
-        await Promise.race([fade.finished.catch(() => {}), new Promise(r => setTimeout(r, 500))]);
-        fade.cancel();
-      }
-      finish({ seat: chosen.name, minutes });
-    }
-    const finish = value => { board.hidden = true; board.replaceChildren(); resolve(value); };
-
-    board.className = 'seats';
-    board.replaceChildren(title, stage, panel);
-    board.hidden = false;
-    if (!still) {
-      // L'arrivée dans la cabine : on la voit d'abord à plat et de près, puis la caméra recule et l'incline.
-      plane.classList.add('flat');
-      stage.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' });
-      requestAnimationFrame(() => requestAnimationFrame(() => plane.classList.remove('flat')));
-    }
-    seats[0].focus();
-  });
-}
-
 const REDUCED_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Le store du hublot : on le descend ou le remonte à la main (souris, doigt), ou au clavier, jusqu'à fermer le hublot.
 // Sa position est gardée sur l'appareil.
 (() => {
-  const shade = document.querySelector('.hublot-shade'), view = $('flight-view');
+  const shade = document.querySelector('.flight-shade'), view = $('flight-view');
   const MIN = 8, MAX = 100;
   let at = 15, from = null;
   try { const v = Number(localStorage.getItem('renzvi:store')); if (v >= MIN && v <= MAX) at = v; } catch { /* stockage bloqué : position par défaut */ }
@@ -1949,14 +1704,14 @@ const REDUCED_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matc
     view.style.setProperty('--shade', `${at}%`);
     shade.setAttribute('aria-valuenow', at);
     shade.setAttribute('aria-valuetext', at >= MAX - 2 ? 'Fermé' : at <= MIN + 2 ? 'Ouvert' : `Baissé à ${at} %`);
-    view.style.setProperty('--blind', `${Math.max(0, (at - 15) / .85) / at * 100}%`);
+    view.dataset.store = at; // dessiné par dash/vol-cabine.js
     if (keep) try { localStorage.setItem('renzvi:store', String(at)); } catch { /* pas grave : il reste en place pour ce vol */ }
   }
   set(at, false);
   shade.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     e.preventDefault();
-    from = { y: e.clientY, at, h: view.getBoundingClientRect().height || 1 };
+    from = { y: e.clientY, at, h: shade.parentNode.getBoundingClientRect().height || 1 };
     try { shade.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché : le glisser s'arrêtera au relâché */ }
     shade.classList.add('held');
   });
@@ -1974,39 +1729,7 @@ const REDUCED_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matc
   });
 })();
 
-// Les vols longs prolongent surtout la croisière. Toutes les valeurs se reconstruisent depuis le billet.
-function flightSceneAt(now, endAt, total) {
-  const duration = total / 1000;
-  const seconds = Math.max(0, Math.min(duration, (now - (endAt - total)) / 1000));
-  const takeoff = Math.min(240, duration * .13);
-  const approach = Math.min(360, duration * .15);
-  const descentAt = duration - approach;
-  const ramp = (at, span) => Math.min(1, Math.max(0, (seconds - at) / span));
-  const crossing = (at, width) => ramp(at - width / 2, width);
-  const climb = crossing(takeoff, Math.min(24, takeoff * .3));
-  const dusk = crossing(descentAt, Math.min(36, approach * .3));
-  return {
-    seconds, climb, dusk,
-    phase: seconds < takeoff ? 'takeoff' : seconds < descentAt ? 'cruise' : 'approach',
-    lift: ramp(0, takeoff),
-    descent: ramp(descentAt, approach),
-    warmth: climb * (1 - dusk)
-  };
-}
-
-function paintFlight({ phase, climb, warmth, dusk }) {
-  const scene = $('flight-window');
-  if (scene.dataset.phase !== phase) {
-    scene.dataset.phase = phase;
-    $('flight-phase').textContent = renzviT(phase);
-  }
-  scene.style.setProperty('--rain', 1 - climb);
-  scene.style.setProperty('--warmth', .55 + .45 * warmth - .12 * dusk);
-  scene.style.setProperty('--light', .76 + .24 * warmth - .21 * dusk);
-  scene.style.setProperty('--wing-light', .68 + .32 * warmth - .32 * dusk);
-}
-
-// Le vol : on déchire le billet, on choisit sa place et sa durée dans la cabine, puis le hublot et le compte à rebours.
+// Le vol : on déchire le billet, on choisit sa place (dash/vol-embarquement.js), « Bon vol », puis la cabine (dash/vol-cabine.js) et le compte à rebours.
 function readFlight(key) {
   try {
     const flight = JSON.parse(sessionStorage.getItem(key));
@@ -2044,7 +1767,9 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
   };
   const away = () => document.hidden || (fullscreen && !document.fullscreenElement);
 
-  const viewAt = now => flightSceneAt(now, endAt, total);
+  // La vue du vol est un plus : si elle ne se charge pas, le compte à rebours marche quand même.
+  let vue = null;
+  const chargerVue = () => import('./dash/vol-cabine.js').then(({ Cabine }) => visuals.signal.aborted ? null : vue ??= new Cabine($('flight-view'), visuals.signal)).catch(() => null);
   function tick() {
     if (!flying) return;
     const now = Date.now();
@@ -2066,7 +1791,7 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     if ($('flight-clock').textContent !== time) {
       $('flight-clock').textContent = time;
       document.title = `${time} — ${route.city}`;
-      paintFlight(viewAt(now));
+      $('flight-far').textContent = `${(Math.round(flightKm(route) * remaining / total / 5) * 5).toLocaleString(document.documentElement.lang || 'fr')} km`;
     }
     // Le téléphone rend ce verrou dès qu'on quitte l'onglet : sans ça, l'écran s'éteint au retour et le vol s'annule tout seul.
     if (!document.hidden && wakeLock?.released) { wakeLock = null; keepAwake(); }
@@ -2079,8 +1804,8 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     const seconds = Math.max(0, Math.floor((stoppedAt - (endAt - total)) / 1000));
     if (landed) {
       $('flight-clock').textContent = clockLabel(0);
-      visuals.abort();
     }
+    vue?.figer();
     flying = false;
     clearInterval(ticker);
     clearTimeout(confirmTimer);
@@ -2107,7 +1832,6 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
       const why = interrupted ? 'Vol annulé, tu l’as quitté plus de 10 secondes.' : 'Vol annulé.';
       return close(kept ? `${why} ${kept}` : why);
     }
-    paintFlight(viewAt(endAt));
     $('flight-close').focus();
   }
   // Retour au dashboard : la scène s'efface en reculant un peu (350 ms) et révèle le dashboard resté intact dessous
@@ -2124,9 +1848,8 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
       if (gone) return;
       gone = true;
       visuals.abort();
-      $('flight-scene').replaceChildren();
-      $('flight-seats').hidden = true;
-      $('flight-window').hidden = true;
+      $('flight-seats').replaceChildren();
+      $('flight-seats').hidden = $('flight-view').hidden = true;
       box.hidden = true;
       fade?.cancel();
       for (const part of page) part.inert = false;
@@ -2145,14 +1868,17 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
 
   for (const part of page) part.inert = true;
   $('flight-run').hidden = $('flight-end').hidden = $('flight-alert').hidden = true;
-  $('flight-scene').replaceChildren();
-  $('flight-seats').hidden = true;
+  $('flight-seats').hidden = $('flight-view').hidden = true;
   box.hidden = false;
   // Doit partir tout de suite : le navigateur n'accepte le plein écran que dans la foulée du clic.
   const entered = resumed ? Boolean(resumed.fullscreen && box.requestFullscreen) : box.requestFullscreen ? box.requestFullscreen().then(() => true, () => false) : Promise.resolve(false);
   $('flight-close').onclick = () => close();
   $('flight-cancel').disabled = false;
   $('flight-back').onclick = () => box.requestFullscreen?.().catch(() => {});
+  $('flight-clock-label').textContent = renzviT('timeLeft');
+  $('flight-far-label').textContent = renzviT('distanceLeft');
+  $('flight-change').lastElementChild.textContent = renzviT('changeView');
+  $('flight-change').onclick = () => { vue?.changer().catch(() => {}); };
   $('flight-cancel').textContent = renzviT('cancelFlight');
   $('flight-cancel').onclick = () => {
     if (ended) return;
@@ -2164,40 +1890,61 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     // shortcut: l'iPhone ne propose pas le plein écran aux pages web : l'écran y est couvert et seule la sortie de l'appli annule le vol.
     fullscreen = await entered;
     keepAwake();
-    let choice = resumed ?? departDirect;
+    let choice = resumed ?? departDirect, page = null;
     if (!choice) {
-      if (!await tearTicket(ticket)) return close();
-      choice = await boardCabin(ticket);
-      if (!choice) return close();
+      const etapes = await import('./dash/vol-embarquement.js').catch(() => null);
+      if (!etapes) choice = { minutes, seat: '3A' }; // hors ligne : on décolle sans l'embarquement
+      else {
+        const duree = await etapes.dechirer($('flight-seats'), ticket);
+        if (!duree) return close();
+        setTimeout(chargerVue, 1300); // la cabine se prépare pendant qu'on choisit sa place, une fois l'avion posé
+        const place = await etapes.asseoir($('flight-seats'));
+        if (!place) return close();
+        choice = { minutes: duree, seat: place.seat };
+        const prenom = ticket.name;
+        page = await etapes.bonVol(box, {
+          ...place, titre: prenom ? renzviT('goodFlightName', prenom) : renzviT('goodFlight'),
+          trajet: renzviT('flightTrip', ROUTES.find(r => duree <= r.upTo).city, durationLabel(duree)),
+        });
+      }
     }
-    minutes = choice.minutes;
-    seat = choice.seat;
-    route = ROUTES.find(r => minutes <= r.upTo);
-    total = minutes * 60000;
-    if (minutes !== ticket.minutes) onDuration?.(minutes);
-    endAt = resumed?.endAt ?? Date.now() + total;
-    if (!resumed) remember();
-    delete $('flight-window').dataset.phase;
-    $('flight-window').hidden = false;
-    $('flight-clock').textContent = '';
-    $('flight-name').textContent = box.ariaLabel = renzviT('focusFlight');
-    $('flight-route').textContent = renzviT('flightRouteSeat', route.city, seat);
-    const arrival = new Date(endAt).toLocaleTimeString(document.documentElement.lang || 'fr', { hour: '2-digit', minute: '2-digit' });
-    $('flight-eta').textContent = renzviT('flightArrival', arrival);
-    if (resumed?.landed) return finish(true);
-    if (resumed?.stoppedAt !== undefined) return finish(false, leftAt !== null);
-    flying = true;
-    show('flight-run');
-    $('flight-cancel').focus();
-    addEventListener('visibilitychange', tick);
-    addEventListener('pagehide', depart);
-    addEventListener('pageshow', tick);
-    document.addEventListener('fullscreenchange', tick);
-    ticker = setInterval(tick, 250);
-    tick();
-    if (flying) import('./dash/vol-3d.js').then(({ fly3D }) => {
-      fly3D($('flight-window'), viewAt, visuals.signal);
-    }).catch(() => {}); // La session reste utilisable avec les vues fixes.
+    const decoller = async () => {
+      $('flight-seats').replaceChildren();
+      $('flight-seats').hidden = true;
+      minutes = choice.minutes;
+      seat = choice.seat;
+      route = ROUTES.find(r => minutes <= r.upTo);
+      total = minutes * 60000;
+      if (minutes !== ticket.minutes) onDuration?.(minutes);
+      endAt = resumed?.endAt ?? Date.now() + total;
+      if (!resumed) remember();
+      $('flight-view').hidden = false;
+      $('flight-clock').textContent = '';
+      box.ariaLabel = renzviT('focusFlight');
+      if (resumed?.landed) return finish(true);
+      if (resumed?.stoppedAt !== undefined) return finish(false, leftAt !== null);
+      flying = true;
+      show('flight-run');
+      $('flight-cancel').focus();
+      addEventListener('visibilitychange', tick);
+      addEventListener('pagehide', depart);
+      addEventListener('pageshow', tick);
+      document.addEventListener('fullscreenchange', tick);
+      ticker = setInterval(tick, 250);
+      tick();
+      if (!flying) return;
+      const pret = chargerVue().then(v => {
+        if (!v || !flying) return;
+        v.decoller({ seat, route, endAt, total: total / 1000, nom: renzviT('flightRouteSeat', route.city, seat), arrivee: Boolean(page) });
+        return v.pret;
+      });
+      // « Bon vol » reste affiché le temps que les images arrivent, une seconde au plus.
+      if (page) await Promise.race([pret, new Promise(r => setTimeout(r, 1000))]);
+    };
+    // La même transition que le changement de mode : la cabine s'ouvre en pixels depuis le milieu.
+    if (page && window.folvaPixelMode) await window.folvaPixelMode(decoller, page, box, () => vue?.image());
+    else await decoller();
+    page?.remove();
     return flying;
   })();
 }
@@ -2494,6 +2241,7 @@ const WIDGETS = [
         route: ROUTES.find(r => length <= r.upTo),
         number: `RZ ${100 + length}`,
         passenger: firstName(user) || 'Toi',
+        name: firstName(user),
       });
       function draw() {
         output.textContent = durationLabel(length);

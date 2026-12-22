@@ -1,59 +1,89 @@
+/* Le Vol de focus (maquette validée le 22 déc. 2026) : billet, place, « Bon vol », cabine, carte de nuit. Toujours sombre, quel que soit le thème. */
 body:has(#flight:not([hidden])) #dashboard-entrance{display:none}
-/* All the photographic layers share the coordinates of the 1672 × 941 cabin plate. */
-.hublot{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#1d1c1d;animation:cabin-in .55s ease-out}
-#flight:not([hidden]) .hublot[hidden]{display:block!important;visibility:hidden;animation:none}
-@keyframes cabin-in{from{opacity:0}}
-.hublot-well{position:absolute;left:50%;top:50%;width:max(100%,150dvh);height:100%;transform:translate(-50%,-50%)}
-.hublot-frame,.flight-wing,.flight-rain,.flight-terrain,.flight-pane{position:absolute;inset:0;background-position:center;background-size:100% 100%;pointer-events:none}
-.hublot-frame{background-image:url(../assets/vol/cabine.webp)}
-.hublot-view{position:absolute;left:40.7895%;top:9.5643%;width:33.7919%;height:76.6206%;overflow:hidden;background:#47586d}
-.flight-wing{background-image:url(../assets/vol/aile.webp)}
-.flight-rain{background-image:url(../assets/vol/pluie.webp);opacity:var(--rain,1)}
-.hublot-frame{filter:saturate(var(--warmth,.55)) brightness(var(--light,.76))}
-.flight-wing{filter:saturate(var(--warmth,.55)) brightness(var(--wing-light,.68))}
-.flight-pane{background:linear-gradient(112deg,rgba(207,223,241,.055),transparent 25% 73%,rgba(244,211,167,.07))}
-.flight-terrain{display:none}
-.flight-runway{background-image:url(../assets/vol/piste.webp)}
-.flight-clouds{background-image:url(../assets/vol/nuages.webp)}
-.flight-coast{background-image:url(../assets/vol/cote.webp)}
-.hublot:not([data-model])[data-phase=takeoff] .flight-runway,
-.hublot:not([data-model])[data-phase=cruise] .flight-clouds,
-.hublot:not([data-model])[data-phase=approach] .flight-coast{display:block}
-@media(prefers-reduced-motion:no-preference){
-  .hublot:not([data-model])[data-phase=cruise] .flight-clouds{
-    background-size:118% 100%;animation:flight-cloud-drift 22s linear infinite alternate
-  }
-}
-@keyframes flight-cloud-drift{from{background-position:0% 50%}to{background-position:100% 50%}}
-.hublot-shade{position:absolute;inset:0 0 auto;height:var(--shade,15%);touch-action:none;cursor:grab;outline-offset:-5px}
-.hublot-shade::before{content:"";position:absolute;inset:0 0 auto;height:var(--blind,18%);background:linear-gradient(110deg,#292626,#554b42 44%,#312d2d);border-bottom:2px solid #4e433c;box-shadow:0 3px 6px #0006}
-.hublot-shade.held{cursor:grabbing}
-.cockpit{--edge:clamp(20px,3.5vw,64px);position:absolute;inset:0;pointer-events:none;color:#faf9f7;font-family:"Hanken Grotesk",system-ui,sans-serif;text-shadow:0 1px 8px #08090b70;animation:cabin-in .55s ease-out}
-.flight-brand,.flight-deck,.flight-readout,#flight-cancel{position:absolute}
-.flight-brand{top:max(4.3%,env(safe-area-inset-top));left:max(var(--edge),env(safe-area-inset-left));font-size:clamp(17px,1.45vw,25px)}
-.flight-brand use:not(:first-child){opacity:.85}
-.flight-readout{left:max(7.8%,env(safe-area-inset-left));top:47%;transform:translateY(-50%)}
-.flight-clock{font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-size:clamp(36px,5.4vw,100px);font-weight:540;line-height:1}
-.flight-phase{margin-top:.32em;font-size:clamp(17px,1.85vw,32px);color:#d5d1ce;line-height:1.25}
-.flight-deck,#flight-cancel{bottom:max(4.5%,calc(env(safe-area-inset-bottom) + 12px))}
-.flight-deck{left:max(var(--edge),env(safe-area-inset-left));max-width:56%;text-align:left}
-.flight-route{font-weight:570;font-size:clamp(16px,1.42vw,23px)}
-.flight-eta{margin-top:.2em;color:#d5d1ce;font-size:clamp(14px,1.12vw,19px)}
-#flight #flight-cancel{right:max(var(--edge),env(safe-area-inset-right));min-height:44px;height:auto;padding:8px 19px;border-radius:999px;border:1px solid #f3f0eb85;color:#fff;background:#18171886;font:inherit;pointer-events:auto}
-@media(min-aspect-ratio:2/1){.hublot-well{width:100%;height:112%;}}
-@media(max-aspect-ratio:1/1){
-  .hublot{background:#201f20 url(../assets/vol/paroi.webp) center/cover no-repeat}
-  .hublot-well{left:50%;top:36%;width:min(204vw,110dvh);height:auto;aspect-ratio:1672/941;transform:translate(-57.7%,-50%);mask-image:linear-gradient(transparent,black 7% 92%,transparent);-webkit-mask-image:linear-gradient(transparent,black 7% 92%,transparent)}
-  .flight-brand{top:max(17px,calc(env(safe-area-inset-top) + 9px))}
-  .flight-readout{left:0;right:0;top:71%;text-align:center;transform:translateY(-38%)}
-  .flight-clock{font-size:clamp(46px,min(14vw,9dvh),86px)}
-  .flight-phase{font-size:clamp(17px,2.5dvh,23px)}
-  #flight #flight-cancel{font-size:14px;padding-inline:12px;right:max(14px,env(safe-area-inset-right))}
-  .flight-deck{max-width:54%;left:max(16px,env(safe-area-inset-left))}
-}
-@media(prefers-reduced-motion:reduce){.hublot,.cockpit{animation:none}}
-.flight-model{visibility:hidden;position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
-.flight-glass{position:absolute;inset:0;z-index:2;pointer-events:none;mask:url(../assets/vol/vitre.webp) center/100% 100% no-repeat;-webkit-mask:url(../assets/vol/vitre.webp) center/100% 100% no-repeat}
-.flight-glass .hublot-shade{pointer-events:auto}
-.hublot[data-model] .flight-model{visibility:visible}
-.hublot[data-model] :is(.hublot-frame,.flight-wing){opacity:0}
+#flight{--accent:#fff;--fb-ink:#0b0c0f;--fb-soft:#5b5e66;font-family:var(--sans)}
+
+/* Embarquement */
+.boarding-step{position:absolute;inset:0;overflow:hidden;background:var(--flight-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}
+#flight .fb-stay{position:absolute;z-index:2;left:max(24px,env(safe-area-inset-left));top:max(24px,env(safe-area-inset-top));border-radius:22px}
+.fb-scene{perspective:1200px}
+.fb-ticket{position:relative;display:flex;color:var(--fb-ink)}
+.fb-body{display:flex;flex-direction:column;justify-content:space-between;padding:40px 40px 34px;background:#fff;border-radius:18px 0 0 18px;-webkit-mask:radial-gradient(circle 3px at 100% 6px,transparent 96%,#000) 0 0/100% 12px;mask:radial-gradient(circle 3px at 100% 6px,transparent 96%,#000) 0 0/100% 12px}
+.fb-route{display:flex;align-items:center;gap:36px}
+.fb-code{min-width:178px;font-size:84px;line-height:1;font-weight:700;letter-spacing:-.04em}
+.fb-route>:first-child .fb-code{min-width:0}
+.fb-small{margin-top:8px;font-size:14px;color:var(--fb-soft)}
+.fb-line{flex:1;position:relative;height:24px;min-width:24px;background:repeating-linear-gradient(90deg,#b9bcc3 0 3px,transparent 3px 9px) 0 11px/100% 3px no-repeat}
+.fb-line svg{position:absolute;left:0;top:0;fill:var(--fb-ink)}
+.fb-fields{display:flex;gap:36px;margin:0}
+.fb-fields dt{font-size:13px;color:var(--fb-soft)}
+.fb-fields dd{margin:4px 0 0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fb-stub{position:absolute;cursor:grab;touch-action:none}
+.fb-stub:active{cursor:grabbing}
+.fb-controls{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:24px;width:min(420px,calc(100% - 48px))}
+.fb-time{display:flex;flex-direction:column;gap:12px;width:100%;font-size:15px;color:var(--flight-muted)}
+.fb-time span{display:flex;justify-content:space-between;align-items:baseline}
+.fb-time output{font-size:24px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.fb-time input{width:100%;height:44px;margin:0;--edge:#3a3f49}
+#flight .fb-controls .primary{height:48px;padding:0 24px;border-radius:24px;font-size:16px;font-weight:600}
+.small .fb-body{padding:26px 16px}
+.small .fb-route,.small .fb-fields{gap:14px}
+.small .fb-code{min-width:84px;font-size:40px}
+.small .fb-fields dd{font-size:16px}
+.small .fb-fields>:last-child{display:none}
+.side{flex-direction:row;gap:28px;padding-top:40px}
+.side .fb-controls{width:240px}
+
+/* Places */
+.fb-cam{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+.fb-cam h2{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.fb-hull{position:relative;flex:none;width:356px;height:600px}
+.fb-hull>svg{position:absolute;inset:0;overflow:visible}
+.fb-window{position:absolute;width:14px;height:22px;border-radius:7px;background:#3a3f49;transition:background-color .5s}
+.fb-window.L{left:10px}.fb-window.R{right:10px}
+.fb-window.lit{background:#cfe0f5}
+.fb-rows{position:absolute;left:38px;top:150px;display:grid;gap:14px}
+.fb-row{display:grid;grid-template-columns:56px 56px 32px 56px 56px;gap:6px;align-items:center;justify-items:center;height:58px}
+.seat{--c:#59606c;--c2:#434954;position:relative;width:54px;height:56px;padding:0;border:0;border-radius:14px;background:none;overflow:hidden;cursor:pointer;transition:opacity .26s,scale .26s cubic-bezier(.2,0,0,1)}
+.seat i{position:absolute;display:block;transition:background-color .2s}
+.seat:hover{--c:#747c89;--c2:#5a616d}
+.chosen .seat{opacity:.5;cursor:default}
+.seat[aria-pressed=true]{--c:#fff;--c2:#d5d8de;opacity:1;scale:1.08}
+.seat .back{left:3px;right:3px;top:2px;height:44px;border-radius:14px 14px 8px 8px;background:var(--c)}
+.seat .cushion{left:0;right:0;bottom:0;height:14px;border-radius:6px 6px 9px 9px;background:var(--c2)}
+.seat .belt{top:25px;width:50%;height:9px;background:var(--fb-ink);transform:translateX(-110%);transition:transform .33s cubic-bezier(.2,0,0,1) .3s}
+.seat .l{left:0}
+.seat .r{right:0;transform:translateX(110%)}
+.seat .buckle{left:19px;top:22px;width:16px;height:15px;border-radius:4px;background:#e2a22e;transform:scale(0);transition:transform .26s cubic-bezier(.175,.885,.32,1.6) .62s}
+.seat[aria-pressed=true] :is(.belt,.buckle){transform:none}
+#flight .seat:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* Bon vol */
+.fb-hello{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 20px;background:#fff;color:var(--fb-ink);text-align:center}
+#flight .fb-hello h2{padding-bottom:8px;font-size:clamp(46px,9vw,116px);line-height:1.02;font-weight:700;letter-spacing:-.045em;overflow-wrap:anywhere}
+.fb-hello p{font-size:clamp(17px,1.6vw,21px);color:var(--fb-soft)}
+.fb-hello canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* En vol. Sans WebGL, la photo de la cabine et un ciel uni tiennent lieu de vue. */
+.flight-view{position:absolute;inset:0;overflow:hidden;background:var(--flight-bg)}
+.flight-view::before{content:"";position:absolute;left:50%;top:50%;height:min(98%,119vw);aspect-ratio:1672/941;transform:translate(-57.95%,-47.4%);background:url(../assets/vol/cabine.webp) 0 0/100% 100%,linear-gradient(#5f86b5,#e6b98a) 61.9% 39.8%/33.1% 74.5% no-repeat;filter:brightness(.8)}
+.flight-cabin,.flight-night,.flight-night canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.flight-night{z-index:2;background:var(--fb-ink)}
+.flight-hole{position:absolute;z-index:1;inset:var(--hole,50%);pointer-events:none}
+.flight-shade{position:absolute;inset:0 0 auto;height:max(44px,var(--shade,15%));border-radius:40px;touch-action:none;cursor:grab;pointer-events:auto}
+.flight-shade.held{cursor:grabbing}
+.flight-view:not(:has(.flight-cabin)) .flight-hole,.flight-view[data-vue=dehors] .flight-hole{display:none}
+.cockpit{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.flight-top,.flight-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+#flight .cockpit button{display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;border:0;border-radius:22px;background:#23272f;color:#fff;font-size:15px;font-weight:600;pointer-events:auto;transition:background-color .15s,transform .14s}
+#flight .cockpit button:hover:not(:disabled){background:#343a45}
+#flight .cockpit button:active:not(:disabled){transform:scale(.97)}
+.cockpit svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.flight-bottom{padding:0 4px;font-variant-numeric:tabular-nums}
+.flight-bottom>:last-child{text-align:right}
+.flight-bottom span{display:block;font-size:14px;color:var(--flight-muted)}
+.flight-bottom strong{display:block;margin-top:2px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.flight-alert{z-index:40}
+.flight-end{z-index:4}
+.flight-end:not(.quick)::before{content:"";position:absolute;z-index:-1;inset:-60px -100vw -100px;background:linear-gradient(transparent,var(--flight-bg) 60%)}
+@media (max-width:420px){#flight .cockpit button{padding:0 14px;font-size:14px}.flight-bottom strong{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.seat,.seat i,.fb-window,#flight .cockpit button{transition:none}}
