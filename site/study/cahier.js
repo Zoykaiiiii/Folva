@@ -1,4 +1,4 @@
-// Study S1 : le widget Cahier. On importe un cours une fois (PDF qui contient du texte, ou texte), puis on le lit par
+// Study S1 : le widget Cahier. On importe un cours une fois (PDF, Word, Excel, photo, texte : voir fichiers.js), puis on le lit par
 // chapitres et on y cherche. La liste des cours et leurs chapitres sont dans la table study_courses ; l'original, jamais
 // modifié, et le texte extrait sont dans le stockage privé « cours ». Le texte d'un cours est toujours affiché avec
 // textContent : il n'est jamais interprété comme du HTML ni exécuté.
@@ -128,7 +128,7 @@ function cahierSousTitres(page, start, end) {
     const line = page.slice(at, nl), t = line.trim();
     const after = page.slice(nl + 1, Math.min(end, page.indexOf('\n', nl + 1) < 0 ? end : page.indexOf('\n', nl + 1))).trim();
     const md = /^#{1,6}\s+\S/.test(t);
-    const court = blank && at > start && t.length >= 3 && t.length <= 70 && /^[A-ZÀ-ÖØ-Þ]/.test(t) && !/[.:;,!?…»)]$/.test(t) && after;
+    const court = blank && at > start && t.length >= 3 && t.length <= 70 && !t.includes('\t') && /^[A-ZÀ-ÖØ-Þ]/.test(t) && !/[.:;,!?…»)]$/.test(t) && after;
     if (md || court) {
       push(from, at, false);
       const lead = line.length - line.trimStart().length + (md ? t.match(/^#+\s+/)[0].length : 0);
@@ -211,10 +211,12 @@ async function cahierFigures(page, lib, texte, pause) {
   });
   if (!texte.trim()) return pageEntiere();
   let cursor = 0;
-  const lines = (await page.getTextContent()).items.filter(i => i.str?.trim()).flatMap(i => {
-    const fragment = i.str.trim().normalize('NFC');
+  const items = (await page.getTextContent()).items;
+  const lines = items.filter(i => i.str?.trim()).flatMap(i => {
+    const fragment = formuleTexte(i.str.trim().normalize('NFC'));
     const offset = texte.indexOf(fragment, cursor);
-    if (offset < 0) return [];
+    // Un exposant réécrit (« 2 » devenu « ² ») ne doit pas être retrouvé bien plus loin.
+    if (offset < 0 || (fragment.length < 4 && offset > cursor + 60)) return [];
     cursor = offset + fragment.length;
     const [x, y] = viewport.convertToViewportPoint(i.transform[4], i.transform[5]);
     return [{ offset, x: x / canvas.width, y: y / canvas.height }];
@@ -280,7 +282,21 @@ async function cahierFigures(page, lib, texte, pause) {
     if (union[2] - union[0] >= .08 && union[3] - union[1] >= .065) await ajouter(union, caption);
   }
   for (const rect of valides) if (!used.has(rect)) await ajouter(rect);
-  if (!figures.length && !points.length && matchMedia('(max-width: 727px)').matches) {
+  const vues = figures.length;
+  let apres = 0;
+  for (const f of pdfTexte(items).formules) {
+    const [xa, ya] = viewport.convertToViewportPoint(f.x0 - 3, f.haut), [xb, yb] = viewport.convertToViewportPoint(f.x1 + 3, f.bas);
+    const at = texte.indexOf(f.texte, apres), y = Math.max(0, Math.floor(ya)), x = Math.max(0, Math.floor(xa));
+    const width = Math.min(canvas.width - x, Math.ceil(xb - x)), height = Math.min(canvas.height - y, Math.ceil(yb - y));
+    if (width < 4 || height < 4) continue;
+    if (at >= 0) apres = at + f.texte.length;
+    const crop = Object.assign(el('canvas'), { width, height });
+    crop.getContext('2d').drawImage(canvas, x, y, width, height, 0, 0, width, height);
+    // Un cours importé avant cette version n'a pas la formule réécrite : l'image se pose après la ligne d'à côté.
+    const pres = lines.filter(l => l.y * canvas.height <= yb).at(-1);
+    figures.push({ formule: f.texte, offset: at >= 0 ? at : pres?.offset ?? 0, src: await cahierImage(crop), width, height, largeur: width / viewport.scale * 1.5 });
+  }
+  if (!vues && !points.length && matchMedia('(max-width: 727px)').matches) {
     const { paintImageXObject, paintImageXObjectRepeat, paintInlineImageXObject, paintInlineImageXObjectGroup } = lib.OPS;
     const raster = [paintImageXObject, paintImageXObjectRepeat, paintInlineImageXObject, paintInlineImageXObjectGroup];
     const operations = ops ?? (await page.getOperatorList()).fnArray;
@@ -446,7 +462,7 @@ async function cahierReadPdf(file, onProgress, signal) {
       onProgress(n, pdf.numPages);
       const page = await pdf.getPage(n);
       const content = await page.getTextContent();
-      pages.push(cahierClean(content.items.map(i => (i.str ?? '') + (i.hasEOL ? '\n' : '')).join('')));
+      pages.push(pdfTexte(content.items).texte);
       page.cleanup();
     }
     const outline = [];
@@ -773,7 +789,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       const pages = listOf(data?.pages).filter(p => typeof p === 'string');
       if (!pages.length) throw new Error('texte vide');
       c.chapters = cahierTidy(c.chapters, pages);
-      return { pages, folded: null, drive: data?.drive };
+      const images = listOf(data?.images).filter(i => /^data:image\/(?:webp|png|jpeg);base64,/.test(i?.src) && Number.isInteger(i.offset));
+      return { pages, folded: null, drive: data?.drive, images };
     })();
     texts.set(c.id, promise);
     promise.catch(() => texts.delete(c.id));
@@ -943,7 +960,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     reader.tabIndex = 0;
     reader.ariaLabel = `Texte du chapitre ${ch.title}`;
     if (c.text_chars) reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
-    else reader.append(el('p', 'cahier-alert', "Ce PDF est un scan. Ses pages s’affichent ci-dessous."));
+    else reader.append(el('p', 'cahier-alert', "Ce cours est une image : ses pages s’affichent ci-dessous, sans texte à surligner ni cartes."));
     const source = cahierDriveSource(text.drive);
     if (source) reader.append(source);
     const parts = cahierSlices(text.pages, ch, c.chapters[chapterIndex + 1]);
@@ -1021,17 +1038,34 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       const blocks = [];
       for (const b of cahierSousTitres(pageText, s.start, s.end)) {
         const contents = pageText.slice(b.start, b.end);
-        const cuts = observer && !b.titre ? [...contents.matchAll(/\n[ \t]*\n|(?<=[.!?])\n(?=[A-ZÀ-ÖØ-Þ])/g)].map(m => m.index + m[0].length) : [];
-        let begin = 0;
-        for (const end of [...cuts, contents.length]) {
-          if (end <= begin) continue;
-          const block = el('div', b.titre ? 'cahier-block cahier-sous-titre' : 'cahier-block', contents.slice(begin, end));
-          block.translate = false;
-          Object.assign(block.dataset, { page: s.page, start: b.start + begin });
-          region.append(block);
-          if (!b.titre) blocks.push(block);
-          begin = end;
+        // Un paragraphe par bloc quand une figure ou une formule doit se poser au bon endroit.
+        const parBloc = !b.titre && (observer || text.images?.length);
+        for (const m of b.titre ? [{ start: 0, end: contents.length }] : tableauxDans(contents)) {
+          if (m.table) { region.append(tableauVue(contents.slice(m.start, m.end), s.page, b.start + m.start)); continue; }
+          const morceau = contents.slice(m.start, m.end);
+          const cuts = parBloc ? [...morceau.matchAll(/\n[ \t]*\n|(?<=[.!?])\n(?=[A-ZÀ-ÖØ-Þ])/g)].map(c => c.index + c[0].length) : [];
+          let begin = 0;
+          for (const end of [...cuts, morceau.length]) {
+            if (end <= begin) continue;
+            const block = el('div', b.titre ? 'cahier-block cahier-sous-titre' : 'cahier-block', morceau.slice(begin, end));
+            block.translate = false;
+            Object.assign(block.dataset, { page: s.page, start: b.start + m.start + begin });
+            begin = end;
+            if (!block.textContent.trim()) continue;
+            region.append(block);
+            if (!b.titre) blocks.push(block);
+          }
         }
+      }
+      for (const i of text.images ?? []) {
+        if (i.page !== s.page || i.offset < s.start || i.offset >= s.end) continue;
+        const thumb = button('cahier-figure-thumb', '', () => cahierVisionneuse({ image: i.src, label: 'Illustration du cours', reader, origine: thumb, panneau: box, source: c.title }));
+        thumb.ariaLabel = 'Agrandir : illustration du cours';
+        thumb.append(Object.assign(el('img'), { src: i.src, alt: '', decoding: 'async', width: i.width, height: i.height }));
+        const figure = el('figure', 'cahier-figure');
+        figure.append(thumb);
+        const pres = [...region.querySelectorAll('.cahier-block')].findLast(a => +a.dataset.start <= i.offset);
+        if (pres) (pres.closest('.cahier-tableau') ?? pres).after(figure); else region.prepend(figure);
       }
       batch.append(region);
       if (!observer) continue;
@@ -1046,7 +1080,14 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
           const groupes = new Map();
           for (const f of figures) {
             if (cahierChapterAt(c.chapters, s.page, f.offset) !== chapterIndex) continue;
-            const block = blocks.find(a => +a.dataset.start <= f.offset && f.offset < +a.dataset.start + a.textContent.length) ?? blocks[0];
+            const block = blocks.find(a => +a.dataset.start <= f.offset && f.offset < +a.dataset.start + a.textContent.length) ?? blocks.findLast(a => +a.dataset.start <= f.offset) ?? blocks[0];
+            if (f.formule) {
+              // La vraie formule, découpée dans la page. Son écriture sur une ligne reste pour la recherche et l'IA.
+              const img = Object.assign(el('img', 'cahier-formule'), { src: f.src, alt: f.formule, width: Math.round(f.largeur), height: Math.round(f.largeur * f.height / f.width) });
+              if (!block) region.append(img);
+              else { block.after(img); if (block.textContent.trim() === f.formule) block.classList.add('cahier-formule-texte'); }
+              continue;
+            }
             const label = f.caption || (f.pleinePage ? (ch.title === 'Tout le cours' ? c.title : ch.title) : 'Illustration du cours');
             const source = 'Page ' + (s.page + 1);
             const thumb = button('cahier-figure-thumb', '', async () => {
@@ -1358,7 +1399,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       control?.focus();
     };
     function showFile() {
-      const name = selectedDrive?.name ?? file.files[0]?.name ?? '';
+      const name = selectedDrive?.name ?? (file.files.length > 1 ? renzviT('fichiersChoisis', file.files.length) : file.files[0]?.name ?? '');
       fileRow.hidden = !name;
       chosen.title = chosen.textContent = name;
       fileRow.replaceChildren(selectedDrive ? cahierDriveIcon() : window.renzviIcone('fichier'), chosen);
@@ -1366,8 +1407,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       chooseLabel.textContent = renzviT(isText ? 'chooseText' : 'choosePdf');
       drive.toggleAttribute('data-selected', Boolean(selectedDrive));
       if (!title.value.trim() && name) {
-        const ext = isText ? /\.(txt|md)$/i : /\.pdf$/i;
-        title.value = name.replace(ext, '').trim().slice(0, CAHIER.title);
+        title.value = (selectedDrive?.name ?? file.files[0].name).replace(/\.[a-z0-9]{2,5}$/i, '').trim().slice(0, CAHIER.title);
         if (title.value) clear(title, titleError);
       }
     }
@@ -1428,7 +1468,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       file.value = '';
       selectedDrive = null;
       drive.hidden = text;
-      file.accept = text ? '.txt,.md,text/plain,text/markdown' : '.pdf,application/pdf';
+      file.accept = text ? '.txt,.md,text/plain,text/markdown' : FICHIERS.accept;
+      file.multiple = !text; // plusieurs photos forment un seul cours
       showFile();
       clear(choose, sourceError);
       clear(drive, sourceError);
@@ -1464,7 +1505,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       if (job || selecting) return;
       let f = file.files[0];
       const pasted = isText ? paste.value.trim() : '', name = title.value.trim();
-      const isPdf = !isText, field = selectedDrive ? drive : f || isPdf ? choose : paste;
+      const photos = [...file.files], type = selectedDrive ? 'pdf' : f ? fichierType(f) : 'texte';
+      const isPdf = type === 'pdf' || type === 'photo', field = selectedDrive ? drive : f || !isText ? choose : paste;
       status.textContent = '';
       status.classList.remove('msg');
       clear(title, titleError);
@@ -1472,11 +1514,12 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       clear(drive, sourceError);
       clear(paste, sourceError);
       if (!name) return report(titleError, renzviT('courseNameRequired'), title);
-      if (!f && !pasted && !selectedDrive) return report(sourceError, renzviT(isPdf ? 'pdfRequired' : 'textRequired'), field);
-      if (isPdf && f && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return report(sourceError, renzviT('pdfRequired'), choose);
-      if (!isPdf && f && !/^text\//.test(f.type) && !/\.(txt|md)$/i.test(f.name)) return report(sourceError, renzviT('textFileType'), choose);
-      const max = isPdf ? CAHIER.pdfBytes : CAHIER.textBytes;
-      if (f?.size > max) return report(sourceError, renzviT(isPdf ? 'pdfTooLarge' : 'textTooLarge', max / 1048576), field);
+      if (!f && !pasted && !selectedDrive) return report(sourceError, renzviT(isText ? 'textRequired' : 'pdfRequired'), field);
+      if (type === 'ancien') return report(sourceError, renzviT('fichierAncien'), choose);
+      if (!type || (isText && f && type !== 'texte')) return report(sourceError, renzviT(isText ? 'textFileType' : 'pdfRequired'), choose);
+      if (photos.length > 1 && photos.some(p => fichierType(p) !== 'photo')) return report(sourceError, renzviT('unSeulFichier'), choose);
+      const max = type === 'texte' || type === 'csv' ? CAHIER.textBytes : CAHIER.pdfBytes;
+      if (type !== 'photo' && f?.size > max) return report(sourceError, renzviT(max === CAHIER.textBytes ? 'textTooLarge' : 'pdfTooLarge', max / 1048576), field);
 
       job = new AbortController();
       const signal = job.signal;
@@ -1499,8 +1542,9 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
           f = await selectedDrive.download(signal);
           downloading = false;
         }
-        const original = f ?? new Blob([pasted], { type: 'text/plain' });
-        if (original.size > max) return report(sourceError, renzviT(isPdf ? 'pdfTooLarge' : 'textTooLarge', max / 1048576), field);
+        if (type === 'photo') f = await fichierPhotos(photos);
+        let original = f ?? new Blob([pasted], { type: 'text/plain' });
+        if (original.size > max) return report(sourceError, renzviT(max === CAHIER.textBytes ? 'textTooLarge' : 'pdfTooLarge', max / 1048576), field);
         let lastProgress = -Infinity;
         const read = isPdf
           ? await cahierReadPdf(f, (n, total) => {
@@ -1512,7 +1556,10 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
             progress.value = n;
             status.textContent = renzviT('importProgress', n, total);
           }, signal)
-          : await cahierReadText(original);
+          : await FICHIER_LECTEURS[type](original);
+        // Le stockage ne garde que PDF et texte : d'un fichier Word ou Excel, on garde le texte lu.
+        const converti = !isPdf && type !== 'texte';
+        if (converti) original = new Blob([read.pages.join('\n')], { type: 'text/plain' });
         importedPdf = read.pdf;
         signal.throwIfAborted();
         const chars = read.pages.reduce((n, p) => n + p.trim().length, 0);
@@ -1522,7 +1569,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         const c = {
           id: crypto.randomUUID(), subject: preset.subject?.trim().slice(0, CAHIER.subject) || CAHIER_UNCLASSIFIED,
           title: name.slice(0, CAHIER.title),
-          kind: isPdf ? 'pdf' : 'texte', file_name: (f?.name || 'texte-colle.txt').slice(-200), file_size: original.size,
+          kind: isPdf ? 'pdf' : 'texte', file_name: ((f?.name || 'texte-colle.txt') + (converti ? '.txt' : '')).slice(-200), file_size: original.size,
           page_count: read.pages.length, text_chars: usable ? chars : 0,
           chapters: usable ? cahierGuess(read.pages, read.outline) : [{ id: crypto.randomUUID(), title: 'Tout le cours', page: 0, offset: 0 }],
         };
@@ -1532,7 +1579,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         const files = [pathOf(c, originalName(c)), pathOf(c, 'texte.json')];
         const driveSource = selectedDrive ? { url: cahierDriveUrl(selectedDrive.url) } : undefined;
         let error = (await store.upload(files[0], original, { contentType: isPdf ? 'application/pdf' : 'text/plain', upsert: false })).error;
-        if (!error) error = (await store.upload(files[1], new Blob([JSON.stringify({ v: 1, pages: read.pages, drive: driveSource })], { type: 'application/json' }), { contentType: 'application/json', upsert: false })).error;
+        if (!error) error = (await store.upload(files[1], new Blob([JSON.stringify({ v: 1, pages: read.pages, drive: driveSource, images: read.images?.length ? read.images : undefined })], { type: 'application/json' }), { contentType: 'application/json', upsert: false })).error;
         if (!error) error = (await sb.from('study_courses').insert(c)).error;
         if (error) {
           await store.remove(files);
@@ -1542,7 +1589,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         if (gone) return;
         closeImport();
         courses.push(c);
-        texts.set(c.id, Promise.resolve({ pages: read.pages, folded: null, drive: driveSource }));
+        texts.set(c.id, Promise.resolve({ pages: read.pages, folded: null, drive: driveSource, images: read.images }));
         if (importedPdf) {
           pdfDuCours(c, original, importedPdf);
           importedPdf = null;
@@ -1557,7 +1604,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         else {
           if (!err?.user && !downloading) console.error(err);
           const message = err?.drive ? renzviT(...err.drive) : err?.user ? err.message
-            : renzviT(downloading ? 'driveUnavailable' : saving ? 'importSaveError' : isPdf ? 'pdfUnreadable' : 'textUnreadable');
+            : renzviT(downloading ? 'driveUnavailable' : saving ? 'importSaveError' : isPdf ? 'pdfUnreadable' : type === 'texte' ? 'textUnreadable' : 'fichierIllisible');
           if (downloading) status.textContent = '';
           setBusy(false);
           report(saving ? status : sourceError, message, saving ? null : field);

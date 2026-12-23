@@ -73,7 +73,7 @@ function cahierEtagere({ course, courses, lecture, marques, loadText, importer, 
     const cahier = el('div', 'etagere-blanc'), mots = el('div', 'etagere-debut'), rang = el('div', 'etagere-rang');
     cahier.setAttribute('aria-hidden', 'true');
     cahier.append(el('i'), el('i'));
-    rang.append(button('pap-btn fort', 'Choisir un PDF', () => importer('pdf')), button('pap-btn', 'Coller un texte', () => importer('texte')), button('pap-btn', 'Google Drive', () => importer('drive')));
+    rang.append(button('pap-btn fort', 'Choisir un fichier', () => importer('pdf')), button('pap-btn', 'Coller un texte', () => importer('texte')), button('pap-btn', 'Google Drive', () => importer('drive')));
     mots.append(el('p', '', 'Pose ton premier cours ici'), rang);
     rayon.replaceChildren(cahier, mots);
   }

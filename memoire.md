@@ -1161,5 +1161,10 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - **Onglets** : en haut « Texte » et « Notes », à gauche tous les cours avec les chapitres du cours ouvert. Au téléphone, la gauche ne montre que les chapitres.
 - **Commun** : `study/papeterie.js` et `papeterie.css` (feutres, traits, dessins des couvertures, couleurs des quatre thèmes).
 - **Piège** : un surlignage de carte change son contenu, et la base remet alors son rythme de révision à zéro. `cartesSurligner` le réécrit juste après, en deux requêtes : si la seconde échoue, la carte redevient nouvelle.
-- **Import, vérifié le 23 déc. avec un vrai PDF** : les images du PDF s'affichent ; une fraction ou un exposant sort à plat (« b2 » pour b²) et un tableau perd ses colonnes, seule « Voir la page originale » est fidèle. Une photo (JPG, PNG) ne s'importe pas : PDF, texte ou Google Drive seulement.
+- **Import de tous les fichiers (demande de Damien, 23 déc. ; poussé le jour même)** : `study/fichiers.js` lit Word, Excel, PowerPoint et CSV dans le navigateur (aucun coût, aucun envoi), et transforme des photos en PDF. Aucune migration : le stockage reçoit toujours un PDF ou du texte, donc le fichier Word ou Excel d'origine n'est pas gardé, seulement son texte et ses images.
+  - Tableaux : une ligne = des cellules séparées par une tabulation, affichées en vrai tableau, surlignable. Dans un PDF, ils sont retrouvés par la position des mots.
+  - Formules d'un PDF : découpées dans la page et affichées en image ; le texte garde une écriture sur une ligne (« x = (−b ± √b² − 4ac)/(2a) ») pour la recherche et l'IA.
+  - Les cours déjà importés gardent leur ancien texte : il faut les réimporter pour leurs tableaux.
+  - Limites : une photo ou un scan reste une image (pas de texte, pas de cartes) ; anciens .doc, .xls et .ppt refusés avec un message ; Google Drive ne propose encore que les PDF.
+  - Test : `tests/fichiers.check.cjs`.
 - **Reste** : les textes de Zvi côté serveur (`supabase/functions/ia`) disent encore « Cahier », il faut un déploiement. Safari et un vrai téléphone ne sont pas vérifiés.

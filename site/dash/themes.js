@@ -357,7 +357,7 @@
       return [svg(w, h, `${h > 260 ? livres : ''}<line x1="16" y1="${base + 4}" x2="${w - 16}" y2="${base + 4}" stroke="rgb(255 255 255/.4)" stroke-width="2" stroke-linecap="round"/>`),
         g('t-labl', s.vide ? 'Cours' : `Cours · ${court(s.meta || 'en cours', 20)}`, 'color:#8ff5e4'),
         g('', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;bottom:70px;font:700 22px var(--sans);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
-        g('', s.vide ? 'PDF, texte ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:20px;bottom:50px;font:400 13px var(--sans);opacity:.75'), go];
+        g('', s.vide ? 'PDF, Word, Excel ou photo' : 'Reprends où tu t’es arrêté', 'left:20px;bottom:50px;font:400 13px var(--sans);opacity:.75'), go];
     },
     taches: (s, w, h, ctx) => {
       const r = Math.min(44, h * .27), cx = 20 + r + 12, cy = h / 2;
@@ -518,7 +518,7 @@
       const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click());
       return [ttl('Cours'), k(s.vide ? 'vide' : court(s.meta || 'en cours', 28), 'left:22px;top:46px'), ...(h > 260 ? [barres] : []),
         g('', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:22px;right:22px;bottom:84px;font:700 22px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
-        k(s.vide ? 'PDF, texte ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:22px;bottom:62px'), go];
+        k(s.vide ? 'PDF, Word, Excel ou photo' : 'Reprends où tu t’es arrêté', 'left:22px;bottom:62px'), go];
     },
     taches: (s, w, h, ctx) => {
       const r = Math.min(44, h * .27), cx = 22 + r + 8, cy = h / 2 + 8;
@@ -697,7 +697,7 @@
       lab('plane', 'Vol de focus'), gros(s.route.code, '', 'font-size:40px'), g('t-k', `depuis Paris · RZ ${100 + s.dur}`, 'left:20px;top:100px'), g('e-pied', `${s.dur} min`, 'left:20px;bottom:16px')],
     cahier: (s, w, h, ctx) => {
       const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click(), 't-go e-pill');
-      return [lab('book', 'Cours'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, texte ou Google Drive' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
+      return [lab('book', 'Cours'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, Word, Excel ou photo' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
         ...(h > 260 ? [caps(Array(7).fill(s.vide ? 0 : .12), '', `left:20px;right:20px;top:120px;height:${Math.max(40, h - 210)}px`)] : []), go];
     },
     semaine: (s, w, h) => {

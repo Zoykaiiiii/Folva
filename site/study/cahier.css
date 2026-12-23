@@ -236,3 +236,15 @@ dialog.cahier-visionneuse{position:fixed;inset:0;margin:auto;padding:0;width:min
   @keyframes cahier-viewer-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
   @keyframes cahier-viewer-fade{from{opacity:0}to{opacity:1}}
 }
+
+/* Tableaux et formules d'un cours (fichiers.js). */
+.cahier-tableau{max-width:100%;margin:1em 0;overflow-x:auto}
+.cahier-tableau table{border-collapse:collapse;font-size:.92em;line-height:1.4}
+.cahier-tableau :is(th,td){padding:8px 22px 8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left;vertical-align:top}
+.cahier-tableau th{font-weight:700;border-bottom-width:2px}
+.cahier-tableau .nombre{text-align:right;font-variant-numeric:tabular-nums}
+.cahier-tableau .cahier-block,.widget.cahier-open .cahier-tableau .cahier-block{min-width:4ch;max-width:34ch;margin:0;overflow-wrap:break-word}
+.cahier-tableau .nombre .cahier-block{white-space:nowrap}
+.cahier-formule{display:block;max-width:100%;height:auto;margin:1em 0;mix-blend-mode:multiply}
+.widget.cahier-open[data-papier=nuit] .cahier-formule{filter:invert(1);mix-blend-mode:screen}
+.cahier-formule-texte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
