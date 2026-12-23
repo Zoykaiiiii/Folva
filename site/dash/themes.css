@@ -43,7 +43,6 @@
 :root[data-modele=glow] .widget[data-widget=compte] {background:radial-gradient(120% 120% at 30% 110%,#ff6a4d 0%,#7a1a10 55%,#2a0904 100%)}
 :root[data-modele=glow] .widget[data-widget=taches] {background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
 :root[data-modele=glow] .widget[data-widget=revisions] {background:linear-gradient(155deg,#e0479e,#7a1450)}
-:root[data-modele=glow] .widget[data-widget=etude]:not(.zoomed):has(> .t-face:not([hidden])) {background:radial-gradient(120% 100% at 40% 30%,#3b3486 0%,#17134a 55%,#07061c 100%)}
 :root[data-modele=glow] .widget[data-widget=cartes] {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
 :root[data-modele=glow] .widget[data-widget=habitudes] {background:linear-gradient(160deg,#0fb0d2,#0b5a7a)}
 :root[data-modele=glow] .widget[data-widget=notes] {background:radial-gradient(120% 120% at 50% 30%,#3a3a40,#16161a)}

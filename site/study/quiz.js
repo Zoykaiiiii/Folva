@@ -108,7 +108,7 @@ function quizWidget({ body, meta, data, save, sb }) {
     if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes questions n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
     if (mode === 'new' || mode === 'edit') return drawForm();
     if (mode === 'import') return drawImport();
-    if (!questions.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Écris une question, importe un CSV, ou génère un quiz depuis un chapitre du Cahier.'));
+    if (!questions.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Écris une question, importe un CSV, ou génère un quiz depuis un chapitre de tes cours.'));
     if (mode === 'list') return drawList();
     if (mode === 'play' && session) return session.index < session.ids.length ? drawQuestion() : drawDone();
     drawStart();

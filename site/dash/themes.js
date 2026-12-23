@@ -68,8 +68,7 @@
   const big = (text, style) => Object.assign(div('t-big', text), style ? { style } : {});
   const bouton = (text, fn, cls = 't-go') => { const b = Object.assign(document.createElement('button'), { type: 'button', className: cls, textContent: text }); b.addEventListener('click', fn); return b; };
   // Étoiles placées toujours au même endroit (pas de hasard d'un rendu à l'autre), en zigzag de gauche à droite.
-  const etoiles = (n, w, h, m = Math.min(n, 14)) => Array.from({ length: m }, (_, i) => ({ x: Math.round(w * (.08 + .84 * (i + .5) / m)), y: Math.round(h * (.18 + .5 * ((i * 37) % 11) / 10)) }));
-  const relier = (put, a, b, f) => { const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)); for (let i = 2; i < n - 1; i += 2) put(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, f); };
+
   const nombre = t => parseInt(/\d+/.exec(t || '')?.[0] ?? '0', 10);
   const court = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   const items = (ctx, type) => (Array.isArray(ctx.peer(type)?.items) ? ctx.peer(type).items : []);
@@ -123,13 +122,13 @@
     },
     cahier(ctx) {
       return {
-        etat: () => { const vide = /Importer un cours/.test(ctx.body.innerText) && !ctx.body.querySelector('[data-course],.cahier-course,.course'); const titre = ctx.body.querySelector('h3,.cahier-title,.course-title')?.textContent?.trim(); return { vide, titre: titre || 'Ton cahier', meta: ctx.meta.textContent }; },
+        etat: () => { const vide = !!ctx.body.querySelector('.cahier-book-vide'), titre = ctx.body.querySelector('.cahier-livre-titre')?.textContent?.trim(); return { vide, titre: titre || 'Tes cours', meta: ctx.meta.textContent }; },
         pixel: (s, w, h) => [px(...dim(w, h), put => {
           const livres = [[5, 6, 20, 2], [12, 5, 24, 1], [18, 7, 18, 2], [26, 6, 27, -1], [33, 7, 22, 0], [41, 5, 17, 0], [47, 6, 25, 0]];
           livres.forEach(([x, lw, lh, g]) => { for (let i = 0; i < lw; i++) for (let j = 0; j < lh; j++) put(x + i, 44 - j, s.vide ? GRIS[0] : g < 0 ? OR : GRIS[g]); });
           cadre(put, 55, 26, 6, 19, GRIS[1], 2); glyphe(put, '+', 56, 33, GRIS[2]);
           for (let x = 3; x < 66; x++) put(x, 45, GRIS[3]);
-        }), mono(s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:14px;top:14px;font-size:15px'), tag('Cahier', s.vide ? 'vide' : court(s.meta || 'en cours', 14)), bouton(s.vide ? 'Importer ▸' : 'Reprendre ▸', () => ([...ctx.body.querySelectorAll('button')].find(x => /Importer un cours|Ouvrir|Reprendre/.test(x.textContent)) ?? { click: ctx.open }).click())],
+        }), mono(s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:14px;top:14px;font-size:15px'), tag('Cours', s.vide ? 'vide' : court(s.meta || 'en cours', 14)), bouton(s.vide ? 'Importer ▸' : 'Reprendre ▸', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click())],
       };
     },
     semaine(ctx) {
@@ -166,16 +165,8 @@
     },
     cartes(ctx) {
       return {
-        etat: () => ({ n: /Crée ta première carte/.test(ctx.body.innerText) ? 0 : nombre(ctx.meta.textContent), meta: ctx.meta.textContent }),
+        etat: () => ({ n: nombre(ctx.meta.textContent), meta: ctx.meta.textContent }),
         pixel: s => [px(...S, put => { cadre(put, 6, 3, 21, 17, GRIS[3]); glyphe(put, '?', 11, 5, s.n ? OR : GRIS[1], 2); }), big(String(s.n)), tag('Cartes', s.n ? court(s.meta, 14) : 'à créer')],
-      };
-    },
-    // Mon espace Study : une étoile par chapitre (jusqu'à 14), reliées cours par cours dans l'ordre.
-    etude(ctx) {
-      return {
-        etat: () => { const t = ctx.body.querySelector('.etude-sum')?.textContent ?? ''; const cours = +(/(\d+) cours/.exec(t)?.[1] ?? 0), chap = +(/(\d+) chapitre/.exec(t)?.[1] ?? 0); return { cours, chap, vide: !cours }; },
-        clic: () => ctx.body.querySelector('.etude-foot .primary')?.click(),
-        pixel: s => [px(...L, (put, W, H) => { const pts = etoiles(Math.max(s.chap, 5), W, H - 8); pts.forEach((p, i) => { if (i && i < s.chap) relier(put, pts[i - 1], p, GRIS[1]); }); pts.forEach((p, i) => { const c = i < s.chap ? OR : GRIS[0]; put(p.x, p.y, c); if (i < s.chap) { put(p.x - 1, p.y, c); put(p.x + 1, p.y, c); put(p.x, p.y - 1, c); put(p.x, p.y + 1, c); } }); }), big(String(s.chap)), tag('Mon espace', s.vide ? 'à remplir' : `${s.cours} cours`)],
       };
     },
     habitudes(ctx) {
@@ -361,12 +352,12 @@
     cahier: (s, w, h, ctx) => {
       const hs = [120, 140, 110, 150, 128, 100, 136], k = Math.min(1, (h - 120) / 240), base = h - 128;
       const livres = hs.map((hh, i) => { const x = 26 + i * 40, y = base - hh * k; return i === 3 && !s.vide ? `<rect x="${x}" y="${y}" width="30" height="${hh * k}" rx="6" fill="#8ff5e4" opacity=".6" style="filter:blur(6px)"/><rect x="${x}" y="${y}" width="30" height="${hh * k}" rx="6" fill="#b9fff2"/>` : `<rect x="${x}" y="${y}" width="30" height="${hh * k}" rx="6" fill="rgb(255 255 255/${s.vide ? .12 : .18 + (i % 3) * .1})"/>`; }).join('');
-      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => ([...ctx.body.querySelectorAll('button')].find(x => /Importer un cours|Ouvrir|Reprendre/.test(x.textContent)) ?? { click: ctx.open }).click());
+      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click());
       go.style.color = '#0b4f49';
       return [svg(w, h, `${h > 260 ? livres : ''}<line x1="16" y1="${base + 4}" x2="${w - 16}" y2="${base + 4}" stroke="rgb(255 255 255/.4)" stroke-width="2" stroke-linecap="round"/>`),
-        g('t-labl', s.vide ? 'Cahier' : `Cahier · ${court(s.meta || 'en cours', 20)}`, 'color:#8ff5e4'),
+        g('t-labl', s.vide ? 'Cours' : `Cours · ${court(s.meta || 'en cours', 20)}`, 'color:#8ff5e4'),
         g('', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;bottom:70px;font:700 22px var(--sans);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
-        g('', s.vide ? 'PDF, photo ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:20px;bottom:50px;font:400 13px var(--sans);opacity:.75'), go];
+        g('', s.vide ? 'PDF, texte ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:20px;bottom:50px;font:400 13px var(--sans);opacity:.75'), go];
     },
     taches: (s, w, h, ctx) => {
       const r = Math.min(44, h * .27), cx = 20 + r + 12, cy = h / 2;
@@ -386,12 +377,6 @@
       [[-9, .25], [6, .45]].forEach(([r, o]) => pile.append(el('i', `position:absolute;inset:0;border-radius:12px;background:rgb(255 255 255/${o});transform:rotate(${r}deg)`)));
       pile.append(el('b', 'position:absolute;inset:0;border-radius:12px;background:#fff;color:#a8236c;display:flex;align-items:center;justify-content:center;font:800 30px var(--sans);box-shadow:0 0 28px rgb(255 160 210/.7)', String(s.n)));
       return [g('t-lab', 'Révisions', 'font-size:11px;top:14px;right:16px;color:#ffc2e2'), pile, g('t-foot', s.n ? 'à revoir' : 'rien à revoir', 'color:#ffc2e2')];
-    },
-    etude: (s, w, h) => {
-      const pts = etoiles(Math.max(s.chap, 5), w, h - 60);
-      const lignes = pts.map((p, i) => i && i < s.chap ? `<line x1="${pts[i - 1].x}" y1="${pts[i - 1].y + 20}" x2="${p.x}" y2="${p.y + 20}" stroke="rgb(196 190 255/.5)" stroke-width="1.5"/>` : '').join('');
-      const astres = pts.map((p, i) => i < s.chap ? `<circle class="t-scint" style="animation-delay:${(i * .37) % 2.4}s" cx="${p.x}" cy="${p.y + 20}" r="9" fill="#a5b4fc" opacity=".35"/><circle cx="${p.x}" cy="${p.y + 20}" r="3.5" fill="#fff"/>` : `<circle cx="${p.x}" cy="${p.y + 20}" r="2" fill="rgb(255 255 255/.3)"/>`).join('');
-      return [g('t-lab', 'Mon espace', 'color:#c4beff'), svg(w, h, lignes + astres), g('', s.vide ? 'Ton ciel est vide' : `${s.chap} étoiles`, 'left:20px;bottom:38px;font:700 20px var(--sans)'), g('', s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:20px;bottom:18px;font:400 12px var(--sans);opacity:.8')];
     },
     cartes: s => [g('t-lab', 'Flashcards', 'font-size:11px;top:14px;right:16px;color:#c4beff'),
       g('', '?', `left:30px;top:42px;width:108px;height:70px;border-radius:12px;background:#fff;color:#2a218f;display:flex;align-items:center;justify-content:center;font:400 44px Georgia,serif;box-shadow:0 0 34px rgb(150 140 255/${s.n ? .8 : .3})`),
@@ -530,10 +515,10 @@
     cahier: (s, w, h, ctx) => {
       const barres = g('', '', `left:22px;right:22px;top:84px;height:${Math.max(40, h - 260)}px;display:flex;align-items:flex-end;gap:12px`);
       [96, 120, 84, 136, 108, 72, 116].forEach((hh, i) => barres.append(el('i', `width:28px;height:${hh / 136 * 100}%;border-radius:14px;background:${s.vide ? '#1c1c1f' : i === 3 ? V : i < 3 ? '#3a3a3e' : '#232326'}`)));
-      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => ([...ctx.body.querySelectorAll('button')].find(x => /Importer un cours|Ouvrir|Reprendre/.test(x.textContent)) ?? { click: ctx.open }).click());
-      return [ttl('Cahier'), k(s.vide ? 'vide' : court(s.meta || 'en cours', 28), 'left:22px;top:46px'), ...(h > 260 ? [barres] : []),
+      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click());
+      return [ttl('Cours'), k(s.vide ? 'vide' : court(s.meta || 'en cours', 28), 'left:22px;top:46px'), ...(h > 260 ? [barres] : []),
         g('', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:22px;right:22px;bottom:84px;font:700 22px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
-        k(s.vide ? 'PDF, photo ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:22px;bottom:62px'), go];
+        k(s.vide ? 'PDF, texte ou Google Drive' : 'Reprends où tu t’es arrêté', 'left:22px;bottom:62px'), go];
     },
     taches: (s, w, h, ctx) => {
       const r = Math.min(44, h * .27), cx = 22 + r + 8, cy = h / 2 + 8;
@@ -552,12 +537,6 @@
       ['#232326', '#3a3a3e', s.n ? R : '#48484d'].forEach((c, i) => pile.append(el('i', `position:absolute;left:${i * 6}px;top:${12 - i * 6}px;width:44px;height:58px;border-radius:12px;background:${c}`)));
       const bas = g('', '', 'left:22px;bottom:18px'); bas.append(el('div', 'font:800 44px/1 var(--sans);letter-spacing:-.03em', String(s.n)), el('div', 'font:400 12px var(--sans);color:#8e8e93', s.n ? 'à revoir' : 'rien à revoir'));
       return [ttl('Révisions'), bas, pile];
-    },
-    etude: (s, w, h) => {
-      const pts = etoiles(Math.max(s.chap, 5), w - 110, h - 70);
-      const lignes = pts.map((p, i) => i && i < s.chap ? `<line x1="${pts[i - 1].x}" y1="${pts[i - 1].y + 40}" x2="${p.x}" y2="${p.y + 40}" stroke="#3a3a3e" stroke-width="2"/>` : '').join('');
-      const astres = pts.map((p, i) => `<circle cx="${p.x}" cy="${p.y + 40}" r="${i < s.chap ? 6 : 3}" fill="${i < s.chap ? (i === s.chap - 1 ? V : '#fff') : '#2a2a2d'}"/>`).join('');
-      return [ttl('Mon espace Study'), k(s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:22px;top:46px'), svg(w, h, lignes + astres), bulle(String(s.chap), 'CHAP.', 'right:16px;bottom:16px;width:70px;height:70px;flex-direction:column;font-size:22px')];
     },
     cartes: s => [ttl('Flashcards'), g('', String(s.n), 'left:22px;top:52px;font:800 40px var(--sans);letter-spacing:-.03em'), k(s.n ? court(s.meta, 22) : 'à créer', 'left:22px;bottom:20px')],
     habitudes: (s, w, h, ctx) => {
@@ -717,8 +696,8 @@
     vol: (s, w, h) => [svg(w, h, `<g stroke="#232428" stroke-width="10" stroke-linecap="round" fill="none"><path d="M${w * .54} -10V${h + 10}M${w * .71} -10V${h + 10}M${w * .88} -10V${h + 10}M${w * .43} ${h * .24}H${w + 10}M${w * .43} ${h * .6}H${w + 10}M${w * .43} ${h * .9}H${w + 10}"/></g><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:var(--ev)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="blur(3px)"/><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:color-mix(in srgb,var(--ev) 55%,#fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M${w * .71} ${h * .7}l-9 16 9-5 9 5z" fill="#fff"/>`),
       lab('plane', 'Vol de focus'), gros(s.route.code, '', 'font-size:40px'), g('t-k', `depuis Paris · RZ ${100 + s.dur}`, 'left:20px;top:100px'), g('e-pied', `${s.dur} min`, 'left:20px;bottom:16px')],
     cahier: (s, w, h, ctx) => {
-      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => ([...ctx.body.querySelectorAll('button')].find(x => /Importer un cours|Ouvrir|Reprendre/.test(x.textContent)) ?? { click: ctx.open }).click(), 't-go e-pill');
-      return [lab('book', 'Cahier'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, photo ou Google Drive' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
+      const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click(), 't-go e-pill');
+      return [lab('book', 'Cours'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, texte ou Google Drive' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
         ...(h > 260 ? [caps(Array(7).fill(s.vide ? 0 : .12), '', `left:20px;right:20px;top:120px;height:${Math.max(40, h - 210)}px`)] : []), go];
     },
     semaine: (s, w, h) => {
@@ -739,7 +718,6 @@
     },
     revisions: s => [lab('loop', 'Révisions'), gros(s.n), g('t-k', s.n ? 'à revoir' : 'rien à revoir', 'left:20px;top:94px'), barre(Math.min(1, s.n / 30), s.n > 20 ? 'e-r' : 'e-a', 'left:20px;right:20px;bottom:24px')],
     cartes: s => [lab('cards', 'Flashcards'), gros(s.n), g('t-k', s.n ? court(s.meta, 22) : 'à créer', 'left:20px;top:94px'), barre(s.n ? 1 : 0, '', 'left:20px;right:20px;bottom:24px')],
-    etude: s => [lab('star', 'Mon espace Study'), gros(s.chap, 'chap.'), g('t-k', s.vide ? 'Importe un cours' : `${s.cours} cours`, 'left:20px;top:94px'), caps(remplir(Math.min(8, Math.max(4, s.chap)), s.chap ? 1 : 0), '', 'left:18px;right:18px;bottom:18px;height:30px')],
     habitudes: (s, w, h, ctx) => {
       if (!s.l.length) return [lab('check', 'Habitudes'), g('t-k', 'Une habitude par jour', 'left:20px;top:52px'), ajouter(ctx)];
       const rangs = s.l.map((x, r) => { const d = g('e-rang', '', `left:20px;right:20px;top:${58 + r * 52}px`); d.append(el('span', '', court(x.nom, 10)), caps(x.faits.map(f => (f ? 1 : 0)), '', 'position:static;flex:1;height:40px')); return d; });

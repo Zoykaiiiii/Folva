@@ -10,7 +10,6 @@
     quiz: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5Z"/><path d="M10 8.6a2 2 0 1 1 2.7 1.9c-.5.2-.7.6-.7 1v.3"/><path d="M12 14h.01"/>',
     schemas: '<circle cx="6.5" cy="12" r="3"/><rect x="14" y="3.5" width="6.5" height="5" rx="1.5"/><rect x="14" y="15.5" width="6.5" height="5" rx="1.5"/><path d="M9.2 10.6 14 6.6M9.2 13.4 14 17.4"/>',
     guide: '<path d="M12 21V3M12 5h6l2 2.25L18 9.5h-6M12 12H6l-2 2.25L6 16.5h6"/>',
-    etude: '<circle cx="5" cy="17" r="1.5"/><circle cx="10" cy="7" r="1.5"/><circle cx="19" cy="5" r="1.5"/><circle cx="16" cy="16" r="1.5"/><path d="M5.7 15.6 9.3 8.4M11.5 6.7l6-1.3M18.6 6.5l-2.2 8M14.5 16.1l-8 .8"/>',
     vol: '<path d="M21 3 3 10.5l7 3 3 7.5Z"/><path d="m10 13.5 4.5-4.5"/>',
     taches: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><path d="m5.6 7.1 1.2 1.2 2.1-2.4"/><path d="M14 7h6.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M14 17h6.5"/>',
     bonjour: '<path d="M3 17h18M5 20h14M7 14a5 5 0 0 1 10 0M12 3v3M3.5 8l2.5 1.5M20.5 8 18 9.5"/>',

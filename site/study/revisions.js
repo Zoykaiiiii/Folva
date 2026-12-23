@@ -55,7 +55,7 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     draw();
     try { cards = await cartesLoad(sb); } catch { if (!gone) { state = 'error'; draw(); } return; }
     if (gone) return;
-    for (const c of cards) c.holes = cartesValidHoles(c.front, c.holes);
+    for (const c of cards) c.holes = cartesPropres(c);
     if (deck && !cards.some(c => c.deck === deck)) deck = '';
     state = 'ready';
     rebuild();
@@ -72,7 +72,7 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     meta.textContent = '';
     if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes révisions…'));
     if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes révisions n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
-    if (!cards.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Crée des cartes dans le widget Flashcards ou depuis le Cahier : celles à revoir arrivent ici chaque jour.'));
+    if (!cards.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Crée des cartes dans le widget Flashcards ou depuis un cours : celles à revoir arrivent ici chaque jour.'));
     const card = cards.find(c => c.id === queue[0]);
     if (!card) return drawDone();
     meta.textContent = libre ? `Entraînement · ${plural(queue.length, 'carte')} restante${queue.length > 1 ? 's' : ''}` : `${queue.length} aujourd'hui`;
@@ -173,6 +173,8 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     if (!libre && c.id !== queue[0] && !revisionsDue(c, revisionsDayEnd())) queue = queue.filter(id => id !== c.id);
     if (!busy) draw();
   };
+  // Surlignée dans Flashcards : la version a changé, la réponse suivante doit partir avec la bonne.
+  const onTraits = e => { const c = cards.find(x => x.id === e.detail.id); if (c) Object.assign(c, e.detail.fields); };
   const onWake = () => {
     if (document.hidden || state !== 'ready' || dayKey(new Date()) === day) return;
     day = dayKey(new Date());
@@ -185,6 +187,7 @@ function revisionsWidget({ body, meta, data, save, sb }) {
   box.addEventListener('keydown', onKey);
   document.addEventListener('renzvi:cartes', load);
   document.addEventListener('renzvi:reponse', onAnswer);
+  document.addEventListener('renzvi:traits', onTraits);
   document.addEventListener('visibilitychange', onWake);
   load();
   return () => {
@@ -193,6 +196,7 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     box.removeEventListener('keydown', onKey);
     document.removeEventListener('renzvi:cartes', load);
     document.removeEventListener('renzvi:reponse', onAnswer);
+    document.removeEventListener('renzvi:traits', onTraits);
     document.removeEventListener('visibilitychange', onWake);
   };
 }

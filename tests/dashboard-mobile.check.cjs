@@ -147,6 +147,7 @@ async function fits(card, selectors) {
         await cahier.locator('.cahier-livre-open').click();
         await cahier.and(page.locator('.cahier-open')).waitFor();
         assert.equal(await cahier.locator('.cahier-title').innerText(), chapter);
+        await cahier.getByRole('button', { name: 'Reprendre' }).click(); // l'étagère d'abord, puis la page
         const paragraph = cahier.locator('.cahier-block').filter({ hasText: excerpt });
         await paragraph.click({ clickCount: 3 });
         const selected = await page.evaluate(() => String(getSelection()).trim());

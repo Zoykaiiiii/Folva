@@ -29,8 +29,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="install.css">
+<link rel="stylesheet" href="study/papeterie.css">
 <link rel="stylesheet" href="study/cahier.css">
 <link rel="stylesheet" href="study/carnet.css">
+<link rel="stylesheet" href="study/etagere.css">
 <link rel="stylesheet" href="study/cartes.css">
 <link rel="stylesheet" href="dash/dash.css">
 <link rel="stylesheet" href="dash/vol.css">
@@ -1409,6 +1411,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 
 <script src="dash/icones.js"></script>
 <script src="dash/strings.js"></script>
+<script src="study/papeterie.js"></script>
+<script src="study/etagere.js"></script>
 <script src="study/carnet.js"></script>
 <script src="study/cahier.js"></script>
 <script src="vendor/ts-fsrs-5.4.2/index.umd.js"></script>
@@ -2191,11 +2195,11 @@ const BONJOUR = {
 
 const WIDGETS = [
   {
-    id: 'cahier', title: 'Cahier', size: 'l', desc: 'Ton cours importé une fois, rangé par chapitres, pour lire et chercher.',
+    id: 'cahier', title: 'Cours', size: 'l', desc: 'Tes cours en cahiers : lis, surligne, et fais-en des cartes.',
     render: cahierWidget,
   },
   {
-    id: 'cartes', title: 'Flashcards', desc: 'Tes cartes de révision, créées depuis le cahier ou importées en CSV.',
+    id: 'cartes', title: 'Flashcards', desc: 'Choisis un cours, l’IA en fait des cartes à réviser.',
     render: cartesWidget,
   },
   {
@@ -2213,12 +2217,6 @@ const WIDGETS = [
   {
     id: 'guide', title: 'Guide Study', labo: true, desc: 'Ta première révision pas à pas : un cours, des cartes, une séance.',
     render: guideWidget,
-  },
-  {
-    // Présentations des cours (Arbre d'abord), prévues pour le Pro : en labo tant que l'abonnement n'existe pas.
-    // N'enregistre rien dans widget_state : associations et notes ont leurs tables, les préférences restent sur l'appareil.
-    id: 'etude', title: 'Mon espace Study', labo: true, size: 'm', desc: 'Tes cours en arbre : chapitres, notes et flashcards reliés.',
-    render: ctx => chillLazy('study/etude.js', 'etudeWidget')(ctx),
   },
   {
     id: 'vol', title: renzviT('focusFlight'), desc: 'Déchire ton ticket et décolle en plein écran.',
@@ -3402,7 +3400,7 @@ WIDGETS.push(
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
 // Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas ; jamais dans un mode par défaut sans le labo.
-const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
+const PAYANT = new Set(['quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
 // shortcut: les cadenas sont côté navigateur seulement ; l'IA est déjà protégée par les crédits du serveur, le reste est cosmétique.
 // À vérifier côté serveur (renzvi_plan) avant d'ouvrir le paiement.
@@ -3412,9 +3410,9 @@ const GRATUIT_PAGES = 1;
 // Un objectif de l'année en Gratuit, trois avec Pro et Worker, tous modes confondus (Damien, 23 déc. 2026). Un objectif par widget.
 const OBJECTIFS_MAX = 3;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours importé`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz et Schémas', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
 };
 let planActuel = 'gratuit';
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
@@ -3552,15 +3550,15 @@ if (!sb) {
   addEventListener('beforeunload', e => { if (pending.size || saving || ecritureZvi) e.preventDefault(); });
 
   function coursPourZvi(action, resoudre) {
-    if (!mounted.has('cahier')) return { ok: false, message: 'Ajoute le Cahier à ton tableau pour ouvrir un cours.' };
-    const detail = { titre: action.cible, chapitre: action.chapitre, resoudre, ok: false, message: 'Le Cahier est en cours de chargement.' };
+    if (!mounted.has('cahier')) return { ok: false, message: 'Ajoute le widget Cours à ton tableau pour ouvrir un cours.' };
+    const detail = { titre: action.cible, chapitre: action.chapitre, resoudre, ok: false, message: 'Tes cours sont en train de charger.' };
     document.dispatchEvent(new CustomEvent('renzvi:zvi-cours', { detail }));
     return detail;
   }
   function resoudreOutilZvi(demande, idEtape) {
     const action = { ...demande };
     if (action.type === 'annotation_creer') {
-      const detail = { message: 'Sélectionne le passage à annoter dans ton Cahier.' };
+      const detail = { message: 'Sélectionne le passage à annoter dans ton cours.' };
       document.dispatchEvent(new CustomEvent('renzvi:zvi-selection', { detail }));
       return detail.selection ? { ok: true, action, scope: { selection: detail.selection } } : { ok: false, message: detail.message };
     }
@@ -3682,7 +3680,7 @@ if (!sb) {
       return { ok: vue.current() === index, message: vue.current() === index ? `« ${cible.name} » ouverte.` : 'La page affichée a changé.' };
     }
     if (type === 'cours_ouvrir' || type === 'chapitre_ouvrir') {
-      if (!await goFav('cahier')) return { ok: false, message: 'Le Cahier est indisponible.' };
+      if (!await goFav('cahier')) return { ok: false, message: 'Le widget Cours est indisponible.' };
       const cours = coursPourZvi(args, false);
       return { ok: cours.ok, message: cours.message };
     }
@@ -3917,7 +3915,7 @@ if (!sb) {
   }
 
   // Ces widgets ont déjà leur propre grande vue.
-  const OWN_ZOOM = ['cahier', 'etude', 'vol', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre'];
+  const OWN_ZOOM = ['cahier', 'vol', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre'];
   function mount(w, user, arriving) {
     // Widget payant gardé à l'écran d'un compte Gratuit : pas affiché, mais jamais retiré de la liste (rien n'est perdu
     // si le plan Pro tarde à se charger ; loadPlan l'affiche ensuite).
@@ -4291,7 +4289,9 @@ if (!sb) {
   }
 
   // « Revoir dans le cours » depuis une carte : si le Cahier est sur une autre page, on y va (il fait le reste).
-  document.addEventListener('renzvi:revoir', e => { if (!e.detail.reader && !document.body.classList.contains('cahier-lock') && mounted.has('cahier') && pageOf('cahier') !== currentPage) showPage(pageOf('cahier')); });
+  document.addEventListener('renzvi:revoir', e => { if (e.detail.reader) return; if (zoomed) zoom(null); if ( !document.body.classList.contains('cahier-lock') && mounted.has('cahier') && pageOf('cahier') !== currentPage) showPage(pageOf('cahier')); });
+  // « Depuis un cours » (Flashcards) : l'étagère s'ouvre à la place de la vue agrandie.
+  document.addEventListener('renzvi:etagere', () => { if (zoomed) zoom(null); if (mounted.has('cahier') && pageOf('cahier') !== currentPage) showPage(pageOf('cahier')); });
   document.addEventListener('renzvi:schema', () => { if (mounted.has('schemas') && pageOf('schemas') !== currentPage) showPage(pageOf('schemas')); });
   function askPageName(title, value, done, { label = 'Nom du mode', max = MAX_PAGE_NAME } = {}) {
     const { form, input } = addForm(value || `Page ${screen.pages.length + 1}`, max, () => {});
@@ -6169,7 +6169,7 @@ if (!sb) {
   }
   // Le catalogue : une liste rangée par catégories, une recherche, et un aperçu. Rien n'est ajouté sans le bouton de l'aperçu.
   const CATEGORIES = [...MODES.map(m => m.name), 'Quotidien', 'En préparation'];
-  const categoryOf = w => w.cat ?? (w.labo && !PAYANT.has(w.id) ? 'En préparation' : MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas', 'etude'].includes(w.id) ? 'Study' : 'Quotidien'));
+  const categoryOf = w => w.cat ?? (w.labo && !PAYANT.has(w.id) ? 'En préparation' : MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas'].includes(w.id) ? 'Study' : 'Quotidien'));
   const plain = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const STAGE_WIDTH = { s: '263px', m: '356px', l: '728px' };
   let picked = null, pickedSize = DEFAULT_SIZE, previewCleanup = null;
@@ -6782,6 +6782,18 @@ if (!sb) {
     });
   }
 
+  // « Mon espace Study » a rejoint « Cours » (23 déc. 2026) : il laisse sa place, sa taille et sa page à Cours, ou
+  // disparaît si Cours est déjà sur le tableau. Les cours, notes et cartes sont dans leurs tables : rien n'est perdu.
+  function sansEtude(saved) {
+    const ids = listOf(saved.widgets);
+    if (!ids.includes('etude') || ids.includes('cahier')) return saved;
+    const nom = id => id === 'etude' ? 'cahier' : id;
+    const cles = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [nom(k), v])) : o;
+    const pages = saved.vues?.places?.pages;
+    return { ...saved, widgets: ids.map(nom), favoris: listOf(saved.favoris).map(nom), collapsed: listOf(saved.collapsed).map(nom),
+      sizes: cles(saved.sizes), spans: cles(saved.spans), heights: cles(saved.heights), where: cles(saved.where),
+      ...(pages && { vues: { ...saved.vues, places: { ...saved.vues.places, pages: Object.fromEntries(Object.entries(pages).map(([p, v]) => [p, v?.d ? { ...v, d: cles(v.d) } : v])) } } }) };
+  }
   async function loadBoard(user) {
     $('load-error').hidden = true;
     const { data, error } = await sb.from('widget_state').select('widget,data,updated_at').eq('user_id', user.id);
@@ -6790,7 +6802,7 @@ if (!sb) {
     loaded = true;
     stored = Object.fromEntries(data.map(row => [row.widget, row.data]));
     modifs = Object.fromEntries(data.map(row => [row.widget, row.updated_at]));
-    const saved = stored.ecran ?? {};
+    const saved = sansEtude(stored.ecran ?? {});
     const known = id => !!definitionOf(id);
     screen.widgets = [...new Set(listOf(saved.widgets))].filter(known);
     screen.bonjour = saved.bonjour !== false;

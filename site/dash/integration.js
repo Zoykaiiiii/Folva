@@ -221,7 +221,7 @@ window.folvaInteg = (() => {
     const cartes = [
       { s: 'notion', texte: 'Tes tâches et ta note synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
       { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
-      { s: 'drive', texte: 'Importer un PDF de cours dans le Cahier.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir le Cahier', ouvrir('cahier')] : null },
+      { s: 'drive', texte: 'Importer un PDF dans tes cours.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir mes cours', ouvrir('cahier')] : null },
       { s: 'gmail', texte: 'Zvi rédige tes mails, tu valides avant l’envoi.', badge: ['Bêta', 'beta'], pied: 'Sur demande, pendant la bêta.' },
       { s: 'spotify', texte: 'Ta playlist de focus dans le widget Playlist.', badge: ['Par lien'], action: ['Ouvrir la Playlist', ouvrir('playlist')] },
       { s: 'outlook', texte: 'Colle le lien de ton calendrier, il s’affiche dans Agenda.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Coller un lien', ouvrir('agenda')] : null },

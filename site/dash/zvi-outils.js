@@ -347,7 +347,7 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
         const r = await appeler('preparer', e, signal, args, cible.scope);
         if (!r.ok && r.raison === 'perimetre') {
           e.etat = 'portee';
-          e.message = r.message || 'Parles-tu du widget Notes, des notes du Cahier ou des deux ?';
+          e.message = r.message || 'Parles-tu du widget Notes, des notes de tes cours ou des deux ?';
           e.portees = r.portees ?? ['widget','cahier','tous'];
           continue;
         }
@@ -379,7 +379,7 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
       } })) };
     }
     if (suivant?.etat === 'portee') {
-      const noms = { widget: 'Widget Notes', cahier: 'Notes du Cahier', tous: 'Les deux' };
+      const noms = { widget: 'Widget Notes', cahier: 'Notes de cours', tous: 'Les deux' };
       return { texte: resume(), choix: suivant.portees.map(portee => ({ libelle: noms[portee], portee, suite: async s => {
         suivant.action.perimetre = portee;
         delete suivant.cible;

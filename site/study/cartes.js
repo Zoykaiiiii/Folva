@@ -1,11 +1,14 @@
-// Study S2 : les flashcards. Deux types : question/réponse, et texte à trous (les mots à masquer sont écrits entre
-// crochets, puis gardés comme positions dans la phrase). Une carte créée depuis le Cahier garde la référence du passage
-// (cours, page, position, longueur) pour « Revoir dans le cours », sans recopier le cours. Les cartes sont dans la table
+// Study S2 : les flashcards, refaites le 23 déc. 2026 d'après la maquette de Damien : des paquets épais, une vraie carte
+// qu'on retourne, qu'on surligne et qui part sur sa pile. Deux types : question/réponse, et texte à trous (les mots
+// surlignés sont masqués). Les traits sont gardés comme positions dans le texte ([début, fin, couleur], papeterie.js). Une carte créée depuis le Cahier garde la référence du passage
+// (cours, page, position, longueur) pour « Revoir dans le cours », sans recopier le cours. Les cartes sont faites par l'IA à
+// partir d'un cours (aucune création à la main, aucun import : décision de Damien du 23 déc. 2026). Les cartes sont dans la table
 // study_cards, chaque réponse dans study_reviews (pour la répétition espacée de S3). Le texte d'une carte est toujours
 // affiché avec textContent : le HTML d'un CSV importé reste du texte.
 // S3 : chaque réponse passe par la répétition espacée FSRS (ts-fsrs, vendor/ts-fsrs-5.4.2, global FSRS) et fixe la
 // prochaine échéance de la carte. Le calcul est local, sans IA ; study_answer l'enregistre avec la réponse.
-// Utilise el, button, plural, listOf et dayKey, définis par dashboard.html ; cahierFold vient de cahier.js.
+// Utilise el, button, plural, listOf et dayKey, définis par dashboard.html ; cahierFold vient de cahier.js, les pap* de
+// papeterie.js, revisionsDue et revisionsDayEnd de revisions.js.
 const CARTES = { front: 1000, back: 2000, deck: 60, cards: 3000, batch: 500, holes: 20, csvBytes: 1048576, page: 1000 };
 const CARTES_FIELDS = 'id,deck,kind,front,back,holes,course_id,src_page,src_offset,src_length,version,last_rating,last_reviewed_at,created_at,fsrs,due';
 const RATING = { again: 1, hard: 2, good: 3, easy: 4 };
@@ -57,61 +60,26 @@ function cartesSourceLink(card, say) {
     const detail = { course: card.course_id, page: card.src_page ?? 0, offset: card.src_offset ?? 0, length: card.src_length ?? 0, found: false };
     document.dispatchEvent(new CustomEvent('renzvi:revoir', { detail }));
     if (detail.found === 'absent') say("Le cours de cette carte n'existe plus.", true);
-    else if (!detail.found) say('Ajoute le widget Cahier à ton écran pour revoir ce passage.', true);
+    else if (!detail.found) say('Ajoute le widget Cours à ton écran pour revoir ce passage.', true);
   });
 }
-// La face d'une carte : question ou phrase à trous, puis la réponse une fois révélée.
+// La face d'une carte dans Révisions du jour : question ou phrase à trous, puis la réponse une fois révélée, avec ses traits.
 function cartesFace(card, revealed) {
-  const face = el('div', 'cartes-card');
+  const face = el('div', 'pap cartes-card');
   face.tabIndex = -1; // un clic sur la carte donne le focus au widget : les raccourcis clavier marchent ensuite
-  face.append(el('p', 'cartes-deck', card.deck));
-  face.append(card.kind === 'trou' ? cartesSentence(card, revealed) : el('p', 'cartes-face', card.front));
-  if (revealed && card.kind === 'qa') face.append(el('p', 'cartes-back', card.back));
+  const front = el('p', 'cartes-face', card.front);
+  if (card.kind === 'trou') papTexte(front, card.front, card.holes, { cache: !revealed, muet: true });
+  face.append(el('p', 'cartes-deck', card.deck), front);
+  if (revealed && card.kind === 'qa') { const back = el('p', 'cartes-back'); papTexte(back, card.back, card.holes); face.append(back); }
   return face;
 }
-const cartesError = text => Object.assign(new Error(text), { user: true });
 const cartesKey = (front, back) => cahierFold(`${front}\u0000${back}`.replace(/\s+/g, ' ').trim());
 
-// « La [mitochondrie] produit » donne la phrase sans crochets et les positions des mots masqués.
-function cartesHoles(source) {
-  let front = '', open = -1;
-  const holes = [];
-  for (const ch of source) {
-    if (ch === '[') {
-      if (open >= 0) throw cartesError('Un crochet est ouvert deux fois. Ferme le premier avec « ] ».');
-      open = front.length;
-    } else if (ch === ']') {
-      if (open < 0) throw cartesError('Un crochet « ] » est fermé sans avoir été ouvert.');
-      if (!front.slice(open).trim()) throw cartesError('Des crochets sont vides : mets dedans les mots à masquer.');
-      holes.push([open, front.length]);
-      open = -1;
-    } else front += ch;
-  }
-  if (open >= 0) throw cartesError('Un crochet « [ » n’est pas fermé.');
-  if (!holes.length) throw cartesError('Mets entre crochets au moins un mot à masquer.');
-  if (holes.length > CARTES.holes) throw cartesError(`${CARTES.holes} mots masqués au plus par carte.`);
-  return { front, holes };
-}
 const cartesValidHoles = (front, holes) => listOf(holes).filter(h => Array.isArray(h) && Number.isInteger(h[0]) && Number.isInteger(h[1]) && h[0] >= 0 && h[0] < h[1] && h[1] <= front.length).sort((a, b) => a[0] - b[0]).filter((h, i, all) => i === 0 || h[0] >= all[i - 1][1]);
 function cartesBrackets(front, holes) {
   let out = '', at = 0;
   for (const [a, b] of cartesValidHoles(front, holes)) { out += `${front.slice(at, a)}[${front.slice(a, b)}]`; at = b; }
   return out + front.slice(at);
-}
-
-// La phrase d'une carte à trous, mots cachés ou révélés.
-function cartesSentence(card, revealed) {
-  const p = el('p', 'cartes-face');
-  let at = 0;
-  for (const [a, b] of cartesValidHoles(card.front, card.holes)) {
-    p.append(card.front.slice(at, a));
-    const hole = el('span', revealed ? 'cartes-hole open' : 'cartes-hole', revealed ? card.front.slice(a, b) : '·····');
-    if (!revealed) hole.ariaLabel = 'mot masqué';
-    p.append(hole);
-    at = b;
-  }
-  p.append(card.front.slice(at));
-  return p;
 }
 
 // CSV avec « ; », « , » ou tabulation (le premier trouvé sur la première ligne), guillemets doubles à la manière d'Excel.
@@ -140,25 +108,6 @@ function cartesCsv(text) {
   return rows;
 }
 
-// Lignes prêtes à importer, lignes refusées (avec la raison) et doublons écartés.
-function cartesFromCsv(text, existing = []) {
-  const rows = cartesCsv(text);
-  if (rows.length && /^(question|recto|front|questions)$/i.test(cahierFold(rows[0].cells[0].trim()))) rows.shift();
-  const seen = new Set(existing.map(c => cartesKey(c.front, c.back)));
-  const cards = [], invalid = [];
-  let duplicates = 0;
-  for (const { line, cells } of rows) {
-    const front = (cells[0] ?? '').trim(), back = (cells[1] ?? '').trim();
-    const reason = !front ? 'question vide' : !back ? 'réponse vide' : front.length > CARTES.front ? `question de plus de ${CARTES.front} caractères` : back.length > CARTES.back ? `réponse de plus de ${CARTES.back} caractères` : null;
-    if (reason) { invalid.push({ line, reason }); continue; }
-    const key = cartesKey(front, back);
-    if (seen.has(key)) { duplicates++; continue; }
-    seen.add(key);
-    cards.push({ front, back, line });
-  }
-  return { cards, invalid, duplicates };
-}
-
 // Toutes les cartes de la personne, par tranches : la base n'en renvoie que 1000 par demande.
 async function cartesLoad(sb) {
   const all = [];
@@ -172,340 +121,520 @@ async function cartesLoad(sb) {
 }
 const cartesChanged = () => document.dispatchEvent(new CustomEvent('renzvi:cartes'));
 
-// Formulaire de création ou de correction d'une carte, utilisé par le widget Flashcards et par le Cahier.
-// card : les champs de départ ({ id } pour corriger). close(saved) est appelé à la fin.
-function cartesForm({ sb, card = {}, decks = [], close }) {
-  const form = el('form', 'cartes-form');
+// Les traits d'une carte (colonne holes) : sur la réponse pour une question/réponse, sur la phrase pour une carte à trous,
+// où ils sont aussi les mots masqués.
+const cartesTexte = card => card.kind === 'trou' ? card.front : card.back;
+const cartesPropres = card => cartesValidHoles(cartesTexte(card), card.holes);
+
+// Garde les traits d'une carte pendant une séance. Dès que son contenu change, la base remet le rythme de révision à zéro :
+// surligner n'est pas corriger, on le remet donc juste après. Un seul envoi à la fois par carte ; cartesAnswer l'attend.
+// shortcut: deux écritures, donc un rythme perdu si la connexion tombe entre les deux ; le faire dans le déclencheur
+// study_cards_version à la prochaine migration.
+function cartesSurligner(sb, card, traits, say) {
+  card.holes = traits;
+  card.envoi = (card.envoi ?? Promise.resolve()).then(async () => {
+    if (card.holes !== traits) return; // un trait plus récent part juste après
+    const { data, error } = await sb.from('study_cards').update({ holes: traits }).eq('id', card.id).select('version').single();
+    if (error || !data) return say("Ton surlignage n'a pas été enregistré. Vérifie ta connexion.", true);
+    card.version = data.version;
+    if (card.fsrs || card.last_reviewed_at) {
+      const rythme = { fsrs: card.fsrs, due: card.due, last_rating: card.last_rating, last_reviewed_at: card.last_reviewed_at };
+      const remettre = () => sb.from('study_cards').update(rythme).eq('id', card.id);
+      if ((await remettre()).error && (await remettre()).error) {
+        Object.assign(card, { fsrs: null, due: null, last_rating: null, last_reviewed_at: null });
+        say('Surlignage gardé, mais cette carte repart comme une nouvelle dans tes révisions.', true);
+      }
+    }
+    const { version, fsrs, due, last_rating, last_reviewed_at } = card;
+    document.dispatchEvent(new CustomEvent('renzvi:traits', { detail: { id: card.id, fields: { holes: traits, version, fsrs, due, last_rating, last_reviewed_at } } }));
+  }, () => {});
+  return card.envoi;
+}
+
+// Corriger une carte (les cartes sont créées par l'IA, décision de Damien du 23 déc. 2026) : deux fiches,
+// la question et la réponse, et la trousse pour surligner les mots à retenir. Sans question, les mots surlignés
+// deviennent les mots à retrouver (carte à trous).
+// close(saved) est appelé à la fin.
+function cartesForm({ sb, card, decks = [], close }) {
+  const form = el('form', 'pap fc-form');
   form.noValidate = true;
-  let kind = card.kind === 'trou' ? 'trou' : 'qa';
-  const field = (label, input) => { const f = el('label', 'cahier-field', label); f.append(input); return f; };
-  const kinds = el('div', 'cartes-kinds');
-  kinds.setAttribute('role', 'group');
-  kinds.ariaLabel = 'Type de carte';
-  const qaBtn = button('ghost', 'Question / réponse', () => setKind('qa'));
-  const trouBtn = button('ghost', 'Texte à trous', () => setKind('trou'));
-  kinds.append(qaBtn, trouBtn);
+  const trou = card.kind === 'trou';
+  const zone = (cls, nom, value, max, placeholder) => Object.assign(el('textarea', cls), { ariaLabel: nom, value: value ?? '', maxLength: max, placeholder });
+  const front = zone('fc-champ', 'Question', trou ? '' : card.front, CARTES.front, 'Laisse vide pour faire retrouver les mots surlignés');
+  const back = zone('fc-champ fc-champ-dessus', 'Réponse', trou ? card.front : card.back, CARTES.back, 'Écris la réponse');
+  let traits = papTrait(back.value, cartesValidHoles(back.value, card.holes), 0, 0, null), avant = back.value;
+
+  // Les traits sont peints dans une copie du texte, posée juste derrière le champ.
+  const fond = el('div', 'fc-fond');
+  fond.setAttribute('aria-hidden', 'true');
+  const peindre = neuf => { papTexte(fond, back.value, traits, { neuf }); fond.append('\n'); fond.scrollTop = back.scrollTop; };
+  const surligner = couleur => {
+    const b = back.selectionStart < back.selectionEnd && papMots(back.value, back.selectionStart, back.selectionEnd);
+    if (!b) return false;
+    traits = papTrait(back.value, traits, ...b, couleur === 'gomme' ? null : couleur);
+    peindre(b);
+    back.setSelectionRange(back.selectionEnd, back.selectionEnd); // la sélection cacherait le trait
+    return true;
+  };
+  const trousse = papTrousse({ appui: k => surligner(k) });
+  back.oninput = () => { traits = papSuivre(traits, avant, back.value); avant = back.value; peindre(); };
+  back.onscroll = () => { fond.scrollTop = back.scrollTop; };
+  back.onpointerup = () => setTimeout(() => { if (trousse.stylo) surligner(trousse.stylo); }); // la sélection est posée après l'événement
+  peindre();
+
+  const fiche = (nom, ...dedans) => { const f = el('div', 'fc-fiche'); f.append(el('span', 'fc-nom', nom), ...dedans); return f; };
+  const pile = el('div', 'fc-pile-champ');
+  pile.append(fond, back);
+  const fiches = el('div', 'fc-fiches');
+  fiches.append(fiche('Question', front), fiche('Réponse', pile));
+
   const list = Object.assign(el('datalist'), { id: `cartes-decks-${crypto.randomUUID().slice(0, 8)}` });
   list.append(...decks.map(d => Object.assign(el('option'), { value: d })));
-  const deck = Object.assign(el('input'), { type: 'text', maxLength: CARTES.deck, autocomplete: 'off', value: card.deck ?? decks[0] ?? '', placeholder: 'Biologie, Chapitre 2…' });
+  const deck = Object.assign(el('input', 'fc-paquet-champ'), { type: 'text', maxLength: CARTES.deck, autocomplete: 'off', value: card.deck ?? decks[0] ?? '', placeholder: 'Biologie, Chapitre 2…' });
   deck.setAttribute('list', list.id);
-  const area = (label, value, max) => Object.assign(el('textarea', 'cahier-paste cartes-area'), { ariaLabel: label, value: value ?? '', maxLength: max + 2 * CARTES.holes });
-  const front = area('Question', kind === 'qa' ? card.front : '', CARTES.front);
-  const back = area('Réponse', card.back, CARTES.back);
-  const cloze = area('Texte à trous', kind === 'trou' ? cartesBrackets(card.front ?? '', card.holes) : '', CARTES.front);
-  const frontField = field('Question', front), backField = field('Réponse', back), clozeField = field('Texte à trous', cloze);
-  const clozeHint = el('p', 'zone', 'Mets entre crochets les mots à masquer : La [mitochondrie] produit l’énergie de la cellule.');
-  const status = el('p', 'zone');
+  const paquet = el('label', 'fc-paquet', 'Paquet');
+  paquet.append(deck, list);
+  const status = el('p', 'pap-note fc-statut');
   status.setAttribute('role', 'status');
-  const submit = Object.assign(el('button', 'primary', card.id ? 'Enregistrer' : 'Créer la carte'), { type: 'submit' });
-  const cancel = button('ghost', 'Annuler', () => close(false));
-  const actions = el('div', 'cahier-actions');
-  actions.append(submit, cancel);
-  form.append(kinds, field('Paquet', deck), list, frontField, backField, clozeField, clozeHint, status, actions);
-
-  function setKind(k) {
-    // Le texte déjà écrit passe d'un type à l'autre plutôt que d'être perdu.
-    if (k === 'trou' && kind === 'qa' && !cloze.value.trim()) cloze.value = front.value.trim() || back.value.trim();
-    if (k === 'qa' && kind === 'trou' && !front.value.trim() && !back.value.trim()) back.value = cloze.value.replace(/[[\]]/g, '');
-    kind = k;
-    qaBtn.setAttribute('aria-pressed', k === 'qa');
-    trouBtn.setAttribute('aria-pressed', k === 'trou');
-    frontField.hidden = backField.hidden = k !== 'qa';
-    clozeField.hidden = clozeHint.hidden = k !== 'trou';
-  }
-  setKind(kind);
+  const submit = Object.assign(el('button', 'pap-btn fort', 'Enregistrer'), { type: 'submit' });
+  const bas = el('div', 'fc-bas');
+  bas.append(paquet, submit);
+  form.append(fiches, bas, status, el('p', 'fc-aide', 'Surligne les mots à retenir'), trousse.node);
 
   form.onsubmit = async e => {
     e.preventDefault();
-    const fail = (text, focus) => { status.textContent = text; status.classList.add('msg'); focus?.focus(); };
-    status.classList.remove('msg');
-    const row = { deck: deck.value.replace(/\s+/g, ' ').trim().slice(0, CARTES.deck), kind };
+    const fail = (text, focus) => { status.textContent = text; focus?.focus(); };
+    status.textContent = '';
+    const q = front.value.trim(), r = back.value.trim(), holes = papSuivre(traits, back.value, r);
+    const row = { deck: deck.value.replace(/\s+/g, ' ').trim().slice(0, CARTES.deck), kind: q ? 'qa' : 'trou', front: q || r, back: q ? r : '', holes };
+    if (!r) return fail('Écris la réponse.', back);
+    if (!q && !holes.length) return fail('Écris la question, ou surligne les mots à faire retrouver.', front);
+    if (!q && r.length > CARTES.front) return fail(`Sans question, le texte s'arrête à ${CARTES.front} caractères.`, back);
+    if (holes.length > CARTES.holes) return fail(`${CARTES.holes} passages surlignés au plus par carte.`);
     if (!row.deck) return fail('Indique le paquet de cette carte.', deck);
-    if (kind === 'qa') {
-      Object.assign(row, { front: front.value.trim(), back: back.value.trim(), holes: [] });
-      if (!row.front) return fail('Écris la question.', front);
-      if (!row.back) return fail('Écris la réponse.', back);
-      if (row.front.length > CARTES.front) return fail(`La question dépasse ${CARTES.front} caractères.`, front);
-      if (row.back.length > CARTES.back) return fail(`La réponse dépasse ${CARTES.back} caractères.`, back);
-    } else {
-      try { Object.assign(row, cartesHoles(cloze.value.trim()), { back: '' }); } catch (err) { return fail(err.message, cloze); }
-      if (row.front.length > CARTES.front) return fail(`Le texte dépasse ${CARTES.front} caractères.`, cloze);
-    }
-    if (!card.id) for (const k of ['course_id', 'src_page', 'src_offset', 'src_length']) if (card[k] != null) row[k] = card[k];
     submit.disabled = true;
-    const { error } = card.id
-      ? await sb.from('study_cards').update(row).eq('id', card.id)
-      : await sb.from('study_cards').insert(row);
+    const { error } = await sb.from('study_cards').update(row).eq('id', card.id);
     submit.disabled = false;
-    if (error) return fail(card.id ? "La carte n'a pas été enregistrée. Vérifie ta connexion et réessaie." : "La carte n'a pas été créée. Vérifie ta connexion, ou ta limite de 3000 cartes.");
+    if (error) return fail("La carte n'a pas été enregistrée. Vérifie ta connexion et réessaie.");
     cartesChanged();
-    close(true);
+    close(true, row);
   };
-  return { form, focus: () => (kind === 'qa' ? (front.value ? back.value ? front : back : front) : cloze).focus({ preventScroll: false }) };
+  return { form, focus: () => (front.value || trou ? back : front).focus({ preventScroll: true }) };
 }
 
-function cartesWidget({ body, meta, data, save, sb }) {
+// quitter : la séance ouverte depuis un cours (carnet.js). Elle commence tout de suite, sur ce qui est à revoir (data.libre :
+// tout le paquet), et rend la main au cours au lieu de montrer les paquets.
+function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
   const box = body.closest('.widget');
-  let cards = [], state = 'loading', mode = 'review', deck = typeof data?.deck === 'string' ? data.deck : '';
-  let queue = [], index = 0, revealed = false, tally = { good: 0, again: 0 }, armed = null, gone = false, editing = null;
+  let cards = [], state = 'loading', mode = 'paquets', deck = typeof data?.deck === 'string' ? data.deck : '';
+  // seance : { deck, file (cartes à passer), revoir, su, total }. Elle reste en mémoire quand on revient aux paquets.
+  let seance = null, dos = false, cache = false, vus = new Set(), part = false, stylo = 'jaune';
+  let armed = null, gone = false, editing = null;
+  // cours : pour choisir sur quoi l'IA fait des cartes. choix : { cours, pages, i } (i = -1 : tout le cours). travail : une demande est partie.
+  let cours = [], choix = null, travail = false;
 
-  const bar = el('div', 'cahier-bar');
-  const pick = Object.assign(el('select', 'cahier-pick'), { ariaLabel: 'Paquet à réviser' });
-  const newBtn = button('ghost', 'Nouvelle carte', () => { editing = null; setMode('new'); });
-  const importBtn = button('ghost', 'Importer', () => setMode('import'));
-  const listBtn = button('ghost', 'Gérer', () => setMode(mode === 'list' ? 'review' : 'list'));
-  bar.append(pick, newBtn, importBtn, listBtn);
-  const view = el('div', 'cartes-view');
-  const note = el('p', 'zone cahier-note');
+  const view = el('div', 'pap fc');
+  const note = el('p', 'pap pap-note fc-note');
   note.setAttribute('role', 'status');
-  body.append(bar, view, note);
-  const say = (text, bad = false) => { note.textContent = text; note.classList.toggle('msg', bad); };
-
+  body.append(view, note);
+  const say = text => { note.textContent = text; };
+  const carte = id => cards.find(c => c.id === id);
   const decks = () => [...new Set(cards.map(c => c.deck))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const inDeck = () => cards.filter(c => !deck || c.deck === deck);
-  // shortcut: ordre simple en attendant la répétition espacée de S3 : à revoir, puis jamais vues, puis les autres.
-  const rank = c => c.last_rating === RATING.again ? 0 : c.last_rating == null ? 1 : 2;
-  function restart() {
-    queue = inDeck().map(c => c.id).sort((a, b) => {
-      const x = cards.find(c => c.id === a), y = cards.find(c => c.id === b);
-      return rank(x) - rank(y) || (x.last_reviewed_at ?? '').localeCompare(y.last_reviewed_at ?? '');
-    });
-    index = 0;
-    revealed = false;
-    tally = { good: 0, again: 0 };
-  }
+  const duDeck = d => cards.filter(c => c.deck === d);
+  const dues = list => { const fin = revisionsDayEnd(); return list.filter(c => revisionsDue(c, fin)).length; };
+
   function setMode(m) { mode = m; say(''); draw(); }
+  function commencer(d, ids) {
+    // L'ordre : ce qui est à revoir aujourd'hui, puis les cartes jamais vues, puis les autres (la plus ancienne d'abord).
+    const fin = revisionsDayEnd(), rang = c => revisionsDue(c, fin) ? 0 : c.fsrs ? 2 : 1;
+    const file = ids ?? duDeck(d).sort((a, b) => rang(a) - rang(b) || (a.last_reviewed_at ?? '').localeCompare(b.last_reviewed_at ?? '')).map(c => c.id);
+    seance = { deck: d, file, revoir: [], su: [], total: file.length, avant: ids && seance ? seance.avant + seance.su.length : 0 };
+    face();
+  }
+  const face = () => { dos = part = false; vus = new Set(); };
+  function ouvrir(d) {
+    if (deck !== d) save({ deck: deck = d });
+    if (seance?.deck !== d || !seance.file.length) commencer(d);
+    face();
+    cache = false;
+    open?.();
+    setMode('seance');
+    view.querySelector('.fc-recto')?.focus({ preventScroll: true });
+  }
 
   async function load() {
-    state = 'loading';
-    draw();
-    try { cards = await cartesLoad(sb); } catch { if (!gone) { state = 'error'; draw(); } return; }
+    if (!cards.length) { state = 'loading'; draw(); }
+    let lues;
+    if (!quitter) cahierLoadCourses(sb, 'id,subject,title,text_chars,chapters,created_at').then(({ data }) => { if (!gone && data) { cours = data; if (state === 'ready' && mode === 'paquets') draw(); } }, () => {});
+    try { lues = await cartesLoad(sb); } catch { if (!gone && !cards.length) { state = 'error'; draw(); } return; }
     if (gone) return;
-    for (const c of cards) c.holes = cartesValidHoles(c.front, c.holes);
+    for (const c of lues) c.holes = cartesPropres(c);
+    cards = lues;
     state = 'ready';
-    if (deck && !cards.some(c => c.deck === deck)) deck = '';
-    // Une carte modifiée ou ajoutée garde la séance en cours : la nouvelle passe en fin de séance.
-    const keep = queue.filter(id => cards.some(c => c.id === id && (!deck || c.deck === deck)));
-    if (!keep.length) restart();
-    else {
-      const before = queue.slice(0, index).filter(id => keep.includes(id)).length;
-      queue = [...keep, ...inDeck().map(c => c.id).filter(id => !keep.includes(id))];
-      index = before;
-    }
-    draw();
+    if (quitter && !seance) { commencer(deck, data.libre ? undefined : revisionsQueue(duDeck(deck)).ids); mode = 'seance'; }
+    // Une carte modifiée ou supprimée ailleurs ne casse pas la séance en cours.
+    if (seance) for (const k of ['file', 'revoir', 'su']) seance[k] = seance[k].filter(carte);
+    if (!['edit', 'creer'].includes(mode)) draw();
+    else resume();
   }
+  // La carte fermée du tableau lit ce texte : ce qui est à revoir aujourd'hui, sinon le nombre de cartes.
+  function resume() { const n = dues(cards); meta.textContent = !cards.length ? '' : n ? `${n} à revoir` : plural(cards.length, 'carte'); }
+
+  function tete(titre, retour, ...gestes) {
+    const t = el('header', 'pap-tete');
+    if (retour) t.append(papIcone('', 'retour', 'Retour', retour));
+    t.append(el('h3', '', titre), ...gestes);
+    return t;
+  }
+  const paquets = quitter ?? (() => setMode('paquets'));
 
   function draw() {
-    const ready = state === 'ready';
-    bar.hidden = !ready;
-    listBtn.hidden = pick.hidden = !cards.length;
-    listBtn.textContent = mode === 'list' ? 'Réviser' : 'Gérer';
-    listBtn.setAttribute('aria-pressed', mode === 'list');
-    const names = decks();
-    pick.replaceChildren(Object.assign(el('option', '', `Tous les paquets (${cards.length})`), { value: '' }),
-      ...names.map(d => Object.assign(el('option', '', `${d} (${cards.filter(c => c.deck === d).length})`), { value: d, selected: d === deck })));
-    meta.textContent = '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes cartes…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes cartes n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
-    if (mode === 'new' || mode === 'edit') return drawForm();
-    if (mode === 'import') return drawImport();
-    if (!cards.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Crée ta première carte, importe un CSV, ou sélectionne un passage dans le Cahier pour en faire une carte.'));
-    if (mode === 'list') return drawList();
-    drawReview();
+    if (quitter && mode === 'paquets') mode = 'seance'; // pas de paquets dans une séance ouverte depuis un cours
+    if (state === 'ready') resume(); else meta.textContent = '';
+    view.dataset.mode = state === 'ready' ? mode : state;
+    if (state === 'loading') return view.replaceChildren(el('p', 'system-message', 'Chargement de tes cartes…'));
+    if (state === 'error') return view.replaceChildren(el('p', '', "Tes cartes n'ont pas pu se charger."), button('pap-btn system-message', 'Réessayer', load));
+    if (mode === 'edit' && editing) return drawForm();
+    if (mode === 'creer' && choix) return drawCreer();
+    if (!cards.length && !cours.length) return drawVide();
+    if (mode === 'gerer') return drawList();
+    if (mode === 'seance' && seance) return seance.file.length ? drawSeance() : drawFin();
+    drawPaquets();
   }
 
-  function drawReview() {
-    const id = queue[index], card = cards.find(c => c.id === id);
-    if (!card) {
-      const done = el('div', 'cartes-done');
-      const total = tally.good + tally.again;
-      done.append(el('p', 'cartes-face', total ? 'Paquet terminé.' : 'Ce paquet est vide.'));
-      if (total) done.append(el('p', 'zone', `${plural(tally.good, 'carte')} sue${tally.good > 1 ? 's' : ''}, ${tally.again} à revoir.`));
-      done.append(button('primary', 'Recommencer', () => { restart(); draw(); }));
-      return view.replaceChildren(done);
-    }
-    meta.textContent = `${index + 1} / ${queue.length}`;
-    const face = cartesFace(card, revealed);
-    const actions = el('div', 'cahier-actions cartes-rate');
-    if (!revealed) {
-      const show = button('primary', 'Voir la réponse', () => { revealed = true; draw(); view.querySelector('.cartes-rate button')?.focus(); });
-      show.setAttribute('aria-keyshortcuts', 'Space');
-      actions.append(show);
-    } else {
-      const again = button('ghost', 'À revoir', () => rate(card, RATING.again));
-      const good = button('primary', 'Je savais', () => rate(card, RATING.good));
-      again.setAttribute('aria-keyshortcuts', '1');
-      good.setAttribute('aria-keyshortcuts', '2');
-      actions.append(again, good);
-    }
-    const items = [face, actions];
-    if (revealed) { const s = cartesSourceLink(card, say); if (s) items.push(s); }
-    view.replaceChildren(...items);
+  function versCours() {
+    const detail = {};
+    document.dispatchEvent(new CustomEvent('renzvi:etagere', { detail }));
+    if (!detail.ok) say('Ajoute le widget Cours à ton écran pour importer un cours.');
+  }
+  function drawVide() {
+    view.dataset.mode = 'vide';
+    const dessin = el('div', 'fc-blancs');
+    dessin.setAttribute('aria-hidden', 'true');
+    dessin.innerHTML = '<i></i><i></i><i><b></b><b></b><b></b></i>';
+    const texte = el('div', 'fc-vide-texte'), rang = el('div', 'fc-rang');
+    rang.append(button('pap-btn fort', 'Ajouter un cours', versCours));
+    texte.append(el('p', 'fc-gros', 'Ajoute un cours, l’IA en fait des cartes'), rang);
+    view.replaceChildren(tete('Flashcards'), dessin, texte);
   }
 
-  // La réponse est enregistrée sans attendre : la séance continue même si le réseau est lent. Elle compte aussi pour
-  // la répétition espacée (FSRS accepte une révision en avance) ; le widget Révisions du jour propose les 4 réponses.
-  async function rate(card, rating) {
-    tally[rating === RATING.good ? 'good' : 'again']++;
-    index++;
-    revealed = false;
+  // Chaque paquet a l'épaisseur de ses cartes.
+  function drawPaquets() {
+    const grille = el('div', 'fc-tas-grille');
+    for (const d of decks()) {
+      const liste = duDeck(d), n = dues(liste), neuves = liste.filter(c => !c.fsrs).length;
+      const b = button('fc-tas', '', () => ouvrir(d));
+      const epais = Math.min(7, Math.ceil(liste.length / 4));
+      b.style.setProperty('--n', epais);
+      for (let i = epais; i > 0; i--) { const f = el('i', i % 2 ? 'pair' : ''); f.style.setProperty('--i', i); b.append(f); }
+      const haut = el('span', 'fc-tas-haut'), bas = el('span', 'fc-tas-bas');
+      bas.append(el('span', n ? 'fc-pastille' : '', n ? `${n} à revoir` : neuves ? plural(neuves, 'nouvelle') : 'À jour'), el('span', '', plural(liste.length, 'carte')));
+      haut.append(el('b', '', d), bas, papDessin(d));
+      b.append(haut);
+      grille.append(b);
+    }
+    // Les cours qui n'ont pas encore de cartes : un appui, et l'IA les fait.
+    for (const c of cours.filter(c => c.text_chars && !cards.some(k => k.course_id === c.id || k.deck === nomPaquet(c)))) {
+      const b = button('fc-tas fc-tas-neuf', '', () => choisir(c)), haut = el('span', 'fc-tas-haut'), bas = el('span', 'fc-tas-bas');
+      bas.append(el('span', '', 'Créer les cartes'));
+      haut.append(el('b', '', c.title), bas, papDessin(c.subject || c.title));
+      b.append(haut);
+      grille.append(b);
+    }
+    view.replaceChildren(tete('Flashcards', null, ...(cours.some(c => c.text_chars) ? [] : [button('pap-btn', 'Ajouter un cours', versCours)])), grille);
+  }
+
+  // --- L'IA fait les cartes d'un cours : le coût est affiché avant, et compté par le serveur (ia.js) ----------------
+  const nomPaquet = c => c.title.slice(0, CARTES.deck);
+  async function choisir(c) {
+    say('Ouverture du cours…');
+    let pages;
+    try {
+      const { data: blob, error } = await sb.storage.from('cours').download(`${user.id}/${c.id}/texte.json`);
+      if (error || !blob) throw error;
+      pages = listOf(JSON.parse(await blob.text())?.pages).filter(p => typeof p === 'string');
+      if (!pages.length) throw new Error('vide');
+    } catch { if (!gone) say('Ce cours n’a pas pu s’ouvrir. Vérifie ta connexion.'); return; }
+    if (gone) return;
+    const chapitres = listOf(c.chapters).length ? cahierTidy(c.chapters, pages) : [{ title: 'Tout le cours', page: 0, offset: 0 }];
+    const part = (nom, de, a) => ({ nom, cle: `${c.id}:${de.page}.${de.offset}:cartes${a ? '' : '-fin'}`.slice(0, 200), ...iaChapitre(pages, cahierSlices(pages, de, a)) });
+    const parts = chapitres.length > 1 ? [{ ...part('Tout le cours', { page: 0, offset: 0 }), cle: `${c.id}:tout:cartes` }, ...chapitres.map((h, i) => part(h.title, h, chapitres[i + 1]))] : [{ ...part('Tout le cours', { page: 0, offset: 0 }), cle: `${c.id}:tout:cartes` }];
+    choix = { cours: c, parts: parts.filter(p => p.texte.trim()), i: 0, infos: null };
+    if (!choix.parts.length) { choix = null; say('Ce cours ne contient pas de texte à lire.'); return; }
+    setMode('creer');
+    const ici = choix;
+    ici.infos = await iaInfos(sb).catch(() => ({ grille: null }));
+    if (gone || choix !== ici || mode !== 'creer') return;
+    // Un cours trop long pour une seule demande : on part du premier chapitre qui passe.
+    if (cout(0)?.trop) ici.i = Math.max(0, ici.parts.findIndex((p, i) => !cout(i)?.trop));
     draw();
-    view.querySelector('.cartes-rate button')?.focus();
+  }
+  const cout = i => iaCout(choix.infos?.grille, 'cartes', choix.parts[i].texte.length);
+
+  function drawCreer() {
+    const { cours: c, parts, infos } = choix, prix = infos && cout(choix.i);
+    const boite = el('div', 'fc-creer'), dessin = el('div', 'fc-blancs');
+    dessin.setAttribute('aria-hidden', 'true');
+    dessin.innerHTML = '<i></i><i></i><i><b></b><b></b><b></b></i>';
+    dessin.toggleAttribute('data-travail', travail);
+    const texte = el('div', 'fc-vide-texte');
+    if (travail) texte.append(el('p', 'fc-gros', 'L’IA lit ton cours'));
+    else {
+      if (parts.length > 1) {
+        const liste = el('div', 'fc-parts');
+        liste.setAttribute('role', 'group');
+        liste.ariaLabel = 'Partie du cours';
+        parts.forEach((p, i) => {
+          const b = button('fc-part', p.nom, () => { choix.i = i; say(''); draw(); view.querySelector('.fc-part[aria-pressed=true]')?.focus({ preventScroll: true }); });
+          b.setAttribute('aria-pressed', i === choix.i);
+          if (cout(i)?.trop) { b.disabled = true; b.append(el('span', '', 'trop long')); }
+          liste.append(b);
+        });
+        texte.append(liste);
+      }
+      const go = button('pap-btn fort', prix ? `Créer les cartes · ${plural(prix.credits, 'crédit')}` : 'Créer les cartes', creer);
+      go.disabled = !prix || prix.trop;
+      const rang = el('div', 'fc-rang');
+      rang.append(go);
+      texte.append(rang, el('p', 'fc-solde', !infos ? 'Calcul du coût…' : !infos.grille ? 'L’IA n’est pas disponible pour le moment.' : prix.trop ? 'Ce cours est trop long pour l’IA. Découpe-le en chapitres dans Cours.'
+        : `10 cartes au plus à la fois.${infos.solde == null ? '' : ` Il te reste ${plural(infos.solde, 'crédit')}.`}`));
+    }
+    boite.append(dessin, texte);
+    view.replaceChildren(tete(c.title, () => { choix = null; setMode(duDeck(deck).length && seance?.deck === nomPaquet(c) ? 'gerer' : 'paquets'); }), boite);
+  }
+
+  async function creer() {
+    if (travail || window.renzviVerrou?.('L’IA')) return;
+    const { cours: c, parts, i } = choix, part = parts[i], ici = choix, nom = nomPaquet(c);
+    const cles = new Set(duDeck(nom).map(k => cartesKey(k.front, k.back)));
+    const neuves = res => listOf(res?.cartes).filter(k => k.source && k.question && k.reponse && !cles.has(cartesKey(k.question.slice(0, CARTES.front), k.reponse.slice(0, CARTES.back))));
+    travail = true;
+    say('');
+    draw();
+    const fin = texte => { travail = false; if (gone) return; if (mode === 'creer' && choix === ici) draw(); say(texte); };
+    // Déjà payé mais jamais rangé (connexion coupée) : on reprend ce résultat, sans rien débiter.
+    const avant = await iaPrecedent(sb, 'cartes', part.cle).catch(() => null);
+    let cartes = avant ? neuves(avant.resultat) : [];
+    if (!cartes.length || cartes.length < listOf(avant.resultat?.cartes).filter(k => k.source).length) {
+      const r = await iaDemander(sb, { travail: crypto.randomUUID(), type: 'cartes', texte: part.texte, cle: part.cle });
+      if (!r.ok) return fin(r.message);
+      if (ici.infos) ici.infos.solde = r.solde;
+      cartes = neuves(r.resultat); // une carte dont la source n'est pas dans le cours n'est jamais gardée
+    }
+    if (!cartes.length) return fin('L’IA n’a rien trouvé de nouveau à demander ici. Essaie un autre chapitre.');
+    const { data, error } = await sb.from('study_cards').insert(cartes.map(k => {
+      const p = part.position(k.source.debut);
+      return { deck: nom, kind: 'qa', front: k.question.slice(0, CARTES.front), back: k.reponse.slice(0, CARTES.back), holes: [], course_id: c.id, ...(p && { src_page: p.page, src_offset: p.offset, src_length: Math.max(1, Math.min(5000, k.source.longueur)) }) };
+    })).select(CARTES_FIELDS);
+    if (error) return fin(cards.length + cartes.length > CARTES.cards ? `Tu as atteint la limite de ${CARTES.cards} cartes.` : 'Tes cartes sont prêtes, mais pas rangées. Vérifie ta connexion et réessaie : tu ne paieras pas deux fois.');
+    travail = false;
+    if (!gone && mode === 'creer' && choix === ici) {
+      cards.push(...listOf(data).filter(k => !carte(k.id)));
+      choix = null;
+      save({ deck: deck = nom });
+      seance = null;
+      commencer(nom, listOf(data).map(k => k.id));
+      setMode('seance');
+      say(`${plural(cartes.length, 'carte')} créée${cartes.length > 1 ? 's' : ''}. Relis-les : l’IA peut se tromper.`);
+      view.querySelector('.fc-recto')?.focus({ preventScroll: true });
+    }
+    cartesChanged();
+  }
+
+  const taille = t => t.length <= 44 ? 1 : t.length <= 120 ? 2 : t.length <= 300 ? 3 : 4;
+  // Une carte posée se reconnaît à ses traits de feutre.
+  function mini(id, i, graine) {
+    const m = el('i', 'fc-mini'), couleurs = [...new Set((carte(id)?.holes ?? []).map(h => papCouleur(h[2])))].slice(0, 2);
+    m.style.setProperty('--tourne', `${((papHasard(i, graine) - .5) * 14).toFixed(1)}deg`);
+    m.style.setProperty('--i', i);
+    for (const c of couleurs) { const t = el('b', 'pap-trait'); t.dataset.c = c; m.append(t); }
+    if (couleurs.length < 2) m.append(el('b'));
+    return m;
+  }
+
+  function drawSeance() {
+    const card = carte(seance.file[0]), scene = el('div', 'fc-seance');
+    // Les deux piles, et le bouton qui y envoie la carte.
+    const cote = (cls, nom, ids, graine, ok) => {
+      const c = el('div', `fc-cote ${cls}`), pile = el('div', 'fc-pile');
+      pile.setAttribute('aria-hidden', 'true');
+      pile.append(...ids.slice(-12).map((id, i) => mini(id, i, graine)));
+      const b = button(`pap-btn${ok ? ' fort' : ''}`, nom, () => ranger(ok));
+      b.setAttribute('aria-keyshortcuts', ok ? '2' : '1');
+      const n = el('span', 'fc-compte', String(ids.length));
+      n.setAttribute('aria-hidden', 'true');
+      b.append(n);
+      c.append(pile, b);
+      return c;
+    };
+    const place = el('div', 'fc-place'), reste = Math.min(6, seance.file.length - 1);
+    for (let i = reste; i > 0; i--) { const f = el('i', i % 2 ? '' : 'pair'); f.style.setProperty('--i', i); place.append(f); }
+    const objet = el('div', 'fc-carte'), pivot = el('div', 'fc-pivot'), recto = button('fc-recto', '', tourner), verso = el('div', 'fc-verso');
+    recto.setAttribute('aria-keyshortcuts', 'Space');
+    const question = el('span', 'fc-question'), rang = `${seance.revoir.length + seance.su.length + 1} sur ${seance.total}`;
+    if (card.kind === 'trou') papTexte(question, card.front, card.holes, { cache: true, muet: true }); else question.textContent = card.front;
+    recto.dataset.t = taille(card.front);
+    recto.append(el('span', 'fc-rang-carte', rang), question);
+    const reponse = el('p', 'fc-reponse');
+    verso.dataset.t = taille(cartesTexte(card));
+    verso.tabIndex = -1;
+    const tourne = papIcone('fc-tourne', 'tourner', 'Revoir la question', tourner);
+    verso.append(...(card.kind === 'qa' ? [el('p', 'fc-rappel', card.front)] : []), reponse, tourne);
+    pivot.append(recto, verso);
+    objet.append(pivot);
+    place.append(objet);
+    const ecrire = neuf => papTexte(reponse, cartesTexte(card), card.holes, { cache, vus, neuf });
+    ecrire();
+    papGlisser(reponse, {
+      lire: () => ({ texte: cartesTexte(card), traits: card.holes, stylo, cache }),
+      montrer: i => { vus.add(i); ecrire(); verso.focus({ preventScroll: true }); },
+      poser: (traits, b) => {
+        const refus = card.kind === 'trou' && !traits.length ? 'Cette carte a besoin d’au moins un mot surligné : c’est lui qu’il faut retrouver.'
+          : traits.length > CARTES.holes ? `${CARTES.holes} passages surlignés au plus par carte.` : '';
+        say(refus);
+        if (!refus && JSON.stringify(traits) !== JSON.stringify(card.holes)) cartesSurligner(sb, card, traits, say);
+        ecrire(b);
+      },
+    });
+
+    const outils = el('div', 'fc-outils'), voir = button('pap-btn fort fc-voir', 'Retourner', tourner);
+    const oeil = button('pap-btn fc-oeil', '', () => { cache = !cache; vus = new Set(); ecrire(); peindreOeil(); });
+    const peindreOeil = () => { oeil.textContent = cache ? 'Tout montrer' : 'Cacher le surligné'; oeil.setAttribute('aria-pressed', cache); };
+    peindreOeil();
+    const source = cartesSourceLink(card, say);
+    source?.classList.add('pap-lien');
+    outils.append(voir, oeil, ...(source ? [source] : []));
+    const trousse = papTrousse({ stylo, change: k => { stylo = k; if (cache) oeil.click(); } });
+
+    function tourner() { if (part) return; dos = !dos; vus = new Set(); ecrire(); montrer(); (dos ? verso : recto).focus({ preventScroll: true }); }
+    function montrer() { scene.toggleAttribute('data-dos', dos); recto.inert = dos; verso.inert = !dos; }
+    // La carte part vraiment sur sa pile, puis la suivante apparaît. La réponse est enregistrée sans attendre : elle compte
+    // aussi pour la répétition espacée (FSRS accepte une révision en avance).
+    function ranger(ok) {
+      if (part || !dos) return;
+      part = true;
+      const ou = ok ? seance.su : seance.revoir, pile = scene.querySelector(ok ? '.fc-cote.su .fc-pile' : '.fc-cote.revoir .fc-pile');
+      const suite = () => { if (gone || seance.file[0] !== card.id) return; seance.file.shift(); ou.push(card.id); face(); draw(); view.querySelector('.fc-recto,.fc-fin .pap-btn')?.focus({ preventScroll: true }); };
+      repondre(card, ok ? RATING.good : RATING.again);
+      const d = objet.getBoundingClientRect(), a = pile.getBoundingClientRect();
+      if (papCalme() || !d.width) return suite();
+      const vers = a.width
+        ? { transform: `translate(${a.left + a.width / 2 - d.left - d.width / 2}px,${a.top + a.height / 2 - d.top - d.height / 2}px) rotate(${(papHasard(ou.length, ok ? 5 : 9) - .5) * 14}deg) scale(${a.width / d.width})` }
+        : { transform: `translate(${ok ? 90 : -90}%,20%) rotate(${ok ? 8 : -8}deg) scale(.6)`, opacity: 0 };
+      objet.style.zIndex = 5;
+      const vol = objet.animate([{ transform: 'none' }, vers], { duration: 420, easing: 'cubic-bezier(.4,.1,.2,1)', fill: 'forwards' });
+      vol.finished.then(suite, suite);
+    }
+    scene.append(cote('revoir', 'À revoir', seance.revoir, 9, false), place, cote('su', 'Je savais', seance.su, 5, true), outils);
+    view.replaceChildren(tete(seance.deck, paquets, button('pap-btn', 'Gérer', () => setMode('gerer'))), scene, trousse.node);
+    montrer();
+    view.actions = { tourner, ranger };
+  }
+
+  async function repondre(card, rating) {
+    await card.envoi; // un surlignage en cours change la version de la carte
     const result = await cartesAnswer(sb, card, rating);
     if (gone) return;
-    if (result === 'error') say("Une réponse n'a pas été enregistrée. Vérifie ta connexion.", true);
-    if (result === 'stale') { say('Cette carte avait changé ailleurs (autre onglet ou modification) : elle est rechargée.', true); load(); }
+    if (result === 'error') say("Une réponse n'a pas été enregistrée. Vérifie ta connexion.");
+    if (result === 'stale') { say('Cette carte avait changé ailleurs (autre onglet ou modification) : elle est rechargée.'); load(); }
+  }
+
+  // Fin : les cartes ratées restent sous les yeux, avec leurs traits.
+  function drawFin() {
+    const n = seance.revoir.length, s = seance.su.length + seance.avant, fin = el('div', 'fc-fin'), table = el('div', 'fc-table');
+    const ratees = el('div', 'fc-ratees');
+    for (const id of seance.revoir.slice(0, 4)) {
+      const c = carte(id), f = el('div', 'fc-fiche'), r = el('p', 'fc-ratee-r');
+      papTexte(r, cartesTexte(c), c.holes);
+      f.append(...(c.kind === 'qa' ? [el('p', 'fc-nom', c.front)] : []), r);
+      ratees.append(f);
+    }
+    if (n) table.append(ratees);
+    if (seance.su.length) {
+      const g = el('div', 'fc-gagnees'), p = el('div', 'fc-pile');
+      p.setAttribute('aria-hidden', 'true');
+      p.append(...seance.su.slice(-12).map((id, i) => mini(id, i, 5)));
+      g.append(p, el('b', '', `${plural(s, 'carte')} sue${s > 1 ? 's' : ''}`));
+      table.append(g);
+    }
+    const rang = el('div', 'fc-rang');
+    if (n) rang.append(button('pap-btn fort', n > 1 ? `Revoir les ${n}` : 'La revoir', () => { commencer(seance.deck, seance.revoir); draw(); view.querySelector('.fc-recto')?.focus({ preventScroll: true }); }));
+    rang.append(button(`pap-btn${n ? '' : ' fort'}`, 'Tout refaire', () => { commencer(seance.deck); draw(); }));
+    fin.append(el('p', 'fc-gros', n ? `Encore ${n} à revoir` : seance.total ? 'Tout est su' : 'Ce paquet est vide'), table, rang);
+    view.replaceChildren(tete(seance.deck, paquets, button('pap-btn', 'Gérer', () => setMode('gerer'))), fin);
   }
 
   function drawList() {
-    const list = el('ul', 'rows cartes-list');
+    const list = el('ul', 'fc-lignes');
     list.ariaLabel = 'Cartes du paquet';
-    const shown = inDeck();
-    meta.textContent = plural(shown.length, 'carte');
+    const shown = duDeck(deck), source = !quitter && cours.find(c => c.text_chars && (shown.some(k => k.course_id === c.id) || nomPaquet(c) === deck));
+    if (!shown.length) return paquets();
     for (const card of shown) {
-      const li = el('li', 'row');
-      const text = el('span', 'grow cartes-line', card.kind === 'trou' ? cartesBrackets(card.front, card.holes) : `${card.front} — ${card.back}`);
-      const edit = button('link', 'Modifier', () => { editing = card; setMode('edit'); });
+      const li = el('li'), t = el('p', 'fc-ligne-r');
+      papTexte(t, cartesTexte(card), card.holes);
+      const texte = el('div', 'fc-ligne');
+      texte.append(...(card.kind === 'qa' ? [el('p', 'fc-nom', card.front)] : []), t);
+      const edit = button('pap-lien', 'Modifier', () => { editing = card; setMode('edit'); });
       edit.ariaLabel = `Modifier la carte ${card.front.slice(0, 40)}`;
-      const remove = button('x', '×', () => removeCard(card, remove));
+      const remove = button('pap-lien', 'Supprimer', () => removeCard(card, remove));
       remove.ariaLabel = `Supprimer la carte ${card.front.slice(0, 40)}`;
-      li.append(text, edit, remove);
+      li.append(texte, edit, remove);
       list.append(li);
     }
-    view.replaceChildren(list);
+    view.replaceChildren(tete(deck, () => setMode(seance?.deck === deck ? 'seance' : 'paquets'), ...(source ? [button('pap-btn fort', 'Ajouter des cartes', () => choisir(source))] : [])), list);
   }
 
   // Deux appuis pour supprimer : le premier demande confirmation pendant quelques secondes.
   async function removeCard(card, btn) {
     if (armed !== card.id) {
       armed = card.id;
-      btn.textContent = 'Supprimer ?';
-      btn.classList.add('armed');
-      setTimeout(() => { if (armed === card.id) { armed = null; btn.textContent = '×'; btn.classList.remove('armed'); } }, 4000);
+      btn.textContent = btn.ariaLabel = 'Confirmer la suppression';
+      setTimeout(() => { if (armed === card.id) { armed = null; btn.textContent = 'Supprimer'; btn.ariaLabel = `Supprimer la carte ${card.front.slice(0, 40)}`; } }, 4000);
       return;
     }
     armed = null;
     btn.disabled = true;
     const { error } = await sb.from('study_cards').delete().eq('id', card.id);
     if (gone) return;
-    if (error) { btn.disabled = false; say("La suppression n'a pas abouti. Vérifie ta connexion.", true); return; }
-    cards = cards.filter(c => c !== card);
-    queue = queue.filter(id => id !== card.id);
+    if (error) { btn.disabled = false; say("La suppression n'a pas abouti. Vérifie ta connexion."); return; }
+    cartesChanged();
     say('Carte supprimée.');
-    if (!cards.length) mode = 'review';
-    draw();
   }
 
   function drawForm() {
+    const fermer = () => { editing = null; setMode('gerer'); };
     const { form, focus } = cartesForm({
-      sb, card: mode === 'edit' && editing ? editing : { deck: deck || undefined }, decks: decks(),
-      close: saved => { const was = mode; mode = mode === 'edit' ? 'list' : 'review'; if (saved) say(was === 'edit' ? 'Carte enregistrée.' : 'Carte créée.'); draw(); },
+      sb, card: editing, decks: decks(),
+      close: (saved, row) => {
+        if (saved && row?.deck !== deck) save({ deck: deck = row.deck });
+        fermer();
+        say('Carte enregistrée.');
+      },
     });
-    if (mode === 'edit') form.prepend(el('p', 'zone', 'Si tu changes le contenu, tes anciennes réponses ne comptent plus pour cette carte.'));
-    view.replaceChildren(form);
+    form.prepend(el('p', 'fc-aide fc-aide-haut', 'Si tu changes cette carte, ses anciennes réponses ne comptent plus.'));
+    view.replaceChildren(tete('Modifier la carte', fermer), form);
     focus();
   }
 
-  function drawImport() {
-    const form = el('form', 'cahier-import');
-    form.noValidate = true;
-    const field = (label, input) => { const f = el('label', 'cahier-field', label); f.append(input); return f; };
-    const list = Object.assign(el('datalist'), { id: 'cartes-import-decks' });
-    list.append(...decks().map(d => Object.assign(el('option'), { value: d })));
-    const deckInput = Object.assign(el('input'), { type: 'text', maxLength: CARTES.deck, autocomplete: 'off', value: deck, placeholder: 'Vocabulaire, Dates…' });
-    deckInput.setAttribute('list', list.id);
-    const file = Object.assign(el('input'), { type: 'file', accept: '.csv,.txt,.tsv,text/csv,text/plain', hidden: true });
-    const hint = el('p', 'zone', 'Un fichier CSV en UTF-8 avec deux colonnes : la question, puis la réponse. Séparateur « ; », « , » ou tabulation. 500 cartes au plus par import.');
-    const choose = button('ghost', 'Choisir un fichier', () => file.click());
-    const chosen = el('p', 'cahier-chosen');
-    const paste = Object.assign(el('textarea', 'cahier-paste'), { placeholder: 'Ou colle ici tes lignes : question;réponse', ariaLabel: 'Lignes à importer' });
-    const preview = el('div', 'cartes-preview');
-    const status = el('p', 'zone');
-    status.setAttribute('role', 'status');
-    const submit = Object.assign(el('button', 'primary', 'Vérifier'), { type: 'submit' });
-    const cancel = button('ghost', 'Annuler', () => setMode('review'));
-    const actions = el('div', 'cahier-actions');
-    actions.append(submit, cancel);
-    const fileRow = el('div', 'cahier-filerow');
-    fileRow.append(choose, chosen);
-    form.append(field('Paquet', deckInput), list, fileRow, hint, file, paste, preview, status, actions);
-    let ready = null;
-    const reset = () => { ready = null; preview.replaceChildren(); submit.textContent = 'Vérifier'; };
-    file.onchange = () => { chosen.textContent = file.files[0]?.name ?? ''; reset(); };
-    paste.oninput = deckInput.oninput = reset;
-    const fail = (text, focus) => { status.textContent = text; status.classList.add('msg'); focus?.focus(); };
-
-    form.onsubmit = async e => {
-      e.preventDefault();
-      status.classList.remove('msg');
-      status.textContent = '';
-      const name = deckInput.value.replace(/\s+/g, ' ').trim().slice(0, CARTES.deck);
-      if (!name) return fail('Indique le paquet où ranger ces cartes.', deckInput);
-      if (ready) return send(name);
-      const f = file.files[0];
-      if (!f && !paste.value.trim()) return fail('Choisis un fichier CSV ou colle tes lignes.', choose);
-      if (f && f.size > CARTES.csvBytes) return fail('Ce fichier est trop lourd : 1 Mo au plus.', choose);
-      let text = f ? await f.text() : paste.value;
-      if (f && text.includes('�')) text = new TextDecoder('windows-1252').decode(await f.arrayBuffer());
-      const result = cartesFromCsv(text, cards.filter(c => c.deck === name && c.kind === 'qa'));
-      const room = CARTES.cards - cards.length;
-      const lines = [];
-      if (result.cards.length > CARTES.batch) return fail(`Ce fichier contient ${result.cards.length} cartes : importe-les en plusieurs fois, ${CARTES.batch} au plus.`);
-      if (result.cards.length > room) return fail(`Tu peux encore créer ${room} cartes, ce fichier en contient ${result.cards.length}.`);
-      lines.push(el('p', 'cartes-sum', result.cards.length ? `${plural(result.cards.length, 'carte')} prête${result.cards.length > 1 ? 's' : ''} à importer dans « ${name} ».` : 'Aucune carte à importer.'));
-      if (result.duplicates) lines.push(el('p', 'zone', `${plural(result.duplicates, 'doublon')} écarté${result.duplicates > 1 ? 's' : ''} (déjà dans ce paquet ou répété dans le fichier).`));
-      if (result.invalid.length) {
-        lines.push(el('p', 'zone msg', `${plural(result.invalid.length, 'ligne')} ignorée${result.invalid.length > 1 ? 's' : ''} : ` + result.invalid.slice(0, 5).map(r => `ligne ${r.line}, ${r.reason}`).join(' ; ') + (result.invalid.length > 5 ? '…' : '.')));
-      }
-      if (result.cards.length) {
-        const sample = el('ul', 'rows cartes-sample');
-        sample.ariaLabel = 'Aperçu des premières cartes';
-        for (const c of result.cards.slice(0, 5)) sample.append(el('li', 'row', `${c.front} — ${c.back}`));
-        lines.push(sample);
-        ready = result.cards;
-        submit.textContent = `Importer ${plural(result.cards.length, 'carte')}`;
-      }
-      preview.replaceChildren(...lines);
-    };
-
-    async function send(name) {
-      submit.disabled = true;
-      status.textContent = 'Import en cours…';
-      const { error } = await sb.from('study_cards').insert(ready.map(c => ({ deck: name, kind: 'qa', front: c.front, back: c.back, holes: [] })));
-      if (gone) return;
-      submit.disabled = false;
-      if (error) return fail("L'import n'a pas abouti, aucune carte n'a été ajoutée. Vérifie ta connexion et réessaie.");
-      const n = ready.length;
-      deck = name;
-      save({ deck });
-      mode = 'review';
-      queue = [];
-      say(`${plural(n, 'carte')} importée${n > 1 ? 's' : ''}.`);
-      load();
-    }
-    view.replaceChildren(form);
-    deckInput.focus({ preventScroll: true });
-  }
-
-  pick.onchange = () => { deck = pick.value; save({ deck }); restart(); if (mode !== 'list') mode = 'review'; say(''); draw(); };
-  // Espace montre la réponse, 1 et 2 répondent, quand le widget a le focus et qu'on n'écrit pas.
+  // Espace retourne la carte, 1 et 2 la rangent, quand le widget a le focus et qu'on n'écrit pas.
   const onKey = e => {
-    if (mode !== 'review' || state !== 'ready' || e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
-    const card = cards.find(c => c.id === queue[index]);
-    if (!card) return;
-    if (!revealed && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,a')) { e.preventDefault(); revealed = true; draw(); view.querySelector('.cartes-rate button')?.focus(); }
-    else if (revealed && (e.key === '1' || e.key === '2')) { e.preventDefault(); rate(card, e.key === '1' ? RATING.again : RATING.good); }
+    if (mode !== 'seance' || state !== 'ready' || !seance?.file.length || e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && !e.target.closest('button,a,[role=button]')) { e.preventDefault(); view.actions.tourner(); }
+    else if (dos && (e.key === '1' || e.key === '2')) { e.preventDefault(); view.actions.ranger(e.key === '2'); }
   };
-  // Une réponse donnée dans un autre widget met à jour la carte d'ici, sans tout recharger.
-  const onAnswer = e => { const c = cards.find(x => x.id === e.detail.id && x.version === e.detail.version); if (c) Object.assign(c, e.detail.fields); };
+  // Une réponse ou un trait venus d'un autre widget mettent à jour la carte d'ici, sans tout recharger.
+  const onAnswer = e => { const c = cards.find(x => x.id === e.detail.id && x.version === e.detail.version); if (c) { Object.assign(c, e.detail.fields); resume(); } };
+  const onTraits = e => { const c = carte(e.detail.id); if (c) Object.assign(c, e.detail.fields); };
   box.addEventListener('keydown', onKey);
   document.addEventListener('renzvi:cartes', load);
   document.addEventListener('renzvi:reponse', onAnswer);
+  document.addEventListener('renzvi:traits', onTraits);
   load();
   return () => {
     gone = true;
     box.removeEventListener('keydown', onKey);
     document.removeEventListener('renzvi:cartes', load);
     document.removeEventListener('renzvi:reponse', onAnswer);
+    document.removeEventListener('renzvi:traits', onTraits);
   };
 }

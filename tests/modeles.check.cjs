@@ -35,12 +35,12 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await card.locator('.boarding').waitFor();
     await page.locator('#wall .on').waitFor({ state: 'attached' });
     const classic = await surface();
-    const studyCards = () => page.locator('#board :is([data-widget=cahier],[data-widget=etude])').evaluateAll(cards => cards.map(el => {
+    const studyCards = () => page.locator('#board [data-widget=cahier]').evaluateAll(cards => cards.map(el => {
       const style = getComputedStyle(el), title = getComputedStyle(el.querySelector('.head h2'));
       return [style.backgroundColor, style.backdropFilter, style.padding, title.font, title.color];
     }));
     const studyLook = await studyCards();
-    assert.equal(studyLook.length, 2);
+    assert.equal(studyLook.length, 1);
     const luminance = rgb => rgb.map(byte => {
       const c = byte / 255;
       return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -106,7 +106,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
         for (const [widget, background] of cards) {
-          if (id === 'noir-mat-m4' || !['cahier', 'etude'].includes(widget)) assert.equal(background, color, widget);
+          if (id === 'noir-mat-m4' || widget !== 'cahier') assert.equal(background, color, widget);
         }
         const palette = await card.evaluate(el => [
           getComputedStyle(el).color, getComputedStyle(el.querySelector('.bfields dt')).color,

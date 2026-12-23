@@ -1,19 +1,215 @@
-/* Widget Flashcards (Study S2). Reprend les classes du Cahier et les variables du dashboard ; le design sera refait. */
+/* Flashcards (Study S2), refait le 23 déc. 2026 d'après la maquette de Damien : des paquets épais, une vraie carte qu'on
+   retourne et qu'on surligne, deux piles. Couleurs et formes : papeterie.css. */
+.fc{container:fc/inline-size;display:flex;flex-direction:column;gap:20px;min-width:0;min-height:100%;flex:1}
+.fc .system-message{margin:auto}
+.fc-gros{margin:0;font:var(--p-gras) 32px/1.06 var(--p-police);letter-spacing:-.035em;text-wrap:balance}
+.fc-rang{display:flex;flex-wrap:wrap;gap:10px}
+.fc-fiche{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;min-width:0;padding:18px 22px;border-radius:calc(var(--p-r)*20px);background:var(--p-papier);box-shadow:var(--p-fiche);color:var(--p-bord)}
+.fc-nom{margin:0;color:#5b5f66;font:600 15px/1.3 var(--p-police);overflow-wrap:anywhere}
+
+/* ——— Ouvert : la table occupe tout le panneau, sous la croix. ——— */
+:root .board .widget.widget.zoomed[data-widget=cartes]{padding:0}
+:root .board .widget.widget.zoomed[data-widget=cartes]>.body{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);zoom:1;display:flex;flex-direction:column;box-sizing:border-box;width:auto;height:auto;margin:0;padding:34px 52px 0;overflow:hidden auto;scrollbar-gutter:auto}
+:root .board .widget.widget.zoomed[data-widget=cartes]>.head h2,.widget.zoomed[data-widget=cartes]>.head .meta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root .board .widget.widget.zoomed[data-widget=cartes] .zoom-back{position:absolute;top:34px;right:28px;z-index:9;display:grid;place-items:center;width:46px;height:46px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:rgb(127 127 127/.22);box-shadow:none;color:var(--ink);font-size:0}
+:root .board .widget.widget.zoomed[data-widget=cartes] .zoom-back>:not(:empty){display:none}
+:root .board .widget.widget.zoomed[data-widget=cartes] .zoom-back::before{content:"×";content:"×"/"";font:300 30px/1 -apple-system,system-ui,sans-serif}
+.widget.zoomed[data-widget=cartes] .pap-tete{padding-right:40px}
+.widget.zoomed .fc>*{width:100%;max-width:1240px;margin-inline:auto}
+.widget.zoomed .fc>.pap-trousse{max-width:360px}
+.widget.zoomed .fc-note:not(:empty){position:absolute;left:50%;bottom:150px;z-index:8;width:max-content;max-width:min(520px,calc(100% - 40px));padding:14px 20px;border-radius:calc(var(--p-r)*18px);background:var(--p-fort);color:var(--p-fort-t);transform:translateX(-50%)}
+:root[data-modele=glow] .board .widget.widget.zoomed[data-widget=cartes]{background:radial-gradient(115% 135% at 98% -16%,#22b39c 0%,#1a80a6 25%,#1d3f8f 55%,#111a4a 100%)}
+:root[data-modele=minimal] .board .widget.widget.zoomed[data-widget=cartes]{background:linear-gradient(180deg,#1c1d20,#141517)}
+:root[data-modele=pixel] .board .widget.widget.zoomed[data-widget=cartes]{background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px}
+:root[data-modele=glass] #board .widget.widget.zoomed[data-widget=cartes]{--ink:#17191c;background:rgb(255 255 255/.86)}
+:root[data-modele=glass][data-theme=dark] #board .widget.widget.zoomed[data-widget=cartes]{--ink:#fff;background:rgb(16 18 22/.8)}
+.widget:not(.zoomed) .fc .pap-trousse{display:none}
+
+/* ——— Les paquets ——— */
+.fc-tas-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:38px 24px;align-items:start;padding:4px 0 48px}
+.pap .fc-tas{--e:3.5px;position:relative;height:auto;min-height:0;margin:0 0 calc(var(--n)*var(--e));padding:0;border:0;border-radius:calc(var(--p-r)*14px);background:none;box-shadow:none;color:var(--p-bord);text-align:left;white-space:normal;cursor:pointer}
+.fc-tas>i{position:absolute;inset:0;border-radius:inherit;background:var(--p-papier);box-shadow:inset 0 0 0 1px var(--p-dos);transform:translateY(calc(var(--i)*var(--e)))}
+.fc-tas>i.pair{background:var(--p-dos)}
+:root[data-modele=pixel] .fc-tas :is(i,.fc-tas-haut){box-shadow:inset 0 0 0 2px #1a1a1a}
+/* Un cours sans cartes : la place de son paquet, en pointillés. */
+.pap .fc-tas-neuf{--n:0;color:var(--p-encre)}
+.fc-tas-neuf .fc-tas-haut{background:var(--p-creux);outline:2.5px dashed color-mix(in srgb,var(--p-doux) 55%,transparent);outline-offset:-2.5px}
+:root[data-modele=pixel] .fc-tas-neuf .fc-tas-haut{box-shadow:none}
+.fc-tas-haut{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:16px;box-sizing:border-box;height:156px;padding:16px 14px 12px;overflow:hidden;border-radius:inherit;background:var(--p-papier)}
+.fc-tas-haut b{display:-webkit-box;overflow:hidden;font:var(--p-gras) 19px/1.12 var(--p-police);letter-spacing:var(--p-serre);overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.fc-tas-bas{display:grid;gap:7px;justify-items:start;font:600 13px/1 var(--p-police);letter-spacing:var(--p-serre-s)}
+.fc-pastille{margin-left:-4px;padding:6px 8px;border-radius:calc(var(--p-r)*6px);background:#ffe34d}
+.fc-tas .pap-dessin{--dp:2.2px;position:absolute;right:12px;bottom:14px}
+@media (prefers-reduced-motion:no-preference){
+  .fc-tas .fc-tas-haut{transition:transform .3s cubic-bezier(.2,.9,.3,1.15)}
+  .fc-tas:hover .fc-tas-haut{transform:translateY(-6px)}
+}
+
+/* ——— La séance ——— */
+.fc-seance{display:grid;grid-template:"carte carte" auto "revoir su" auto "outils outils" auto/1fr 1fr;gap:26px 10px;align-items:center}
+.fc-place{grid-area:carte;position:relative;width:min(650px,100%);height:clamp(210px,46cqh,392px);margin:0 auto 26px}
+.fc-place>i{position:absolute;inset:0 calc(var(--i)*5px);border-radius:calc(var(--p-r)*20px);background:var(--p-papier);box-shadow:inset 0 0 0 1px var(--p-dos);transform:translateY(calc(var(--i)*5px))}
+.fc-place>i.pair{background:var(--p-dos)}
+:root[data-modele=pixel] .fc-place>i{box-shadow:0 0 0 2px #1a1a1a}
+.fc-carte{position:absolute;inset:0;z-index:3;perspective:1800px}
+.fc-pivot{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.fc-seance[data-dos] .fc-pivot{transform:rotateY(180deg)}
+.pap :is(.fc-recto,.fc-verso){position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:calc(var(--p-r)*20px);background:var(--p-papier);box-shadow:var(--p-fiche);color:var(--p-bord);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.pap .fc-recto{--fs:36px;display:flex;padding:48px 24px 28px;overflow:auto;font:var(--p-gras) var(--fs)/1.1 var(--p-police);letter-spacing:var(--p-serre);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.fc-recto[data-t="2"]{--fs:26px}.fc-recto[data-t="3"]{--fs:20px;line-height:1.3!important}.fc-recto[data-t="4"]{--fs:16px;line-height:1.4!important}
+.fc-question{margin:auto;text-wrap:balance}
+.fc-rang-carte{position:absolute;top:20px;right:22px;color:#5b5f66;font:600 15px/1 var(--p-police);letter-spacing:0}
+.pap .fc-verso{--pas:40px;--fs:27px;--bord-x:24px;display:flex;flex-direction:column;overflow:hidden auto;transform:rotateY(180deg)}
+.fc-verso:focus-visible{outline-offset:-5px}
+.fc-verso[data-t="2"]{--pas:34px;--fs:22px}.fc-verso[data-t="3"]{--pas:28px;--fs:18px}.fc-verso[data-t="4"]{--pas:26px;--fs:16px}
+.fc-rappel{flex:none;margin:0;padding:22px 64px 12px var(--bord-x);color:#5b5f66;font:600 16px/1.3 var(--p-police);letter-spacing:var(--p-serre-s);overflow-wrap:anywhere}
+.fc-reponse{flex:1 0 auto;box-sizing:border-box;margin:0;padding:0 var(--bord-x) 8px;border-top:1.5px solid var(--p-ligne);background:repeating-linear-gradient(var(--p-papier) 0 calc(var(--pas) - 1.5px),var(--p-ligne) calc(var(--pas) - 1.5px) var(--pas));font:var(--p-gras) var(--fs)/var(--pas) var(--p-police);letter-spacing:var(--p-serre);white-space:pre-wrap;overflow-wrap:anywhere;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:text}
+.fc-reponse:first-child{border-top:0;padding-top:var(--pas);padding-right:64px}
+.pap .fc-tourne{position:absolute;top:10px;right:10px;background:var(--p-papier)}
+.fc-cote{display:grid;gap:18px;justify-items:center}
+.fc-cote.revoir{grid-area:revoir}.fc-cote.su{grid-area:su}
+.fc-cote .fc-pile{display:none}
+.fc-cote .pap-btn{gap:.5em;width:100%}
+.fc-outils{grid-area:outils;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px}
+.fc-seance:not([data-dos]) :is(.fc-cote .pap-btn,.fc-oeil,.pap-lien){display:none}
+.fc-seance[data-dos] .fc-voir{display:none}
+.fc-voir{width:100%}
+.fc-pile{position:relative;width:194px;height:122px;border:2.5px dashed color-mix(in srgb,var(--p-doux) 55%,transparent);border-radius:calc(var(--p-r)*12px);box-sizing:border-box}
+.fc-mini{position:absolute;inset:-2.5px;display:flex;flex-direction:column;gap:14%;box-sizing:border-box;padding:15% 14%;border-radius:calc(var(--p-r)*10px);background:var(--p-papier);box-shadow:inset 0 0 0 1.5px var(--p-dos);transform:translateY(calc(var(--i)*var(--saut,-3px))) rotate(var(--tourne))}
+.fc-mini b{width:58%;height:15%;margin:0;padding:0;border-radius:calc(var(--p-r)*4px);background:var(--c1,var(--p-ligne))}
+.fc-mini b+b{width:40%}
+@media (prefers-reduced-motion:no-preference){.fc-pivot{transition:transform .6s cubic-bezier(.45,.05,.2,1)}}
+
+/* ——— La fin ——— */
+.fc-fin{display:grid;gap:30px;padding-bottom:32px}
+.fc-table{display:grid;gap:36px;align-items:center}
+.fc-ratees{display:grid;gap:14px}
+.fc-ratees .fc-fiche{max-height:230px;overflow:auto}
+.fc-ratee-r{margin:0;font:700 21px/1.4 var(--p-police);letter-spacing:var(--p-serre);white-space:pre-wrap;overflow-wrap:anywhere}
+.fc-gagnees{display:flex;align-items:center;gap:28px;font:700 19px/1.3 var(--p-police);letter-spacing:var(--p-serre-s)}
+.fc-gagnees .fc-pile{--saut:-4px;flex:none;width:110px;height:70px;margin:40px 8px 0;border-color:transparent}
+
+/* ——— Écrire une carte ——— */
+.fc-form{display:flex;flex-direction:column;flex:1;gap:18px;min-width:0;container:form/inline-size}
+.fc-fiches{display:grid;gap:16px}
+.fc-fiches .fc-fiche{height:190px}
+.pap :is(.fc-champ,.fc-fond){box-sizing:border-box;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;outline-offset:6px;background:none;box-shadow:none;color:inherit;font:700 24px/1.32 var(--p-police);letter-spacing:var(--p-serre);white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;resize:none;scrollbar-width:none}
+.fc-champ{flex:1}
+.pap .fc-champ:focus-visible{outline:0!important}
+.fc-fiche:focus-within{outline:2px solid var(--p-encre);outline-offset:5px}
+.pap .fc-champ::placeholder{color:#6a6e75;font-size:.72em;letter-spacing:0}
+.fc-pile-champ{position:relative;flex:1;min-height:0}
+.pap .fc-pile-champ>*{position:absolute;inset:0;height:100%;overflow:hidden auto}
+.fc-fond{color:transparent!important;pointer-events:none}
+.fc-fond *{color:transparent}
+/* Le trait de la copie ne doit pas décaler les mots : ils sont lus dans le champ, posé dessus. */
+.fc-fond .pap-trait{margin:0;padding:.06em 0}
+.fc-champ::-webkit-scrollbar,.fc-fond::-webkit-scrollbar{display:none}
+.fc-bas{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.fc-bas .fort{flex:1 1 auto}
+.fc-paquet{display:flex;flex:1 1 220px;align-items:center;gap:14px;color:var(--p-doux);font:600 16px/1 var(--p-police)}
+.pap .fc-paquet-champ{flex:1;min-width:0;height:48px;margin:0;padding:0 16px;border:0;border-radius:calc(var(--p-r)*14px);background:var(--p-second);box-shadow:none;color:var(--p-second-t);font:700 16px/1 var(--p-police)}
+.fc-statut{margin:0}
+.fc-aide{margin:auto 0 0;padding-top:14px;font:600 16px/1.3 var(--p-police);letter-spacing:var(--p-serre-s);text-align:center}
+.fc-aide+.pap-trousse{margin-top:0}
+.fc-aide-haut{margin:0;padding:0;text-align:left;color:var(--p-doux)}
+
+/* ——— Gérer, importer, vide ——— */
+.fc-lignes{display:grid;gap:4px;margin:0;padding:0 0 40px;list-style:none}
+.fc-lignes li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;padding:12px 0}
+.fc-ligne{flex:1 1 260px;min-width:0}
+.fc-ligne .fc-nom{color:var(--p-doux)}
+.fc-ligne-r{display:-webkit-box;margin:4px 0 0;overflow:hidden;font:650 18px/1.45 var(--p-police);overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.fc-ligne .pap-trait{color:#17191c}
+.fc[data-mode=import] form{max-width:720px;padding-bottom:40px}
+.fc-blancs{position:relative;flex:none;width:260px;height:165px;margin:36px auto 30px}
+.widget.zoomed .fc>.fc-blancs{width:260px}
+.fc-blancs>i{position:absolute;inset:0;border-radius:calc(var(--p-r)*20px);background:var(--p-dos);transform:rotate(3deg)}
+.fc-blancs>i:first-child{opacity:.5;transform:rotate(9deg)}
+.fc-blancs>i:last-child{display:flex;flex-direction:column;gap:9%;box-sizing:border-box;padding:12% 10%;background:var(--p-papier);box-shadow:var(--p-fiche);transform:rotate(-4deg)}
+.fc-blancs b{width:52%;height:15%;background:#ffe34d}
+.fc-blancs b+b{width:74%;background:#ffadc9}
+.fc-blancs b+b+b{width:36%;background:#a3d8ff}
+.fc-vide-texte{display:grid;gap:26px;justify-items:center;text-align:center}
+.fc-vide-texte .fc-rang{justify-content:center}
+
+@container fc (min-width:760px){
+  .fc-gros{font-size:58px}
+  .fc-tas-grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:66px 43px;padding-top:26px}
+  .pap .fc-tas{--e:5px;border-radius:calc(var(--p-r)*18px)}
+  .fc-tas-haut{height:252px;padding:26px 26px 20px}
+  .fc-tas-haut b{padding-right:20px;font-size:30px}
+  .fc-tas-bas{gap:10px;font-size:16px}
+  .fc-pastille{padding:8px 12px}
+  .fc-tas .pap-dessin{--dp:5.5px;right:26px;bottom:26px}
+  .fc-voir{width:200px}
+  .fc-seance{gap:28px}
+  .pap .fc-recto{--fs:54px;padding:48px}
+  .fc-recto[data-t="2"]{--fs:36px}.fc-recto[data-t="3"]{--fs:25px}.fc-recto[data-t="4"]{--fs:18px}
+  .fc-rang-carte{top:26px;right:30px;font-size:17px}
+  .pap .fc-verso{--pas:54px;--fs:39px;--bord-x:46px}
+  .fc-verso[data-t="2"]{--pas:46px;--fs:31px}.fc-verso[data-t="3"]{--pas:36px;--fs:23px}.fc-verso[data-t="4"]{--pas:29px;--fs:18px}
+  .fc-rappel{padding:32px 90px 14px 46px;font-size:19px}
+  .pap .fc-tourne{top:18px;right:20px}
+  .fc-ratees{grid-template-columns:repeat(2,minmax(0,400px));gap:16px}
+  .fc-ratees .fc-fiche:nth-child(n+2){grid-area:1/2;z-index:3}
+  .fc-ratees .fc-fiche:nth-child(3){z-index:2;transform:rotate(4.6deg)}
+  .fc-ratees .fc-fiche:nth-child(4){z-index:1;transform:rotate(7deg)}
+  .fc-ratees .fc-fiche{min-height:250px;max-height:330px;padding:28px 30px;transform:rotate(-2deg)}
+  .fc-ratees .fc-fiche:nth-child(2){transform:rotate(1.6deg)}
+  .fc-ratees .fc-nom{font-size:17px}
+  .fc-ratee-r{font-size:29px}
+  .fc-table{grid-template-columns:minmax(0,1fr) 260px;gap:56px}
+  .fc-gagnees{flex-direction:column;gap:22px;text-align:center;font-size:22px}
+  .fc-gagnees:only-child{grid-column:1/-1;justify-self:start;margin-top:40px}
+  .fc-gagnees .fc-pile{--saut:-8px;width:230px;height:146px}
+  .fc[data-mode=vide]{display:grid;grid-template:auto 1fr/1fr 1fr;align-items:center}
+  .fc[data-mode=vide] .pap-tete{grid-column:1/-1}
+  .fc-blancs,.widget.zoomed .fc>.fc-blancs{width:min(430px,80%);height:auto;aspect-ratio:43/27;margin:0 auto 90px}
+  .fc-vide-texte{gap:34px;justify-items:start;padding-bottom:90px;text-align:left}
+  .fc-vide-texte .fc-rang{justify-content:flex-start}
+}
+@container fc (min-width:980px){
+  .fc-seance{grid-template:"revoir carte su" auto ". outils ." auto/minmax(150px,194px) minmax(0,650px) minmax(150px,194px);justify-content:space-between;padding-top:14px}
+  .fc-place{height:clamp(240px,50cqh,406px)}
+  .fc-place>i,.pap :is(.fc-recto,.fc-verso){border-radius:calc(var(--p-r)*24px)}
+  .fc-cote .fc-pile{display:block;width:100%;height:auto;aspect-ratio:194/122}
+  .fc-cote .pap-btn{min-height:60px}
+  /* La place du bouton reste : la carte ne bouge pas quand elle se retourne. */
+  .fc-seance:not([data-dos]) .fc-cote .pap-btn{display:inline-flex;visibility:hidden}
+  .fc-compte{display:none}
+}
+@container form (min-width:760px){
+  .fc-fiches{grid-template-columns:1fr 1fr;gap:40px}
+  .fc-fiches .fc-fiche{height:clamp(220px,42cqh,350px);padding:30px 34px;border-radius:calc(var(--p-r)*24px)}
+  .fc-nom{font-size:17px}
+  .pap :is(.fc-champ,.fc-fond){font-size:35px}
+  .fc-bas .fort{flex:none;min-height:58px;margin-left:auto;padding-inline:32px}
+  .fc-paquet{flex:0 1 380px}
+  .fc-aide{font-size:18px}
+}
+@media (max-width:700px){
+  :root .board .widget.widget.zoomed[data-widget=cartes]>.body{padding:14px 20px 0}
+  :root .board .widget.widget.zoomed[data-widget=cartes] .zoom-back{top:calc(14px + env(safe-area-inset-top));right:14px}
+  .pap-trousse{--pt:110px;width:290px}
+  .widget.zoomed .fc>.pap-trousse{max-width:290px}
+  .widget.zoomed .fc-note:not(:empty){bottom:120px}
+  /* Les paquets : les deux gestes tiennent en bas, sous le pouce. */
+  .widget.zoomed[data-widget=cartes] .pap-tete{min-height:48px;padding-right:50px}
+}
+
+/* La carte de Révisions du jour, et les morceaux partagés avec Quiz et Schémas. */
 .cartes-view{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;margin-top:12px}
-.cartes-card{display:grid;gap:12px;padding:20px;border-radius:18px;background:var(--field)}
-.cartes-deck{font-size:13px;color:var(--slate)}
+.cartes-card{display:grid;gap:12px;padding:20px;border-radius:calc(var(--p-r)*18px);background:var(--p-papier);box-shadow:inset 0 0 0 1px var(--p-dos);color:var(--p-bord)}
+.cartes-deck{color:#5b5f66;font-size:13px}
 .cartes-face{font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.cartes-back{padding-top:12px;border-top:1px solid var(--rule);font-size:16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.cartes-hole{padding:0 4px;border-radius:6px;background:var(--tint);color:var(--slate);letter-spacing:.1em}
-.cartes-hole.open{background:color-mix(in srgb,var(--accent) 30%,transparent);color:inherit;letter-spacing:normal}
+.cartes-back{padding-top:12px;border-top:1.5px solid var(--p-ligne);font-size:16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .cartes-rate .primary,.cartes-rate .ghost{min-width:120px}
 .cartes-done{display:grid;gap:12px;justify-items:start;padding:12px 0}
 .cartes-start{padding:24px 0}
 .cartes-line{font-size:14px;min-width:0;overflow-wrap:anywhere;padding:10px 0}
 .cartes-list .link{margin:0;white-space:nowrap}
 .x.armed{width:auto;padding:0 10px;font-size:13px;color:var(--error)}
-.cartes-form{display:grid;gap:12px}
-.cartes-form [hidden]{display:none}
 .cartes-kinds{display:flex;flex-wrap:wrap;gap:8px}
 .cartes-kinds .ghost[aria-pressed=true]{border-color:transparent;background:var(--accent);color:var(--on-accent)}
 .cartes-area{min-height:80px}
@@ -27,7 +223,7 @@
 .cahier-cardbar .link{margin:0}
 @media (max-width:640px){.cartes-rate .primary,.cartes-rate .ghost{flex:1;height:44px}}
 /* Révisions du jour (S3) : quatre réponses, chacune avec le délai avant le retour de la carte. */
-.revisions-new{font-size:13px;font-weight:600;color:var(--accent)}
+.revisions-new{font-size:13px;font-weight:600;color:#5b5f66}
 .revisions-rate{display:inline-grid;gap:2px;justify-items:center;height:auto;min-height:var(--control);padding:6px 14px;line-height:1.2}
 .revisions-rate small{font-size:12px;font-weight:400;opacity:.75}
 .revisions-rate:disabled{opacity:.5}
@@ -79,3 +275,19 @@
 .guide-step.ok .guide-num{background:var(--accent);border-color:transparent;color:var(--on-accent)}
 .guide-state{font-size:12px}
 .guide-body{grid-column:2 / -1;display:grid;gap:8px;justify-items:start;margin-top:6px}
+
+@media (max-width:760px){.fc-tas-neuf .fc-tas-bas{max-width:58%;line-height:1.15}}
+
+/* ——— L'IA fait les cartes ——— */
+.fc-creer{display:grid;flex:1;align-content:center}
+.fc-parts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-height:220px;overflow-y:auto}
+.pap .fc-part{display:inline-flex;gap:8px;align-items:center;max-width:100%;height:auto;min-height:44px;margin:0;padding:8px 18px;border:0;border-radius:calc(var(--p-r)*14px);background:var(--p-second);box-shadow:none;color:var(--p-second-t);font:600 16px/1.2 var(--p-police);letter-spacing:var(--p-serre-s);text-align:left;white-space:normal;cursor:pointer}
+.pap .fc-part[aria-pressed=true]{background:var(--p-fort);color:var(--p-fort-t)}
+.pap .fc-part:disabled{opacity:.5;cursor:default}
+.fc-solde{margin:0;color:var(--p-doux);font:600 15px/1.35 var(--p-police);letter-spacing:var(--p-serre-s)}
+@media (min-width:761px){.fc-creer .fc-parts{justify-content:flex-start}}
+@media (prefers-reduced-motion:no-preference){
+  .fc-blancs[data-travail]>i{animation:fc-bat 1.5s cubic-bezier(.45,.05,.3,1) infinite alternate}
+  .fc-blancs[data-travail]>i:first-child{--v:20deg}.fc-blancs[data-travail]>i:nth-child(2){--v:9deg}.fc-blancs[data-travail]>i:last-child{--v:-9deg}
+  @keyframes fc-bat{to{transform:rotate(var(--v))}}
+}

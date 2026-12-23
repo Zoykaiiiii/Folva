@@ -8,7 +8,7 @@ const { start } = require('./demo.cjs');
   const states = {
     inspiration: { p: 0, c: 0, r: 0, w: 4, h: 3 },
     compte: { p: 0, c: 0, r: 3, w: 4, h: 3 },
-    etude: { p: 0, c: 4, r: 0, w: 8, h: 4 },
+    cahier: { p: 0, c: 4, r: 0, w: 8, h: 4 },
     notes: { p: 1, c: 0, r: 0, w: 6, h: 3 },
   };
   async function open(bac, width, touch = false, reducedMotion = 'no-preference') {
@@ -62,7 +62,7 @@ const { start } = require('./demo.cjs');
       const slide = box => box.getAnimations().find(a => a.effect.getTiming().duration === 230);
       const cards = [...board.querySelectorAll('.widget:not([hidden])')].filter(slide);
       const animations = cards.map(slide);
-      const direction = index ? 1 : -1, incoming = board.querySelector(`[data-widget=${index ? 'notes' : 'etude'}]`);
+      const direction = index ? 1 : -1, incoming = board.querySelector(`[data-widget=${index ? 'notes' : 'cahier'}]`);
       const start = parseFloat(slide(incoming)?.effect.getKeyframes()[0].translate);
       const seen = new Set();
       for (let t = 5; t < 230; t += 5) {

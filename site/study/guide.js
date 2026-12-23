@@ -8,7 +8,7 @@ const GUIDE_EXEMPLE = {
   title: "Cours d'exemple : la cellule",
   text: "# La membrane\nLa membrane plasmique entoure la cellule. Elle contrôle les échanges avec l'extérieur.\n\n# Le noyau\nLe noyau contient l'ADN, rangé en chromosomes. Il est entouré d'une double membrane.\n\n# La mitochondrie\nLa mitochondrie produit l'énergie de la cellule grâce à la respiration cellulaire.",
 };
-const GUIDE_WIDGETS = [['cahier', 'Cahier'], ['cartes', 'Flashcards'], ['revisions', 'Révisions du jour']];
+const GUIDE_WIDGETS = [['cahier', 'Cours'], ['cartes', 'Flashcards'], ['revisions', 'Révisions du jour']];
 
 function guideWidget({ body, meta, data, save, sb }) {
   let flags = { chapitres: data?.chapitres === true, masque: data?.masque === true };
@@ -68,19 +68,18 @@ function guideWidget({ body, meta, data, save, sb }) {
     list.append(
       step(1, 'Ajoute un cours', done.cours, now === 0, [
         el('p', 'zone', 'Un PDF qui contient du texte, ou ton texte collé. Tu l’importes une fois.'),
-        button('primary', renzviT('importMyCourse'), () => { if (!open({})) say('Ajoute d’abord le Cahier à cette page.', true); }),
-        button('ghost', "Essayer avec un cours d'exemple", () => { if (!open(GUIDE_EXEMPLE)) say('Ajoute d’abord le Cahier à cette page.', true); }),
+        button('primary', renzviT('importMyCourse'), () => { if (!open({})) say('Ajoute d’abord le widget Cours à cette page.', true); }),
+        button('ghost', "Essayer avec un cours d'exemple", () => { if (!open(GUIDE_EXEMPLE)) say('Ajoute d’abord le widget Cours à cette page.', true); }),
         el('p', 'zone', "Le cours d'exemple est nommé « Exemple » : supprime-le quand tu veux."),
       ]),
       step(2, 'Vérifie tes chapitres', done.cours && flags.chapitres, now === 1, [
-        el('p', 'zone', 'Dans le Cahier, regarde la liste des chapitres. Si un titre est faux, corrige-le avec « Modifier les chapitres ».'),
-        button('ghost', 'Voir le Cahier', () => goTo('cahier')),
+        el('p', 'zone', 'Dans ton cours, regarde la liste des chapitres. Si un titre est faux, corrige-le avec « ··· », puis « Modifier les chapitres ».'),
+        button('ghost', 'Voir mes cours', () => goTo('cahier')),
         button('primary', 'Mes chapitres sont bons', () => { flags.chapitres = true; persist(); draw(); }),
       ]),
       step(3, 'Crée tes premières cartes', done.cartes, now === 2, [
-        el('p', 'zone', 'Gratuit : sélectionne un passage du cours, puis « Créer une carte » ou « Masquer ces mots ». Gratuit aussi : importer un CSV dans Flashcards.'),
-        el('p', 'zone', 'Avec crédits : « IA : cartes et résumé du chapitre ». Le coût est affiché avant de lancer, et revoir un résultat déjà fait est gratuit.'),
-        button('ghost', 'Voir le Cahier', () => goTo('cahier')),
+        el('p', 'zone', 'Dans Flashcards, choisis ton cours : l’IA fait les cartes. Le coût en crédits est affiché avant de lancer.'),
+        button('primary', 'Ouvrir Flashcards', () => goTo('cartes')),
       ]),
       step(4, 'Fais ta première séance', done.seance, now === 3, [
         el('p', 'zone', 'Dans Révisions du jour : « Voir la réponse », puis dis si tu savais. La prochaine date de chaque carte est calculée pour toi.'),

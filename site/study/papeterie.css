@@ -1,0 +1,80 @@
+/* La papeterie de Cours et de Flashcards (papeterie.js) : couleurs, polices et formes de chaque thème, reprises de la
+   maquette validée par Damien le 23 déc. 2026. --p-r : 1 = coins ronds, 0 = coins droits (Pixel). */
+.pap{
+  --p-police:var(--sans);--p-lire:"Source Serif 4","Iowan Old Style",Georgia,serif;--p-encre:var(--ink);--p-doux:var(--slate);--p-gras:700;--p-r:1;--p-serre:-.025em;--p-serre-s:0em;
+  --p-papier:#fff;--p-bord:#17191c;--p-dos:#cdd2d8;--p-ligne:#e4e7ea;--p-fort:var(--ink);--p-fort-t:var(--paper);--p-second:color-mix(in srgb,var(--ink) 11%,transparent);--p-second-t:var(--ink);
+  --p-creux:color-mix(in srgb,var(--ink) 8%,transparent);--p-fiche:0 24px 50px -22px rgb(0 0 0/.5);--p-ombre-d:#b9bfc6;
+  color:var(--p-encre);font-family:var(--p-police);letter-spacing:0
+}
+:root[data-modele=pixel] .pap{
+  --p-police:ui-monospace,Menlo,Consolas,monospace;--p-lire:var(--p-police);--p-encre:#1a1a1a;--p-doux:#555;--p-gras:800;--p-r:0;--p-serre:-.05em;--p-serre-s:-.04em;
+  --p-bord:#1a1a1a;--p-dos:#d0d0cd;--p-ligne:#dfdfdb;--p-fort:#1a1a1a;--p-fort-t:#e8e8e6;--p-second:#d3d3d0;--p-second-t:#1a1a1a;--p-creux:#d3d3d0;--p-fiche:0 0 0 2px #1a1a1a;--p-ombre-d:#a86d0d
+}
+:root[data-modele=glow] .pap{
+  --p-encre:#fff;--p-doux:rgb(255 255 255/.82);--p-gras:800;--p-bord:#14224f;--p-dos:#c3d2f7;--p-ligne:#e3e9f8;--p-fort:#fff;--p-fort-t:#14224f;--p-second:rgb(255 255 255/.16);--p-second-t:#fff;
+  --p-second-plein:#3a4d92;--p-creux:rgb(255 255 255/.14);--p-fiche:0 24px 50px -22px rgb(0 0 0/.65);--p-ombre-d:#3aa893
+}
+:root[data-modele=minimal] .pap{
+  --p-encre:#fff;--p-doux:#a3a4a9;--p-gras:600;--p-papier:#f4f4f2;--p-bord:#141517;--p-dos:#b9b9b6;--p-ligne:#e0e0dc;--p-fort:#fff;--p-fort-t:#141517;--p-second:#2a2b2f;--p-second-t:#fff;
+  --p-creux:#26272b;--p-fiche:0 24px 50px -22px rgb(0 0 0/.65);--p-ombre-d:#36914f
+}
+:root[data-modele=glass] .pap{
+  --p-encre:#17191c;--p-doux:rgb(23 25 28/.74);--p-bord:#0d0d0e;--p-dos:#c9ced4;--p-fort:#17191c;--p-fort-t:#fff;--p-second:rgb(23 25 28/.1);--p-second-plein:#d6d9de;--p-second-t:#17191c;--p-creux:rgb(23 25 28/.08);--p-ombre-d:#339a43
+}
+:root[data-modele=glass][data-theme=dark] .pap{
+  --p-encre:#fff;--p-doux:rgb(255 255 255/.76);--p-fort:#fff;--p-fort-t:#0d0d0e;--p-second:rgb(255 255 255/.14);--p-second-plein:#34373d;--p-second-t:#fff;--p-creux:rgb(255 255 255/.12);--p-fiche:0 24px 50px -22px rgb(0 0 0/.65)
+}
+
+/* Boutons, en-tête et champs : dessinés ici pour rester les mêmes sous toutes les finitions du tableau. */
+.pap .pap-btn{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:52px;height:auto;margin:0;padding:8px 24px;border:0;border-radius:calc(var(--p-r)*99px);background:var(--p-second);box-shadow:none;color:var(--p-second-t);
+  font:700 17px/1.15 var(--p-police);letter-spacing:var(--p-serre-s);white-space:nowrap;cursor:pointer
+}
+.pap .pap-btn.fort{background:var(--p-fort);color:var(--p-fort-t)}
+.pap .pap-btn:disabled{opacity:.5;cursor:default}
+.pap .pap-lien{min-height:44px;padding:0 4px;border:0;background:none;box-shadow:none;color:var(--p-encre);font:600 16px/1.2 var(--p-police);letter-spacing:var(--p-serre-s);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.pap .pap-icone{flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:0;margin:0;padding:0;border:0;border-radius:calc(var(--p-r)*99px);background:none;box-shadow:none;color:inherit;cursor:pointer}
+.pap-icone svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pap :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.pap-icone.carnet-more-btn svg{stroke-width:4.4}
+.pap-tete{display:flex;align-items:center;gap:10px;min-height:46px}
+.pap .pap-tete h3{flex:1 1 0;min-width:0;margin:0;overflow:hidden;color:inherit;font:800 24px/1.25 var(--p-police);letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap}
+.pap .pap-tete .pap-btn{min-height:46px;font-size:16px}
+.pap-tete .pap-icone:first-child{margin-left:-12px}
+
+/* Traits de surligneur. Caché : le trait est plein, le texte ne se lit plus. */
+.pap-trait{--c1:#ffe34d;--c2:#e0bb00}
+.pap-trait[data-c=rose]{--c1:#ffadc9;--c2:#e5709a}
+.pap-trait[data-c=vert]{--c1:#aeeb9b;--c2:#66bd4c}
+.pap-trait[data-c=bleu]{--c1:#a3d8ff;--c2:#4fa3dd}
+.pap-trait{margin:0 -.1em;padding:.1em;border-radius:calc(var(--p-r)*.32em);background:linear-gradient(transparent 8%,var(--c1) 8% 94%,transparent 94%) 0 0/100% 100% no-repeat;color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pap-trait.pap-cache{background:var(--c2);color:transparent;cursor:pointer;user-select:none;-webkit-user-select:none}
+.pap-trait.pap-cache *{color:transparent}
+
+/* La trousse : les feutres dépassent du bord, celui qu'on tient monte. */
+.pap-trousse{display:flex;justify-content:space-between;width:min(360px,100%);height:var(--pt,130px);margin:auto auto 0;overflow:clip;overflow-clip-margin:6px}
+.pap .pap-stylo{flex:none;width:44px;height:150px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;transform:translateY(26px);cursor:pointer}
+.pap .pap-stylo[aria-pressed=true]{transform:none}
+.pap-stylo svg{display:block}
+.pap-stylo rect{rx:calc(var(--p-r)*7px)}
+
+/* Dessins en pixels. --dp : la taille d'un pixel. */
+.pap-dessin{display:block;line-height:0;pointer-events:none}
+.pap-dessin svg{display:block;width:calc(var(--w)*var(--dp,4px));height:calc(var(--h)*var(--dp,4px));fill:currentColor}
+.pap-dessin rect{rx:calc(var(--p-r)*.22px)}
+.pap-dessin .pap-ombre{fill:var(--p-ombre-d)}
+.pap-note{margin:12px 0 0;font:600 15px/1.4 var(--p-police)}
+.pap-note:empty{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .pap-dessin [data-vif]{animation:pap-souffle 3.6s ease-in-out var(--d,0ms) infinite}
+  .pap-neuf{animation:pap-trait .34s cubic-bezier(.3,.7,.3,1) backwards}
+  .pap .pap-stylo{transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
+  .pap .pap-btn{transition:scale .16s ease}
+  .pap .pap-btn:active{scale:.97}
+}
+@keyframes pap-souffle{50%{opacity:.5}}
+@keyframes pap-trait{from{background-size:0 100%}}
+@container (max-width:700px){
+  .pap .pap-btn{min-height:48px;padding:8px 18px;font-size:16px}
+  .pap .pap-tete h3{font-size:22px}
+}
