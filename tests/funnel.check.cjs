@@ -102,6 +102,31 @@ const { start } = require('./demo.cjs');
     await page.context().close();
   }
 
+  // « Prendre ce tableau » sur la page étudiante : pas de questions, le tableau de la photo dans le style choisi. Un style inconnu est ignoré.
+  for (const [style, fond, theme] of [['pixel', 'aube', 'light'], ['glow', 'lavande', 'dark'], ['constructor', null]]) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(s => { if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('renzvi:tableau', `etudiant:${s}`); } }, style);
+    await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=pris${style}&pages`);
+    await page.waitForSelector('.funnel h1');
+    if (!fond) { assert.match(await titre(page), /Bienvenue/); await context.close(); continue; }
+    assert.equal(await titre(page), 'Voilà ton tableau.');
+    assert.match(await page.locator('.fn-sous').textContent(), /que tu as pris/);
+    assert.equal(await page.locator('.fn-mini i').count(), 9, 'huit widgets et Bonjour');
+    await shot(page, `9-pris${style}`);
+    await suite(page, 'Ouvrir mon Folva');
+    await page.waitForSelector('.funnel', { state: 'detached' });
+    await page.waitForSelector('#board .widget:not([hidden])');
+    await enregistre(page);
+    const db = srv.bac('nouveau', `pris${style}`), ecran = db.ecran ?? db.rows?.ecran;
+    assert.deepEqual([ecran.look.modele, ecran.look.theme, ecran.wallpaper], [style, theme, fond]);
+    assert.deepEqual(ecran.widgets.filter(id => ecran.where[id] === 'study').sort(), ['cahier', 'cartes', 'compte', 'heure', 'minuteur', 'notes', 'revisions', 'taches']);
+    assert.deepEqual(ecran.vues.places.pages.study.d.heure, { p: 0, c: 10, r: 0, w: 2, h: 3 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('renzvi:tableau')), null, 'le choix ne sert qu’une fois');
+    await shot(page, `10-pris-${style}-tableau`);
+    await context.close();
+  }
+
   // Créatif : d'autres objectifs et une autre question ; pas de date d'exam ; la page s'appelle « Travail ».
   {
     const page = await open('creatif');

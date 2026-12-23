@@ -68,6 +68,39 @@ const TXT = {
   },
 } satisfies Record<Langue, unknown>;
 type Textes = (typeof TXT)["fr"];
+// Page « tableau étudiant » (components/landing/Etudiant.tsx) : même scène, mêmes gestes, textes tournés vers les études.
+const ETUDES: Record<Langue, Textes> = {
+  fr: { ...TXT.fr,
+    titre: "Ton binôme IA.", sauts: [[0, 1, "haut"], [2, 3, "bas"], [6, 7, "bas"], [11, 13, "haut"]], dans: "L’assistant IA de ton tableau étudiant.",
+    demandes: ["Ajoute « Relire le chapitre 4 » à mes tâches pour demain", "Lance 25 minutes de révision", "Ajoute mon partiel de droit vendredi à 9 h", "Résume le chapitre 4 dans mes notes"],
+    taches: ["Rendre le dossier d’histoire", "Réviser les flashcards de droit", "Relire le chapitre 4"],
+    capTitre: "Ce que Zvi fait pour tes études.", capTexte: "Une phrase suffit. Zvi agit sur ton tableau étudiant, et te dit toujours ce qu’il a fait.",
+    capacites: [
+      ["Devoirs et lectures", "Il ajoute ce que tu dois rendre, le date et le coche. « Qu’est-ce que j’ai aujourd’hui ? » suffit."],
+      ["Sessions de révision", "Il lance, met en pause ou arrête ton minuteur, sans que tu lâches ton cours."],
+      ["Partiels et examens", "Il note tes cours et tes partiels dans l’agenda, et compte les jours jusqu’à l’examen."],
+      ["Notes de cours", "Il crée, complète et réécrit tes notes, et y range ses réponses quand tu le lui demandes."],
+      ["Cours et flashcards", "Il ouvre le bon cours au bon chapitre, lit un passage avec toi et fait le point sur tes révisions."],
+      ["Ton tableau étudiant", "Il ajoute, déplace, agrandit ou retire tes widgets quand le semestre change."],
+    ],
+    mails: "Le tableau étudiant, lui, est gratuit.",
+  },
+  en: { ...TXT.en,
+    titre: "Your study buddy.", sauts: [[0, 1, "haut"], [5, 6, "bas"], [9, 10, "bas"], [15, 16, "bas"]], dans: "The AI assistant in your student dashboard.",
+    demandes: ["Add “Reread chapter 4” to my tasks for tomorrow", "Start a 25-minute study session", "Add my law midterm Friday at 9 am", "Summarize chapter 4 in my notes"],
+    taches: ["Hand in the history essay", "Review law flashcards", "Reread chapter 4"],
+    capTitre: "What Zvi does for your studies.", capTexte: "One sentence is enough. Zvi works on your student dashboard and always tells you what he did.",
+    capacites: [
+      ["Assignments and readings", "He adds what’s due, dates it and checks it off. “What do I have today?” is all it takes."],
+      ["Study sessions", "He starts, pauses or stops your timer, so you never leave your class notes."],
+      ["Midterms and finals", "He adds your classes and exams to the calendar, and counts the days until each exam."],
+      ["Class notes", "He creates, expands and rewrites your notes, and saves his answers there when you ask."],
+      ["Classes and flashcards", "He opens the right class at the right chapter, reads a passage with you and checks where your review stands."],
+      ["Your student dashboard", "He adds, moves, resizes or removes your widgets when the semester changes."],
+    ],
+    mails: "The student dashboard itself is free.",
+  },
+};
 const LIGNES = [94, 80, 88, 62]; // largeur en % des lignes de la note
 const DUREE = 6500; // une demande : frappe 0-2 s, réflexion 2,2-3 s, action 3-6 s, sortie 6-6,5 s
 const FOCUS = 1500;
@@ -257,8 +290,8 @@ const Cartes = memo(function Cartes({ t, pixel }: { t: Textes; pixel: number }) 
   );
 });
 
-export default function ZviScene({ lang }: { lang: Langue }) {
-  const t_ = TXT[lang], DEMANDES = t_.demandes, REPONSES = t_.reponses, WIDGETS = t_.widgets;
+export default function ZviScene({ lang, etudes }: { lang: Langue; etudes?: boolean }) {
+  const t_ = (etudes ? ETUDES : TXT)[lang], DEMANDES = t_.demandes, REPONSES = t_.reponses, WIDGETS = t_.widgets;
   const demo = useRef<HTMLDivElement>(null);
   const telephone = useTelephone(), pixel = telephone ? 3 : 5;
   const [T, setT] = useState(0);

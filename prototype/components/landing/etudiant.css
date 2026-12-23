@@ -1,0 +1,58 @@
+/* Page étudiante (Etudiant.tsx). Le reste vient de accueil.css : barre, titres, boutons, appel final, pied de page. */
+.et { --muted: #4d4d4d; --et-marge: max(24px, calc((100% - 1200px) / 2)); }
+.et h1 { max-width: 10.5em; margin-top: 0; line-height: .95; }
+.et .fz-lead { max-width: 37em; }
+
+/* Choix du style, puis le tableau : une photo du vrai produit par style, empilées. */
+.et-styles { display: flex; justify-content: center; width: max-content; max-width: 100%; margin: clamp(28px, 4.5vh, 44px) auto 16px; padding: 4px; border: 0; border-radius: 100px; background: var(--tile); }
+.et-styles label { position: relative; cursor: pointer; }
+.et-styles input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.et-styles span { display: flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 100px; color: var(--muted); font-size: 15px; font-weight: 500; transition: background .2s, color .2s; }
+.et-styles label:hover span { color: var(--ink); }
+.et-styles input:checked + span { background: var(--btn); color: var(--btn-ink); }
+.et-styles input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.et-plateau { position: relative; width: min(1360px, calc(100% - 48px)); margin: auto; aspect-ratio: 1440 / 690; border-radius: 20px; overflow: hidden; background: var(--tile); }
+.et-plateau picture { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
+.et-plateau picture[data-on] { opacity: 1; }
+.et-plateau img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+
+.et-bloc { padding: clamp(88px, 11vw, 160px) var(--et-marge) 0; scroll-margin-top: 0; }
+.et-sous { max-width: 34em; margin-top: 18px; color: var(--muted); font-size: 19px; line-height: 1.45; }
+
+/* Trois moments, chacun un vrai morceau du tableau dans un style différent. */
+.et-moment { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(32px, 6vw, 88px); align-items: center; margin-top: clamp(56px, 7vw, 96px); }
+.et-moment:nth-of-type(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+.et-moment:nth-of-type(even) .et-coupe { order: 2; }
+.et-moment h3 { font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: clamp(1.6rem, 2.7vw, 2.4rem); line-height: 1.08; letter-spacing: -.04em; text-wrap: balance; }
+.et-moment p { max-width: 32em; margin-top: 14px; color: var(--muted); font-size: 17px; line-height: 1.5; }
+.et-coupe { position: relative; overflow: hidden; border-radius: 20px; background: var(--tile); }
+.et-coupe img { position: absolute; max-width: none; height: auto; }
+.et-zvi { margin-top: clamp(64px, 8vw, 120px); }
+.et-faq { padding-top: 88px; }
+
+.et-faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px clamp(32px, 6vw, 88px); align-items: start; }
+.et-faq details { border-radius: 14px; background: var(--card); }
+.et-faq details + details { margin-top: 6px; }
+.et-faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 20px; font-size: 17px; font-weight: 500; line-height: 1.4; cursor: pointer; list-style: none; }
+.et-faq summary::-webkit-details-marker { display: none; }
+.et-faq summary::after { content: "+"; font-size: 22px; line-height: 1; font-weight: 400; }
+.et-faq details[open] summary::after { content: "–"; }
+.et-faq summary:focus-visible { border-radius: 14px; }
+.et-faq h3 { font: inherit; }
+.et-faq details p { max-width: 62ch; padding: 0 48px 20px 20px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+
+@media (max-width: 820px) {
+  .et { --et-marge: 16px; }
+  .et-plateau { width: calc(100% - 32px); max-width: 420px; aspect-ratio: 390 / 640; }
+  .et-styles span { padding: 0 15px; }
+  .et-moment, .et-moment:nth-of-type(even), .et-faq { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .et-moment:nth-of-type(even) .et-coupe { order: 0; }
+  .et-coupe { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .et-moment > *, .et-faq > * { animation: et-monte linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .et-plateau picture { transition: none; } }
+@keyframes et-monte { from { opacity: 0; transform: translateY(24px); } }

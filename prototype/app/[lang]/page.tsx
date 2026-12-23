@@ -19,13 +19,13 @@ import "./pixels.css";
 // Textes de l'accueil en français et en anglais (la langue vient de proxy.ts, d'après le navigateur).
 const TXT = {
   fr: {
-    titreOnglet: "Folva — espace d’études IA, flashcards et tableau de bord étudiant",
-    resume: "Folva, l’espace d’études étudiant : planning de révisions, flashcards IA, minuteur focus, notes et musique réunis sur un seul tableau. Gratuit.",
+    titreOnglet: "Folva — Tableau de bord personnel : tâches, notes, focus, cours",
+    resume: "Ton tableau de bord personnel tout-en-un : tâches, notes, agenda, habitudes, minuteur focus, musique et flashcards IA sur un seul écran. Gratuit pour commencer.",
     sauter: "Aller au contenu",
     creer: "Créer mon espace", acceder: "Accéder à mon espace",
     news: "Prix de lancement : Pro à 7,99 € par mois",
     h1: "Tout ton quotidien, sur un seul écran.",
-    lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.",
+    lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau de bord personnel que tu composes avec des widgets.",
     voirTarifs: "Voir les tarifs",
     altHero: "Tableau de bord étudiant Folva : tâches, minuteur, notes, partiel, habitudes et Vol de focus, avec Zvi qui rappelle quoi faire",
     s2: ["Organise,", "révise,", "et concentre-toi."],
@@ -43,13 +43,13 @@ const TXT = {
     bientot: "Bientôt :", et: "et",
   },
   en: {
-    titreOnglet: "Folva — AI Study Workspace, Flashcards & Student Dashboard",
-    resume: "Folva is the student workspace with a study planner, AI flashcards, a focus timer, notes and music, all on one dashboard. Free to start.",
+    titreOnglet: "Folva — Personal Dashboard for Tasks, Notes, Focus & Study",
+    resume: "Your all-in-one personal dashboard: tasks, notes, calendar, habits, focus timer, music and AI flashcards, all on one screen. Free to start.",
     sauter: "Skip to content",
     creer: "Create my space", acceder: "Go to my space",
     news: "Launch price: Pro at €7.99 a month",
     h1: "Your whole day, on one screen.",
-    lead: "Your classes, study sessions, timer, tasks, notes and music, all in one board you build with widgets.",
+    lead: "Your classes, study sessions, timer, tasks, notes and music, all in one personal dashboard you build with widgets.",
     voirTarifs: "See pricing",
     altHero: "Folva student dashboard: tasks, timer, notes, midterm, habits and Focus flight, with Zvi’s reminders",
     s2: ["Plan,", "study,", "and focus."],
@@ -92,6 +92,8 @@ const COPIES = 2; // deux copies couvrent la largeur ; le défilement avance d'u
 function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue] }) {
   const offre = (name: string, price: string) => ({ "@type": "Offer", name, price, priceCurrency: "EUR", url: `${SITE}/${lang}/tarifs` });
   const donnees = [
+    // Nom du site affiché par Google au-dessus du titre (sinon il écrit « folva.app »).
+    { "@context": "https://schema.org", "@type": "WebSite", name: "Folva", url: `${SITE}/` },
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Folva", applicationCategory: "EducationalApplication",
       operatingSystem: "Web", url: `${SITE}/${lang}`, inLanguage: lang, description: t.resume,
       offers: [offre(lang === "fr" ? "Gratuit" : "Free", "0"), offre("Pro", "7.99"), offre("Worker", "14.99")] },

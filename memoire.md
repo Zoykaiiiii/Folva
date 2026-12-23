@@ -1210,3 +1210,12 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - PC : liste à gauche, un seul panneau dont le fond change pixel par pixel ; avance seul toutes les 6 s, s'arrête au premier clic. Téléphone : quatre panneaux empilés.
 - Widgets = Objectif de l'année ; Study = 7 widgets, thèmes mélangés ; Focus = vrai vol et temps de focus ; Personnalisation = le même tableau en Glass, Minimal, Glow, Pixel.
 - Les widgets sont photographiés en français, aussi sur la page anglaise. Test : `tests/landing-tour.check.cjs`.
+
+## 88. Page étudiante pour Google, et SEO de l'accueil (24 déc. 2026, Claude ; mis en ligne à la demande de Damien)
+
+- Deux adresses : `/fr/tableau-de-bord-etudiant` et `/en/student-dashboard` (`components/landing/Etudiant.tsx`, `EtudiantTableau.tsx`, `etudiant.css`). Style Pixel en premier ; `<ZviScene etudes />` = même scène que l'accueil, textes études.
+- « Prendre ce tableau » garde le style dans `localStorage` (`renzvi:tableau`). Au premier lancement, `lancerFunnel` saute les questions et pose `DISPOS.etudiant`.
+- Photos fr et en : `maquette/page-etudiant/photos.cjs`, traduction simulée par `mots.json`. Le tableau lui-même reste en français (traduit par Chrome sur ordinateur seulement).
+- Accueil : `favicon.ico`, nom du site pour Google, titres et descriptions « tableau de bord personnel », sitemap, lien vers la page étudiante en pied de page.
+- Section « Folva ou un modèle Notion ? » retirée à la demande de Damien : il en reste une question dans la FAQ. Pas d'intégrations sur cette page tant qu'elles sont réservées à Worker.
+- Test : `tests/funnel.check.cjs`. `tests/language.check.cjs` échouait déjà avant ce travail.

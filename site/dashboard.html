@@ -6715,11 +6715,24 @@ if (!sb) {
   // pour que la page soit toujours pleine (7 au plus avec Bonjour : sous la limite du Gratuit).
   const DISPOS = {
     exams: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], vol: [10, 0, 2, 3], cahier: [0, 3, 4, 6], revisions: [4, 3, 4, 3], taches: [8, 3, 4, 6], cartes: [4, 6, 4, 3] },
+    // Le tableau de la page étudiante (prototype/components/landing/Etudiant.tsx) : le même que sur ses photos.
+    etudiant: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], revisions: [4, 3, 4, 3], taches: [8, 3, 4, 3], cartes: [4, 6, 4, 3], notes: [8, 6, 4, 3] },
     orga: { bonjour: [0, 0, 4, 3], taches: [4, 0, 4, 6], compte: [8, 0, 4, 3], notes: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
     creatif: { bonjour: [0, 0, 4, 3], notes: [4, 0, 4, 6], taches: [8, 0, 4, 3], compte: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
     pro: { taches: [0, 0, 4, 6], bonjour: [4, 0, 4, 3], compte: [8, 0, 4, 3], notes: [4, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
   };
-  const dispoDe = rep => rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro';
+  // « Prendre ce tableau » sur la page étudiante : style → fond et clair/sombre de la photo. Le choix attend dans localStorage pendant l'inscription.
+  const TABLEAU_CLE = 'renzvi:tableau';
+  const TABLEAU_STYLES = { pixel: ['aube', 'light'], glass: ['lagune', 'light'], glow: ['lavande', 'dark'], minimal: ['braise', 'dark'] };
+  function tableauChoisi() {
+    let modele;
+    try { modele = /^etudiant:(\w+)$/.exec(localStorage.getItem(TABLEAU_CLE) ?? '')?.[1]; } catch {}
+    if (!Object.hasOwn(TABLEAU_STYLES, modele ?? '')) return undefined;
+    const [fond, theme] = TABLEAU_STYLES[modele];
+    return { tableau: 'etudiant', role: 'etudiant', buts: ['exams', 'focus', 'orga'], modele, fond, theme };
+  }
+  const oublierTableau = () => { try { localStorage.removeItem(TABLEAU_CLE); } catch {} };
+  const dispoDe = rep => rep.tableau ?? (rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro');
   async function envoyerPhotoFond(fichier) {
     if (fichier.size > MAX_SOURCE_BYTES) return { message: 'Cette image est trop lourde (30 Mo maximum).' };
     let blob;
@@ -6739,15 +6752,16 @@ if (!sb) {
       themes: window.FOLVA_THEMES || [],
       theme: 'minimal',
       fonds: [...peints.map(w => [w.id, w.name, `assets/${w.file}`]), ['blanc', 'Blanc', 'assets/fond-blanc.svg'], ['noir', 'Noir', 'assets/fond-noir.svg']],
+      choisi: tableauChoisi(),
       envoyerPhoto: envoyerPhotoFond,
-      apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || MODES[0].widgets.includes(type))
+      apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || type === 'heure' || MODES[0].widgets.includes(type))
         .map(([type, [c, r, w, h]]) => ({ type, titre: type === 'bonjour' ? 'Aujourd’hui' : definitionOf(type).title, c, r, w, h })),
       preparer(rep) {
-        const study = MODES[0], depart = study.widgets, permis = new Set(depart);
+        const study = MODES[0], depart = study.widgets, permis = new Set([...depart, 'heure']);
         const dispo = rep && DISPOS[dispoDe(rep)];
         if (rep) {
           study.widgets = Object.keys(dispo).filter(type => permis.has(type));
-          if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique' };
+          if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique', ...(rep.theme && { theme: rep.theme }) };
           if (rep.fond === 'perso' ? !!photoUrl : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
           screen.profil = cleanProfil({ role: rep.role, buts: rep.buts, detail: rep.detail, source: rep.source });
         }
@@ -6778,6 +6792,7 @@ if (!sb) {
         applyLook();
         applyWallpaper();
         saveScreen();
+        oublierTableau();
         // L'écran final : pour chaque objectif choisi, les widgets posés qui y répondent.
         const poses = new Set(screen.widgets.map(widgetType));
         const raisons = (rep?.buts ?? []).map(but => ({ raison: RAISON[but], titres: (PLAN_BUTS[but] ?? []).filter(t => poses.has(t)).map(t => t === 'compte' && rep.examen ? `${definitionOf(t).title} (${rep.examen.titre})` : definitionOf(t).title) }))
@@ -6853,7 +6868,7 @@ if (!sb) {
     if (photoInUse()) loadPhoto();
     if (videoInUse()) loadVideo();
     // Nouveau compte : le funnel (dash/funnel.js) ; l'ancien parcours fond → modes reste en secours.
-    if (screen.done) showScreen(user); else if (window.folvaFunnel) lancerFunnel(user); else setupWallpaper(user);
+    if (screen.done) { oublierTableau(); showScreen(user); } else if (window.folvaFunnel) lancerFunnel(user); else setupWallpaper(user);
   }
 
   // Une disposition abîmée ou d'une autre version est ignorée : la page revient simplement à la grille.

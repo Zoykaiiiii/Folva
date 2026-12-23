@@ -115,6 +115,7 @@
     bonjour: r => `<b>Bonjour${r.nom ? ` ${esc(r.nom)}` : ''}.</b>`,
     compte: r => `<b>${r.jours} j</b><small>${esc(r.examen)}</small>`,
     minuteur: () => '<b>25:00</b>',
+    heure: () => `<b>${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b>`,
     vol: () => '<b>LYS</b><small>Prêt</small>',
     cahier: () => traits(92, 78, 86, 64, 90, 72),
     revisions: () => '<b>12</b><small>à revoir</small>',
@@ -142,10 +143,11 @@
     };
   }
 
+  // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
   // apercu(réponses) → [{ type, titre, c, r, w, h }] sans rien enregistrer (tableau de droite sur PC).
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], envoyerPhoto, apercu, preparer, fini }) => {
-    const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null };
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, preparer, fini }) => {
+    const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
     let photo = null, photoNote = '';
     const prenom = nom;
     const root = el('div', 'funnel');
@@ -352,7 +354,7 @@
         v.append(el('p', 'fn-etape fn-pret', 'Ton Folva est prêt'));
         const h = el('h1', 'fn-q', 'Voilà ton tableau.');
         h.tabIndex = -1;
-        v.append(h, el('p', 'fn-sous', 'Préparé avec tes réponses. Tout se déplace et se change.'));
+        v.append(h, el('p', 'fn-sous', choisi ? 'Celui que tu as pris. Tout se déplace et se change.' : 'Préparé avec tes réponses. Tout se déplace et se change.'));
         // La vraie disposition du tableau, en petit : les cartes se posent une par une.
         const mini = el('div', 'fn-mini');
         mini.setAttribute('aria-hidden', 'true');
@@ -384,6 +386,6 @@
       if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });
     }
-    aller('bienvenue');
+    aller(choisi ? 'fin' : 'bienvenue');
   };
 })();

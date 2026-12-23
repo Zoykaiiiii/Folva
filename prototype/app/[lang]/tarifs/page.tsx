@@ -14,7 +14,7 @@ import { langueDe, metaPage, type Langue } from "@/lib/langue";
 // Textes de /tarifs en français et en anglais (langue choisie par proxy.ts d'après le navigateur). Prix TTC, en euros dans les deux langues.
 const TXT = {
   fr: {
-    titreOnglet: "Tarifs Folva — offres Gratuit, Pro et Worker de ton espace d’études IA", resume: "Tarifs Folva TTC : Gratuit à 0 €, Pro à 7,99 € et Worker à 14,99 € par mois. Flashcards IA, minuteur focus et planning de révisions.",
+    titreOnglet: "Tarifs Folva — Gratuit, Pro et Worker | Tableau de bord personnel", resume: "Tarifs Folva TTC : Gratuit à 0 €, Pro à 7,99 € et Worker à 14,99 € par mois. Flashcards IA, minuteur focus et planning de révisions.",
     titre: "Choisis ton offre",
     description: "Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
     mois: "mois", creer: "Créer mon espace", commencer: "Commencer gratuitement", gratuit: "Gratuit",
@@ -25,7 +25,7 @@ const TXT = {
     locale: "fr-FR", integrations: "Intégrations", gmail: "Gmail : bêta, sur demande",
   },
   en: {
-    titreOnglet: "Folva Pricing — Free, Pro & Worker Plans for Your AI Study Workspace", resume: "Folva pricing, tax included: Free at €0, Pro at €7.99 and Worker at €14.99 a month. AI flashcards, focus timer and study planner.",
+    titreOnglet: "Folva Pricing — Free, Pro & Worker Plans | Personal Dashboard", resume: "Folva pricing, tax included: Free at €0, Pro at €7.99 and Worker at €14.99 a month. AI flashcards, focus timer and study planner.",
     titre: "Choose your plan",
     description: "Launch prices, tax included.\nPaid plans open soon: nothing is charged today.",
     mois: "month", creer: "Create my space", commencer: "Start for free", gratuit: "Free",

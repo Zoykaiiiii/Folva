@@ -11,7 +11,7 @@ import "./bientot.css";
 // « En préparation » = en cours de construction ; « À l'étude » = idée retenue, pas commencée (IDEES.md, memoire.md).
 const TXT: Record<Langue, { onglet: string; resume: string; titre: string; lead: string; orbite: TextesOrbite; fonctions: Fonction[]; note: string }> = {
   fr: {
-    onglet: "À venir sur Folva — nouvelles fonctions de ton espace d’études", resume: "Les prochaines fonctions de Folva, l’espace d’études étudiant : agenda connecté, Notion, Zvi proactif et plus d’intégrations. Sans date promise.",
+    onglet: "À venir sur Folva — nouvelles fonctions de ton tableau de bord", resume: "Les prochaines fonctions de Folva, ton tableau de bord personnel : agenda connecté, Notion, Zvi proactif et plus d’intégrations. Sans date promise.",
     titre: "Ce qui arrive sur Folva.", lead: "Folva grandit brique par brique. Voici ce qu’on prépare, sans date : on préfère te le montrer quand c’est prêt.",
     orbite: { prep: "En préparation", etude: "À l’étude", liees: "Lié à", fermer: "Fermer", aide: "Touche une fonction pour en savoir plus.", liste: "Fonctions à venir" },
     fonctions: [
@@ -27,7 +27,7 @@ const TXT: Record<Langue, { onglet: string; resume: string; titre: string; lead:
     note: "Rien n’est daté ni garanti : l’ordre peut changer selon vos retours.",
   },
   en: {
-    onglet: "Coming Soon to Folva — New Features for Your Study Workspace", resume: "What's next for Folva, the student workspace: connected calendar, Notion, a proactive Zvi and more integrations. No dates promised.",
+    onglet: "Coming Soon to Folva — New Features for Your Dashboard", resume: "What's next for Folva, your personal dashboard: connected calendar, Notion, a proactive Zvi and more integrations. No dates promised.",
     titre: "What’s coming to Folva.", lead: "Folva grows one piece at a time. Here’s what we’re working on, with no dates: we’d rather show you when it’s ready.",
     orbite: { prep: "In progress", etude: "Exploring", liees: "Related", fermer: "Close", aide: "Tap a feature to learn more.", liste: "Upcoming features" },
     fonctions: [
