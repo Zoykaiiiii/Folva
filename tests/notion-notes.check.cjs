@@ -33,8 +33,9 @@ const SOUS = { id: 'sp', nom: 'Pour Enzo', url: 'https://www.notion.so/sp', icon
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     const recus = [];
-    let relie = false;
+    let relie = false, panne = false;
     await page.route('**/functions/v1/notion', async route => {
+      if (panne) return route.abort();
       const body = JSON.parse(route.request().postData());
       recus.push(body);
       if (body.action === 'finish') relie = true;
@@ -124,12 +125,17 @@ const SOUS = { id: 'sp', nom: 'Pour Enzo', url: 'https://www.notion.so/sp', icon
     await vue.getByRole('heading', { name: 'Pour Enzo' }).waitFor();
     assert.equal(await col.getByRole('button', { name: 'Pour Enzo' }).getAttribute('aria-current'), 'page');
 
-    // Ma note : retour au widget de base en ressortant.
+    // Ma note s'ouvre d'un clic ; en ressortant, la carte reprend la dernière fiche ouverte.
     await col.getByRole('button', { name: 'Ma note' }).click();
-    await page.keyboard.press('Escape');
-    await saved();
-    assert.equal(b.rows.notes.ouverte, undefined);
     assert.equal(await w.locator('textarea.notes').isVisible(), true);
+    for (let i = 0; i < 50 && b.rows.notes.ouverte; i++) await page.waitForTimeout(100);
+    assert.equal(b.rows.notes.ouverte, undefined);
+    await page.keyboard.press('Escape');
+    await w.getByRole('heading', { name: 'Pour Enzo' }).waitFor();
+    for (let i = 0; i < 50 && b.rows.notes.ouverte !== 'sp'; i++) await page.waitForTimeout(100);
+    assert.equal(b.rows.notes.ouverte, 'sp');
+    assert.equal(b.rows.notes.apercu.nom, 'Pour Enzo');
+    assert.equal(b.rows.notes.text, 'Code wifi : 4G7', 'Ma note est intacte');
 
     // Rechargé avec une page ouverte : elle s'affiche depuis le cache, puis se relit.
     await agrandir();
@@ -149,6 +155,30 @@ const SOUS = { id: 'sp', nom: 'Pour Enzo', url: 'https://www.notion.so/sp', icon
     for (let i = 0; i < 50 && b.rows.notes.pages.length; i++) await page.waitForTimeout(100);
     assert.deepEqual(b.rows.notes.pages, []);
     assert.equal(b.rows.notes.ouverte, undefined);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#board [data-widget=notes]').classList.contains('zoomed'));
+    assert.equal(await w.getByRole('heading', { name: 'Fiche projet' }).count(), 0, 'plus de fiche : la carte montre Ma note');
+
+    // Vue Pages, plan Gratuit : même dans le plus petit carré, même si Ma note a été ouverte en dernier, même si Notion ne répond pas,
+    // la carte fermée montre une fiche, son titre se lit en entier, et aucun widget ne bouge pour lui faire de la place.
+    const places = { notes: { p: 0, c: 0, r: 0, w: 2, h: 3 }, minuteur: { p: 0, c: 0, r: 3, w: 2, h: 9 }, taches: { p: 0, c: 2, r: 0, w: 10, h: 12 } };
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const modele of ['glass', 'pixel', 'glow', 'minimal', 'illustratif']) for (panne of [false, true]) {
+      const nom = `notesplace${modele}${panne}`, cas = `${modele}${panne ? ', Notion en panne' : ''}`, bac = srv.bac('plein', nom), { rows } = bac, ids = Object.keys(places);
+      bac.abonnement = null;
+      rows.notes = { text: 'Code wifi : 4G7', pages: [{ p: 'p1', nom: 'Fiche projet' }] };
+      rows.ecran = { ...rows.ecran, bonjour: false, look: { modele, theme: 'dark' }, widgets: ids, where: Object.fromEntries(ids.map(id => [id, 'study'])), pages: [{ id: 'study', name: 'Study' }],
+        vues: { v: 1, places: { pages: { study: { n: 1, g: 2, k: 'dessin2', d: structuredClone(places) } } } } };
+      await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('flowzvi:notes-page:')).forEach(k => localStorage.removeItem(k)));
+      await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${nom}&pages=1`);
+      const titre = w.getByRole('heading', { name: 'Fiche projet' });
+      await titre.waitFor();
+      await page.waitForTimeout(900);
+      const [notes, minuteur, t] = await Promise.all([w, page.locator('#board [data-widget=minuteur]'), titre].map(l => l.boundingBox()));
+      assert.deepEqual([notes.x, notes.width], [minuteur.x, minuteur.width], `${cas} : Notes garde sa colonne`);
+      assert.ok(t.y > notes.y && t.y + t.height < notes.y + notes.height * .8, `${cas} : le titre de la fiche se lit (${t.y - notes.y + t.height} px sur ${notes.height})`);
+      assert.deepEqual(rows.ecran.vues.places.pages.study.d, places, `${cas} : aucun widget ne bouge`);
+    }
     assert.deepEqual(errors, [], errors.join(' | '));
     console.log('Notes ↔ pages Notion (tableau) : OK');
   } finally {

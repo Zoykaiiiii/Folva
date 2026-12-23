@@ -8,19 +8,36 @@
 /* ——— Au repos : l'aperçu de la page, coupé en fondu ; un clic l'ouvre ——— */
 .nn-page{flex:1;min-height:0;overflow:hidden;cursor:pointer;color:var(--ink);font-size:13px;line-height:1.5;
   -webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
-.widget:not(.zoomed) .nn-page :is(.nn-ouvrir,.nn-fin,.nn-probleme){display:none}
+.widget:not(.zoomed) .nn-page :is(.nn-ouvrir,.nn-fin,.nn-probleme,.nn-vide){display:none}
 .widget:not(.zoomed) .nn-page *{pointer-events:none}
-/* Au repos, la page ne grandit pas le widget : elle remplit la place qu'il a déjà, dans tous les thèmes. */
+/* Au repos, la page ne grandit pas le widget : elle remplit la place qu'il a déjà, dans sa face (dash/themes.js) ou dans son contenu. */
 .widget:not(.zoomed) .nn-main{position:relative}
+.widget:not(.zoomed) .nn[data-vue=page] .nn-main,.t-fiche{container:fiche/size}
+.t-face>.t-fiche{inset:20px 20px 16px}
+/* Hors des Pages, la hauteur du widget vient de son contenu, et la page n'en donne pas. */
+.board:not([data-vue=pages])>.widget:not(.zoomed) .nn[data-vue=page] .nn-main{min-height:132px}
 .widget:not(.zoomed) .nn-page{position:absolute;inset:0}
 .widget:not(.zoomed) .nn-couv{height:34px;border-radius:8px}
 .widget:not(.zoomed) .nn-tete{gap:4px}
 .widget:not(.zoomed) .nn-sur-couv{margin-top:-12px}
-.widget:not(.zoomed) .nn-icone{font-size:18px;width:24px;height:24px}
-.widget:not(.zoomed) .nn-page .nn-titre{font-size:16px}
+.widget:not(.zoomed) .nn-icone{flex:none;font-size:18px;width:24px;height:24px}
+.widget:not(.zoomed) .nn-page .nn-titre{min-width:0;font-size:16px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .widget:not(.zoomed) .nn-corps{gap:4px}
 .widget:not(.zoomed) .nn-page :is(.nn-h1,.nn-h2,.nn-h3){font-size:14px;margin-top:6px}
 .widget:not(.zoomed) .nn-image img{max-height:90px}
+/* Petite carte : l'icône passe à côté du titre, puis la couverture s'efface. Le titre se lit à toutes les tailles. */
+@container fiche (max-height:150px){
+  .widget:not(.zoomed) .nn-tete{flex-direction:row;align-items:center;gap:6px;margin-top:0;padding-top:0}
+  .widget:not(.zoomed) .nn-couv{margin-bottom:8px}
+  .widget:not(.zoomed) .nn-corps{margin-top:6px}
+}
+@container fiche (max-height:120px){.widget:not(.zoomed) .nn-couv{display:none}}
+/* Toute petite carte (modèle Illustratif) : les boutons de l'en-tête, invisibles au repos, prenaient une ligne entière à la fiche. */
+@container widget (max-width:150px){
+  .widget[data-widget=notes]:not(.zoomed)>.head{flex-wrap:nowrap}
+  .widget[data-widget=notes]:not(.zoomed)>.head h2{white-space:nowrap}
+  .widget[data-widget=notes]:not(.zoomed)>.head .fold{display:none}
+}
 
 /* ——— Vue agrandie : colonne à gauche, page au centre ——— */
 .widget.widget.zoomed .body:has(> .nn){width:100%;max-width:1240px;overflow:hidden}

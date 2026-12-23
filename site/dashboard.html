@@ -5560,7 +5560,11 @@ if (!sb) {
         if (!courrierDialog.open) await courrierButton.onclick();
         return courrierDialog.open ? {ok:true,message:'Mail est ouvert.'} : {ok:false,message:'Mail est indisponible.'};
       },
-      lienNotes: mounted.has('notes') ? {libelle:'Ouvrir le widget Notes',href:'#notes',ouvrir:() => goFav('notes')} : undefined,
+      // Avec une fiche Notion, la carte fermée ne montre pas Ma note : on l'ouvre, c'est là que Zvi vient d'écrire.
+      lienNotes: mounted.has('notes') ? {libelle:'Ouvrir le widget Notes',href:'#notes',ouvrir: async () => {
+        const expand = !!stored.notes?.pages?.length;
+        if (await goFav('notes', { expand }) && expand) mounted.get('notes')?.box.querySelector('.nn-item')?.click();
+      }} : undefined,
       rpc: async (args, signal) => {
         if (planActuel !== 'worker') return { ok: false, raison: 'offre' };
         signal.throwIfAborted();

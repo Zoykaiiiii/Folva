@@ -38,8 +38,8 @@
     }
   };
   const NS = 'http://www.w3.org/2000/svg';
-  // Notes : la page Notion ouverte (titre et premières lignes, gardés par dash/notes-notion.js), sinon Ma note.
-  const texteNotes = ctx => { const d = ctx.peer('notes'); return d?.ouverte && d.apercu ? [d.apercu.nom, ...(d.apercu.lignes ?? [])].join('\n') : String(d?.text ?? ''); };
+  // Ma note. Une fiche Notion passe avant elle (FACES.notes, vraie).
+  const texteNotes = ctx => String(ctx.peer('notes')?.text ?? '');
   const OR = '#e2a22e', GRIS = ['#c4c4c1', '#a9a9a6', '#8a8a87', '#6c6c69'];
   const B = '#5b9cf5', V = '#6ee07a';
   const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text ?? '' });
@@ -192,10 +192,20 @@
       };
     },
     notes(ctx) {
+      const fiche = div('t-fiche');
+      let vu;
       return {
         evenement: 'renzvi:donnees',
-        // Page Notion ouverte : la face s'efface, le widget montre la vraie page (couverture, icône, titre).
-        cacher: () => !!ctx.peer('notes')?.ouverte,
+        // Une fiche Notion : la face montre la vraie page (couverture, icône, titre) à la place du dessin.
+        vraie: () => {
+          const page = ctx.body.querySelector('.nn-page:not([hidden])');
+          if (page && page.outerHTML !== vu) {
+            vu = page.outerHTML;
+            fiche.replaceChildren(page.cloneNode(true));
+            fiche.querySelector('.nn-corps').inert = true; // une copie : le titre se lit, rien dedans ne prend le focus
+          }
+          return page && fiche;
+        },
         etat: () => { const t = texteNotes(ctx); const lignes = t.split('\n').filter(x => x.trim()); return { mot: (lignes[0] || '').trim().split(/\s+/)[0] || 'Vide', n: lignes.length }; },
         pixel: s => [px(...S, put => { [[20, 3], [26, 1], [15, 1], [23, 1], [11, 0]].slice(0, Math.max(1, s.n)).forEach(([l, g], j) => { for (let i = 0; i < l; i++) put(4 + i, 4 + j * 3, GRIS[g]); }); put(28, 4, OR); put(29, 4, OR); }), big(court(s.mot, 7), 'font-size:24px'), tag('Notes', `${s.n} ligne${s.n > 1 ? 's' : ''}`)],
       };
@@ -880,10 +890,12 @@
       prevu = 0;
       const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
-      node.hidden = !THEMES.includes(t) || !dessin || !!def.cacher?.();
+      node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) return node.replaceChildren();
       const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
       if (!w || !h) return;
+      const vraie = def.vraie?.();
+      if (vraie) { if (node.firstChild !== vraie) node.replaceChildren(vraie); return; }
       node.replaceChildren(...dessin(def.etat(), Math.round(w), Math.round(h)));
       vitrer(node);
     };

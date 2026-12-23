@@ -6,7 +6,7 @@
 // Lancement : node tests/demo.cjs [port]   puis http://127.0.0.1:<port>/dashboard.html?profil=plein
 // ?pages=1 : disposition en pages (celle de tout le monde) ; sans lui, l'ancienne grille, pour laquelle les tests existants sont écrits.
 // Profils : plein (modes Study et Chill remplis), simple (une seule page), vide (compte existant, page vide),
-// nouveau (premier lancement), vues (présentations, avec ?vues=1). ?bac=<nom> isole un jeu de données (un par test) ; sans lui, le profil est partagé.
+// nouveau (premier lancement), vues (présentations, avec ?vues=1), fiches (pages Notion dans Notes, à plusieurs tailles). ?bac=<nom> isole un jeu de données (un par test) ; sans lui, le profil est partagé.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,6 +26,20 @@ const contenu = () => ({
   raccourcis: { items: [{ id: 'l1', label: 'Cours en ligne', url: 'https://moodle.exemple.fr/mon-cours' }, { id: 'l2', label: 'Bibliothèque universitaire', url: 'https://bibliotheque.exemple.fr' }] },
   lecture: { book: { title: 'Le Comte de Monte-Cristo', author: 'Alexandre Dumas', pages: 1200, page: 320 }, quotes: [{ id: 'q', text: 'Attendre et espérer.', book: 'Le Comte de Monte-Cristo' }], finished: [] },
 });
+// Un faux Notion pour voir de vraies fiches ici. Les tests simulent le leur : sans page « demo-… », la fonction répond comme avant.
+let numero = 0;
+const ligne = (t, x, plus) => ({ id: `demo-b${++numero}`, t, r: x ? [{ x }] : [], m: 1, ...plus });
+const FICHES = Object.fromEntries([
+  { id: 'demo-droit', nom: 'Droit civil : le contrat', icone: { e: '⚖️' }, couverture: '/assets/peint-braise.jpg', blocs: [
+    ligne('callout', 'Partiel le 12 janvier, amphi B.', { e: '📌' }), ligne('heading_2', 'À savoir par cœur'),
+    ligne('paragraph', 'Un contrat se forme quand deux volontés se rencontrent : une offre, puis son acceptation.'),
+    ligne('to_do', 'Relire les vices du consentement', { c: true }), ligne('to_do', 'Faire le cas pratique n° 3', { c: false }), ligne('to_do', 'Apprendre l’article 1128', { c: false }),
+    ligne('heading_2', 'Les trois conditions'), ligne('bulleted_list_item', 'Le consentement des parties'), ligne('bulleted_list_item', 'Leur capacité de contracter'), ligne('bulleted_list_item', 'Un contenu licite et certain')] },
+  { id: 'demo-lectures', nom: 'Mes lectures de l’année', icone: { e: '📚' }, blocs: [
+    ligne('paragraph', 'Un livre par mois, sans se presser.'), ligne('to_do', 'Le Comte de Monte-Cristo', { c: false }), ligne('to_do', 'L’Étranger', { c: true }), ligne('to_do', 'La Peste', { c: false })] },
+  { id: 'demo-memoire', nom: 'Mémoire : plan détaillé', blocs: [
+    ligne('heading_2', 'Première partie'), ligne('paragraph', 'La naissance de la règle, de 1804 à nos jours.'), ligne('heading_2', 'Deuxième partie'), ligne('paragraph', 'Ce que les juges en ont fait.'), ligne('heading_2', 'Sources'), ligne('bulleted_list_item', 'Rappeler Sam pour les archives')] },
+].map(f => [f.id, { url: 'https://www.notion.so', couverture: null, icone: null, ...f }]));
 const STUDY = ['cahier', 'revisions', 'cartes', 'vol', 'minuteur', 'taches', 'semaine', 'notes', 'compte'];
 const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspiration'];
 const PROFILS = {
@@ -52,6 +66,19 @@ const PROFILS = {
     },
   }),
   nouveau: () => ({}),
+  fiches: () => {
+    const notes = (...ids) => ({ text: 'Code wifi : 4G7\nRappeler Sam', pages: ids.map(p => ({ p, nom: FICHES[p].nom })) });
+    // [colonne, rangée, largeur, hauteur] sur la grille 12 × 12 de la page. La dernière carte n'a pas de fiche : elle montre Ma note.
+    const places = { notes: [0, 0, 2, 3], 'notes--2': [2, 0, 4, 3], 'notes--3': [6, 0, 6, 7], 'notes--4': [0, 3, 3, 5], 'notes--5': [3, 3, 3, 5], 'notes--6': [0, 8, 3, 4], minuteur: [3, 8, 3, 4], compte: [6, 7, 6, 5] };
+    const ids = Object.keys(places);
+    return {
+      ...contenu(), notes: notes('demo-droit'), 'notes--2': notes('demo-memoire', 'demo-lectures'), 'notes--3': notes('demo-lectures', 'demo-droit'), 'notes--4': notes('demo-lectures'), 'notes--5': notes('demo-memoire'), 'notes--6': notes(),
+      ecran: {
+        done: true, bonjour: false, look: { modele: 'glass', theme: 'dark' }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: ids, where: Object.fromEntries(ids.map(id => [id, 'study'])),
+        vues: { v: 1, page: {}, places: { pages: { study: { n: 1, g: 2, k: 'dessin2', d: Object.fromEntries(ids.map(id => [id, Object.fromEntries(['c', 'r', 'w', 'h'].map((k, i) => [k, places[id][i]]).concat([['p', 0]]))])) } } } },
+      },
+    };
+  },
 };
 
 // Posée avant tout autre script : la session que supabase-js relit dans le navigateur. Le profil voyage dans le jeton.
@@ -187,6 +214,11 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
       }
       if (route === '/auth/v1/logout') { res.writeHead(204); return res.end(); }
       if (route.startsWith('/auth/v1/')) return json(res, 200, { id: subOf(req), aud: 'authenticated', role: 'authenticated', email: 'lea@exemple.fr' });
+      if (route === '/functions/v1/notion') {
+        const q = JSON.parse(await body(req));
+        if (FICHES[q.page]) return json(res, 200, { status: 'ok', page: FICHES[q.page] });
+        if ((q.id ?? q.parent)?.startsWith('demo-')) return json(res, 200, { status: 'ok', id: `demo-b${++numero}` }); // écrire est accepté, rien n'est gardé
+      }
       if (route.startsWith('/functions/v1/')) return json(res, 200, { ok: false, raison: 'ia_desactivee' });
 
       const file = path.join(ROOT, decodeURIComponent(route === '/' ? '/index.html' : route));

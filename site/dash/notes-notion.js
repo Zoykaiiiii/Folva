@@ -1,6 +1,6 @@
 // Widget Notes : « Ma note » (texte gardé dans Folva) et des pages Notion affichées comme dans Notion.
 // Vue agrandie : une colonne à gauche (Ma note, les pages Notion et leurs sous-pages, « Ajouter une page »).
-// Ce qui est ouvert en dernier devient le widget au repos. Le choix voyage avec les données du widget.
+// Fermé, le widget montre toujours une fiche Notion dès qu'il y en a une (la dernière ouverte), sinon Ma note.
 // La page vient de la fonction serveur « notion » (action lire) ; chaque bloc de texte modifié repart seul (action bloc).
 // Aucun texte de Notion ne passe par innerHTML : tout est construit avec textContent.
 window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
@@ -9,7 +9,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const lu = () => peer?.('notes') ?? data;
 
-  // Données : text (Ma note), pages [{ p, nom }], ouverte (id de page ou rien), apercu { nom, lignes } pour les faces des thèmes.
+  // Données : text (Ma note), pages [{ p, nom }], ouverte (id de page ou rien), apercu { nom, lignes } tant que la page n'est pas lue.
   // Ancien lien (une note = une page) : la page rejoint la liste, Ma note garde son texte.
   let d = lu() ?? {};
   let pages = Array.isArray(d.pages) ? d.pages.filter(p => p && typeof p.p === 'string') : d.notion?.p ? [{ p: d.notion.p, nom: d.notion.nom ?? 'Notion' }] : [];
@@ -44,9 +44,15 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   const panne = (e, action) => e?.message === 'session' || e?.message === 'Session Folva indisponible'
     ? { texte: 'Session expirée', bouton: 'Se reconnecter', action: () => sb.auth.signOut({ scope: 'local' }) }
     : { texte: 'Notion ne répond pas', bouton: 'Réessayer', action };
+  // La fiche à montrer quand rien n'est ouvert : la dernière ouverte, sinon la dernière ajoutée.
+  let fiche = null;
+  const laFiche = () => (pages.some(p => p.p === fiche) || parent.has(fiche) ? fiche : pages.at(-1)?.p ?? null);
+  const ferme = () => !box()?.classList.contains('zoomed');
   function ouvrir(id) {
     ouverte = id;
+    if (id) fiche = id;
     page = id ? enCache(id) : null;
+    apercuPage = page && resume(page);
     if (page) noter(page);
     probleme = null;
     sauver();
@@ -75,9 +81,14 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
         apercuPage = resume(page); sauver();
       }
     } catch (e) { if (ouverte === id) probleme = panne(e, () => lire(id)); }
-    finally { chargement = false; if (ouverte === id && !vue.contains(document.activeElement) && !attente.size) dessiner(); else dessinerCol(); }
+    finally {
+      chargement = false;
+      if (ouverte && ouverte !== id) lire(ouverte); // une autre fiche a été ouverte pendant la lecture
+      else if (ouverte && !vue.contains(document.activeElement) && !attente.size) dessiner();
+      else dessinerCol();
+    }
   }
-  // Pour les faces des thèmes : le titre et les premières lignes de texte (cases pas encore cochées comprises).
+  // Gardé avec le widget : le titre et les premières lignes de texte (cases pas encore cochées comprises).
   function resume(p) {
     const lignes = [];
     const parcourir = l => { for (const b of l ?? []) { if (lignes.length >= 6) return; if (b.r && b.t !== 'code' && !(b.t === 'to_do' && b.c)) { const x = texte(b.r).trim(); if (x) lignes.push(x.slice(0, 140)); } } };
@@ -158,6 +169,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     const p = pages.find(x => x.p === id);
     if (p && !await qConfirmer('Retirer de Notes', `« ${p.nom} » reste dans Notion, elle ne s’affiche plus dans Folva.`, 'Retirer')) return;
     pages = pages.filter(x => x.p !== id);
+    if (fiche === id || parent.get(fiche) === id) fiche = null;
     try { localStorage.removeItem(cle(id)); } catch {}
     if (ouverte === id || parent.get(ouverte) === id) ouvrir(null); else { sauver(); dessinerCol(); }
   }
@@ -355,8 +367,11 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   function dessinerPage(focus) {
     const garde = vue.scrollTop;
     vue.replaceChildren();
-    if (!page) {
-      vue.append(el('p', 'nn-vide', chargement || !probleme ? 'Ouverture de la page…' : ''));
+    if (!page) { // pas encore lue sur cet appareil, ou Notion ne répond pas : ce que le widget a gardé
+      const tete = el('div', 'nn-tete'), corps = el('div', 'nn-corps');
+      tete.append(el('h2', 'nn-titre', apercuPage?.nom ?? [...pages, ...[...sous.values()].flat()].find(p => p.p === ouverte)?.nom ?? 'Page Notion'));
+      corps.append(...(apercuPage?.lignes ?? []).map(l => el('p', 'nn-p', l)), el('p', 'nn-vide', chargement || !probleme ? 'Ouverture de la page…' : ''));
+      vue.append(tete, corps);
       dessinerProbleme();
       return;
     }
@@ -396,6 +411,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   const box = () => body.closest('.widget');
 
   // ——— Cycle de vie ———
+  if (notion) fiche = ouverte ??= laFiche();
   if (ouverte) page = enCache(ouverte);
   if (page) noter(page);
   dessiner();
@@ -405,6 +421,12 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
   let veille = null, obs = null;
   async function demarrer() {
     if (!notion) return;
+    // Revenir sur l'onglet ou ouvrir la vue agrandie relit la page si elle date de plus d'une minute.
+    const fraiche = () => { if (!fini && ouverte && document.visibilityState === 'visible' && Date.now() - lueA > 60000 && !vue.contains(document.activeElement) && !attente.size) lire(ouverte); };
+    document.addEventListener('visibilitychange', fraiche);
+    veille = () => document.removeEventListener('visibilitychange', fraiche);
+    // En fermant depuis Ma note, la carte reprend sa fiche.
+    if (box()) { obs = new MutationObserver(() => { if (!fini && !ouverte && pages.length && ferme()) ouvrir(laFiche()); else fraiche(); }); obs.observe(box(), { attributes: true, attributeFilter: ['class'] }); }
     const r = N.retour('notes');
     if (r?.code) {
       try {
@@ -418,11 +440,6 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     if (ouverte) lire(ouverte);
     else if (!pages.length) N.appel({ action: 'etat' }).then(j => { relie = j.status === 'ready'; dessinerCol(); }, () => {});
     else relie = true;
-    // Revenir sur l'onglet ou ouvrir la vue agrandie relit la page si elle date de plus d'une minute.
-    const fraiche = () => { if (!fini && ouverte && document.visibilityState === 'visible' && Date.now() - lueA > 60000 && !vue.contains(document.activeElement) && !attente.size) lire(ouverte); };
-    document.addEventListener('visibilitychange', fraiche);
-    if (box()) { obs = new MutationObserver(fraiche); obs.observe(box(), { attributes: true, attributeFilter: ['class'] }); }
-    veille = () => document.removeEventListener('visibilitychange', fraiche);
   }
   // Le widget est peut-être encore hors de la page au premier rendu : on attend qu'il y soit pour observer la vue agrandie.
   queueMicrotask(demarrer);
@@ -432,8 +449,8 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     if (document.activeElement !== notes) notes.value = n.text ?? '';
     const avant = ouverte;
     pages = Array.isArray(n.pages) ? n.pages : pages;
-    ouverte = typeof n.ouverte === 'string' ? n.ouverte : null;
-    apercuPage = n.apercu ?? apercuPage;
+    ouverte = typeof n.ouverte === 'string' ? n.ouverte : notion && ferme() ? laFiche() : null;
+    apercuPage = n.apercu ?? (ouverte === avant ? apercuPage : null);
     if (ouverte !== avant) { page = ouverte ? enCache(ouverte) : null; if (ouverte) lire(ouverte); }
     dessiner();
   }) : null;

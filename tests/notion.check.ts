@@ -309,7 +309,7 @@ test('Page entière : la fonction lit les blocs et leurs enfants, puis modifie, 
   assert.deepEqual(page.blocs[2].rows, [[[{ x: 'A1' }]]], 'tableau lu')
   assert.equal(page.blocs[3].n, 'Sous-page'); assert.equal(page.blocs[3].k, undefined, 'une sous-page n’est pas lue avec la page')
 
-  assert.equal((await req({ action: 'bloc', id: 'k1k1k1k1k1k1k1k1k1k1k1k1k1k1k1k1', type: 'to_do', r: [{ x: 'Dedans' }], coche: true })).status, 'ok')
+  assert.equal((await req({ action: 'bloc', id: 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1', type: 'to_do', r: [{ x: 'Dedans' }], coche: true })).status, 'ok')
   assert.deepEqual(ecrits.at(-1).corps.to_do.checked, true)
   assert.equal((await req({ action: 'bloc', id: B, type: 'image', r: [] })).status, 'error', 'un bloc image ne se réécrit pas')
   assert.deepEqual(await req({ action: 'ajouter', parent: PAGE, apres: B, r: [] }), { status: 'ok', id: 'neuf' })
