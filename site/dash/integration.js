@@ -99,13 +99,16 @@ window.folvaInteg = (() => {
     return wrap;
   }
 
+  // « Worker », affiché par le CSS seulement si le plan ne permet pas de relier (html[data-integrations=non]).
+  const etiquetteWorker = () => el('span', 'integ-worker', 'Worker');
+
   // La pastille. etat : off | action | connexion | ok | synchro | erreur.
   function pastille({ service, etat, titre, sous, onClick, onSync, onRetry, retryLabel = 'Réessayer', choix }) {
     const nom = NOMS[service] ?? service;
     if (etat === 'off' || etat === 'action') {
       const b = button(`integ-pill${etat === 'off' ? ' integ-off' : ''}`, '', onClick);
       b.append(logo(service), el('span', 'integ-label', titre ?? `Relier ${nom}`));
-      if (etat === 'off') b.append(ICONES.fleche());
+      if (etat === 'off') b.append(etiquetteWorker(), ICONES.fleche());
       return b;
     }
     const p = el('div', `integ-pill integ-${etat}`);
@@ -201,12 +204,23 @@ window.folvaInteg = (() => {
 
   // Fenêtre d'accord avant d'aller chez Notion : la même depuis Tâches et depuis Personnaliser.
   function relierNotion(pour = 'taches') {
+    if (window.renzviVerrouWorker?.('Relier Notion')) return;
     const notes = pour === 'notes';
     fenetre({
       service: 'notion', titre: 'Relier Notion à Folva', sous: notes ? 'Tes pages Notion s’affichent dans Notes, comme dans Notion.' : 'Tes tâches restent les mêmes des deux côtés.',
       peut: notes ? ['Afficher et modifier les pages que tu choisis', 'Coche ces pages chez Notion à l’étape suivante'] : ['Lire et modifier la base que tu choisis', 'Ajouter les tâches créées dans Folva'],
       jamais: notes ? ['Jamais les pages que tu ne partages pas', 'Jamais tes images : elles s’affichent seulement'] : ['Jamais tes autres pages Notion'],
       bouton: 'Continuer vers Notion', onContinue: () => window.renzviNotion.relier(pour),
+    });
+  }
+
+  // Connexion Microsoft : pas de lien à copier, et l'agenda se met à jour tout seul. Le retour est repris par le widget Agenda.
+  function relierOutlook() {
+    if (window.renzviVerrouWorker?.('Connecter Outlook')) return;
+    fenetre({
+      service: 'outlook', titre: 'Connecter Outlook à Folva', sous: 'Tes rendez-vous Outlook s’affichent dans ton Agenda.',
+      peut: ['Lire les rendez-vous de ton calendrier Outlook'], jamais: ['Jamais tes mails', 'Jamais de modification de ton calendrier'],
+      bouton: 'Continuer vers Microsoft', onContinue: () => window.renzviOutlook.relier('agenda', { agenda: true, mails: false }),
     });
   }
 
@@ -218,6 +232,8 @@ window.folvaInteg = (() => {
     const ouvrir = id => () => { fermer?.(); if (!qOuvrir(id)) qAjouterWidget(id); };
     // Relier part directement vers Notion. Le widget Tâches est ajouté s'il manque : c'est lui qui reçoit le retour de Notion.
     const relier = () => { fermer?.(); if (!qOuvrir('taches')) qAjouterWidget('taches'); relierNotion(); };
+    const relierO = () => { fermer?.(); if (!qOuvrir('agenda')) qAjouterWidget('agenda'); relierOutlook(); };
+    const worker = document.documentElement.dataset.integrations !== 'non';
     const cartes = [
       { s: 'notion', texte: 'Tes tâches et ta note synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
       { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
@@ -226,8 +242,13 @@ window.folvaInteg = (() => {
       { s: 'spotify', texte: 'Ta playlist de focus dans le widget Playlist.', badge: ['Par lien'], action: ['Ouvrir la Playlist', ouvrir('playlist')] },
       { s: 'outlook', texte: 'Colle le lien de ton calendrier, il s’affiche dans Agenda.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Coller un lien', ouvrir('agenda')] : null },
     ];
+    // Hors Worker, on ne relie plus rien. Un Notion déjà relié reste gérable ; la Playlist n'est qu'un lien, elle suit son widget.
+    if (!worker) for (const c of cartes) {
+      if (c.s === 'spotify' || (c.s === 'notion' && notion) || (c.s === 'drive' && !driveOk)) continue;
+      Object.assign(c, { badge: ['Worker'], action: ['Voir Worker', () => window.renzviVerrouWorker(`Relier ${NOMS[c.s]}`)] });
+    }
     const grille = el('div', 'integ-grid');
-    for (const c of cartes) {
+    const dessinerCarte = c => {
       const carte = el('article', 'integ-card');
       const haut = el('div', 'integ-card-top');
       haut.append(logo(c.s, true), el('span', `integ-badge ${c.badge[1] ?? ''}`, c.badge[0]));
@@ -240,10 +261,17 @@ window.folvaInteg = (() => {
         if (c.action) pied.append(button(c.action[2] ? 'primary integ-small' : 'ghost integ-small', c.action[0], c.action[1]));
         carte.append(pied);
       }
-      grille.append(carte);
-    }
+      return carte;
+    };
+    grille.append(...cartes.map(dessinerCarte));
     slot.replaceChildren(grille);
+    // Outlook : le serveur dit si la connexion Microsoft est ouverte (sinon il répond en erreur, et la carte garde le lien .ics).
+    if (worker) window.renzviOutlook?.appel({ action: 'restore' }).then(j => {
+      const relie = j.status === 'ready' && j.agenda;
+      const c = { s: 'outlook', texte: 'Tes rendez-vous Outlook dans Agenda et Aujourd’hui.', badge: relie ? ['Relié', 'ok'] : ['Non relié'], pied: relie ? j.email : '', action: relie ? ['Gérer', ouvrir('agenda')] : ['Connecter', relierO, true] };
+      grille.children[cartes.findIndex(x => x.s === 'outlook')]?.replaceWith(dessinerCarte(c));
+    }).catch(() => {});
   }
 
-  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, NOMS };
+  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, relierOutlook, etiquetteWorker, NOMS };
 })();

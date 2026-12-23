@@ -73,7 +73,9 @@ function cahierEtagere({ course, courses, lecture, marques, loadText, importer, 
     const cahier = el('div', 'etagere-blanc'), mots = el('div', 'etagere-debut'), rang = el('div', 'etagere-rang');
     cahier.setAttribute('aria-hidden', 'true');
     cahier.append(el('i'), el('i'));
-    rang.append(button('pap-btn fort', 'Choisir un fichier', () => importer('pdf')), button('pap-btn', 'Coller un texte', () => importer('texte')), button('pap-btn', 'Google Drive', () => importer('drive')));
+    const drive = button('pap-btn', 'Google Drive', () => window.renzviVerrouWorker?.('Google Drive') || importer('drive'));
+    if (window.folvaInteg) drive.append(window.folvaInteg.etiquetteWorker());
+    rang.append(button('pap-btn fort', 'Choisir un fichier', () => importer('pdf')), button('pap-btn', 'Coller un texte', () => importer('texte')), drive);
     mots.append(el('p', '', 'Pose ton premier cours ici'), rang);
     rayon.replaceChildren(cahier, mots);
   }

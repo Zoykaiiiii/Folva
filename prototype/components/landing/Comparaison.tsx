@@ -18,6 +18,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Fond d’écran en vidéo", false, true, true],
         ["Tes propres polices", false, true, true],
         ["Dictée et widgets Chill", false, true, true],
+        ["Intégrations : relier tes autres outils", false, false, true],
       ] },
       { titre: "Study", lignes: [
         ["Cours dans le Cahier", "1", "10", "Illimités"],
@@ -44,6 +45,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Video wallpaper", false, true, true],
         ["Your own fonts", false, true, true],
         ["Dictation and Chill widgets", false, true, true],
+        ["Integrations: connect your other tools", false, false, true],
       ] },
       { titre: "Study", lignes: [
         ["Classes in the Notebook", "1", "10", "Unlimited"],

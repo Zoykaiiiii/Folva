@@ -3413,20 +3413,20 @@ const OBJECTIFS_MAX = 3;
 const PLANS = {
   gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours importé`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
   pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz et Schémas', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
-// Essai du partage Gratuit/Pro dans le labo : ?plan=gratuit (ou pro) force le plan sur cet appareil, ?plan=0 l'enlève.
+// Essai du partage Gratuit/Pro dans le labo : ?plan=gratuit (ou pro, worker) force le plan sur cet appareil, ?plan=0 l'enlève.
 // Sans effet hors du labo. Ce n'est pas une sécurité : les cadenas sont dans le navigateur, les données restent protégées par la base.
 const PLAN_TEST = (() => {
   try {
     const q = new URLSearchParams(location.search).get('plan');
-    if (q != null) localStorage.setItem('renzvi:plan-test', ['gratuit', 'pro'].includes(q) ? q : '');
+    if (q != null) localStorage.setItem('renzvi:plan-test', ['gratuit', 'pro', 'worker'].includes(q) ? q : '');
     return (LABO || CHILL_LABO) ? localStorage.getItem('renzvi:plan-test') || '' : '';
   } catch { return ''; }
 })();
-const debloque = () => PLAN_TEST ? PLAN_TEST === 'pro' : planActuel !== 'gratuit' || LABO || CHILL_LABO;
+const debloque = () => PLAN_TEST ? PLAN_TEST !== 'gratuit' : planActuel !== 'gratuit' || LABO || CHILL_LABO;
 // Heure ne persiste aucun contenu. Pour les autres, les clés sont autorisées dans widget_state.
 const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure', 'objectif']);
 const WIDGET_SLOTS = 12;
@@ -3438,6 +3438,10 @@ const definitionOf = id => {
   const definition = WIDGETS.find(w => w.id === type);
   return definition && id !== type ? { ...definition, id } : definition;
 };
+// Relier un autre outil (Notion, agendas, Outlook, Drive) : Worker seulement (Damien, 23 déc. 2026). « oui » ou « non » sur <html>,
+// posé quand le plan est connu : avant, rien n'est verrouillé, pour ne pas montrer les plans à un abonné Worker au démarrage.
+// shortcut: on ne peut plus relier hors Worker, mais un compte déjà relié continue ; à couper côté serveur avant d'ouvrir le paiement.
+const marquerIntegrations = () => { document.documentElement.dataset.integrations = (PLAN_TEST ? PLAN_TEST === 'worker' : planActuel === 'worker' || LABO || CHILL_LABO) ? 'oui' : 'non'; };
 const verrouille = id => PAYANT.has(widgetType(id)) && !debloque();
 function lockChip() {
   const chip = document.createElement('span');
@@ -6890,6 +6894,13 @@ if (!sb) {
     openPaywall(raison);
     return true;
   }
+  // Réservé à Worker : même principe, pour relier un autre outil.
+  function verrouWorker(raison) {
+    if (document.documentElement.dataset.integrations !== 'non') return false;
+    openPaywall(raison, 'Worker');
+    return true;
+  }
+  window.renzviVerrouWorker = verrouWorker;
   let planRequest, planDeadline;
   function loadPlan() {
     return planRequest ??= readPlan().finally(() => { planRequest = null; });
@@ -6902,6 +6913,7 @@ if (!sb) {
     if (!plan || !PLANS[plan.id]) return;
     const changed = planActuel !== plan.id;
     planActuel = plan.id;
+    marquerIntegrations();
     actualiserCourrier();
     if (changed) configurerZvi();
     if (changed) document.dispatchEvent(new Event('renzvi:plan'));
@@ -6973,11 +6985,11 @@ if (!sb) {
 
   $('plan-plans').onclick = () => openPaywall();
   let pixels = [];
-  function openPaywall(raison) {
+  function openPaywall(raison, offre = 'Pro') {
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
     $('add-dialog').close();
     $('settings').close();
-    $('pw-why').textContent = raison ? `${raison} fait partie de Pro. Prix TTC, par mois, sans engagement.` : 'Prix TTC, par mois, sans engagement.';
+    $('pw-why').textContent = raison ? `${raison} fait partie de ${offre}. Prix TTC, par mois, sans engagement.` : 'Prix TTC, par mois, sans engagement.';
     $('pw-note').replaceChildren();
     if (WHOP_ON && planActuel === 'gratuit') {
       const cgv = el('a', '', renzviT('whopTerms'));

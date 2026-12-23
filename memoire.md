@@ -1168,3 +1168,11 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
   - Limites : une photo ou un scan reste une image (pas de texte, pas de cartes) ; anciens .doc, .xls et .ppt refusés avec un message ; Google Drive ne propose encore que les PDF.
   - Test : `tests/fichiers.check.cjs`.
 - **Reste** : les textes de Zvi côté serveur (`supabase/functions/ia`) disent encore « Cahier », il faut un déploiement. Safari et un vrai téléphone ne sont pas vérifiés.
+
+## 86. Intégrations réservées à Worker (23 déc. 2026, Claude ; poussé à la demande de Damien)
+- **Décision de Damien (23 déc.)** : les intégrations sont réservées au plan Worker. Relier Notion (Tâches, Notes, centre), connecter Outlook, importer un agenda .ics et importer depuis Drive ouvrent la fenêtre des plans en Gratuit et en Pro (`verrouWorker` dans `site/dashboard.html`, exposé en `window.renzviVerrouWorker`). Le mot « Worker » est écrit sur les boutons concernés (`html[data-integrations=non]`). Essai : `?labo=1&plan=pro` ou `plan=worker`.
+- **Exception** : le lien Spotify ou YouTube du widget Playlist reste ouvert à tous, ce n'est pas une connexion.
+- **Limite connue** : le verrou est dans le navigateur. Un compte déjà relié continue après être repassé en Gratuit ou en Pro, rien n'est effacé. À couper côté serveur (fonctions `notion`, `outlook`, `agenda`) avant d'ouvrir le paiement.
+- **Outlook** : fonction `outlook` déployée et migration appliquée, mais les secrets manquent sur Supabase (réponse 503, vérifié le 23 déc.) : la connexion ne marche pour personne. Reste à faire par Damien : § 76. La carte Outlook interroge le serveur : « Par lien .ics » tant qu'il est en erreur, puis « Connecter » ou « Relié » sans rien changer au code.
+- **Spotify, vraie connexion : non.** Mode développement limité à 5 utilisateurs, mode étendu réservé aux apps déjà établies, et usage commercial interdit pour une app qui lit la musique. On garde le lien de playlist.
+- Site : FAQ et comparatif alignés (`Fin.tsx`, `Comparaison.tsx`). Test : `NODE_PATH=~/pw/node_modules node tests/integrations-worker.check.cjs`. Échecs déjà présents avant : `personnalisation` (320 px), `cahier` (bouton Drive).

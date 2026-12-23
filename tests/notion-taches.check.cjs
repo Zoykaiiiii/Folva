@@ -11,6 +11,7 @@ const { start } = require('./demo.cjs');
   const errors = [];
   try {
     const b = srv.bac('plein', 'notion');
+    b.abonnement = { plan: 'worker', statut: 'actif', fin: null }; // relier un outil : Worker seulement
     b.rows.taches = { items: [{ id: 't1', text: 'Relire le chapitre 4', done: false }] };
     b.rows.ecran = { ...b.rows.ecran, widgets: ['taches'], where: { taches: 'study' }, pages: [{ id: 'study', name: 'Study' }] };
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'fr-FR' });

@@ -27,6 +27,7 @@ const SOUS = { id: 'sp', nom: 'Pour Enzo', url: 'https://www.notion.so/sp', icon
   const capture = async (page, nom) => process.env.CAPTURE && page.screenshot({ path: `${process.env.CAPTURE}/${nom}.png` });
   try {
     const b = srv.bac('plein', 'notesnotion');
+    b.abonnement = { plan: 'worker', statut: 'actif', fin: null }; // relier un outil : Worker seulement
     b.rows.ecran = { ...b.rows.ecran, widgets: ['notes', 'taches'], where: { notes: 'study', taches: 'study' }, pages: [{ id: 'study', name: 'Study' }] };
     b.rows.notes = { text: 'Code wifi : 4G7' };
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'fr-FR' });

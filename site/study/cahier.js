@@ -1351,7 +1351,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     choose.append(tuileFichier, chooseLabel);
     const drive = button('ghost cahier-file cahier-drive', '', chooseDrive);
     drive.title = renzviT('chooseDrive');
-    drive.append(window.folvaInteg?.logo('drive') ?? cahierDriveIcon(), el('span', '', drive.title));
+    drive.append(window.folvaInteg?.logo('drive') ?? cahierDriveIcon(), el('span', '', drive.title), ...(window.folvaInteg ? [window.folvaInteg.etiquetteWorker()] : []));
     const choices = el('div', 'cahier-source-buttons');
     choices.append(choose, drive);
     const chosen = el('span', 'cahier-chosen');
@@ -1422,6 +1422,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       } finally { if (!job && !selecting) drive.disabled = false; }
     }
     async function chooseDrive() {
+      if (window.renzviVerrouWorker?.('Google Drive')) return;
       if (!configured) return report(sourceError, renzviT('driveNotConfigured'), drive);
       if (!picker) return void prepareDrive();
       selecting = new AbortController();

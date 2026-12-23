@@ -201,6 +201,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     } else enfants.push(el('p', 'q-aide', 'Google Agenda, Outlook, Apple ou l’emploi du temps de ton école : colle leur lien .ics, tes cours et rendez-vous s’affichent ici.'));
     if (!sources.some(x => x.url === OUTLOOK) && sources.length < AGENDA_MAX_SOURCES) enfants.push(window.folvaInteg.pastille({ service: 'outlook', etat: 'off', titre: 'Connecter Outlook', onClick: relierOutlook }));
     const ajout = button('ghost', 'Importer un agenda', ficheSource);
+    ajout.append(window.folvaInteg.etiquetteWorker());
     ajout.disabled = sources.length >= AGENDA_MAX_SOURCES;
     enfants.push(ajout);
     if (ajout.disabled) enfants.push(el('p', 'q-aide', `${AGENDA_MAX_SOURCES} agendas importés au maximum.`));
@@ -255,15 +256,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     dessiner();
   }
 
-  // Connexion Microsoft : pas de lien à copier, et l'agenda se met à jour tout seul.
-  function relierOutlook() {
-    if (apercu) return;
-    window.folvaInteg.fenetre({
-      service: 'outlook', titre: 'Connecter Outlook à Folva', sous: 'Tes rendez-vous Outlook s’affichent dans ton Agenda.',
-      peut: ['Lire les rendez-vous de ton calendrier Outlook'], jamais: ['Jamais tes mails', 'Jamais de modification de ton calendrier'],
-      bouton: 'Continuer vers Microsoft', onContinue: () => window.renzviOutlook.relier('agenda', { agenda: true, mails: false }),
-    });
-  }
+  function relierOutlook() { if (!apercu) window.folvaInteg.relierOutlook(); }
   async function ajouterOutlook() {
     if (sources.some(x => x.url === OUTLOOK) || sources.length >= AGENDA_MAX_SOURCES) return;
     const x = { id: crypto.randomUUID(), url: OUTLOOK, nom: 'Outlook' };
@@ -274,7 +267,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   }
 
   function ficheSource() {
-    if (apercu || sources.length >= AGENDA_MAX_SOURCES) return;
+    if (apercu || sources.length >= AGENDA_MAX_SOURCES || window.renzviVerrouWorker?.('Importer un agenda')) return;
     const form = el('form', 'q-form');
     form.noValidate = true;
     const url = qInput('url', { required: true, maxLength: 2000, placeholder: 'https://…  ou  webcal://…' });
