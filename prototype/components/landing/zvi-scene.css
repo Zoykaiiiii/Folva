@@ -2,18 +2,19 @@
 .fz-s4 { --zs-gris: #a8a8ae; --zs-carte: #111113; --zs-ligne: #222226; overflow-x: clip; } /* clip : la tâche et le chat arrivent de la droite */
 
 /* 1. Intro « Ton assistant IA. », puis Zvi saute dessus : scène collée en haut pendant le défilement (titre rempli lentement, demande de Damien). */
-.zs-intro { position: relative; height: 360vh; }
+.zs-intro { position: relative; height: 260vh; }
 .zs-scene { --titre: clamp(36px, 10vw, 150px); position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .zs-groupe { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
 .zs-intro.vu .zs-groupe { opacity: 1; }
-.zs-titre { position: absolute; top: 50%; left: 50%; margin: 0; white-space: nowrap; transform: translate(-50%, -50%);
+.zs-titre { position: absolute; top: 50%; left: 50%; margin: 0; padding-block: .15em; white-space: nowrap; transform: translate(-50%, -50%);
   font-size: var(--titre) !important; line-height: 1 !important; }
 .zs-zvi { position: absolute; left: 0; top: 0; width: 0; height: 0; } /* un point : les pieds de Zvi */
 .zs-zvi > .zvi { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
 .zs-poussiere i { position: absolute; left: 0; bottom: 0; width: var(--px); height: var(--px); background: #3fb765; opacity: 0; animation: zs-poussiere .3s ease-out; }
 .zs-poussiere i:first-child { --vers: -9; } .zs-poussiere i:last-child { --vers: 8; }
 @keyframes zs-poussiere { from { opacity: 1; transform: translateX(calc(var(--px) * var(--vers) * .6)); } to { opacity: 0; transform: translate(calc(var(--px) * var(--vers)), calc(var(--px) * -1.5)); } }
-.zs-legende { position: absolute; left: 0; right: 0; top: calc(50% + var(--titre) / 2 + 32px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; text-align: center; }
+.zs-legende { position: absolute; left: 0; right: 0; top: calc(50% + var(--titre) / 2 + 32px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; text-align: center; opacity: 0; transition: opacity .4s ease; }
+.zs-legende[data-visible] { opacity: 1; }
 .zs-legende p { margin: 0; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -.03em; }
 .zs-legende span { font-size: 18px; color: #a8a8ae; }
 

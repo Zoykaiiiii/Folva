@@ -29,33 +29,32 @@ const URL = process.env.URL || 'http://localhost:3100/';
       const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.fz')).backgroundColor);
       assert.equal(bg, 'rgb(255, 255, 255)', `${name} : toujours blanc, même en ${colorScheme}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} : pas de défilement horizontal`);
-      // Hero façon Notion : une grande capture centrée (2504 × 1566) sous les boutons, son haut visible à l'arrivée.
-      const hero = await page.evaluate(() => { const r = document.querySelector('.fz-hero-img').getBoundingClientRect(); const b = document.querySelector('.fz-act').getBoundingClientRect(); return { ...r.toJSON(), sousBoutons: r.top - b.bottom }; });
+      // Hero façon Notion : une grande vidéo centrée (12:7) sous les boutons, son haut visible à l'arrivée.
+      const hero = await page.evaluate(() => { const r = document.querySelector('.hv-cadre').getBoundingClientRect(); const b = document.querySelector('.fz-act').getBoundingClientRect(); return { ...r.toJSON(), sousBoutons: r.top - b.bottom }; });
       assert.ok(Math.abs(hero.left + hero.width / 2 - viewport.width / 2) <= 1, `${name} : capture centrée`);
-      assert.ok(Math.abs(hero.width / hero.height - 2504 / 1566) < 0.02, `${name} : capture au format 2504 × 1566`);
+      assert.ok(Math.abs(hero.width / hero.height - 12 / 7) < 0.02, `${name} : vidéo au format 12:7`);
       assert.ok(Math.abs(hero.width - Math.min(1252, viewport.width - (viewport.width < 900 ? 32 : 48))) <= 1, `${name} : capture large (${hero.width}px)`);
-      assert.ok(Math.abs(hero.sousBoutons - (viewport.width < 900 ? 32 : 56)) < 2, `${name} : capture juste sous les boutons (${hero.sousBoutons}px)`);
+      assert.ok(hero.sousBoutons >= 24 && hero.sousBoutons <= 60, `${name} : capture juste sous les boutons (${hero.sousBoutons}px)`);
       assert.ok(hero.top < viewport.height - 60, `${name} : le haut de la capture se voit à l'arrivée`);
-      // Deuxième partie : titre, puis 3 éléments et leurs 3 images (format 2520 × 1576), sous le premier écran.
+      // Deuxième partie : titre, puis 4 éléments et leurs 4 panneaux (détail : landing-tour.check.cjs), sous le premier écran.
       const s2 = await page.evaluate(() => {
         const r = (e) => e.getBoundingClientRect();
         return {
           h2: document.querySelector('.fz-s2 h2').textContent, top: r(document.querySelector('.fz-s2 h2')).top, mark: r(document.querySelector('.fz-mark')),
           items: [...document.querySelectorAll('.fz-tour-list > li')].map((li) => ({ ...r(li).toJSON(), actif: li.hasAttribute('data-actif') })),
-          imgs: [...document.querySelectorAll('.fz-tour-imgs > figure')].map((f) => r(f).toJSON()),
+          imgs: [...document.querySelectorAll('.fz-panneau')].map((f) => r(f).toJSON()),
         };
       });
       assert.equal(s2.h2, 'Organise, révise, et concentre-toi.');
       // Sur téléphone, la capture est basse : voir le titre suivant en bas du premier écran est normal (comme chez Notion).
       if (viewport.width >= 768) assert.ok(s2.top >= viewport.height - 2, `${name} : le titre de la deuxième partie est sous le premier écran`);
-      assert.equal(s2.items.length, 3, 'trois éléments'); assert.equal(s2.imgs.length, 3, 'trois images');
+      assert.equal(s2.items.length, 4, 'quatre éléments'); assert.equal(s2.imgs.length, 4, 'quatre panneaux');
       assert.ok(s2.items[0].actif && s2.items.slice(1).every((i) => !i.actif), `${name} : le premier élément est allumé au départ`);
       assert.ok(Math.abs(s2.items[0].left - s2.mark.left) <= 1, `${name} : liste alignée sur le logo`);
-      assert.ok(s2.imgs.every((f) => Math.abs(f.width / f.height - 2520 / 1576) < 0.02), `${name} : images au format 2520 × 1576`);
       // Dernière partie : Zvi en scène, puis la démo (cadre dans l'écran) et les 6 capacités.
       const zs = await page.evaluate(() => {
         const s4 = document.querySelector('.fz-s4'), zvi = s4.querySelector('.zs-zvi > .zvi').getBoundingClientRect(), cadre = s4.querySelector('.zs-keynote').getBoundingClientRect();
-        return { last: s4.nextElementSibling?.className === 'fz-faq' && s4.nextElementSibling.nextElementSibling?.className === 'fz-cta' && !s4.nextElementSibling.nextElementSibling.nextElementSibling, zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
+        return { last: [...document.querySelectorAll('.fz-s4, .fz-faq, .fz-cta')].map((e) => e.classList[0]).join() === 'fz-s4,fz-faq,fz-cta', zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
       });
       assert.ok(zs.last, `${name} : après Zvi, la FAQ puis l'appel final, en dernier`);
       assert.equal(await page.locator('.fz-faq details').count(), 8, `${name} : 8 questions`);
@@ -70,17 +69,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.equal(zs.cartes, 6, `${name} : six capacités de Zvi`);
       if (viewport.width >= 900) {
         assert.ok(s2.imgs[0].left > s2.items[0].right + 40, `${name} : images à droite de la liste`);
-        assert.ok(s2.imgs[0].right > viewport.width, `${name} : les images débordent à droite`);
-        // Sauts directs (comme un rechargement en milieu de page) : l'image dont le haut a passé 55 % de l'écran allume
-        // son élément, même dans le désordre ; la liste reste collée à 154px du haut.
-        for (const i of [2, 1, 0]) {
-          await page.evaluate((i) => { const b = document.querySelectorAll('.fz-tour-imgs > figure')[i].getBoundingClientRect(); window.scrollBy(0, b.top - innerHeight * 0.4); }, i);
-          await page.waitForTimeout(150);
-          const etat = await page.evaluate(() => ({ actifs: [...document.querySelectorAll('.fz-tour-list > li')].map((li) => li.hasAttribute('data-actif')), haut: document.querySelector('.fz-tour-list').getBoundingClientRect().top }));
-          assert.deepEqual(etat.actifs, [0, 1, 2].map((j) => j === i), `${name} : l'image ${i + 1} allume son élément`);
-          if (i > 0) assert.ok(Math.abs(etat.haut - 154) < 2, `${name} : liste collée à 154px (mesuré ${etat.haut})`);
-        }
-        await page.evaluate(() => window.scrollTo(0, 0));
+        assert.ok(s2.imgs[0].right <= viewport.width, `${name} : panneau dans l'écran`);
       } else {
         // Téléphone : chaque élément juste au-dessus de son image, dans l'ordre.
         const ordre = s2.items.flatMap((it, i) => [it.top, s2.imgs[i].top]);

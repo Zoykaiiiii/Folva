@@ -6740,6 +6740,8 @@ if (!sb) {
       theme: 'minimal',
       fonds: [...peints.map(w => [w.id, w.name, `assets/${w.file}`]), ['blanc', 'Blanc', 'assets/fond-blanc.svg'], ['noir', 'Noir', 'assets/fond-noir.svg']],
       envoyerPhoto: envoyerPhotoFond,
+      apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || MODES[0].widgets.includes(type))
+        .map(([type, [c, r, w, h]]) => ({ type, titre: type === 'bonjour' ? 'Aujourd’hui' : definitionOf(type).title, c, r, w, h })),
       preparer(rep) {
         const study = MODES[0], depart = study.widgets, permis = new Set(depart);
         const dispo = rep && DISPOS[dispoDe(rep)];

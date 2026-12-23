@@ -18,6 +18,7 @@ export default function PixelFond() {
 
     const preparer = () => {
       const r = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      if (!r.width || !r.height) return; // pas encore de place : ResizeObserver rappelle
       largeur = r.width; hauteur = r.height; CASE = cote(largeur);
       canvas.width = Math.round(largeur * dpr); canvas.height = Math.round(hauteur * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

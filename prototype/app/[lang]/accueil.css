@@ -48,44 +48,10 @@
 .fz h1 { max-width: 9.6em; margin-top: 14px; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: var(--display); line-height: .9; letter-spacing: -0.05em; text-wrap: balance; }
 .fz-lead { max-width: 33ch; margin-top: 18px; color: var(--muted); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.35; letter-spacing: -0.015em; text-wrap: balance; }
 .fz-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
-.visuel { position: relative; width: 100%; overflow: hidden; }
-.visuel img { object-fit: cover; }
-.fz-hero-img { width: min(1252px, calc(100% - 48px)); margin: 56px auto 0; border-radius: 16px; background: var(--tile); }
-/* Bas de la capture : flou progressif qui se fond dans le fond de page, comme le mur d'images de Framer (preview Refero, 3-5 s). */
-.fz-hero-img::before, .fz-hero-img::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; }
-.fz-hero-img::before { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); mask-image: linear-gradient(to bottom, transparent, #000 55%); } /* taste-skill-ignore : flou de la référence Framer, voulu par Damien */
-.fz-hero-img::after { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); mask-image: linear-gradient(to bottom, transparent 25%, #000 80%);
-  background: linear-gradient(to bottom, transparent 15%, var(--bg) 90%); } /* taste-skill-ignore : fondu vers le fond de page, comme la référence */
-.fz-hero-img .visuel-vide { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--tile-ink); }
 
-/* Deuxième partie (d'après la preview Refero de Framer, mesurée au pixel sur la vidéo de 6 à 13 s, à la taille de la vidéo, 1600px : contenu 1200px, titre 62px, liste 310px collée à 154px, élément replié 70px, images 1260 × 788 à 122px de la liste, écart 78px ; --k réduit tout sous 1600px) : grand titre sur 3 lignes, puis une liste qui reste
-   collée à gauche pendant que de grandes images défilent à droite et débordent de l'écran. L'élément dont l'image croise le
-   milieu de l'écran s'allume et ouvre sa description (TourActif.tsx). */
+/* Deuxième partie : la liste et les panneaux sont dans components/landing/tour.css. */
 .fz-s2 { padding: 120px max(24px, calc((100% - 1200px) / 2)); }
 .fz h2 { font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: max(36px, calc(62 * var(--k))); line-height: 1.03; letter-spacing: -0.05em; }
-.fz-tour { display: grid; grid-template-columns: 310px 1fr; column-gap: calc(122 * var(--k)); align-items: start; margin-top: 110px; }
-.fz-tour-list { position: sticky; top: 154px; list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--frame-line); } /* taste-skill-ignore : rail vertical de la liste, demandé par Damien */
-/* Éléments serrés le long d'un trait vertical ; le tronçon de l'élément actif s'allume. */
-.fz-tour-list li { position: relative; padding: 10px 0 10px 20px; }
-.fz-tour-list li::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
-.fz-tour-list li[data-actif]::before { opacity: 1; }
-.fz-tour-list h3 { color: var(--soft); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; }
-.fz-tour-list li[data-actif] h3 { color: var(--ink); }
-/* La description se replie à hauteur 0 sans quitter la page : les lecteurs d'écran la lisent toujours. */
-.fz-tour-txt { display: grid; grid-template-rows: 0fr; }
-.fz-tour-txt p { overflow: hidden; color: var(--muted); font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; }
-.fz-tour-list li[data-actif] .fz-tour-txt { grid-template-rows: 1fr; }
-.fz-tour-list li[data-actif] .fz-tour-txt p { padding-top: 6px; }
-.fz-tour-imgs { display: flex; flex-direction: column; gap: calc(78 * var(--k)); }
-.fz-tour-imgs figure { width: calc(1260 * var(--k)); margin: 0; }
-.fz-frame { border-radius: 14px; border: 1px solid var(--frame-line); background: var(--tile); } /* taste-skill-ignore : le filet sépare le cadre du fond, comme sur la référence */
-.fz-frame .visuel-vide { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--tile-ink); }
-@media (prefers-reduced-motion: no-preference) {
-  .fz-tour-list h3 { transition: color .3s; }
-  .fz-tour-list li::before { transition: opacity .3s; }
-  .fz-tour-txt { transition: grid-template-rows .4s cubic-bezier(.16,1,.3,1); }
-  .fz-tour-txt p { transition: padding-top .4s cubic-bezier(.16,1,.3,1); }
-}
 
 /* Troisième partie (d'après « Integrations Section » de Tailark, 21st.dev) : à gauche, une grappe de tuiles en nid d'abeille
    (rangées de 2, 3, 2 centrées, donc décalées d'une demi-tuile), Folva au centre mis en avant, les tuiles du bord qui
@@ -129,19 +95,8 @@
   /* Téléphone : plus de liste collante ; chaque élément, description ouverte, se place au-dessus de son image. */
   .fz-s2 { padding: 80px 16px; }
   .fz h2 { font-size: clamp(2rem, 9vw, 3rem); }
-  .fz-tour { display: flex; flex-direction: column; margin-top: 40px; }
-  .fz-tour-list, .fz-tour-imgs { display: contents; }
-  .fz-tour-list li { order: calc(var(--n) * 2); padding: 32px 0 14px; }
-  .fz-tour-list li::before { content: none; }
-  .fz-tour-list li:first-child { padding-top: 0; }
-  .fz-tour-list h3 { color: var(--ink); }
-  .fz-tour-txt { grid-template-rows: 1fr; }
-  .fz-tour-txt p { max-width: none; padding-top: 8px; }
-  .fz-tour-imgs figure { order: calc(var(--n) * 2 + 1); width: 100%; }
-  .fz-frame { border-radius: 12px; }
   .fz-links, .fz-login { display: none; }
   .fz-bar { grid-template-columns: 1fr auto; padding: 0 16px; height: 56px; }
-  .fz-hero-img { width: calc(100% - 32px); margin-top: 32px; border-radius: 12px; }
   /* Téléphone : la grappe au-dessus, le texte en dessous. */
   .fz-s3 { grid-template-columns: 1fr; gap: 40px; padding: 0 16px 80px; }
   .fz-tuile { width: 80px; border-radius: 18px; }
@@ -151,7 +106,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .fz-news, .fz h1, .fz-lead, .fz-act { animation: fz-up .8s cubic-bezier(.16,1,.3,1) both; }
   .fz h1 { animation-delay: .06s; } .fz-lead { animation-delay: .14s; } .fz-act { animation-delay: .2s; }
-  .fz-hero-img { animation: fz-up 1s .3s cubic-bezier(.16,1,.3,1) both; }
 }
 @keyframes fz-up { from { opacity: 0; transform: translateY(16px); } }
 @media (max-width: 899px) { .fz-btn { min-height: 44px; } }

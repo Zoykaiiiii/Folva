@@ -1123,6 +1123,26 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Maquettes et films : `maquette/zvi-landing/` (`node film.cjs planche|film`).
 - `tests/hero.check.cjs` : parties Zvi et fond blanc mises à jour, mais il échoue encore sur des attentes d'avant la landing pixels (3 onglets au lieu de 4, FAQ juste après Zvi).
 
+## 80. Landing : les pixels bougent (22 déc. 2026, Claude)
+- **Demande de Damien** : garder les composants tels quels, ajouter seulement le mouvement.
+- `prototype/components/landing/PixelVif.tsx` : canvas qui relit les motifs `site/landing/pixels/*.svg`. Les pixels sautent de case en case autour de leur place (1 case, 3 pour les noirs et les verts), donc le dessin ne se défait pas. Une vague de clarté passe sur les gris ; les bandes apparaissent rangée par rangée. Arrêt hors écran. Mouvement réduit ou sans JavaScript : version fixe d'avant.
+- Badge, flèche du bouton et étiquettes : animations CSS en bas de `pixels.css`.
+- Test : `tests/landing-pixels.check.cjs` (landing lancée sur le port 3210).
+- **Bloque la validation de la landing** : 4 images absentes, cadres gris visibles en production : `tour-widgets|study|focus|perso.webp` (2520 × 1576), à déposer dans `site/landing/`. L'image du haut est remplacée par la vidéo (section 81).
+
+## 81. Landing : vidéo du vrai dashboard en haut de page (22 déc. 2026, Claude ; validée par Damien le jour même)
+- **Choix de Damien** : pas le tableau HTML du thème Pixel (`HeroTableau.tsx`, `hero-tableau.css`, `tableau-dessins.ts`, `tests/landing-hero.check.cjs`, `site/landing/fond-lagune.webp` : supprimés le 22 déc. 2026), mais le vrai dashboard en Glass, version « dynamique » ralentie, avec le nouveau Vol de focus.
+- **Sur la landing : `accueil`, 35 s** (consigne de Damien, 22 déc. 2026 ; validée). Entre les deux essais d'avant : `courte` était « trop dynamique », `calme` (45 s, cadre fixe façon Notion) « trop lent ».
+- Déroulé de `accueil` : ouverture en pixels, tableau entier une seconde, **zoom sur le rappel de Zvi** (le seul zoom), note ouverte et complétée, les trois tâches cochées (5/5), menu des modes, Chill, ambiance sonore (Pluie puis Feu, rien d'allumé au départ), retour en Study en pixels (sans remontrer le menu), « Décoller », billet déchiré, place 3A, « Bon vol, Léa. », cabine, vue extérieure, fondu vers le blanc pour que la boucle reparte proprement.
+- Gardées à côté, dans `video/hero-lp-v4/sorties/` : `dynamique` (42,4 s, pour les réseaux), `courte` (24,7 s) et `calme` (45,2 s).
+- Déroulé de la longue : ouverture en pixels sans le logo ni le mot Folva (demande de Damien ; l'entrée du produit garde son logo), rappel de Zvi, note écrite, tâche cochée, passage en Chill puis retour en Study, « Décoller », billet déchiré, place 3A, « Bon vol, Léa. », cabine deux secondes, « Changer de vue », puis vue extérieure jusqu'à la fin (demande de Damien). Le minuteur est coupé pour la durée.
+- Film : `video/hero-lp-v4/film.cjs accueil|calme|courte|dynamique` (sur la carte graphique du Mac, environ 5 min ; ajouter `apercu` pour une planche chronométrée en 40 s), sortie dans `video/hero-lp-v4/sorties/`. Le roulage et le trajet sont accélérés dans le film, pas dans le produit. Chaque animation du produit est jouée image par image depuis son début : `accueil` et `calme` n'ont ni saut ni image figée (vérifié en comparant toutes les images deux à deux) ; `dynamique` et `courte`, filmées avant ce réglage, en ont. À refilmer si Zvi, les widgets ou le vol changent.
+- Page : `HeroVideo.tsx` + `hero-video.css`. Fichiers `site/landing/hero-dynamique.mp4` (4,6 Mo), `-mobile.mp4` (1,5 Mo), `.webp` (image fixe tirée du film). Boucle muette, bouton Pause, pause hors écran ; image fixe en mouvement réduit ou sans JavaScript.
+- La page anglaise montre la vidéo en français.
+- **Limite sur téléphone** : à 390 px de large, la vidéo d'ordinateur est trop petite pour être lue. Notion montre là un cadre presque carré avec l'interface agrandie. Proposé à Damien : une version filmée sur l'écran téléphone de l'appli.
+- **Défauts du produit vus en filmant, pas corrigés** (confirmés en temps réel, neutralisés dans le film seulement) : respiration guidée en Glass (le cercle ne bouge pas et le mot reste « Respire », alors que la carte dit « Suis le cercle ») ; voile du menu des modes retiré d'un coup (`mw-veil` sert à l'entrée et à la sortie, `site/dash/dash.css`) ; copie du tableau posée 8 px trop bas pendant les pixels (`figer()`, `site/dash/pixel-mode.js`).
+- Test : `tests/landing-video.check.cjs` (avec Chrome).
+
 ## 82. Vol de focus refait (22 déc. 2026, Claude, poussé sur main)
 - **Validé par Damien sur canvas** (https://claude.ai/artifact/MM6G4fhSVXixiWKXaR2mCw), puis codé. Remplace les sections 20, 28 et 29 pour l'apparence ; les règles (10 s de grâce, arrêt en deux clics, minutes gardées, reprise) ne changent pas.
 - Ordre : billet à déchirer (la durée se règle dessus) → plan des sièges (toucher une place fait partir, plus de bouton « Décoller ») → « Bon vol, prénom. » → transition pixels du changement de mode → cabine. « Changer de vue » passe à la carte de nuit et revient.
@@ -1151,6 +1171,13 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - **Les 15 widgets du canvas** (question de Damien, 23 déc.) : ils tiennent dans le vrai tableau et remplissent exactement une page, dans les quatre thèmes, à 1440, 1366 et 1280 px de large. Le nombre de widgets n'est pas limité, seule la place compte. Le 16e va en page 2 en Pro et ouvre les plans en Gratuit (une page par mode).
 - **Pas testé** : Safari, vrai téléphone, `rls.check.sh` (demande une base Supabase locale).
 
+## 84. Landing allégée en pixels, Zvi réparé, funnel PC (23 déc. 2026, Claude ; validé par Damien le jour même, mis en ligne le 24 déc.)
+- **Retour de Damien** : beaucoup trop de pixels sur la landing et ils sont statiques ; la partie Zvi est buggée au défilement ; sur PC, le funnel est un rectangle de téléphone.
+- **Pixels** : remplace la section 80. Retirés : les côtés du haut et de la partie Zvi, la bande sous la vidéo, la trame de points, les coins des cadres, les étiquettes, le badge, la barre d'onglet, les + de la FAQ. Restent la vidéo, les deux bandes autour de la partie noire (`PixelVif.tsx`, une vague dessinée en continu, sans motif à charger), le « Folva » du pied de page, le point des titres et la flèche du bouton. Les motifs `site/landing/pixels/*.svg` ne servent plus : retirés.
+- **Zvi** (`ZviScene.tsx`) : à la fin de chaque saut il revenait une image à son ancienne place, car React posait la nouvelle trop tard. Corrigé. « Bonjour » attend qu'il soit arrivé, la scène est plus courte (260vh au lieu de 360), le titre se lit dès le début, et la démo s'arrête hors écran.
+- **Funnel, PC à partir de 1024 px** : la question à gauche, le tableau en direct à droite (`vue()` dans `funnel.js`). Il suit le rôle, les objectifs, l'exam, le thème et le fond. `apercu(réponses)` dans `dashboard.html` donne la disposition sans rien enregistrer. En dessous de 1024 px, l'écran du téléphone ne change pas.
+- **Tests** : `landing-pixels` (bandes et sauts de Zvi), `landing-video`, `funnel` (1024, 1280, 1440 px et téléphone) et `entrance` passent. `login`, `parcours` et `chill` échouent à la même ligne sans ces changements. Pas testé : Safari, vrai téléphone.
+
 ## 85. Cours et Flashcards : intérieurs refaits (23 déc. 2026, Claude ; poussé le jour même à la demande de Damien)
 - **Demande de Damien** : retirer la constellation des cours, refaire seulement l'intérieur du widget, et faire de vraies flashcards avec surlignage. Canvas corrigé puis codé (« corrige sa alors et apres tu code »). Canvas (privé) : https://claude.ai/artifact/2JiujfDNNM2m3Md2Nbib4i.
 - **Retiré** : les vues Constellations et Arbre, le widget « Mon espace Study » (`etude.js`, `etude.css`, `arbre.js`, `constellations.js`) et leurs quatre suites (`arbre`, `constellations`, `etude-scene`, `cahier-origins`). Un tableau qui avait `etude` reçoit `cahier` à la même place (`sansEtude` dans `dashboard.html`). Les cours, notes, surlignages et cartes existants ne bougent pas. Aucune migration.
@@ -1176,3 +1203,10 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - **Outlook** : fonction `outlook` déployée et migration appliquée, mais les secrets manquent sur Supabase (réponse 503, vérifié le 23 déc.) : la connexion ne marche pour personne. Reste à faire par Damien : § 76. La carte Outlook interroge le serveur : « Par lien .ics » tant qu'il est en erreur, puis « Connecter » ou « Relié » sans rien changer au code.
 - **Spotify, vraie connexion : non.** Mode développement limité à 5 utilisateurs, mode étendu réservé aux apps déjà établies, et usage commercial interdit pour une app qui lit la musique. On garde le lien de playlist.
 - Site : FAQ et comparatif alignés (`Fin.tsx`, `Comparaison.tsx`). Test : `NODE_PATH=~/pw/node_modules node tests/integrations-worker.check.cjs`. Échecs déjà présents avant : `personnalisation` (320 px), `cahier` (bouton Drive).
+
+## 87. Landing : quatre panneaux en couleur avec pixels (24 déc. 2026, Claude ; choix « couleur » de Damien, mis en ligne le jour même à sa demande)
+
+- La section « Organise, révise, et concentre-toi. » n'attend plus d'images `tour-*.webp` : `components/landing/Tour.tsx`, `tour-pixels.ts`, `tour.css`, photos des vrais widgets dans `site/landing/tour/`. `TourActif.tsx` et `Visuel.tsx` supprimés.
+- PC : liste à gauche, un seul panneau dont le fond change pixel par pixel ; avance seul toutes les 6 s, s'arrête au premier clic. Téléphone : quatre panneaux empilés.
+- Widgets = Objectif de l'année ; Study = 7 widgets, thèmes mélangés ; Focus = vrai vol et temps de focus ; Personnalisation = le même tableau en Glass, Minimal, Glow, Pixel.
+- Les widgets sont photographiés en français, aussi sur la page anglaise. Test : `tests/landing-tour.check.cjs`.

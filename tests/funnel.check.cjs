@@ -143,6 +143,49 @@ const { start } = require('./demo.cjs');
     await page.context().close();
   }
 
+  // PC : le tableau de droite suit les réponses en direct (disposition, exam, thème, fond), sans rien enregistrer ni déborder.
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+    const page = await open(`pc${viewport.width}`, viewport), nom = `${viewport.width}`;
+    const cartes = () => page.locator('.fv-carte em').allTextContents();
+    const tient = async etape => {
+      await page.waitForTimeout(600);
+      assert.deepEqual(await page.evaluate(() => {
+        const f = document.querySelector('.funnel'), v = document.querySelector('.fn-vue').getBoundingClientRect(), bouton = document.querySelector('.fn-btn').getBoundingClientRect();
+        const pb = [...document.querySelectorAll('.fv-carte')].filter(c => { const r = c.getBoundingClientRect(); return r.left < v.left || r.right > v.right || r.top < v.top || r.bottom > v.bottom || c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1; }).map(c => c.textContent);
+        if (f.scrollWidth > f.clientWidth) pb.push('déborde en largeur');
+        if (bouton.right > v.left) pb.push('bouton sous le tableau');
+        return pb;
+      }), [], `${nom} ${etape}`);
+    };
+    assert.equal(await page.locator('.fn-pix').isVisible(), false);
+    await tient('bienvenue');
+    await suite(page, 'Commencer');
+    await choisir(page, 'Étudiant');
+    assert.ok(!(await cartes()).includes('Flashcards'));
+    await suite(page);
+    await choisir(page, 'Réussir mes exams');
+    assert.ok((await cartes()).includes('Flashcards'), 'le tableau change avec l’objectif');
+    await tient('buts');
+    await suite(page);
+    await choisir(page, 'Fac');
+    await suite(page);
+    await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
+    await page.getByLabel('Date de l’exam').fill(iso(20));
+    assert.match(await page.locator('.fn-vue').textContent(), /20 jPartiel de droit civil/, 'compte à rebours en direct');
+    await suite(page);
+    for (const theme of ['Pixel', 'Glow', 'Glass']) { await choisir(page, theme); await tient(theme); }
+    await suite(page);
+    await choisir(page, 'Braise');
+    assert.match(await page.locator('.fn-vue').evaluate(n => n.style.backgroundImage), /braise/);
+    await tient('fond');
+    await shot(page, `pc-${nom}-fond`);
+    assert.equal(srv.bac('nouveau', `pc${viewport.width}`).ecran?.profil, undefined, 'rien d’enregistré avant la fin');
+    await suite(page);
+    await suite(page, 'Voir mon Folva');
+    await tient('fin');
+    await page.context().close();
+  }
+
   // « Passer » dès le début : le tableau par défaut (Study et Chill), sans profil.
   {
     const page = await open('passer');

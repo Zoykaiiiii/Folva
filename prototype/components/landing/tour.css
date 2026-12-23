@@ -1,0 +1,86 @@
+/* Deuxième partie de l'accueil (Tour.tsx) : la liste à gauche, le panneau en couleur à droite.
+   --p : un pixel de la maquette, réduit à la largeur du panneau. --e : l'échelle du contenu de ce panneau. */
+.fz-tour { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 60px; align-items: start; margin-top: 72px; }
+.fz-tour-list { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--frame-line); } /* taste-skill-ignore : rail vertical de la liste, demandé par Damien */
+.fz-tour-list li { position: relative; padding: 12px 0 12px 20px; }
+.fz-tour-list li::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
+.fz-tour-list li[data-actif]::before { opacity: 1; }
+.fz-tour-list h3 { color: var(--muted); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; }
+.fz-tour-list li[data-actif] h3 { color: var(--ink); }
+/* La description se replie à hauteur 0 sans quitter la page : les lecteurs d'écran la lisent toujours. */
+.fz-tour-txt { display: grid; grid-template-rows: 0fr; }
+.fz-tour-txt p { overflow: hidden; color: var(--muted); font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; }
+.fz-tour-list li[data-actif] .fz-tour-txt { grid-template-rows: 1fr; }
+.fz-tour-list li[data-actif] .fz-tour-txt p { padding-top: 6px; }
+.fz-tour-btn { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; }
+.fz .fz-tour-btn:focus-visible { border-radius: 6px; }
+
+.fz-panneaux { position: relative; aspect-ratio: 940 / 620; border-radius: 20px; overflow: hidden; background: #2f5bea; }
+.fz-fond, .fz-fond-tel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fz-fond-tel { display: none; }
+.fz-panneau { --p: calc(var(--e) * 100cqw / 940); position: absolute; inset: 0; margin: 0; container-type: inline-size; visibility: hidden; }
+.fz-panneau[data-actif] { visibility: visible; }
+.fz-panneau-widgets { --e: 1.16; } .fz-panneau-study { --e: .81; } .fz-panneau-focus { --e: 1; } .fz-panneau-perso { --e: .95; }
+.fz-carte { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(20 * var(--p)); }
+.fz-widgets { position: relative; display: flex; flex-wrap: wrap; gap: calc(16 * var(--p)); }
+.fz-panneau-study .fz-widgets { width: calc(1101 * var(--p)); }
+.fz-panneau-focus .fz-widgets { width: calc(850 * var(--p)); height: calc(540 * var(--p)); }
+.fz-panneau-perso .fz-widgets { width: calc(542 * var(--p)); height: calc(490 * var(--p)); }
+
+.tw { position: relative; flex: none; overflow: hidden; width: calc(var(--l) * var(--p)); height: calc(var(--h) * var(--p)); border-radius: calc(var(--r) * var(--p)); box-shadow: 0 22px 54px rgb(8 8 12 / .34); }
+.tw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 50%; }
+.fz-panneau-focus .tw { position: absolute; left: calc(var(--x) * var(--p)); top: calc(var(--y) * var(--p)); }
+.tw-duo { display: flex; flex-direction: column; gap: calc(14 * var(--p)); }
+.tw-main { position: absolute; left: calc(494 * var(--p)); top: calc(76 * var(--p)); width: calc(44 * var(--p)); height: calc(50 * var(--p)); }
+.tw-style { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: calc(16 * var(--p)); opacity: 0; }
+.tw-style[data-actif] { opacity: 1; }
+.tw-choix { position: relative; display: flex; padding: calc(5 * var(--p)); border-radius: 99px; background: #fff; box-shadow: 0 22px 54px rgb(8 8 12 / .34); }
+.tw-choix::before { content: ""; position: absolute; left: calc(5 * var(--p)); top: calc(5 * var(--p)); width: calc(116 * var(--p)); height: calc(46 * var(--p)); border-radius: 99px; background: #111113; transform: translateX(calc(var(--k) * 100%)); }
+.tw-choix button { position: relative; width: calc(116 * var(--p)); height: calc(46 * var(--p)); padding: 0; border: 0; background: none; color: #4c4c52; font-family: inherit; font-size: max(12px, calc(18 * var(--p))); font-weight: 600; cursor: pointer; }
+.tw-choix button[aria-pressed="true"] { color: #fff; }
+
+@media (max-width: 899px) {
+  /* Téléphone : chaque élément, description ouverte, se place au-dessus de son panneau. */
+  .fz-tour { display: flex; flex-direction: column; margin-top: 40px; }
+  .fz-tour-list, .fz-panneaux { display: contents; }
+  .fz-tour-list li { order: calc(var(--n) * 2); padding: 36px 0 14px; }
+  .fz-tour-list li:first-child { padding-top: 0; }
+  .fz-tour-list li::before, .fz-tour-btn, .fz-fond, .tw-pc, .tw-main { display: none; }
+  .fz-tour-list h3 { color: var(--ink); }
+  .fz-tour-txt { grid-template-rows: 1fr; }
+  .fz-tour-txt p { padding-top: 6px; }
+  .fz-fond-tel { display: block; }
+  .fz-panneau { --p: calc(100cqw / 597); --e: 1; position: relative; inset: auto; order: calc(var(--n) * 2 + 1); width: 100%; aspect-ratio: 358 / 380; visibility: visible; overflow: hidden; border-radius: 16px; background: #1b1b20; }
+  .fz-panneau-widgets { background: #2f5bea; } .fz-panneau-study { background: #0f7a55; } .fz-panneau-focus { background: #e4572e; aspect-ratio: 358 / 410; }
+  .fz-panneau-study .fz-widgets { width: calc(542 * var(--p)); }
+  .tw-duo { flex-direction: row; gap: calc(16 * var(--p)); }
+  .fz-panneau-focus .fz-widgets { flex-direction: column; flex-wrap: nowrap; width: auto; height: auto; }
+  .fz-panneau-focus .tw { position: relative; left: auto; top: auto; width: calc(542 * var(--p)); }
+  .fz-panneau-focus .tw-vol { height: calc(330 * var(--p)); }
+  .fz-panneau-focus .tw-semaine { height: calc(237 * var(--p)); }
+  .tw-choix::before, .tw-choix button { height: calc(56 * var(--p)); }
+  .tw { box-shadow: 0 12px 28px rgb(8 8 12 / .3); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fz-tour-list h3 { transition: color .3s; }
+  .fz-tour-list li::before { transition: opacity .3s; }
+  .fz-tour-txt { transition: grid-template-rows .4s cubic-bezier(.16,1,.3,1); }
+  .fz-tour-txt p { transition: padding-top .4s cubic-bezier(.16,1,.3,1); }
+  .tw-style { transition: opacity .35s .12s; }
+  .tw-choix::before { transition: transform .45s cubic-bezier(.3,0,.1,1); }
+  .tw-choix button { transition: color .3s; }
+  /* Posées sur [data-actif] : tout repart du début quand le panneau arrive. */
+  .fz-panneau[data-actif] .fz-carte { animation: tw-arrive .5s .25s cubic-bezier(.2,.7,.1,1) backwards; }
+  .fz-panneau[data-actif] .tw-apres { animation: tw-apres 6s linear infinite; }
+  .fz-panneau[data-actif] .tw-main { animation: tw-main 6s cubic-bezier(.4,0,.2,1) infinite; }
+  .tw-flotte { animation: tw-flotte 5.5s var(--d) ease-in-out infinite; }
+  @media (max-width: 899px) {
+    .fz-panneau[data-actif] .fz-carte { animation: none; }
+    .fz-panneau .tw-apres { animation: tw-apres 6s linear infinite; }
+  }
+}
+@keyframes tw-apres { 0%, 36% { opacity: 0; } 40%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tw-main { 0%, 6% { transform: translate(270%, 380%); } 30% { transform: none; } 35% { transform: scale(.84); } 40%, 58% { transform: none; } 84%, 100% { transform: translate(270%, 380%); } }
+@keyframes tw-flotte { 50% { transform: translateY(-6px); } }
+@keyframes tw-arrive { from { opacity: 0; transform: translateY(18px); } }

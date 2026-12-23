@@ -5,8 +5,7 @@
 // une demande géante s'écrit à gauche, un personnage fait l'action dans le widget à droite ; 3. ce que Zvi sait faire
 // (uniquement des actions réelles, cf. outils-zvi.ts), un personnage sort de derrière chaque carte.
 import { COULEUR_DE, Zvi, type Expression, type Forme } from "@/chat/zvi";
-import { PixelChamp } from "@/components/landing/Pixels";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Langue } from "@/lib/langue";
 import "@/chat/zvi.css";
 import "./zvi-scene.css";
@@ -108,7 +107,7 @@ const ICONES = [
 // Intro A : la scène reste collée pendant le défilement. Le titre se remplit lettre à lettre ; ensuite le défilement choisit
 // le mot où Zvi doit être, et il y va saut par saut, à sa vitesse (jamais figé en l'air). Remonter la page le fait repartir.
 const LARGEUR = 11; // cases du Zvi original
-function IntroZvi({ t }: { t: Textes }) {
+const IntroZvi = memo(function IntroZvi({ t }: { t: Textes }) {
   const TITRE = t.titre, SAUTS = t.sauts;
   const bloc = useRef<HTMLDivElement>(null), titre = useRef<HTMLHeadingElement>(null), zvi = useRef<HTMLDivElement>(null);
   const [p, setP] = useState(0);
@@ -159,8 +158,10 @@ function IntroZvi({ t }: { t: Textes }) {
     const haut = places.pixel * (etape && suivante ? 12 : 22);
     const images = Array.from({ length: 13 }, (_, k) => { const q = k / 12; return { transform: `translate(${mix(x0, x1, q)}px, ${mix(y0, y1, q) - Math.sin(q * Math.PI) * haut}px)` }; });
     enVol.current = true;
-    const saut = zvi.current.animate(images, { duration: 400 });
-    saut.onfinish = () => { enVol.current = false; setEtape(suivante); };
+    // En retard sur le défilement, il saute plus vite.
+    const el = zvi.current, saut = el.animate(images, { duration: Math.abs(cible - etape) > 1 ? 260 : 400 });
+    // La place d'arrivée est posée tout de suite : React ne la pose qu'une image plus tard, et Zvi clignotait à son ancienne place.
+    saut.onfinish = () => { el.style.transform = images[12].transform; enVol.current = false; setEtape(suivante); };
   }, [places, etape, cible]);
 
   // Arrivé au bout, il se réjouit, puis dit bonjour avec la légende.
@@ -178,13 +179,12 @@ function IntroZvi({ t }: { t: Textes }) {
   return (
     <div ref={bloc} className={"zs-intro" + (vu ? " vu" : "")}>
       <div className="zs-scene">
-        <PixelChamp variante="zvi" />
         <div className="zs-groupe">
           {/* Texte d'un seul tenant (lisible par Google et les lecteurs d'écran) ; le remplissage lettre à lettre est un dégradé clippé au texte,
               dont le bord avance d'une largeur de lettre environ (w %) à chaque lettre remplie. */}
           <h2 ref={titre} id="fz-s4-titre" className="zs-titre"
             style={{ color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
-              backgroundImage: `linear-gradient(90deg, #fff ${(pf - w).toFixed(2)}%, rgb(44 44 44) ${pf.toFixed(2)}%)` }}>
+              backgroundImage: `linear-gradient(90deg, #fff ${(pf - w).toFixed(2)}%, rgb(92 92 96) ${pf.toFixed(2)}%)` }}>
             {TITRE}
           </h2>
           {places && (
@@ -194,14 +194,14 @@ function IntroZvi({ t }: { t: Textes }) {
             </div>
           )}
         </div>
-        <div className="zs-legende" style={{ opacity: borne(p, 0.8, 0.93) }}>
+        <div className="zs-legende" data-visible={bonjour || undefined}>
           <p>{t.bonjour}</p>
           <span>{t.dans}</span>
         </div>
       </div>
     </div>
   );
-}
+});
 
 // L'eau du dauphin, en bas du widget Agenda, et les gouttes quand il en sort (à droite) puis y retombe (à gauche).
 function Eau({ t, pixel }: { t: number; pixel: number }) {
@@ -221,7 +221,7 @@ function Eau({ t, pixel }: { t: number; pixel: number }) {
 }
 
 // Les six cartes : une fois visibles, un personnage sort de derrière chacune, l'une après l'autre, puis tout se calme.
-function Cartes({ t, pixel }: { t: Textes; pixel: number }) {
+const Cartes = memo(function Cartes({ t, pixel }: { t: Textes; pixel: number }) {
   const liste = useRef<HTMLUListElement>(null);
   const [vus, setVus] = useState<boolean[]>([]);
   const [actifs, setActifs] = useState<boolean[]>([]);
@@ -255,7 +255,7 @@ function Cartes({ t, pixel }: { t: Textes; pixel: number }) {
       ))}
     </ul>
   );
-}
+});
 
 export default function ZviScene({ lang }: { lang: Langue }) {
   const t_ = TXT[lang], DEMANDES = t_.demandes, REPONSES = t_.reponses, WIDGETS = t_.widgets;
@@ -263,6 +263,7 @@ export default function ZviScene({ lang }: { lang: Langue }) {
   const telephone = useTelephone(), pixel = telephone ? 3 : 5;
   const [T, setT] = useState(0);
   const [lecture, setLecture] = useState(false);
+  const [aEcran, setAEcran] = useState(true); // hors écran, la démo se met en attente : elle ne ralentit plus le défilement
   const [lance, setLance] = useState(false);
 
   // La démo démarre quand le cadre est bien visible. Mouvement réduit : pas de lecture auto, demande 1 déjà faite.
@@ -271,12 +272,13 @@ export default function ZviScene({ lang }: { lang: Langue }) {
     const el = demo.current;
     if (!el) return;
     const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setLance(true); setLecture(true); o.disconnect(); } }, { threshold: 0.45 });
-    o.observe(el);
-    return () => o.disconnect();
+    const v = new IntersectionObserver(([e]) => setAEcran(e.isIntersecting));
+    o.observe(el); v.observe(el);
+    return () => { o.disconnect(); v.disconnect(); };
   }, []);
 
   useEffect(() => {
-    if (!lecture) return;
+    if (!lecture || !aEcran) return;
     let avant = performance.now(), image = requestAnimationFrame(function pas(maintenant) {
       // Le premier horodatage de requestAnimationFrame peut précéder performance.now() : jamais de pas négatif.
       // Pas calculé ici : React lit l'updater plus tard, quand avant a déjà bougé.
@@ -286,7 +288,7 @@ export default function ZviScene({ lang }: { lang: Langue }) {
       image = requestAnimationFrame(pas);
     });
     return () => cancelAnimationFrame(image);
-  }, [lecture]);
+  }, [lecture, aEcran]);
 
   const i = Math.floor(T / DUREE), t = T % DUREE;
   const c = borne;

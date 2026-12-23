@@ -119,11 +119,52 @@ body.funnel-ouvert{overflow:hidden}
 .fn-pix i[data-vif]{background:#111}
 .fn-pix i.range{background:#d9d9d6}
 .fn-sombre .fn-pix i{background:#26272b}.fn-sombre .fn-pix i.range{background:#2e3034}.fn-sombre .fn-pix i[data-vif]{background:#7be495}
-/* PC : pixels en fond sur les côtés, centre évidé (la colonne de 440 px reste sans pixels derrière le texte). */
-.fn-pix-fond{display:none}
-@media (min-width:900px){.fn-pix-fond{display:block;left:0;top:0;width:100%;height:100%;transform:none;
-  -webkit-mask-image:linear-gradient(90deg,#000 calc(50% - 340px),transparent calc(50% - 250px) calc(50% + 250px),#000 calc(50% + 340px));
-  mask-image:linear-gradient(90deg,#000 calc(50% - 340px),transparent calc(50% - 250px) calc(50% + 250px),#000 calc(50% + 340px))}
-  .fn-pix-fond i{width:calc(100% / 96 - 6px)}}
-@media (min-width:700px){.fn-ecran{padding-top:6vh}}
-@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li{animation:none;opacity:1}.fn-pix i{transition:none}}
+/* PC : la question à gauche, le tableau en direct à droite. Pas de pixels ici : le tableau prend leur place. */
+.fn-vue{display:none}
+@media (min-width:1024px){
+  .funnel{justify-content:flex-start}
+  .fn-pix{display:none}
+  .fn-page{width:50%;justify-content:center}
+  .fn-ecran{max-width:580px;padding:32px 40px}
+  .fn-etape{margin-top:clamp(28px,11vh,120px)}
+  .fn-q{font-size:clamp(34px,3vw,44px);line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+  .fn-sous{font-size:17px}
+  .fn-cartes,.fn-liste{margin-top:30px}.fn-fonds{margin-top:26px}
+  .fn-carte{min-height:140px}.fn-carte.large{min-height:80px}
+  .fn-carte:hover,.fn-ligne:hover,.fn-theme:hover{box-shadow:inset 0 0 0 1.5px #a9a9a6}
+  .fn-carte[aria-pressed=true]:hover,.fn-ligne[aria-pressed=true]:hover,.fn-theme[aria-pressed=true]:hover{box-shadow:inset 0 0 0 2px #111}
+  /* Le bouton suit la question, à la largeur de son texte, au lieu d'être collé en bas comme sur téléphone. */
+  .fn-bas{margin-top:0;padding-top:32px;flex-direction:row;align-items:center;gap:12px}
+  .fn-btn{min-width:200px;padding:0 32px}
+  .fn-bienvenue{justify-content:center}.fn-bienvenue .fn-logo{margin-top:0}
+  .fn-titre{font-size:clamp(64px,6vw,92px);line-height:.96}
+  .fn-bienvenue .fn-sous{max-width:400px;margin-top:20px;font-size:18px}
+  /* Déjà en grand à droite. */
+  .fn-apercu,.fn-mini{display:none}
+  .fn-ajouts{margin-top:30px}
+  .fn-vue{display:grid;align-items:center;position:sticky;top:16px;width:calc(50% - 16px);height:calc(100vh - 32px);box-sizing:border-box;padding:0 clamp(20px,3vw,56px);
+    border-radius:28px;overflow:hidden;background:#e8e8e6 center/cover;transition:background-image .4s}
+  .fv-tableau{position:relative;width:calc(100% + 12px);height:calc(var(--rangs)*min(8.6vh,76px));transition:height .5s cubic-bezier(.2,.7,.2,1)}
+  .fv-carte{position:absolute;box-sizing:border-box;border-radius:20px;padding:14px 16px;overflow:hidden;display:flex;flex-direction:column;gap:6px;
+    transition:left .5s cubic-bezier(.2,.7,.2,1),top .5s cubic-bezier(.2,.7,.2,1),width .5s cubic-bezier(.2,.7,.2,1),height .5s cubic-bezier(.2,.7,.2,1)}
+  .fv-carte.neuve{animation:fn-pose .5s cubic-bezier(.2,.7,.2,1)}
+  .fv-carte em{font-style:normal;font-size:13px;line-height:1.25;font-weight:500;opacity:.8}
+  .fv-carte b{margin-top:auto;font-size:clamp(20px,2vw,30px);line-height:1.1;font-weight:600;letter-spacing:-.03em}
+  .fv-carte.petite{padding:14px 12px}.fv-carte.petite b{font-size:clamp(16px,1.45vw,24px)}
+  .fv-carte small{font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fv-trait{height:8px;margin-top:8px;border-radius:4px;background:currentColor;opacity:.22}
+  .fv-tache{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;font-weight:500;white-space:nowrap}
+  .fv-tache::before{content:"";flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:5px;border:1.5px solid currentColor;opacity:.6}
+  .fv-tache.fait{opacity:.5;text-decoration:line-through}.fv-tache.fait::before{background:currentColor}
+  /* Dernier écran : « Bienvenue, prénom. » seul, au centre de l'écran. */
+  .funnel[data-etape=accueil] .fn-vue{display:none}
+  .funnel[data-etape=accueil] .fn-page{width:100%}
+  .fn-accueil{max-width:none;text-align:center;padding-bottom:32px}.fn-accueil .fn-titre{font-size:clamp(80px,8vw,128px)}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  .fn-vue{padding:0 14px}
+  .fv-carte{padding:12px 10px;border-radius:16px}.fv-carte.petite{padding:12px 8px}.fv-carte.petite b{font-size:16px}.fv-carte em{font-size:11px}
+  .fv-tache{gap:7px;font-size:12px}.fv-tache::before{width:13px;height:13px;border-radius:4px}.fv-carte small{font-size:12px}
+}
+@media (min-width:700px) and (max-width:1023px){.fn-ecran{padding-top:6vh}}
+@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li,.fv-carte.neuve{animation:none;opacity:1}.fn-pix i,.fn-vue,.fv-tableau,.fv-carte{transition:none}}

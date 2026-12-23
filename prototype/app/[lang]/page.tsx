@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/Bits";
 import { AccountLink } from "@/components/landing/AccountLink";
-import TourActif from "@/components/landing/TourActif";
-import Visuel from "@/components/landing/Visuel";
+import Tour from "@/components/landing/Tour";
 import ZviScene from "@/components/landing/ZviScene";
 import EnTete from "@/components/landing/EnTete";
 import { INTEGRATIONS, LogoIntegration, type Integration } from "@/components/landing/integrations";
@@ -10,7 +9,9 @@ import PiedDePage from "@/components/landing/PiedDePage";
 import Fin, { TXT as FAQ } from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
 import { SITE, langueDe, metaPage, type Langue } from "@/lib/langue";
-import { PixelBande, PixelChamp, PixelEtiquette, PixelFleche, PixelGlyphe, Point } from "@/components/landing/Pixels";
+import HeroVideo from "@/components/landing/HeroVideo";
+import { PixelFleche, Point } from "@/components/landing/Pixels";
+import PixelVif from "@/components/landing/PixelVif";
 import "./accueil.css";
 import "./pixels.css";
 
@@ -26,15 +27,16 @@ const TXT = {
     h1: "Tout ton quotidien, sur un seul écran.",
     lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.",
     voirTarifs: "Voir les tarifs",
-    altHero: "Tableau de bord étudiant Folva : widgets minuteur focus, tâches, notes, flashcards et musique sur un fond d'écran",
+    altHero: "Tableau de bord étudiant Folva : tâches, minuteur, notes, partiel, habitudes et Vol de focus, avec Zvi qui rappelle quoi faire",
     s2: ["Organise,", "révise,", "et concentre-toi."],
     tour: [
-      { id: "widgets", titre: "Widgets", alt: "Widgets Folva déplacés et agrandis sur le tableau, rangés en pages et en modes", texte: "Compose ton tableau : déplace, agrandis et range tes widgets en pages et en modes, avec ton fond et ta couleur." },
-      { id: "study", titre: "Study", alt: "Un cours PDF ouvert dans le Cahier Folva, à côté de ses flashcards de révision", texte: "Importe tes cours en PDF, lis-les dans le Cahier, fais-en des flashcards et révise au bon moment." },
-      { id: "focus", titre: "Focus", alt: "Minuteur focus Folva en cours, avec le temps de concentration du jour", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
-      { id: "perso", titre: "Personnalisation", alt: "Réglages de personnalisation Folva : thème, couleur, fond d'écran et police", texte: "Tout se règle à ton goût : thème, couleur, fond d'écran, et même ta propre police. Ton tableau ne ressemble à aucun autre." },
+      { id: "widgets", titre: "Widgets", alt: "Widget Objectif de l’année : 71 courses sur 100, puis 72", texte: "Choisis tes widgets, et compose ton tableau comme tu veux." },
+      { id: "study", titre: "Study", alt: "Widgets Folva pour réviser : cours, notes, flashcards, révisions, partiel, tâches et minuteur", texte: "Importe tes cours, l’IA en fait des flashcards, et tu révises au bon moment." },
+      { id: "focus", titre: "Focus", alt: "Un vol de focus Folva de Paris à Lyon, et le temps de focus de la semaine : 4 h 10", texte: "Travailler devient un vol : tu décolles, tu atterris, et ton temps de focus s’ajoute." },
+      { id: "perso", titre: "Personnalisation", alt: "Le même tableau Folva dans quatre styles : Glass, Minimal, Glow et Pixel", texte: "Choisis un style et un fond : tout ton tableau change d’un coup." },
     ],
-    etiS2: "Ton tableau", integrations: "Intégrations", emploi: "Emploi du temps",
+    choixStyle: "Style du tableau",
+    integrations: "Intégrations", emploi: "Emploi du temps",
     s3: ["Tout en un,", "sans changer d'appli."],
     s3texte: "Ton tableau se branche aux outils que tu utilises déjà : tes cours sur Google Drive, ton agenda, ton emploi du temps, tes notes Notion et ta musique sur Spotify.",
     gmail: "Gmail est en bêta pour quelques testeurs.",
@@ -49,29 +51,29 @@ const TXT = {
     h1: "Your whole day, on one screen.",
     lead: "Your classes, study sessions, timer, tasks, notes and music, all in one board you build with widgets.",
     voirTarifs: "See pricing",
-    altHero: "Folva student dashboard: focus timer, tasks, notes, flashcards and music widgets on a wallpaper",
+    altHero: "Folva student dashboard: tasks, timer, notes, midterm, habits and Focus flight, with Zvi’s reminders",
     s2: ["Plan,", "study,", "and focus."],
     tour: [
-      { id: "widgets", titre: "Widgets", alt: "Folva widgets being moved and resized on the board, sorted into pages and modes", texte: "Build your board: move, resize and sort your widgets into pages and modes, with your own wallpaper and color." },
-      { id: "study", titre: "Study", alt: "A PDF class open in the Folva Notebook, next to its study flashcards", texte: "Import your classes as PDFs, read them in the Notebook, turn them into flashcards and review at the right time." },
-      { id: "focus", titre: "Focus", alt: "Folva focus timer running, with today's focus time", texte: "Start a timer or a focus flight. Your focus time is tracked to the second." },
-      { id: "perso", titre: "Customization", alt: "Folva customization settings: theme, color, wallpaper and font", texte: "Make it yours: theme, color, wallpaper, even your own font. No two boards look the same." },
+      { id: "widgets", titre: "Widgets", alt: "Year goal widget: 71 runs out of 100, then 72", texte: "Pick your widgets and build your board the way you want." },
+      { id: "study", titre: "Study", alt: "Folva study widgets: classes, notes, flashcards, reviews, midterm, tasks and timer", texte: "Import your classes, AI turns them into flashcards, and you review at the right time." },
+      { id: "focus", titre: "Focus", alt: "A Folva focus flight from Paris to Lyon, and this week’s focus time: 4 h 10", texte: "Work becomes a flight: you take off, you land, and your focus time adds up." },
+      { id: "perso", titre: "Customization", alt: "The same Folva board in four styles: Glass, Minimal, Glow and Pixel", texte: "Pick a style and a wallpaper: your whole board changes at once." },
     ],
-    etiS2: "Your board", integrations: "Integrations", emploi: "Class schedule",
+    choixStyle: "Board style",
+    integrations: "Integrations", emploi: "Class schedule",
     s3: ["All in one,", "no app switching."],
     s3texte: "Your board connects to the tools you already use: your classes on Google Drive, your calendar, your class schedule, your Notion notes and your music on Spotify.",
     gmail: "Gmail is in beta for a few testers.",
     bientot: "Coming soon:", et: "and",
   },
-} satisfies Record<Langue, unknown>;
+} as const satisfies Record<Langue, unknown>;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const lang = await langueDe(params), t = TXT[lang];
   return metaPage(lang, "", t.titreOnglet, t.resume);
 }
 
-// Deuxième partie (d'après la preview Refero de Framer) : liste fixe à gauche, une grande image par élément à droite.
-// Images : site/landing/tour-<id>.webp en 2520 × 1576 (Damien les fournit). Zvi a sa propre section, la dernière. Textes : TXT.tour.
+// Deuxième partie : components/landing/Tour.tsx. Zvi a sa propre section, la dernière. Textes : TXT.tour.
 
 // Troisième partie (d'après « Integrations Section » de Tailark, vu sur 21st.dev) : une grappe de tuiles en nid d'abeille
 // (2, 3, 2) avec Folva au centre, et le texte à droite. Logos officiels en couleur : Google Drive, Google Agenda, Gmail
@@ -102,7 +104,7 @@ function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue]
 
 
 export default async function Page({ params }: PageProps<"/[lang]">) {
-  const lang = await langueDe(params), t = TXT[lang], TOUR = t.tour;
+  const lang = await langueDe(params), t = TXT[lang];
   const nom = (g: Integration) => g.nom === "Emploi du temps" ? t.emploi : g.nom;
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
@@ -113,7 +115,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       <main id="contenu">
       <section className="fz-hero">
         <div className="fz-intro">
-          <a className="fz-news" href="/tarifs"><PixelGlyphe />{t.news} <span aria-hidden="true">→</span></a>
+          <a className="fz-news" href="/tarifs">{t.news} <span aria-hidden="true">→</span></a>
           <h1><Point>{t.h1}</Point></h1>
           <p className="fz-lead">{t.lead}</p>
           <div className="fz-act">
@@ -121,35 +123,14 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
             <a className="fz-btn fz-btn-2" href="/tarifs">{t.voirTarifs}</a>
           </div>
         </div>
-        {/* Hero façon Notion : une grande capture du tableau sous les boutons. Fichier : site/landing/hero-tableau.webp (2504 × 1566). */}
         <div className="px-cadre">
-          <Visuel nom="hero-tableau.webp" w={2504} h={1566} alt={t.altHero} sizes="(max-width: 1300px) 100vw, 1252px" priority className="fz-hero-img" />
+          <HeroVideo lang={lang} alt={t.altHero} />
         </div>
-        <PixelBande sorte="clair" />
-        <PixelChamp />
       </section>
 
       <section className="fz-s2" aria-labelledby="fz-s2-titre">
-        <PixelEtiquette>{t.etiS2}</PixelEtiquette>
         <h2 id="fz-s2-titre">{t.s2[0]}<br /> {t.s2[1]}<br /> <Point>{t.s2[2]}</Point></h2>
-        <div className="fz-tour">
-          <ol className="fz-tour-list">
-            {TOUR.map((t, i) => (
-              <li key={t.id} data-actif={i === 0 ? "" : undefined} style={{ ["--n" as string]: i }}>
-                <h3>{t.titre}</h3>
-                <div className="fz-tour-txt"><p>{t.texte}</p></div>
-              </li>
-            ))}
-          </ol>
-          <div className="fz-tour-imgs">
-            {TOUR.map((t, i) => (
-              <figure key={t.id} className="px-cadre" style={{ ["--n" as string]: i }}>
-                <Visuel nom={`tour-${t.id}.webp`} w={2520} h={1576} alt={t.alt} sizes="(max-width: 899px) 100vw, 1260px" className="fz-frame" />
-              </figure>
-            ))}
-          </div>
-        </div>
-        <TourActif />
+        <Tour etapes={t.tour} choixStyle={t.choixStyle} />
       </section>
 
       <section className="fz-s3" aria-labelledby="fz-s3-titre">
@@ -166,7 +147,6 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
           <li className="fz-tuile fz-tuile-centre"><Logo className="fz-logo" /><span className="fz-masque">Folva</span></li>
         </ul>
         <div className="fz-s3-texte">
-          <PixelEtiquette>{t.integrations}</PixelEtiquette>
           <h2 id="fz-s3-titre">{t.s3[0]}<br /> <Point>{t.s3[1]}</Point></h2>
           <p>{t.s3texte}</p>
           <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="Logo Gmail" width={20} height={20} loading="lazy" />{t.gmail}</p>
@@ -177,9 +157,9 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* Dernière partie : Zvi en scène, sa démo et ce qu'il sait faire (components/landing/ZviScene.tsx). */}
-      <PixelBande sorte="noir" />
+      <PixelVif sens="noir" />
       <ZviScene lang={lang} />
-      <PixelBande sorte="retour" />
+      <PixelVif sens="retour" />
       {/* FAQ et appel final (components/landing/Fin.tsx). */}
       <Fin lang={lang} />
       </main>

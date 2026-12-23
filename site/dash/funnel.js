@@ -2,7 +2,8 @@
 // Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → une question du rôle → date d'exam si « exams » → style → fond → « comment tu as connu Folva ? » → fin.
 // Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { grille, raisons } pour l'écran final ;
 // preparer(null) (« Passer ») donne le tableau par défaut. fini() ouvre le tableau.
-// Les pixels restent en bas de l'écran, jamais derrière le texte : épars au début, ils se rangent en blocs à chaque réponse.
+// Téléphone : une colonne, les pixels en bas de l'écran (épars au début, ils se rangent en blocs à chaque réponse).
+// PC (≥ 1024 px, funnel.css) : la question à gauche, et à droite le tableau qui se compose en direct avec les réponses (vue()).
 (() => {
   const ICO = {
     etudiant: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',
@@ -54,15 +55,16 @@
     pixel: ['#ddd', 'background:#e8e8e6;box-shadow:inset 0 0 0 2px #fff', '#1a1a1a'],
     glow: ['#2a2a30', 'background:radial-gradient(circle at 30% 20%,#6d5cff,#2b1f7a)', '#fff'],
     minimal: ['#3a4250', 'background:linear-gradient(180deg,#1c1d20,#141517)', '#fff'],
-    glass: ['linear-gradient(160deg,#7aa0c8,#2f4a6a)', 'background:rgb(255 255 255/.4);box-shadow:inset 0 0 0 1px rgb(255 255 255/.6)', '#17191c'],
+    glass: ['linear-gradient(160deg,#7aa0c8,#2f4a6a)', 'background:rgb(255 255 255/.4);box-shadow:inset 0 0 0 1px rgb(255 255 255/.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)', '#17191c'],
   };
 
   const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   // ——— Pixels : N cases, chacune avec une place « éparse » et une place « rangée » (blocs de 5 × 3, comme des cartes). ———
-  // Par défaut : grille de 40 × 16 cases de 9 px, sur 360 × 144 px (en %). Sur PC, le fond plein écran passe une grille plus large.
-  function pixels(box, COLS = 40, ROWS = 16, N = 150) {
+  // Grille de 40 × 16 cases de 9 px, sur 360 × 144 px (en %).
+  const COLS = 40, ROWS = 16, N = 150;
+  function pixels(box) {
     let g = 7;
     const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
     const slots = [];
@@ -106,21 +108,59 @@
     };
   }
 
+  // PC : le tableau en direct. apercu(réponses) donne sa disposition ; les cartes gardent leur élément et glissent à leur nouvelle place.
+  const coche = (texte, fait) => `<span class="fv-tache${fait ? ' fait' : ''}">${texte}</span>`;
+  const traits = (...l) => l.map(w => `<span class="fv-trait" style="width:${w}%"></span>`).join('');
+  const DEDANS = {
+    bonjour: r => `<b>Bonjour${r.nom ? ` ${esc(r.nom)}` : ''}.</b>`,
+    compte: r => `<b>${r.jours} j</b><small>${esc(r.examen)}</small>`,
+    minuteur: () => '<b>25:00</b>',
+    vol: () => '<b>LYS</b><small>Prêt</small>',
+    cahier: () => traits(92, 78, 86, 64, 90, 72),
+    revisions: () => '<b>12</b><small>à revoir</small>',
+    cartes: () => '<b>Recto</b><small>Appuie pour voir la réponse</small>',
+    taches: () => coche('Relire le cours', true) + coche('Faire la fiche') + coche('Préparer demain'),
+    notes: () => traits(88, 70, 80),
+  };
+  function vue(box, apercu) {
+    const tableau = el('div', 'fv-tableau'), cartes = new Map();
+    box.append(tableau);
+    return (rep, nom, src) => {
+      const grille = apercu(rep), rangs = Math.max(...grille.map(q => q.r + q.h));
+      const [, style, encre] = APERCU[rep.modele] ?? APERCU.minimal;
+      const jours = rep.examen?.date ? Math.max(0, Math.round((Date.parse(rep.examen.date) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5)) : 12;
+      box.style.backgroundImage = src ? `url("${src}")` : '';
+      tableau.style.setProperty('--rangs', rangs);
+      for (const [type, n] of cartes) if (!grille.some(q => q.type === type)) { n.remove(); cartes.delete(type); }
+      for (const q of grille) {
+        const neuve = !cartes.has(q.type), n = cartes.get(q.type) ?? el('div');
+        n.className = `fv-carte${neuve ? ' neuve' : ''}${q.w < 3 ? ' petite' : ''}`;
+        n.style.cssText = `${style};color:${encre};left:${q.c * 100 / 12}%;top:${q.r * 100 / rangs}%;width:calc(${q.w * 100 / 12}% - 12px);height:calc(${q.h * 100 / rangs}% - 12px)`;
+        n.innerHTML = `<em>${esc(q.titre)}</em>${DEDANS[q.type]?.({ nom, jours, examen: rep.examen?.titre || 'Prochaine échéance' }) ?? ''}`;
+        if (neuve) { cartes.set(q.type, n); tableau.append(n); }
+      }
+    };
+  }
+
+  // apercu(réponses) → [{ type, titre, c, r, w, h }] sans rien enregistrer (tableau de droite sur PC).
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], envoyerPhoto, preparer, fini }) => {
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], envoyerPhoto, apercu, preparer, fini }) => {
     const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null };
     let photo = null, photoNote = '';
+    const prenom = nom;
     const root = el('div', 'funnel');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'Bienvenue sur Folva');
     const page = el('div', 'fn-page');
     const pix = el('div', 'fn-pix');
-    // Sur PC (CSS, ≥ 900 px) : un second voile de pixels couvre tout l'écran, évidé au centre pour laisser la colonne du texte nette.
-    const fondPix = el('div', 'fn-pix fn-pix-fond');
-    const rangers = [pixels(pix), pixels(fondPix, 96, 54, 450)];
-    const ranger = k => rangers.forEach(f => f(k));
-    root.append(fondPix, page, pix);
+    const ranger = pixels(pix);
+    const boiteVue = el('div', 'fn-vue');
+    boiteVue.setAttribute('aria-hidden', 'true');
+    const dessinerVue = apercu && vue(boiteVue, apercu);
+    const image = () => rep.fond === 'perso' ? photo : fonds.find(([id]) => id === rep.fond)?.[2];
+    const majVue = () => dessinerVue?.(rep, nom, image());
+    root.append(page, ...(apercu ? [boiteVue] : []), pix);
     document.body.append(root);
     document.body.classList.add('funnel-ouvert');
 
@@ -231,7 +271,10 @@
         const auj = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         date.min = iso(auj);
         const go = continuer('Continuer', false, () => { rep.examen = { titre: nom.value.trim() || 'Mon exam', date: date.value }; suivante(); });
-        const verifier = () => { go.disabled = !(date.value && date.value >= date.min); };
+        const verifier = () => {
+          go.disabled = !(date.value && date.value >= date.min);
+          dessinerVue?.({ ...rep, examen: { titre: nom.value.trim(), date: go.disabled ? '' : date.value } }, prenom, image());
+        };
         nom.oninput = date.oninput = date.onchange = verifier;
         const ligneNom = el('label', 'fn-champ-l', svg(ICO.exams));
         ligneNom.append(nom);
@@ -258,7 +301,7 @@
       else if (etape === 'fond') {
         const nomTheme = themes.find(([id]) => id === rep.modele)?.[1] ?? '';
         v.append(haut(sur, k), titre(`Question ${num}`, 'Ton fond ?', `Avec ton style ${nomTheme}. Tu pourras le changer.`));
-        const src = rep.fond === 'perso' ? photo : fonds.find(([id]) => id === rep.fond)?.[2];
+        const src = image();
         const [, card, txt] = APERCU[rep.modele] ?? APERCU.minimal;
         const ap = el('div', 'fn-apercu');
         ap.setAttribute('aria-hidden', 'true');
@@ -338,6 +381,7 @@
       }
       v.append(bas);
       page.replaceChildren(v);
+      if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });
     }
     aller('bienvenue');
