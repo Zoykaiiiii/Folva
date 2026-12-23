@@ -1062,6 +1062,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <link rel="stylesheet" href="dash/modeles.css">
 <link rel="stylesheet" href="dash/illustratif.css">
 <link rel="stylesheet" href="dash/themes.css">
+<link rel="stylesheet" href="dash/objectif.css">
 <link rel="stylesheet" href="dash/funnel.css">
 <link rel="stylesheet" href="dash/motion.css">
 <link rel="stylesheet" href="/cookies.css">
@@ -1421,6 +1422,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
 <script src="dash/themes.js"></script>
+<script src="dash/objectif.js"></script>
 <script src="dash/funnel.js"></script>
 <script src="dash/pixel-mode.js"></script>
 <script src="dash/focus-history.js"></script>
@@ -3397,6 +3399,8 @@ WIDGETS.push(
   { id: 'depenses', labo: true, cat: 'Quotidien', title: 'Mes dépenses', desc: 'Tes dépenses du mois, notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
   { id: 'abos', labo: true, cat: 'Quotidien', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
 );
+// Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
+WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
 // Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas ; jamais dans un mode par défaut sans le labo.
 const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
@@ -3405,9 +3409,11 @@ const PAYANT = new Set(['quiz', 'schemas', 'etude', 'dictee', 'jardin', 'dessin'
 // Gratuit : 1 page de widgets par mode, limitée par la place seulement (Damien, 19 déc. 2026). Pro et Worker : 12 pages.
 // Les pages déjà créées restent : la limite joue seulement à l'ajout.
 const GRATUIT_PAGES = 1;
+// Un objectif de l'année en Gratuit, trois avec Pro et Worker, tous modes confondus (Damien, 23 déc. 2026). Un objectif par widget.
+const OBJECTIFS_MAX = 3;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours dans le Cahier`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours dans le Cahier`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz, Schémas et Mon espace Study', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités dans le Cahier', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau'] },
 };
 let planActuel = 'gratuit';
@@ -3423,7 +3429,7 @@ const PLAN_TEST = (() => {
 })();
 const debloque = () => PLAN_TEST ? PLAN_TEST === 'pro' : planActuel !== 'gratuit' || LABO || CHILL_LABO;
 // Heure ne persiste aucun contenu. Pour les autres, les clés sont autorisées dans widget_state.
-const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure']);
+const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure', 'objectif']);
 const WIDGET_SLOTS = 12;
 const widgetType = id => id.split('--')[0];
 const definitionOf = id => {
@@ -3480,6 +3486,7 @@ if (!sb) {
       ?? removed.find(id => !screen.where[id] && (id === type || stored[id] === undefined))
       ?? removed.find(id => stored[id] === undefined);
   }
+  const objectifsPoses = () => screen.widgets.filter(id => widgetType(id) === 'objectif').length;
   const onPage = () => screen.widgets.filter(id => pageOf(id) === currentPage && mounted.has(id)); // un widget payant non affiché (compte Gratuit) ne compte pas
   const saveScreen = () => queueSave('ecran', { ...screen });
   // Modules d'interaction (dossier dash/) : roue des modes, disposition fine, verrou de l'appareil.
@@ -5909,7 +5916,8 @@ if (!sb) {
   });
   // Le prochain message spontané de Zvi, ou null. Le demander, c'est le compter comme dit.
   // shortcut: compteur gardé par appareil (3 par jour sur le téléphone et 3 sur le PC) ; passer par le compte si c'est trop.
-  window.renzviZviRappel = () => {
+  // seul : les comptes sans le chat (Gratuit et Pro), où Zvi ne passe que pour un objectif laissé de côté.
+  window.renzviZviRappel = (seul = false) => {
     if (minuteurTourne()) return null;
     const cle = `flowzvi:zvi-rappels:${userId}`, jour = Q.aujourdhui(), minutes = Q.maintenant();
     let vus = [];
@@ -5917,20 +5925,26 @@ if (!sb) {
     const present = (...types) => screen.widgets.filter(id => types.includes(widgetType(id)) && mounted.has(id));
     const poses = type => present(type).flatMap(id => listOf(stored[id]?.items));
     const leJour = iso => iso ? dayKey(new Date(iso)) : null;
-    const utile = rappelZvi({ jour, minutes, vus, taches: poses('taches'), compte: poses('compte'),
+    // Un objectif sans pixel allumé depuis sept jours. Zvi en parle une fois, puis laisse passer sept autres jours.
+    const cleObjectifs = `flowzvi:zvi-objectifs:${userId}`;
+    let dits = {};
+    try { const v = JSON.parse(localStorage.getItem(cleObjectifs)); if (v && typeof v === 'object') dits = v; } catch {}
+    const objectifs = present('objectif').filter(id => !Q.valide(dits[id]) || Q.ecart(dits[id], jour) >= 7).flatMap(id => { const r = OBJECTIF.relance(stored[id], jour); return r ? [{ id, ...r }] : []; });
+    const utile = rappelZvi(seul ? { jour, minutes, vus, objectifs } : { jour, minutes, vus, objectifs, taches: poses('taches'), compte: poses('compte'),
       agenda: mounted.has('agenda') ? Q.evenementsAgenda(stored.agenda) : [],
       cartes: present('revisions', 'cartes').length ? cartesZvi.map(c => ({ deck: c.deck, due: leJour(c.due), vu: leJour(c.last_reviewed_at) })) : [],
       notes: present('notes').map(id => ({ text: stored[id]?.text, modif: leJour(modifs[id]) })), fini: finiZvi && Date.now() - finiZvi.quand < 12e4 ? finiZvi.fait : 0 });
     const clePhrases = `flowzvi:zvi-phrases:${userId}`;
     let mem = {};
     try { const v = JSON.parse(localStorage.getItem(clePhrases)); if (v && typeof v === 'object') mem = v; } catch {}
-    const rappel = phraseZvi({ rappel: utile, forme: screen.zvi?.forme, date: new Date(), vus, mem });
-    try { localStorage.setItem(clePhrases, JSON.stringify(mem)); } catch { return null; } // sans mémoire, il se répéterait
+    const rappel = seul ? utile : phraseZvi({ rappel: utile, forme: screen.zvi?.forme, date: new Date(), vus, mem });
+    try { if (!seul) localStorage.setItem(clePhrases, JSON.stringify(mem)); } catch { return null; } // sans mémoire, il se répéterait
     if (!rappel) return null;
     if (rappel === utile) {
       finiZvi = null;
-      try { localStorage.setItem(cle, JSON.stringify({ jour, vus: [...vus, { cle: rappel.cle, t: minutes }] })); } catch { return null; }
+      try { localStorage.setItem(cle, JSON.stringify({ jour, vus: [...vus, { cle: rappel.cle, t: minutes }] })); if (rappel.objectif) localStorage.setItem(cleObjectifs, JSON.stringify({ ...dits, [rappel.objectif.id]: jour })); } catch { return null; }
     }
+    if (rappel.objectif) return { texte: rappel.texte, pose: rappel.pose, action: { libelle: rappel.objectif.libelle, faire: () => document.dispatchEvent(new CustomEvent('renzvi:objectif', { detail: { id: rappel.objectif.id } })) } };
     const live = rappel.focus && window.renzviMinuteurLive?.();
     return { texte: rappel.texte, pose: rappel.pose, ...(live?.state === 'idle' && { action: { libelle: 'Lancer 25 min', faire: () => {
       const m = window.renzviMinuteurLive?.();
@@ -5939,6 +5953,12 @@ if (!sb) {
       m.toggle();
     } } }) };
   };
+  // Sans le chat, Zvi passe quand même relancer un objectif : quand on regarde le tableau, jamais pendant une session de focus.
+  function passerZvi() {
+    if ($('chat-ia-js') || document.hidden || screen.zvi?.muet || document.querySelector('dialog[open],.obj-zvi') || document.body.closest('.locked,.customizing,.pages-editing,.dragging,.zoom-lock,.drawer-open')) return;
+    const rappel = window.renzviZviRappel(true);
+    if (rappel) objectifZvi(rappel);
+  }
   // L'îlot React est chargé à la demande pour Worker et le labo.
   function chargerZvi() {
     configurerZvi();
@@ -6011,6 +6031,8 @@ if (!sb) {
     window.folvaEntree?.(true);
     $('open-add').onclick = () => openCatalog(user);
     if (LABO || planActuel === 'worker') chargerZvi();
+    setTimeout(passerZvi, 8000);
+    setInterval(passerZvi, 60000);
     $('cat-search').oninput = () => drawCatalog(user);
     $('add-dialog').onclose = () => { if (!$('add-dialog').open) pickWidget(null, user); };
     $('custom-done').onclick = () => setCustomizing(false);
@@ -6181,6 +6203,7 @@ if (!sb) {
     raccourcis: () => ({ items: [{ id: 'a', label: 'Cours en ligne', url: 'https://exemple.fr/cours' }, { id: 'b', label: 'Bibliothèque', url: 'https://exemple.fr/bibliotheque' }] }),
     lecture: () => ({ book: { title: 'Le Comte de Monte-Cristo', author: 'Alexandre Dumas', pages: 1200, page: 320 }, quotes: [{ id: 'a', text: 'Attendre et espérer.', book: 'Le Comte de Monte-Cristo' }], finished: [] }),
     minuteur: () => ({ length: 25, day: exampleDay(0), minutes: 50, log: exampleLog() }),
+    objectif: () => ({ cle: 'livres', N: 12, n: 5, debut: exampleDay(-165), jours: [17, 48, 83, 112, 149] }),
   };
   const pageName = id => screen.pages.find(p => p.id === id).name;
   function openCatalog(user) {
@@ -6288,6 +6311,8 @@ if (!sb) {
       return;
     }
     const redraw = () => { drawPages(); saveScreen(); drawCatalog(user); };
+    // Ces widgets se posent plusieurs fois sur la même page ; pour les autres, un exemplaire par mode.
+    const repete = ['taches', 'objectif'].includes(w.id), objectif = w.id === 'objectif', complet = objectif && objectifsPoses() >= OBJECTIFS_MAX;
     if (active && !addingCopy) {
       stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
       const removeWidget = id => {
@@ -6298,11 +6323,12 @@ if (!sb) {
         pickWidget(null, user);
         $('catalog').querySelector(`[data-widget=${w.id}]`)?.focus();
       };
-      const copies = w.id === 'taches' ? onPage().filter(id => widgetType(id) === w.id) : [active];
+      const copies = repete ? onPage().filter(id => widgetType(id) === w.id) : [active];
       if (copies.length > 1) {
         const list = el('ul', 'rows');
         copies.forEach((id, index) => {
-          const name = WIDGET_MODELS.taches.find(([model]) => model === widgetModel(w.id, id))[1];
+          const but = objectif && OBJECTIF.lire(stored[id]);
+          const name = objectif ? but ? OBJECTIF.titre(but) : 'à choisir' : WIDGET_MODELS.taches.find(([model]) => model === widgetModel(w.id, id))[1];
           const label = `Exemplaire ${index + 1} · ${name}`;
           const item = el('li', 'row');
           const remove = button('ghost', 'Retirer', () => removeWidget(id));
@@ -6316,8 +6342,10 @@ if (!sb) {
         remove.ariaLabel = `Retirer : ${w.title}`;
         actions.append(remove);
       }
-      const copy = w.id === 'taches' && availableInstance(w.id, currentPage);
-      if (copy) actions.append(button('ghost', 'Ajouter un exemplaire', () => {
+      if (complet) stage.append(el('p', 'stage-none', `${OBJECTIFS_MAX} objectifs, c’est le maximum.`));
+      const copy = repete && !complet && availableInstance(w.id, currentPage);
+      if (copy) actions.append(button('ghost', objectif ? 'Ajouter un objectif' : 'Ajouter un exemplaire', () => {
+        if (objectif && verrou('Un deuxième objectif')) return;
         pickedSize = screen.sizes[copy] ?? w.size ?? DEFAULT_SIZE;
         drawPreview(w, user, true);
         view.querySelector('.primary')?.focus();
@@ -6367,6 +6395,7 @@ if (!sb) {
     }
     const add = button('primary', 'Ajouter', () => {
       if (!instance || screen.widgets.includes(instance)) return;
+      if (objectif && objectifsPoses() && verrou('Un deuxième objectif')) return;
       // Gratuit : une page par mode, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
       if (vue.prevoirPlace && !vue.prevoirPlace(instance, { page: 1 }).ok && verrou('Un widget de plus quand la page est pleine')) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
@@ -6383,8 +6412,9 @@ if (!sb) {
       view.querySelector('.primary').focus();
     });
     add.ariaLabel = `Ajouter : ${w.title}`;
-    add.disabled = !instance;
-    if (!instance) pick.append(el('p', 'desc', `Tu as déjà ${WIDGET_SLOTS} exemplaires associés à tes espaces.`));
+    add.disabled = !instance || complet;
+    if (complet) pick.append(el('p', 'desc', `Tu suis déjà ${OBJECTIFS_MAX} objectifs. Retires-en un pour en ajouter un autre.`));
+    else if (!instance) pick.append(el('p', 'desc', `Tu as déjà ${WIDGET_SLOTS} exemplaires associés à tes espaces.`));
     actions.append(add);
     view.replaceChildren(head, stage, pick);
   }

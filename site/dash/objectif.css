@@ -1,0 +1,228 @@
+/* Objectif de l'année : couleurs, polices et formes, reprises de la maquette validée par Damien le 23 déc. 2026.
+   Les places et les tailles sont calculées par dash/objectif.js ; ici, seulement l'habillage de chaque thème.
+   --o-on* : pixels allumés (0 plein, 1 ombre, 2 lumière), --o-of* : pas encore gagnés, --o-re* : dessin proposé,
+   --o-jour : case neutre, --o-lit : jour où on avance, --o-peu : « J'ai lu », --o-auj : contour d'aujourd'hui. */
+.widget[data-widget=objectif]{
+  --o-encre:var(--ink);--o-doux:var(--slate);--o-nom:var(--ink);--o-police:var(--sans);--o-gras:700;
+  --o-on0:var(--accent);--o-on1:color-mix(in srgb,var(--accent) 62%,#000);--o-on2:color-mix(in srgb,var(--accent) 45%,#fff);
+  --o-of0:color-mix(in srgb,var(--ink) 24%,transparent);--o-of1:color-mix(in srgb,var(--ink) 40%,transparent);--o-of2:color-mix(in srgb,var(--ink) 14%,transparent);
+  --o-re0:color-mix(in srgb,var(--ink) 55%,transparent);--o-re1:color-mix(in srgb,var(--ink) 80%,transparent);--o-re2:color-mix(in srgb,var(--ink) 36%,transparent);
+  --o-jour:color-mix(in srgb,var(--ink) 15%,transparent);--o-lit:var(--o-on0);--o-peu:var(--o-on2);--o-auj:var(--ink);--o-fixe:color-mix(in srgb,var(--ink) 50%,transparent);
+  --o-plus:var(--ink);--o-plus-encre:var(--paper);--o-second:color-mix(in srgb,var(--ink) 10%,transparent);--o-champ:color-mix(in srgb,var(--ink) 8%,transparent);
+  --o-rayon:99px;--o-rayon-champ:20px;--o-lueur:none;
+}
+:root[data-modele=pixel] .widget[data-widget=objectif]{
+  --o-doux:#555;--o-police:ui-monospace,Menlo,Consolas,monospace;--o-gras:800;
+  --o-on0:#e2a22e;--o-on1:#a86d0d;--o-on2:#f8d993;--o-of0:#bbbbb8;--o-of1:#93938f;--o-of2:#d0d0cd;--o-re0:#8a8a87;--o-re1:#5f5f5c;--o-re2:#b0b0ad;
+  --o-jour:#cdcdca;--o-peu:#eec678;--o-auj:#1a1a1a;--o-fixe:#6c6c69;
+  --o-plus:#1a1a1a;--o-plus-encre:#e8e8e6;--o-second:#d3d3d0;--o-champ:#f2f2f0;--o-rayon:0;--o-rayon-champ:0;
+}
+:root[data-modele=glow] .widget[data-widget=objectif]{
+  background:radial-gradient(115% 135% at 98% -16%,#22b39c 0%,#1a80a6 25%,#1d3f8f 55%,#111a4a 100%);
+  --o-doux:rgb(255 255 255/.82);--o-nom:#b7cdff;--o-gras:800;
+  --o-on0:#c9d9ff;--o-on1:#84a6f2;--o-on2:#fff;--o-of0:rgb(255 255 255/.26);--o-of1:rgb(255 255 255/.15);--o-of2:rgb(255 255 255/.42);--o-re0:rgb(255 255 255/.62);--o-re1:rgb(255 255 255/.34);--o-re2:rgb(255 255 255/.86);
+  --o-jour:rgb(255 255 255/.17);--o-lit:#fff;--o-peu:#a9c0fb;--o-auj:#fff;--o-fixe:rgb(255 255 255/.55);
+  --o-plus:#fff;--o-plus-encre:#14224f;--o-second:rgb(255 255 255/.16);--o-champ:rgb(255 255 255/.16);--o-lueur:drop-shadow(0 0 5px rgb(150 235 255/.85));
+}
+:root[data-modele=glow] #add-dialog .cat-item[data-widget=objectif]{background:radial-gradient(115% 135% at 98% -16%,#22b39c 0%,#1a80a6 25%,#1d3f8f 55%,#111a4a 100%)}
+/* Minimal Dark : l'accent choisi dans Personnaliser (--ev), vert par défaut. */
+:root[data-modele=minimal] .widget[data-widget=objectif]{
+  --o-doux:#9a9ba0;--o-nom:#9a9ba0;--o-gras:500;
+  --o-on0:var(--ev);--o-on1:color-mix(in srgb,var(--ev) 62%,#000);--o-on2:color-mix(in srgb,var(--ev) 30%,#fff);--o-of0:#3f4148;--o-of1:#2f3036;--o-of2:#585a63;--o-re0:#6b6d77;--o-re1:#45464e;--o-re2:#9a9ba0;
+  --o-jour:#2b2c30;--o-auj:#fff;--o-fixe:#4d4e55;
+  --o-plus:#fff;--o-plus-encre:#141517;--o-second:#26272b;--o-champ:#26272b;--o-lueur:drop-shadow(0 0 6px color-mix(in srgb,var(--ev) 35%,transparent));
+}
+:root[data-modele=glass] .widget[data-widget=objectif]{
+  --o-doux:rgb(23 25 28/.72);
+  --o-on0:#1f9d4a;--o-on1:#0e6429;--o-on2:#86d6a0;--o-of0:rgb(23 25 28/.24);--o-of1:rgb(23 25 28/.4);--o-of2:rgb(23 25 28/.14);--o-re0:rgb(23 25 28/.55);--o-re1:rgb(23 25 28/.8);--o-re2:rgb(23 25 28/.36);
+  --o-jour:rgb(23 25 28/.15);--o-fixe:rgb(23 25 28/.5);
+  --o-plus:#17191c;--o-plus-encre:#fff;--o-second:rgb(23 25 28/.1);--o-champ:rgb(23 25 28/.08);
+}
+:root[data-modele=glass][data-theme=dark] .widget[data-widget=objectif]{
+  --o-doux:rgb(255 255 255/.74);
+  --o-on0:#6ee07a;--o-on1:#339a43;--o-on2:#d6f8da;--o-of0:rgb(255 255 255/.27);--o-of1:rgb(255 255 255/.16);--o-of2:rgb(255 255 255/.44);--o-re0:rgb(255 255 255/.6);--o-re1:rgb(255 255 255/.34);--o-re2:rgb(255 255 255/.86);
+  --o-jour:rgb(255 255 255/.18);--o-fixe:rgb(255 255 255/.5);
+  --o-plus:#fff;--o-plus-encre:#0d0d0e;--o-second:rgb(255 255 255/.14);--o-champ:rgb(255 255 255/.12);
+}
+
+/* ——— La carte dans toutes les apparences, les anciennes comprises : la face prend toute la place, le contenu attend l'ouverture. ——— */
+:root .widget.glass[data-widget=objectif]:not(.zoomed){padding:0}
+:root .widget.glass[data-widget=objectif]:not(.zoomed)>.body{display:none}
+:root .widget.glass[data-widget=objectif]:not(.zoomed)>.head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root .widget.glass[data-widget=objectif]>.t-face.face{position:absolute;inset:0;display:block;margin:0;overflow:hidden;border-radius:inherit;cursor:pointer;color:var(--o-encre)}
+:root .widget.glass[data-widget=objectif].zoomed>.t-face.face{display:none}
+/* Hors de la vue Pages, la hauteur vient du contenu et la face n'en donne pas. */
+.board:not([data-vue=pages])>.widget[data-widget=objectif]:not(.zoomed){align-self:stretch;min-height:176px}
+.stage .widget[data-widget=objectif]{height:174px}
+
+/* ——— Ouvert : la scène occupe tout le panneau, sous la croix. ——— */
+:root .board .widget.widget.zoomed[data-widget=objectif]{padding:0;color:var(--o-encre)}
+:root .board .widget.widget.zoomed[data-widget=objectif]>.body{
+  position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);zoom:1;display:block;width:auto;height:auto;margin:0;overflow:hidden auto;scrollbar-gutter:auto
+}
+:root .board .widget.widget.zoomed[data-widget=objectif]>.head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root .board .widget.widget.zoomed[data-widget=objectif] .zoom-back{
+  position:absolute;top:24px;right:24px;z-index:2;display:grid;place-items:center;width:46px;height:46px;min-height:0;margin:0;padding:0;
+  border:0;border-radius:50%;background:rgb(127 127 127/.22);box-shadow:none;color:var(--o-encre);font-size:0
+}
+:root .board .widget.widget.zoomed[data-widget=objectif] .zoom-back>:not(:empty){display:none}
+:root .board .widget.widget.zoomed[data-widget=objectif] .zoom-back::before{content:"×";content:"×"/"";font:300 30px/1 -apple-system,system-ui,sans-serif}
+.obj-changer{position:absolute;top:24px;right:82px;height:46px;padding:0 14px;border:0;background:none;color:var(--o-doux);font:700 15px/1 var(--o-police)}
+/* Glass : le panneau presque plein de la maquette. #board : la carte Glass de themes.css passe par un identifiant et l'emporterait. */
+:root[data-modele=glass] #board .widget.widget.zoomed[data-widget=objectif]{background:rgb(255 255 255/.86)}
+:root[data-modele=glass][data-theme=dark] #board .widget.widget.zoomed[data-widget=objectif]{background:rgb(16 18 22/.8)}
+@media (max-width:700px){
+  :root[data-modele] #board .widget.widget.zoomed[data-widget=objectif]{border-radius:0}
+  :root .board .widget.widget.zoomed[data-widget=objectif] .zoom-back{top:calc(14px + env(safe-area-inset-top));right:14px}
+  .obj-changer{top:14px;right:68px}
+}
+
+/* ——— Les pièces, communes aux deux vues ——— */
+.obj{color:var(--o-encre);font-family:var(--o-police);letter-spacing:0}
+.obj-carte{position:absolute;inset:0;overflow:hidden}
+/* Hors du flux : réduite par transform, elle garderait sinon sa pleine hauteur et le panneau défilerait dans le vide. */
+.obj-scene{position:absolute;top:0;left:0;overflow:hidden;transform-origin:0 0}
+.obj :is(.obj-an,.obj-de){position:absolute;overflow:visible;pointer-events:none}
+.obj :is(button,input){border:0;border-radius:var(--o-rayon);color:inherit;font-family:inherit;letter-spacing:0;-webkit-tap-highlight-color:transparent}
+.obj button{flex:none;padding:0;line-height:1;white-space:nowrap}
+:is(.obj,.widget[data-widget=objectif]) :focus-visible{outline:2px solid var(--o-encre);outline-offset:3px}
+.obj-lueur{filter:var(--o-lueur)}
+.obj-nom{position:absolute;display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:none}
+.obj-nom-texte{overflow:hidden;text-overflow:ellipsis;padding-bottom:3px;margin-bottom:-3px}
+.obj-drapeau{display:none;flex:none;width:15px;height:15px}
+.obj svg[viewBox="0 0 24 24"]{flex:none;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.obj .obj-drapeau svg{stroke-width:2}
+.obj-n{position:absolute;font-weight:var(--o-gras);font-variant-numeric:tabular-nums;letter-spacing:-.035em;white-space:nowrap;pointer-events:none}
+.obj-n>:first-child{display:inline-block}
+.obj-sur{margin-left:.12em;font-size:.42em;font-weight:600;letter-spacing:0;color:var(--o-doux)}
+.obj-fin{position:absolute;margin:0;color:var(--o-doux);white-space:nowrap;pointer-events:none}
+.obj :is(.obj-plus,.obj-fort){background:var(--o-plus);color:var(--o-plus-encre);font-weight:700}
+.obj .obj-second{background:var(--o-second);font-weight:700}
+.obj .obj-annuler{display:flex;align-items:center;gap:6px;background:none;font-weight:700}
+.obj .obj-annuler svg{width:14px;height:14px}
+:root[data-modele=pixel] .obj :is(.obj-plus,.obj-peu,.obj-second){font-weight:800}
+.obj-halo{position:absolute;box-sizing:border-box;border:1.5px solid var(--o-on0);border-radius:3px;opacity:0;pointer-events:none}
+:root[data-modele=pixel] .obj .obj-halo{border-radius:0}
+.obj-toile{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.obj-et i{position:absolute;pointer-events:none}
+@media (hover:hover){.obj :is(.obj-plus,.obj-fort,.obj-second):not(:disabled):hover{filter:brightness(.9)}:is(.obj .obj-annuler,.obj-changer):hover{text-decoration:underline;text-underline-offset:4px}}
+.obj .obj-peu:disabled{opacity:.5;cursor:default}
+
+/* ——— La carte ——— */
+.obj-carte .obj-nom{font-weight:700;line-height:20px;letter-spacing:-.01em;color:var(--o-nom)}
+:root[data-modele=pixel] .obj-carte .obj-nom{line-height:14px;letter-spacing:0}
+:root[data-modele=glow] .obj-carte .obj-nom{font-weight:800;line-height:16px;letter-spacing:.05em;text-transform:uppercase}
+:root[data-modele=minimal] .obj-carte .obj-nom{font-weight:500;line-height:16px;letter-spacing:0}
+:root[data-modele=minimal] .obj-carte .obj-drapeau{display:block}
+.obj-carte>button{position:absolute;height:44px}
+.obj-carte>.obj-plus{font-size:15px}
+.obj-carte>.obj-peu{font-size:13px}
+.obj-carte>.obj-peu i{display:none}
+.obj-carte>.obj-annuler{padding:0 8px;font-size:13px}
+.obj-carte>.obj-choisir{font-size:14px}
+.obj-carte .obj-fin{font-size:14px;font-weight:600;line-height:18px}
+.obj-carte[data-format=petit] .obj-fin{font-size:13px;font-weight:700;line-height:16px;color:var(--o-encre)}
+:root[data-modele=minimal] .obj-carte[data-format=petit] .obj-fin{font-weight:600;color:var(--o-on0)}
+:root[data-modele=pixel] .obj-carte :is(.obj-fin,.obj-annuler){font-size:11px;font-weight:700}
+.obj-idees{position:absolute;display:flex}
+.obj .obj-idees button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 0 8px;border-radius:16px;background:none;font-size:13px;font-weight:600;line-height:16px;pointer-events:auto}
+:root[data-modele=pixel] .obj .obj-idees button{border-radius:0;font-size:11px;font-weight:700}
+@media (hover:hover){.obj .obj-idees button:hover{background:var(--o-second)}}
+.obj-carte[data-basse=true] .obj-idees button{gap:6px;padding-bottom:4px}
+/* Quand on range le tableau, la carte s'attrape de partout : aucun +1 ne part par erreur. */
+:is(.customizing,.pages-editing) .obj .obj-idees button,:is(.customizing,.pages-editing) .obj-carte>button{pointer-events:none}
+
+/* ——— La scène ouverte. data-format : pc ou tel. ——— */
+.obj-scene .obj-nom{font-weight:800;line-height:1.2;letter-spacing:-.02em}
+.obj-scene .obj-n{letter-spacing:-.05em}
+.obj-scene .obj-sur{margin-left:.14em;font-size:.3em}
+.obj-scene .obj-fin{font-size:20px;font-weight:600;line-height:1.3}
+.obj-mois span{position:absolute;font-size:13px;font-weight:600;line-height:16px;color:var(--o-doux);pointer-events:none}
+.obj-rang{position:absolute;display:flex;align-items:center;gap:12px}
+.obj-rang>*{height:100%;font-size:18px}
+.obj-rang>.obj-second{padding:0 28px}
+.obj-rang>.obj-peu{display:flex;align-items:center;gap:10px}
+.obj-peu i{width:12px;height:12px;border-radius:30%;background:var(--o-of0)}
+:root[data-modele=pixel] .obj-peu i{border-radius:0}
+.obj-peu[aria-pressed=true] i{background:var(--o-peu)}
+.obj-rang>.obj-fort{padding:0 34px}
+.obj-rang>.obj-annuler{gap:9px;padding:0 18px}
+.obj-rang>.obj-annuler svg{width:17px;height:17px}
+/* À quatre boutons (livres), la rangée ne tient qu'avec la flèche seule. Le mot « Annuler » reste lu par les lecteurs d'écran. */
+.obj-rang:has(>.obj-peu:not([hidden]))>.obj-annuler{gap:0;font-size:0}
+.obj-rang>.obj-plus{font-size:26px}
+.obj .obj-rond{display:grid;place-items:center;width:60px;padding:0;font-size:26px}
+.obj .obj-rond svg{width:18px;height:18px}
+.obj .obj-champ{flex:none;width:104px;padding:0 8px;border-radius:var(--o-rayon-champ);background:var(--o-champ);text-align:center;font-size:28px;font-weight:800}
+.obj-rang>.obj-ajouter{width:124px;padding:0}
+.obj-choix{position:absolute;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.obj-choix label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;height:148px;padding:0 0 14px;border-radius:22px;font-size:15px;font-weight:600;line-height:18px;cursor:pointer}
+:root[data-modele=pixel] .obj-choix label{border-radius:0;font-weight:700}
+.obj-choix label:has(:checked){background:var(--o-second)}
+.obj-choix label:has(:focus-visible){outline:2px solid var(--o-encre);outline-offset:3px}
+@media (hover:hover){.obj-choix label:hover{background:var(--o-second)}}
+.obj .obj-champ-titre{position:absolute;height:56px;padding:0 12px;font-size:20px;font-weight:700}
+.obj-but{position:absolute;display:flex;align-items:center;justify-content:space-between;height:128px}
+.obj .obj-but button{height:60px;font-size:28px}
+.obj .obj-but input{min-width:0;width:292px;height:100%;padding:0;border-radius:16px;background:none;text-align:center;font-weight:var(--o-gras);letter-spacing:-.05em}
+.obj input::placeholder{color:var(--o-doux);opacity:.6}
+.obj-mot{position:absolute;margin:0;text-align:center;font-size:22px;font-weight:600;line-height:1.3;color:var(--o-doux)}
+.obj .obj-lancer{position:absolute;height:68px;font-size:19px}
+.obj-scene .obj-halo{border-width:2.5px;border-radius:6px}
+
+.obj-scene[data-format=tel]{
+  & .obj-fin{font-size:15px}
+  & .obj-mois span{font-size:11px}
+  & .obj-rang{gap:8px}
+  & .obj-rang>*{font-size:16px}
+  & .obj-rang>.obj-second{padding:0 20px}
+  & .obj-rang>.obj-fort{padding:0 24px}
+  & .obj-rang>.obj-annuler{padding:0 14px}
+  /* Le gros +1 est à droite du chiffre, sous le pouce. */
+  & .obj-rang>.obj-plus{position:absolute;padding:0;font-size:24px}
+  & .obj-rang>.obj-rond{width:44px;padding:0;font-size:22px}
+  & .obj-rang>.obj-champ{width:70px;padding:0 4px;font-size:22px}
+  & .obj-rang>.obj-ajouter{width:112px;padding:0}
+  & .obj-choix{gap:6px}
+  & .obj-choix label{gap:8px;height:88px;padding:0 0 8px;border-radius:16px;font-size:12px}
+  & .obj-champ-titre{height:48px;font-size:17px}
+  & .obj-but{height:84px}
+  & .obj-but button{width:52px;height:52px;font-size:24px}
+  & .obj-but input{width:226px}
+  & .obj-mot{font-size:18px}
+  & .obj-lancer{height:56px;font-size:17px}
+}
+:root[data-modele=pixel] .obj-scene[data-format=tel] .obj-choix label{border-radius:0}
+
+@media (prefers-reduced-motion:no-preference){
+  /* En thème Pixel, les jours gagnés respirent, comme la braise du reste du tableau. */
+  :root[data-modele=pixel] .obj-vague{animation:obj-souffle 3.2s ease-in-out var(--w,0ms) infinite}
+  .obj-et i{animation:obj-scintille 2.4s ease-in-out var(--w,0ms) infinite}
+}
+@keyframes obj-souffle{50%{opacity:.72}}
+@keyframes obj-scintille{50%{opacity:.15;transform:scale(.6)}}
+
+/* ——— Zvi vient relancer les comptes qui n'ont pas le chat : mêmes place et forme que sa bulle (prototype/chat/chat.css). ——— */
+.obj-zvi-corps{position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;width:48px;height:60px;pointer-events:none}
+.obj-zvi-corps svg{display:block;width:100%;height:100%}
+.obj-bulle{position:fixed;right:calc(96px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:35;width:min(270px,100vw - 24px);padding:12px 14px;border-radius:16px;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.4;overflow-wrap:anywhere;box-shadow:0 0 0 1px var(--edge),0 14px 34px -14px rgb(0 0 0/.5)}
+.obj-bulle::after{content:"";position:absolute;right:-8px;bottom:16px;width:8px;height:8px;background:inherit}
+.obj-bulle p{margin:0}
+.obj-bulle-actions{display:flex;flex-wrap:wrap;gap:0 6px;margin-top:4px}
+/* 36 px à l'œil, 44 px au doigt (::after). */
+.obj-bulle button{position:relative;min-height:36px;margin-block:4px;padding:0 14px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600}
+.obj-bulle button::after{content:"";position:absolute;inset:-4px 0}
+.obj-bulle button+button{background:var(--tint);color:inherit}
+::highlight(obj-zvi){color:transparent}
+/* Un bouton du bas ne doit pas rester caché dessous. */
+body:has(>.obj-zvi) #app{padding-bottom:76px}
+:is(.locked,.customizing,.pages-editing,.zoom-lock) .obj-zvi{display:none}
+@media (max-width:1023px){.drawer-open .obj-zvi{display:none}}
+@media (max-width:727px){
+  .obj-bulle{right:calc(12px + env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom))}
+  .obj-bulle::after{right:26px;bottom:-8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .obj-bulle{transform-origin:calc(100% + 24px) calc(100% - 20px);animation:obj-bulle .36s cubic-bezier(.2,.9,.3,1) both}
+}
+@keyframes obj-bulle{0%{opacity:0;transform:scale(.2)}65%{opacity:1;transform:scale(1.03)}100%{transform:none}}

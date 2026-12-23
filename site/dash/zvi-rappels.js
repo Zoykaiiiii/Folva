@@ -5,8 +5,9 @@ const RAPPELS_ZVI = { parJour: 3, ecart: 180, examen: 14, proche: 3, oubli: 5, n
 
 // vus : [{ cle, t }] du jour, t en minutes depuis minuit. fini : minutes de la session qui vient de se terminer.
 // cartes : flashcards déjà vues, { deck, due, vu } en jours. notes : { text, modif } (modif : jour de la dernière modification).
-// Renvoie { cle, texte, pose, focus } (focus : proposer 25 minutes) ou null.
-function rappelZvi({ jour, minutes, taches = [], compte = [], agenda = [], cartes = [], notes = [], fini = 0, vus = [] }) {
+// objectifs : ceux laissés de côté depuis sept jours, { id, depuis, texte, libelle } (OBJECTIF.relance, dash/objectif.js).
+// Renvoie { cle, texte, pose, focus, objectif } (focus : proposer 25 minutes ; objectif : proposer d'avancer celui-là) ou null.
+function rappelZvi({ jour, minutes, taches = [], compte = [], agenda = [], cartes = [], notes = [], objectifs = [], fini = 0, vus = [] }) {
   if (vus.length >= RAPPELS_ZVI.parJour) return null;
   const court = t => { const s = t.trim().replace(/\s+/g, ' '); return s.length > 44 ? s.slice(0, 43).trimEnd() + '…' : s; };
   const nouveau = r => !vus.some(v => v.cle === r.cle);
@@ -42,6 +43,9 @@ function rappelZvi({ jour, minutes, taches = [], compte = [], agenda = [], carte
       ? `« ${court(nom)} », pas touché depuis ${oubli} jours. On revoit ${combien} ?`
       : `${combien} à revoir aujourd’hui. On s’y met ?` });
   }
+  // Avant les tâches du jour, qui reviennent tous les jours ; l'objectif, lui, une fois par semaine au plus (dashboard.html).
+  const oublie = [...objectifs].sort((a, b) => b.depuis - a.depuis)[0];
+  if (oublie) possibles.push({ cle: `objectif:${oublie.id}`, pose: 'idle', texte: oublie.texte, objectif: oublie });
   // Une tâche prévue plus tard n'est pas « à faire » aujourd'hui.
   const reste = ouvertes.filter(t => !Q.valide(t.due) || t.due <= jour);
   if (reste.length) possibles.push({ cle: 'reste', pose: 'idle', focus: true,

@@ -20,6 +20,8 @@ select migration, case when ok then 'OK' else 'MANQUE' end as etat from (values
                                              and pg_get_constraintdef(oid) like '%1[0-2]%')),
   ('20261208210548_zvi_actions_quotidiennes', to_regproc('public.zvi_tache_vers_compte') is not null),
   ('20261209180000_prix_lancement',        exists(select 1 from public.plans where id = 'pro' and prix_mensuel_ttc_centimes = 799)),
-  ('20261214150000_whop_reel',             to_regproc('public.whop_apply') is not null)
+  ('20261214150000_whop_reel',             to_regproc('public.whop_apply') is not null),
+  ('20261223120000_objectif',              exists(select 1 from pg_constraint where conname = 'widget_state_widget_check'
+                                             and pg_get_constraintdef(oid) like '%objectif%'))
 ) as t(migration, ok)
 order by migration;

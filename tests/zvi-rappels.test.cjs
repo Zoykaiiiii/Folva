@@ -44,6 +44,12 @@ assert.equal(dit({ cartes: [C('Droit', jour, '2026-12-20')], taches: [T('Lire', 
 const N = modif => ({ notes: [{ text: '\n Plan du mémoire\n— partie 1', modif }] });
 assert.equal(dit(N('2026-12-18')).texte, 'Ta note « Plan du mémoire » attend depuis 3 jours. On la reprend ?');
 for (const d of [jour, '2026-12-17', '2026-12-06', null]) assert.equal(dit(N(d)), null, `note du ${d}`);
+// Objectif de l'année laissé de côté (OBJECTIF.relance) : le plus ancien d'abord, avant les tâches du jour, après le retard.
+const B = (id, depuis) => ({ id, depuis, texte: `Relance ${id}`, libelle: 'C’est fait' }), objectifs = [B('objectif', 8), B('objectif--2', 20)];
+assert.deepEqual((({ cle, texte, objectif }) => [cle, texte, objectif.id])(dit({ objectifs, taches })), ['objectif:objectif--2', 'Relance objectif--2', 'objectif--2']);
+assert.equal(dit({ objectifs, taches: [T('Dossier', '2026-12-19')] }).cle, 'retard');
+assert.equal(dit({ objectifs: [B('objectif', 8)], taches, vus: [{ cle: 'objectif:objectif', t: 100 }] }).cle, 'reste', 'pas deux fois le même jour');
+assert.equal(dit({ objectifs, vus: [{ cle: 'a', t: 590 }] }), null, 'il attend trois heures comme les autres');
 // Phrases d'accueil et phrases pour rien (site/dash/zvi-phrases.js).
 const { phraseZvi, PHRASES_ZVI } = require('../site/dash/zvi-phrases.js');
 const toutes = Object.values(PHRASES_ZVI).flatMap(f => Object.values(f).flat());

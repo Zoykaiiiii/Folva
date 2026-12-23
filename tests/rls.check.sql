@@ -37,12 +37,12 @@ begin
   -- Les écritures de l'app, colonnes exactes (sans user_id quand l'app ne l'envoie pas).
   -- dashboard.html:2108 : upsert de chaque widget qui enregistre, dont le Guide.
   insert into widget_state(user_id,widget,data,updated_at)
-    select a, w, '{"v":1}', now() from unnest(array['ecran','notes','taches','minuteur','habitudes','vol','ambiance','compte','raccourcis','playlist','lecture','inspiration','cahier','cartes','revisions','quiz','schemas','guide','jardin','dessin','coloriage','puzzle','tangram','fenetre','ambiances','repas','dictee','aujourdhui','agenda','courses','depenses','abos']) w
+    select a, w, '{"v":1}', now() from unnest(array['ecran','notes','taches','minuteur','habitudes','vol','ambiance','compte','raccourcis','playlist','lecture','inspiration','cahier','cartes','revisions','quiz','schemas','guide','jardin','dessin','coloriage','puzzle','tangram','fenetre','ambiances','repas','dictee','aujourdhui','agenda','courses','depenses','abos','objectif']) w
     on conflict (user_id,widget) do update set data = excluded.data, updated_at = excluded.updated_at;
   insert into widget_state(user_id,widget,data,updated_at) values (a,'guide','{"masque":true}',now())
     on conflict (user_id,widget) do update set data = excluded.data, updated_at = excluded.updated_at;
-  select count(*) into n from widget_state where user_id=a; r := array_append(r, ('A enregistre ses 32 widgets (dont Chill, repas, dictée et Quotidien): '||(n=32)::int)::text);
-  insert into widget_state(user_id,widget,data) values (a,'taches--2','{"items":[{"text":"Sport"}]}');
+  select count(*) into n from widget_state where user_id=a; r := array_append(r, ('A enregistre ses 33 widgets (dont Chill, repas, dictée et Quotidien): '||(n=33)::int)::text);
+  insert into widget_state(user_id,widget,data) values (a,'taches--2','{"items":[{"text":"Sport"}]}'), (a,'objectif--3','{"v":1}');
   if (select data->'items'->0->>'text' from widget_state where widget='taches--2') is distinct from 'Sport'
      or (select data from widget_state where widget='taches') is distinct from '{"v":1}'::jsonb then
     raise exception 'Les exemplaires de Tâches doivent avoir des contenus distincts';
