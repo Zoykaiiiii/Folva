@@ -53,37 +53,11 @@
 .fz-s2 { padding: 120px max(24px, calc((100% - 1200px) / 2)); }
 .fz h2 { font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: max(36px, calc(62 * var(--k))); line-height: 1.03; letter-spacing: -0.05em; }
 
-/* Troisième partie (d'après « Integrations Section » de Tailark, 21st.dev) : à gauche, une grappe de tuiles en nid d'abeille
-   (rangées de 2, 3, 2 centrées, donc décalées d'une demi-tuile), Folva au centre mis en avant, les tuiles du bord qui
-   s'estompent ; à droite, le titre, une phrase, Gmail en bêta et un bouton. */
-.fz-s3 { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 60px; padding: 0 max(24px, calc((100% - 1200px) / 2)) 120px; }
-.fz-grappe { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none;
-  mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); } /* taste-skill-ignore : tuiles du bord estompées, comme sur la référence */
-.fz-grappe { position: relative; overflow: hidden; padding: 28px 0; } /* place pour le logo agrandi au survol */
-/* Survol : le défilement continue, le logo survolé grossit nettement et passe devant ses voisins. */
-.fz-defile .fz-tuile { transition: scale .3s cubic-bezier(.22, 1, .36, 1); }
-.fz-defile .fz-tuile { position: relative; }
-@media (hover: hover) {
-  .fz-defile .fz-tuile:hover { z-index: 2; scale: 1.45; }
-}
-.fz-grappe-rangee { width: 100%; }
-/* Chaque rangée porte plusieurs copies de la même liste (--copies) : la décaler d'une copie boucle sans à-coup. */
-.fz-defile { display: flex; gap: 12px; width: max-content; margin: 0; padding: 0 12px 0 0; list-style: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .fz-defile { animation: fz-defile var(--duree, 40s) linear infinite; }
-}
-@keyframes fz-defile { from { transform: translateX(calc(-100% / var(--copies, 2))); } to { transform: none; } }
-.fz-tuile { display: grid; place-items: center; width: 104px; aspect-ratio: 1; border-radius: 22px; background: var(--card); border: 1px solid var(--frame-line); } /* taste-skill-ignore : tuiles filetées, comme sur la référence */
-.fz-tuile img, .fz-tuile svg { width: 40px; height: 40px; }
-.fz-tuile .lucide { color: var(--ink); }
-.fz-tuile-centre { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; background: var(--tile); border-color: var(--soft);
-  outline: 12px solid var(--bg); } /* Folva reste fixe au centre ; le liseré du fond le détache des logos qui passent */
-.fz-tuile-centre .fz-logo { width: 44px; height: 44px; }
+/* Troisième partie : l'éventail des intégrations (eventail.css), et sous le panneau ce qui est réservé, en bêta ou à venir. */
+.fz-s3 { padding: 0 max(24px, calc((100% - 1200px) / 2)) 120px; }
 .fz-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fz-s3-texte p { max-width: 440px; margin-top: 20px; color: var(--muted); font-size: 18px; line-height: 1.45; letter-spacing: -0.01em; }
-.fz-s3-texte .fz-s3-beta { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--soft); font-size: 15px; }
-.fz-s3-texte .fz-btn { margin-top: 28px; }
-.fz-s3-texte .fz-s3-bientot { flex-wrap: wrap; row-gap: 8px; }
+.fz-s3-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; margin-top: 24px; }
+.fz-s3-notes p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
 .fz-s3-logos { display: flex; gap: 6px; }
 .fz-s3-logos :is(img, svg) { width: 20px; height: 20px; }
 .fz-s3-logos img[src*="canva"] { margin-inline: 2px; } /* 8 px d'espace autour du logo Canva, comme l'exigent ses règles */
@@ -97,10 +71,8 @@
   .fz h2 { font-size: clamp(2rem, 9vw, 3rem); }
   .fz-links, .fz-login { display: none; }
   .fz-bar { grid-template-columns: 1fr auto; padding: 0 16px; height: 56px; }
-  /* Téléphone : la grappe au-dessus, le texte en dessous. */
-  .fz-s3 { grid-template-columns: 1fr; gap: 40px; padding: 0 16px 80px; }
-  .fz-tuile { width: 80px; border-radius: 18px; }
-  .fz-tuile img, .fz-tuile svg { width: 32px; height: 32px; }
+  .fz-s3 { padding: 0 16px 80px; }
+  .fz-s3-notes { flex-direction: column; }
   .fz h1 { font-size: clamp(1.875rem, 10vw, 4rem); }
 }
 @media (prefers-reduced-motion: no-preference) {

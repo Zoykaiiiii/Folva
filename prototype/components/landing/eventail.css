@@ -1,0 +1,25 @@
+/* Intégrations en éventail (Eventail.tsx). Les cartes tournent autour d'un point loin sous elles : --a = angle entre deux cartes. */
+.ev { --a: 11.5deg; --ink: #fff; position: relative; display: flex; flex-direction: column; align-items: center; padding: 92px 24px 120px; border-radius: 20px; overflow: hidden; background: #2f5bea; color: #fff; text-align: center; }
+.ev-fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ev-cartes { position: relative; width: 182px; height: 372px; margin: 0; padding: 0; list-style: none; }
+.ev-cartes li { --ink: #000; position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; height: 232px; padding: 40px 12px 0; border-radius: 24px; background: #fff; color: #000; box-shadow: 0 10px 28px rgb(0 0 0 / .18);
+  transform-origin: 50% 960px; transform: rotate(calc(var(--i) * var(--a))); transition: transform .7s cubic-bezier(.2, .9, .25, 1.08); }
+.ev-cartes li[data-devant] { z-index: 1; transform: rotate(calc(var(--i) * var(--a))) translateY(-26px); }
+.ev[data-ferme] .ev-cartes li { transform: translateY(50px); }
+.ev-logo { display: grid; place-items: center; width: 62px; height: 62px; margin-bottom: 24px; }
+.ev-logo :is(img, svg) { width: 100%; height: 100%; object-fit: contain; }
+.ev-cartes b { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+.ev-cartes li > span:last-child { margin-top: 5px; color: #6b6b70; font-size: 14px; line-height: 1.35; }
+.ev-texte { position: relative; }
+.ev-texte p { max-width: 520px; margin: 18px auto 0; color: rgb(255 255 255 / .9); font-size: 18px; line-height: 1.45; letter-spacing: -.01em; text-wrap: balance; }
+.ev-texte .fz-btn { margin-top: 26px; background: #fff; color: #000; }
+
+@media (max-width: 899px) {
+  .ev { --a: 8deg; padding: 88px 16px 92px; border-radius: 16px; }
+  .ev-cartes { width: 140px; height: 262px; }
+  .ev-cartes li { height: 188px; padding: 28px 8px 0; border-radius: 20px; transform-origin: 50% 700px; }
+  .ev-logo { width: 48px; height: 48px; margin-bottom: 18px; }
+  .ev-cartes b { font-size: 15px; } .ev-cartes li > span:last-child { font-size: 13px; }
+  .ev-texte p { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .ev-cartes li { transition: none; } }

@@ -1,8 +1,9 @@
 import { CalendarDays } from "lucide-react";
 
-// Logos des intégrations : accueil (grappe qui défile) et carte Worker de /tarifs. Déplacé depuis app/[lang]/page.tsx.
+// Logos des intégrations : accueil (éventail) et carte Worker de /tarifs. Logos officiels en couleur : Google (serveur de marque), Outlook (CDN Microsoft),
+// Spotify = tracé officiel en vert #1ED760, Notion = son logo noir sur blanc.
 export type Integration = { nom: string; src?: string; d?: string; couleur?: string; Icone?: typeof CalendarDays; bientot?: boolean };
-// Les logos disponibles défilent de gauche à droite sur trois rangées (même liste, décalée), Folva reste fixe au centre ; au survol, le logo grossit sans arrêter le défilement.
+// Sans bientot : une carte dans l'éventail de l'accueil, qui doit alors avoir son texte (TXT.cartes).
 export const INTEGRATIONS: Integration[] = [
   { nom: "Google Drive", src: "/landing/logos/google-drive.png" },
   { nom: "Google Agenda", src: "/landing/logos/google-agenda.png" },
@@ -11,14 +12,15 @@ export const INTEGRATIONS: Integration[] = [
   { nom: "Google Classroom", src: "/landing/logos/google-classroom.png", bientot: true },
   { nom: "Google Meet", src: "/landing/logos/google-meet.png", bientot: true },
   { nom: "Emploi du temps", Icone: CalendarDays },
-  { nom: "Outlook", src: "/landing/logos/outlook.svg" },
+  // Outlook : codé, mais ses clés manquent sur Supabase (réponse 503 le 24 déc. 2026). Retirer bientot quand elles y sont, et lui écrire sa carte (TXT.cartes de l'accueil).
+  { nom: "Outlook", src: "/landing/logos/outlook.svg", bientot: true },
   // Canva : « Icon logo » officiel du pack de canva.dev (règles : icône sous 50 px, 8 px d'espace autour, couleurs intactes).
   { nom: "Canva", src: "/landing/logos/canva-icon.svg", bientot: true },
   { nom: "Todoist", d: "M21 0H3C1.35 0 0 1.35 0 3v3.858s3.854 2.24 4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.608 8.136-4.675.279-.161.58-.107.748-.01.164.097.606.348.84.48.232.134.221.502.013.622l-9.712 5.59c-.346.2-.69.204-1.048.002C3.478 10.907.998 9.463 0 8.882v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.008.164.096.606.347.84.48.232.133.221.5.013.62-.208.121-9.288 5.346-9.712 5.59-.346.2-.69.205-1.048.002C3.478 14.951.998 13.506 0 12.926v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.009.164.097.606.348.84.48.232.133.221.502.013.622l-9.712 5.59c-.346.199-.69.204-1.048.001C3.478 18.994.998 17.55 0 16.97V21c0 1.65 1.35 3 3 3h18c1.65 0 3-1.35 3-3V3c0-1.65-1.35-3-3-3z", couleur: "#E44332", bientot: true },
 ];
 
 export function LogoIntegration({ g }: { g: Integration }) {
-  if (g.src) return <img src={g.src} alt={`Logo ${g.nom}`} width={40} height={40} />; // le alt donne le nom (pas de texte masqué à côté pour ces logos) ; pas de chargement différé : les copies hors champ entrent en défilant
+  if (g.src) return <img src={g.src} alt={`Logo ${g.nom}`} width={40} height={40} />; // le alt donne le nom (pas de texte masqué à côté pour ces logos)
   if (g.Icone) return <g.Icone aria-hidden="true" strokeWidth={1.5} />;
   if (g.couleur) return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={g.d} fill={g.couleur} /></svg>;
   if (g.nom === "Spotify") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#000" /><path d={g.d} fill="#1ED760" /></svg>;

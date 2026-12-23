@@ -33,7 +33,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
       const hero = await page.evaluate(() => { const r = document.querySelector('.hv-cadre').getBoundingClientRect(); const b = document.querySelector('.fz-act').getBoundingClientRect(); return { ...r.toJSON(), sousBoutons: r.top - b.bottom }; });
       assert.ok(Math.abs(hero.left + hero.width / 2 - viewport.width / 2) <= 1, `${name} : capture centrée`);
       assert.ok(Math.abs(hero.width / hero.height - 12 / 7) < 0.02, `${name} : vidéo au format 12:7`);
-      assert.ok(Math.abs(hero.width - Math.min(1252, viewport.width - (viewport.width < 900 ? 32 : 48))) <= 1, `${name} : capture large (${hero.width}px)`);
+      assert.ok(Math.abs(hero.width - Math.min(1252, viewport.width - (viewport.width < 768 ? 32 : 48))) <= 1, `${name} : capture large (${hero.width}px)`);
       assert.ok(hero.sousBoutons >= 24 && hero.sousBoutons <= 60, `${name} : capture juste sous les boutons (${hero.sousBoutons}px)`);
       assert.ok(hero.top < viewport.height - 60, `${name} : le haut de la capture se voit à l'arrivée`);
       // Deuxième partie : titre, puis 4 éléments et leurs 4 panneaux (détail : landing-tour.check.cjs), sous le premier écran.
@@ -76,27 +76,12 @@ const URL = process.env.URL || 'http://localhost:3100/';
         assert.ok(ordre.every((y, i) => i === 0 || y > ordre[i - 1]), `${name} : texte puis image, élément par élément`);
         assert.ok(s2.imgs.every((f) => f.right <= viewport.width + 1), `${name} : images dans l'écran`);
       }
-      // Troisième partie : trois rangées de logos qui défilent de gauche à droite, Folva fixe au centre, texte à côté (ordinateur) ou dessous (téléphone).
-      await page.locator('.fz-grappe').scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => [...document.querySelectorAll('.fz-s3 img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
-      const s3 = await page.evaluate(() => {
-        const r = (e) => e.getBoundingClientRect().toJSON();
-        return { h2: document.querySelector('.fz-s3 h2').textContent, taille: parseFloat(getComputedStyle(document.querySelector('.fz-s3 h2')).fontSize),
-          rangees: [...document.querySelectorAll('.fz-grappe-rangee')].map((l) => l.querySelectorAll('.fz-tuile').length),
-          noms: [...document.querySelectorAll('.fz-grappe-rangee:not([aria-hidden]) .fz-tuile:not([aria-hidden]) .fz-masque, .fz-tuile-centre .fz-masque')].map((n) => n.textContent),
-          defile: [...document.querySelectorAll('.fz-defile')].map((d) => getComputedStyle(d).animationName),
-          centre: r(document.querySelector('.fz-tuile-centre')), grappe: r(document.querySelector('.fz-grappe')), texte: r(document.querySelector('.fz-s3-texte')),
-          logos: [...document.querySelectorAll('.fz-s3 img')].every((i) => i.complete && i.naturalWidth > 0) };
-      });
+      // Troisième partie : les cinq intégrations qui marchent en éventail, le texte dessous (détail : landing-eventail.check.cjs).
+      const s3 = await page.evaluate(() => ({ h2: document.querySelector('.fz-s3 h2').textContent, taille: parseFloat(getComputedStyle(document.querySelector('.fz-s3 h2')).fontSize),
+        noms: [...document.querySelectorAll('.ev-cartes b')].map((n) => n.textContent) }));
       assert.equal(s3.h2, "Tout en un, sans changer d'appli.");
       assert.ok(s3.taille >= 30, `${name} : titre de la troisième partie assez grand (${s3.taille}px)`);
-      assert.deepEqual(s3.rangees, [12, 12, 12], 'trois rangées de 6 logos, en 2 copies pour boucler');
-      assert.deepEqual(s3.noms, ['Google Drive', 'Google Agenda', 'Notion', 'Spotify', 'Emploi du temps', 'Outlook', 'Folva'], 'chaque logo qui défile nommé une fois ; Classroom, Canvas et Todoist sont à côté de Gmail');
-      assert.ok(s3.defile.every((n) => n === 'fz-defile'), `${name} : les rangées défilent`);
-      assert.ok(Math.abs(s3.centre.left + s3.centre.width / 2 - (s3.grappe.left + s3.grappe.width / 2)) < 1, `${name} : Folva au centre de la grappe`);
-      assert.ok(s3.logos, `${name} : logos chargés`);
-      if (viewport.width >= 900) assert.ok(s3.grappe.right < s3.texte.left, `${name} : grappe à gauche du texte`);
-      else assert.ok(s3.grappe.bottom <= s3.texte.top, `${name} : grappe au-dessus du texte`);
+      assert.deepEqual(s3.noms, ['Google Drive', 'Google Agenda', 'Notion', 'Spotify', 'Emploi du temps']);
       await page.evaluate(() => window.scrollTo(0, 0));
       assert.deepEqual(errors, [], `${name} : aucune erreur de page`);
       await page.close();

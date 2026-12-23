@@ -24,7 +24,7 @@ function W({ nom, puis, l, h, x, y, rayon = 28, flotte, pc, className = "" }:
   );
 }
 
-function Pixels({ fond, taille, graine, murs, className }: { fond: () => string; taille: number; graine: number; murs?: boolean; className: string }) {
+export function Pixels({ fond, taille, graine, murs, className }: { fond: () => string; taille: number; graine: number; murs?: boolean; className: string }) {
   const ref = useRef<HTMLCanvasElement>(null), lire = useRef(fond);
   useEffect(() => { lire.current = fond; });
   useEffect(() => lancer(ref.current!, taille, () => lire.current(), graine), [taille, graine]);

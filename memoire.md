@@ -1219,3 +1219,9 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Accueil : `favicon.ico`, nom du site pour Google, titres et descriptions « tableau de bord personnel », sitemap, lien vers la page étudiante en pied de page.
 - Section « Folva ou un modèle Notion ? » retirée à la demande de Damien : il en reste une question dans la FAQ. Pas d'intégrations sur cette page tant qu'elles sont réservées à Worker.
 - Test : `tests/funnel.check.cjs`. `tests/language.check.cjs` échouait déjà avant ce travail.
+
+## 89. Landing : intégrations en éventail (24 déc. 2026, Claude ; choix de Damien, mis en ligne le jour même à sa demande)
+- Remplace la grille de logos qui défilait. `components/landing/Eventail.tsx` et `eventail.css`, d'après « Integrations Fan Cards » (21st.dev). Les deux autres pistes sont dans `maquette/integrations/`.
+- Cinq cartes, celles qui marchent : Drive, Google Agenda, Notion, Spotify, Emploi du temps. Outlook passe en « Bientôt » : le serveur répond encore 503 (clés absentes de Supabase). Quand elles y sont : retirer `bientot` dans `integrations.tsx` et écrire sa carte dans `TXT.cartes`.
+- Sous le panneau : la playlist Spotify marche avec tous les plans, le reste fait partie de Worker (section 86).
+- Tests : `tests/landing-eventail.check.cjs`. `tests/hero.check.cjs` échoue en format tablette sur la position du titre de la deuxième partie, sans rapport avec l'éventail.

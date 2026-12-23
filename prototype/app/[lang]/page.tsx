@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Logo } from "@/components/Bits";
 import { AccountLink } from "@/components/landing/AccountLink";
+import Eventail from "@/components/landing/Eventail";
 import Tour from "@/components/landing/Tour";
 import ZviScene from "@/components/landing/ZviScene";
 import EnTete from "@/components/landing/EnTete";
-import { INTEGRATIONS, LogoIntegration, type Integration } from "@/components/landing/integrations";
+import { INTEGRATIONS, LogoIntegration } from "@/components/landing/integrations";
 import PiedDePage from "@/components/landing/PiedDePage";
 import Fin, { TXT as FAQ } from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
@@ -36,9 +36,11 @@ const TXT = {
       { id: "perso", titre: "Personnalisation", alt: "Le même tableau Folva dans quatre styles : Glass, Minimal, Glow et Pixel", texte: "Choisis un style et un fond : tout ton tableau change d’un coup." },
     ],
     choixStyle: "Style du tableau",
-    integrations: "Intégrations", emploi: "Emploi du temps",
+    integrations: "Intégrations",
     s3: ["Tout en un,", "sans changer d'appli."],
-    s3texte: "Ton tableau se branche aux outils que tu utilises déjà : tes cours sur Google Drive, ton agenda, ton emploi du temps, tes notes Notion et ta musique sur Spotify.",
+    s3texte: "Tes cours, ton agenda, tes notes et ta musique arrivent dans ton tableau.",
+    cartes: { "Google Drive": ["Google Drive", "Tes cours en PDF"], "Google Agenda": ["Google Agenda", "Tes rendez-vous"], Notion: ["Notion", "Tes notes et tes tâches"], Spotify: ["Spotify", "Ta playlist"], "Emploi du temps": ["Emploi du temps", "Tes heures de cours"] },
+    s3plans: "La playlist Spotify marche avec tous les plans. Les autres font partie de Worker.",
     gmail: "Gmail est en bêta pour quelques testeurs.",
     bientot: "Bientôt :", et: "et",
   },
@@ -60,9 +62,11 @@ const TXT = {
       { id: "perso", titre: "Customization", alt: "The same Folva board in four styles: Glass, Minimal, Glow and Pixel", texte: "Pick a style and a wallpaper: your whole board changes at once." },
     ],
     choixStyle: "Board style",
-    integrations: "Integrations", emploi: "Class schedule",
+    integrations: "Integrations",
     s3: ["All in one,", "no app switching."],
-    s3texte: "Your board connects to the tools you already use: your classes on Google Drive, your calendar, your class schedule, your Notion notes and your music on Spotify.",
+    s3texte: "Your classes, calendar, notes and music, right in your board.",
+    cartes: { "Google Drive": ["Google Drive", "Your class PDFs"], "Google Agenda": ["Google Calendar", "Your events"], Notion: ["Notion", "Your notes and tasks"], Spotify: ["Spotify", "Your playlist"], "Emploi du temps": ["Class schedule", "Your class times"] },
+    s3plans: "Spotify playlists work on every plan. The others come with Worker.",
     gmail: "Gmail is in beta for a few testers.",
     bientot: "Coming soon:", et: "and",
   },
@@ -75,17 +79,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 // Deuxième partie : components/landing/Tour.tsx. Zvi a sa propre section, la dernière. Textes : TXT.tour.
 
-// Troisième partie (d'après « Integrations Section » de Tailark, vu sur 21st.dev) : une grappe de tuiles en nid d'abeille
-// (2, 3, 2) avec Folva au centre, et le texte à droite. Logos officiels en couleur : Google Drive, Google Agenda, Gmail
-// (serveur de marque Google) et Outlook (CDN Microsoft) dans site/landing/logos/ ; Spotify = tracé officiel en vert #1ED760 ;
-// Notion = son logo noir sur blanc. Agenda, Notion, Outlook et l'emploi du temps ne sont PAS encore codés : à construire avant
-// la mise en ligne (memoire.md §55). Ordre des tuiles : rangée du haut, du milieu (Folva au centre), du bas.
-// bientot : pas encore codée ; listée « Bientôt » à côté de Gmail, jamais dans les logos qui défilent (pas de promesse de ce qui n'existe pas).
-// Seules les intégrations qui marchent défilent ; celles à venir sont listées à côté de Gmail.
-const DISPO = INTEGRATIONS.filter((g) => !g.bientot);
+// Troisième partie : components/landing/Eventail.tsx. Sources et règles des logos : components/landing/integrations.tsx.
+// bientot : pas encore ouverte ; citée sous le panneau à côté de Gmail, jamais en carte (pas de promesse de ce qui n'existe pas).
 const A_VENIR = INTEGRATIONS.filter((g) => g.bientot);
-const RANGEES = [0, 1, 2].map((d) => [...DISPO.slice(d), ...DISPO.slice(0, d)]);
-const COPIES = 2; // deux copies couvrent la largeur ; le défilement avance d'une copie
 
 // Données structurées (JSON-LD) pour Google : l'appli et sa FAQ, mot pour mot celle de Fin.tsx.
 // Prix TTC repris de app/[lang]/tarifs/page.tsx (offres() : 0, 7.99, 14.99) : les changer aux deux endroits. Aucune note ni avis (rien d'inventé).
@@ -107,7 +103,6 @@ function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue]
 
 export default async function Page({ params }: PageProps<"/[lang]">) {
   const lang = await langueDe(params), t = TXT[lang];
-  const nom = (g: Integration) => g.nom === "Emploi du temps" ? t.emploi : g.nom;
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
       <DonneesStructurees lang={lang} t={t} />
@@ -136,25 +131,16 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       </section>
 
       <section className="fz-s3" aria-labelledby="fz-s3-titre">
-        <ul className="fz-grappe" aria-label={t.integrations}>
-          {RANGEES.map((rangee, r) => (
-            <li key={r} className="fz-grappe-rangee" aria-hidden={r > 0 || undefined}>
-              <ul className="fz-defile" style={{ ["--duree" as string]: `${[38, 46, 42][r]}s`, ["--copies" as string]: COPIES }}>
-                {Array.from({ length: COPIES }, () => rangee).flat().map((g, i) => (
-                  <li key={i} className="fz-tuile" aria-hidden={i >= rangee.length || undefined}><LogoIntegration g={g} />{!g.src && <span className="fz-masque">{nom(g)}</span>}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-          <li className="fz-tuile fz-tuile-centre"><Logo className="fz-logo" /><span className="fz-masque">Folva</span></li>
-        </ul>
-        <div className="fz-s3-texte">
+        <Eventail titre={t.integrations} cartes={t.cartes}>
           <h2 id="fz-s3-titre">{t.s3[0]}<br /> <Point>{t.s3[1]}</Point></h2>
           <p>{t.s3texte}</p>
-          <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="Logo Gmail" width={20} height={20} loading="lazy" />{t.gmail}</p>
-          <p className="fz-s3-beta fz-s3-bientot"><span className="fz-s3-logos" aria-hidden="true">{A_VENIR.filter((g) => g.src || g.d || g.Icone).map((g) => <LogoIntegration key={g.nom} g={g} />)}</span>
-            {t.bientot} {A_VENIR.map(nom).join(", ").replace(/, ([^,]*)$/, ` ${t.et} $1`)}.</p>
-          <AccountLink className="fz-btn fz-btn-2" acceder={t.acceder}>{t.creer}</AccountLink>
+          <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}</AccountLink>
+        </Eventail>
+        <div className="fz-s3-notes">
+          <p>{t.s3plans}</p>
+          <p><img src="/landing/logos/gmail.png" alt="" width={20} height={20} loading="lazy" />{t.gmail}</p>
+          <p><span className="fz-s3-logos" aria-hidden="true">{A_VENIR.map((g) => <LogoIntegration key={g.nom} g={g} />)}</span>
+            {t.bientot} {A_VENIR.map((g) => g.nom).join(", ").replace(/, ([^,]*)$/, ` ${t.et} $1`)}.</p>
         </div>
       </section>
 
