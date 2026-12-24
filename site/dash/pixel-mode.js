@@ -142,7 +142,6 @@
     let change = null, fige = null;
     try {
       fige = depart ? Object.assign(depart, { inert: true }) : figer();
-      if (depart) depart.style.zIndex = '38'; // sous le calque de pixels, comme la copie figée
       (racine ?? document.body).append(calque);
       // Le vrai changement se fait tout de suite, sous la copie : le mode est à jour même si l'animation est coupée.
       // Sans fondu du fond ni arrivée des widgets, sinon on dessinerait un écran à moitié posé.
@@ -158,6 +157,7 @@
       dessine?.();
       const apres = scene(W, H, racine, depart);
       const petits = reduire(apres, [...NIVEAUX].reverse(), W, H).reverse(); // 48, 24, 12, 6
+      if (depart) depart.style.zIndex = '38'; // sous le calque de pixels, comme la copie figée ; au dernier moment, pour que la barre n'arrive pas avant
       x.imageSmoothingEnabled = false;
       // Ordre d'ouverture : distance au centre, un peu de hasard pour que le bord reste « pixel ».
       const cases = [], cols = Math.ceil(W / GROS), rows = Math.ceil(H / GROS);

@@ -28,34 +28,23 @@ button,input{font:inherit;letter-spacing:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
-/* Le panneau de droite : le nom en haut, un aperçu du tableau (thème Glow) sur un fond peint, la promesse en bas. */
+/* Le panneau de droite : une vague de pixels et le nom en grand. */
 .art{grid-area:1/2;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0;padding:28px;border-radius:20px;overflow:hidden;color:#fff;background:#0f0f10}
 .art>*{position:relative;z-index:1}
-.art .tagline{text-shadow:0 2px 20px rgb(0 0 0/.35)}
 .mark{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:20px;font-weight:600;text-decoration:none}
 /* Comme la landing : les trois traits seuls, à la couleur du texte (blancs sur sombre, noirs sur clair), sans carré derrière. */
 .mark i{display:grid;place-items:center;color:inherit}
 .mark svg{width:26px;height:26px}
-.tagline{font-size:clamp(34px,3.6vw,56px);font-weight:700;line-height:1.05;letter-spacing:-.03em;max-width:11ch}
-.tagline em{font-style:normal} /* même police et même blanc que le reste du titre */
-/* Sur grand écran, l'aperçu du tableau prend la place : la promesse reste pour les lecteurs d'écran.
-   Sur mobile, l'animation est masquée et la promesse reste visible. */
+/* La promesse reste pour les lecteurs d'écran : à l'écran, le nom suffit. */
 /* Grand écran : le nom va tout en haut à gauche de la page, au-dessus du formulaire (choix de Damien, 18 déc.). Sur mobile, le panneau est déjà en haut. */
 @media (min-width:861px){.art .mark{position:fixed;top:36px;left:36px;color:var(--ink)}}
-@media (min-width:861px){.art .tagline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
-.art{background:#0b1a2e url(assets/peint-lagune.jpg) center/cover}
-.apercu{position:absolute!important;inset:0;z-index:0!important;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,150px);gap:16px;align-content:center;padding:clamp(24px,6vw,80px)}
-.apercu .c{display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px;border-radius:26px;color:#fff;box-shadow:0 18px 40px -18px rgb(0 0 0/.45)}
-.apercu span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
-.apercu b{font-size:clamp(24px,2.6vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
-.c-taches{grid-column:span 4;background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
-.c-focus{grid-column:span 2;background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
-.c-cartes{grid-column:span 2;background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
-.c-hab{grid-column:span 4;background:linear-gradient(160deg,#0fb0d2,#0b5a7a)}
-.c-pl{grid-column:span 6;background:linear-gradient(150deg,#f97362,#c2410c 55%,#5b1607)}
-.c-pl b{font-size:clamp(20px,2vw,30px)}
+.art .tagline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.art{background:#0c2f66;container-type:inline-size}
+#vague{position:absolute;left:0;top:0;z-index:0;image-rendering:pixelated}
+.enseigne{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;gap:.24em;font-size:min(17cqw,120px);font-weight:700;letter-spacing:-.05em;line-height:1}
+.enseigne svg{width:.78em;height:.78em}
 /* Le bandeau cookies (ajouté à la fin du body) ne doit pas créer une rangée de grille sous le panneau. */
-body>div:has(>.flowzvi-cookie-ui){position:fixed;left:16px;bottom:16px;z-index:10}
+body>div:empty,body>div:has(>.flowzvi-cookie-ui){position:fixed;left:16px;bottom:16px;z-index:10}
 main{grid-area:1/1;display:grid;place-items:center;padding:32px 16px}
 .panel{width:100%;max-width:380px}
 h1{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.028em}
@@ -89,12 +78,12 @@ form .btn{margin-top:12px}
 @media (max-width:860px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
   .art{grid-area:1/1;min-height:210px;padding:20px}
-  .apercu{display:none}
-  .tagline{font-size:32px;max-width:none}
+  .mark{position:absolute!important;inset:0;width:100%;height:100%;font-size:0} /* le grand nom du panneau sert de lien vers l'accueil */
+  .mark i{display:none}
   main{grid-area:2/1;place-items:start center;padding:24px 8px 40px}
   h1{font-size:30px}
 }
-/* Mode clair (réglage de l'appareil) : mêmes variables, en clair ; le panneau de droite garde son fond peint. */
+/* Mode clair (réglage de l'appareil) : mêmes variables, en clair ; le panneau de droite garde ses couleurs. */
 @media (prefers-color-scheme:light){
   :root{--ink:#1d1d1f;--slate:#6e6e73;--error:#c62828;--ground:#ffffff;--soft:#f2f2f0;--field:#f7f7f5;--field-edge:#d6d6d2}
   .fill:hover{background:#000}
@@ -110,14 +99,9 @@ form .btn{margin-top:12px}
 <body>
 <aside class="art">
   <a class="mark" href="./" aria-label="Folva, accueil"><i><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg></i><span>Folva</span></a>
-  <!-- Damien (19 déc.) : à droite, le vrai tableau en thème Glow sur un fond peint, à la place des pixels qui s'écrivaient en anglais. -->
-  <div class="apercu" aria-hidden="true">
-    <div class="c c-taches"><span>Tâches</span><b>1/4</b></div>
-    <div class="c c-focus"><span>Focus</span><b>25:00</b></div>
-    <div class="c c-cartes"><span>Flashcards</span><b>48</b></div>
-    <div class="c c-hab"><span>Habitudes</span><b>3 j</b></div>
-    <div class="c c-pl"><span>Playlist</span><b>Lofi pour réviser</b></div>
-  </div>
+  <!-- Damien (24 déc.) : une vague de pixels de plusieurs couleurs avec le nom Folva ; dash/vague.js. -->
+  <canvas id="vague" aria-hidden="true"></canvas>
+  <div class="enseigne" aria-hidden="true" translate="no"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>Folva</div>
   <p class="tagline">Tes outils, au <em>même endroit</em></p>
 </aside>
 
@@ -166,6 +150,7 @@ form .btn{margin-top:12px}
   </div>
 </main>
 
+<script src="dash/vague.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script>
 // Clé publique par conception : ce sont les règles de sécurité de la base qui protègent les données.

@@ -10,15 +10,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon écran — Folva</title>
 <style>
-#dashboard-entrance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;background:#fff;color:var(--brand-ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#dashboard-entrance canvas{position:absolute;inset:0;width:100%;height:100%}
-#dashboard-entrance .brand-lockup{font-size:clamp(42px,13vw,51px);white-space:nowrap}
-/* Le logo est dessiné en pixels dans le canvas, à la place du svg (gardé invisible pour la mise en page : 12 × 8 cases). */
-#dashboard-entrance svg{visibility:hidden;width:calc(33em / 17);height:calc(22em / 17)}
-#dashboard-entrance:not([data-playing]) span{opacity:0}
-@media (min-width:728px){#dashboard-entrance .brand-lockup{font-size:62px}}
+#dashboard-entrance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;background:#0d0d0e;color:#fff;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#dashboard-entrance canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
+#dashboard-entrance .brand-lockup{font-size:clamp(52px,17vw,68px);white-space:nowrap}
+#dashboard-entrance .brand-lockup{position:relative;display:flex;align-items:center;gap:.24em;color:#fff;font-weight:700;letter-spacing:-.05em;line-height:1}
+#dashboard-entrance svg{width:.78em;height:.78em}
+@media (min-width:728px){#dashboard-entrance .brand-lockup{font-size:104px}}
 @media (prefers-reduced-motion:reduce){#dashboard-entrance{display:none}}
 </style>
+<script src="dash/vague.js"></script>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f1f2f4">
@@ -1077,60 +1077,35 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 </div>
 <script>
 (() => {
-  // Entrée « version A » (choisie par Damien le 21 déc., planche Ouverture du canvas) : des pixels épars se rassemblent
-  // en logo Folva, le logo scintille tant que le compte charge, puis le tableau s'ouvre du milieu en pixels (dash/pixel-mode.js).
+  // Entrée (Damien, 24 déc.) : la vague de pixels de la page de connexion, dans une palette au hasard, avec le nom Folva ;
+  // elle bouge tant que le compte charge, puis le tableau s'ouvre du milieu en pixels (dash/pixel-mode.js).
   // Le reste du code appelle window.folvaEntree(true) quand le tableau est affiché, (false) pour un autre écran (funnel, erreur).
   const layer = document.getElementById('dashboard-entrance');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let fini = false;
-  const retirer = () => { fini = true; layer.remove(); };
-  if (motion.matches || !layer.animate) { retirer(); window.folvaEntree = () => {}; return; }
+  let arreter = () => {};
+  const retirer = () => { fini = true; arreter(); layer.remove(); };
+  if (motion.matches || !layer.animate || !window.folvaVague) { retirer(); window.folvaEntree = () => {}; return; }
 
-  const mark = layer.querySelector('svg'), mot = layer.querySelector('span');
-  mot.style.opacity = 0;
-  const c = document.createElement('canvas'), x = c.getContext('2d');
-  layer.prepend(c);
-  const W = innerWidth, H = innerHeight, DPR = devicePixelRatio || 1;
-  c.width = W * DPR; c.height = H * DPR; x.scale(DPR, DPR);
-  const r0 = mark.getBoundingClientRect(), P = r0.width / 12, T = P * .75;
-  const GRIS = ['#dcdcd9', '#c9c9c6', '#ececea'], NOIR = '#111';
-  let g = 11;
-  const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
-  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-  // Le logo en cases : trois barres de 12, 8 et 4 cases, 2 de haut.
-  const LOGO = [];
-  for (const [lg, y0] of [[12, 0], [8, 3], [4, 6]]) for (let y = y0; y < y0 + 2; y++) for (let k = 0; k < lg; k++) LOGO.push([k, y]);
-  const n = Math.round(Math.min(140, W * H / 9000));
-  const pts = Array.from({ length: Math.max(n, LOGO.length + 20) }, (_, i) => ({
-    x: Math.floor(r() * W / P) * P, y: Math.floor(r() * H / P) * P,
-    ton: GRIS[Math.floor(r() * 3)], vif: r() < .1, d: r() * 380, cible: LOGO[i] ?? null,
-  }));
-  const carre = (X, Y, coul, a) => { x.globalAlpha = a; x.fillStyle = coul; x.beginPath(); x.roundRect(X + (P - T) / 2, Y + (P - T) / 2, T, T, P * .15); x.fill(); };
-  const t0 = performance.now();
-  const image = now => {
-    if (fini || !layer.isConnected) return;
-    const t = now - t0;
-    x.clearRect(0, 0, W, H);
-    for (const p of pts) {
-      const u = ease((t - p.d) / 900);
-      if (!p.cible) { carre(p.x, p.y, p.vif ? NOIR : p.ton, Math.max(0, 1 - u * 1.4)); continue; }
-      // Posé, il scintille : une vague claire passe sur le logo toutes les 1,2 s.
-      const vague = t > 1300 ? Math.max(0, 1 - Math.abs(((t - 1300) % 1200) / 1200 * 20 - p.cible[0] - p.cible[1] * .5) / 3) : 0;
-      carre(p.x + (r0.left + p.cible[0] * P - p.x) * u, p.y + (r0.top + p.cible[1] * P - p.y) * u, u < 1 && !p.vif ? p.ton : NOIR, 1 - vague * .55);
-    }
-    x.globalAlpha = 1;
-    mot.style.opacity = ease((t - 900) / 500);
-    requestAnimationFrame(image);
-  };
+  // Au hasard, mais jamais deux fois de suite la même.
+  let palette = Math.floor(Math.random() * (window.folvaVague.nombre - 1));
+  try {
+    const avant = localStorage.getItem('flowzvi:vague');
+    if (avant !== null && palette >= +avant) palette++;
+    localStorage.setItem('flowzvi:vague', palette);
+  } catch {}
+  const t0 = performance.now(), toile = document.createElement('canvas');
+  layer.prepend(toile);
+  arreter = window.folvaVague(toile, { palette, fil: true, taille: l => l < 728 ? Math.ceil(l / 16) : 48 }); // 48 px : les mêmes carrés que l'ouverture du tableau
+  layer.querySelector('.brand-lockup').animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.7,.1,1)' });
   layer.dataset.playing = '';
-  requestAnimationFrame(image);
 
-  // Le logo se forme toujours en entier (1,3 s) ; ensuite l'entrée part dès que l'écran est prêt, jamais de faux délai.
+  // La vague se voit au moins 1,3 s ; ensuite l'entrée part dès que l'écran est prêt, jamais de faux délai.
   const MIN = 1300;
   const fondu = () => {
     if (fini) return;
     fini = true;
-    layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-out' }).finished.finally(() => layer.remove());
+    layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: 'ease-out' }).finished.finally(retirer);
   };
   const secours = setTimeout(fondu, 12000);
   let demande = false;
