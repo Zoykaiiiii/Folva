@@ -76,6 +76,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
 
   function dessiner() {
     const auj = Q.aujourdhui(), duMois = lignes.filter(l => l.jour >= mois && l.jour <= dernier(mois));
+    body.releve = etat === 'ok' ? { mois, lignes: duMois } : null; // lu par la carte des thèmes (dash/themes.js)
     const courant = mois === auj.slice(0, 7) + '-01';
     moisNom.textContent = Q.moisLabel(mois);
     suiv.disabled = mois >= auj.slice(0, 7) + '-01';

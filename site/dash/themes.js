@@ -31,7 +31,7 @@
   const vitrer = node => {
     if (theme() !== 'glass') return;
     const clair = document.documentElement.dataset.theme !== 'dark';
-    for (const n of [node, ...node.querySelectorAll('*')]) for (const k of ['style', 'fill', 'stroke']) {
+    for (const n of [node, ...node.querySelectorAll('*')]) if (!n.closest('.q-brut')) for (const k of ['style', 'fill', 'stroke']) { // q-brut : les couleurs de la personne, jamais reteintées
       const v = n.getAttribute(k);
       if (v && COULEUR.test(v)) n.setAttribute(k, v.replace(COULEUR, c => verre(c, clair)));
       COULEUR.lastIndex = 0;
@@ -47,7 +47,13 @@
   // Pixel : une grille de cases de 5 px (4 px pleins), calée sur la taille réelle de la face.
   // Pixels de couleur (OR) : ils scintillent en vague de gauche à droite. Le retard suit l'horloge, pas le dessin :
   // une carte redessinée chaque seconde (Heure) ne relance pas l'animation.
-  const px = (w, h, draw) => { let out = ''; const t0 = Date.now() % 3200; const put = (x, y, f) => { x = Math.round(x); y = Math.round(y); out += `<rect x="${x * 5}" y="${y * 5}" width="4" height="4" fill="${f}"${f === OR ? ` class="t-or" style="animation-delay:${-(t0 + (3200 - (x * 90 + y * 40) % 3200)) % 3200}ms"` : ''}/>`; }; draw(put, Math.floor(w / 5), Math.floor(h / 5)); return svg(w, h, out); };
+  // Un tracé par couleur, pas une balise par pixel : l'ambre se partage en seize groupes décalés, la vague reste et le navigateur souffle.
+  const px = (w, h, draw) => {
+    const cases = new Map(), groupes = new Map(), t0 = Date.now() % 3200;
+    draw((x, y, f) => { x = Math.round(x); y = Math.round(y); const c = `${x},${y}`; cases.delete(c); cases.set(c, [x, y, f]); }, Math.floor(w / 5), Math.floor(h / 5));
+    for (const [x, y, f] of cases.values()) { const g = f === OR ? Math.floor(((x * 90 + y * 40) % 3200 + 3200) % 3200 / 200) : f; groupes.set(g, `${groupes.get(g) ?? ''}M${x * 5} ${y * 5}h4v4h-4z`); }
+    return svg(w, h, [...groupes].map(([g, d]) => (typeof g === 'number' ? `<path class="t-or" fill="${OR}" style="animation-delay:${-(t0 + 3200 - g * 200) % 3200}ms" d="${d}"/>` : `<path fill="${g}" d="${d}"/>`)).join(''));
+  };
   const anneauPx = (put, cx, cy, r, part, on, off) => { for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const d = Math.hypot(x - cx, y - cy); if (d > r - 1.6 && d <= r) { const a = (Math.atan2(x - cx, -(y - cy)) + 2 * Math.PI) % (2 * Math.PI); put(x, y, a < 2 * Math.PI * part ? on : off); } } };
   let fid = 0;
   const anneau = (cx, cy, r, ep, part, coul, lum) => { const L = 2 * Math.PI * r, id = `fl${++fid}`; return `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgb(255 255 255/.13)" stroke-width="${ep}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${coul}" stroke-width="${ep}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})" filter="url(#${id})" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${lum}" stroke-width="${ep * .6}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})"/>`; };
@@ -772,7 +778,7 @@
 
   // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
   // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
-  // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu : leur bouton ou leur toile servent dès la carte.
+  // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu quand la carte est trop petite pour un dessin.
   const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'abos', 'ambiances'];
   const simple = ctx => {
     const etat = () => ({ titre: ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent.trim() ?? '', meta: ctx.meta?.textContent.trim() ?? '' });
@@ -890,6 +896,522 @@
     bonjourStop = () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); };
   };
 
+  // Chill et Quotidien dans les quatre styles. Canvas validé par Damien le 24 déc. 2026 (maquette/widgets-dessines/gen.cjs) :
+  // le graphique vient des vraies données. `verre` (Glass), `ev` (Minimal Dark), `pixel` et `glow` : moyen et grand ;
+  // `pv`, `pm`, `pp` et `pg` : les mêmes en petit, un seul dessin et un seul chiffre.
+  {
+    ICO.cart = '<path d="M3 4h2.5l2 11H18l2-8H6.5"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>';
+    ICO.euro = '<path d="M18 6.5a7 7 0 100 11M3.5 10.5h9M3.5 14h8"/>';
+    ICO.fork = '<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 6-4 10h4"/>';
+    ICO.mic = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>';
+    ICO.reglages = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
+    ICO.drop = '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>';
+    ICO.tan = '<path d="M4 20h16L12 6zM12 6v14"/>';
+    ICO.plus = '<path d="M12 5v14M5 12h14"/>';
+    const trait = (d, c, ep) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${ep}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const signe = (n, t) => Object.assign(svg(24, 24, `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[n] ?? ICO_SON[n]}</g>`), { style: `width:${t}px;height:${t}px;flex:none` });
+    const rondBtn = (nom, icone, taille, style, fn) => { const b = bouton('', fn, 'q-rond'); b.ariaLabel = nom; b.style.cssText = `width:${taille}px;height:${taille}px;${style}`; b.append(signe(icone, Math.round(taille * .4))); return b; };
+    const bas = (gros, sous) => { const d = g('q-bas', ''); d.append(el('b', '', gros), el('span', '', sous)); return d; };
+    const titre = (t, s) => [ttl(t), ...(s ? [k(s, 'left:22px;top:43px;right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')] : [])];
+    const pluriel = (n, un, des = `${un}s`) => (n > 1 ? des : un);
+    const euros = c => (c / 100).toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+    const ouvrir = (ctx, t = 'Ajouter') => bouton(t, () => ctx.open?.());
+    const ENC = '#1a1a1a', PALETTE = [OR, '#efb949', ...GRIS, ENC, '#f7f7f5'];
+    const bloc = (put, x, y, l, h, f) => { for (let i = 0; i < l; i++) for (let j = 0; j < h; j++) put(x + i, y + j, f); };
+    const CHIFFRES = ['01110100011000110001100011000101110', '00100011000010000100001000010001110', '01110100010000100110010001000011111', '11110000010000101110000010000111110', '00010001100101010010111110001000010', '11111100001111000001000011000101110', '00110010001000011110100011000101110', '11111000010001000100010000100001000', '01110100011000101110100011000101110', '01110100011000101111000010001001100'];
+    const nomP = (t, style) => mono(t, `left:16px;top:16px;font-size:14px;${style ?? ''}`);
+    const tagP = (a, b) => { const t = tag(a, b); t.style.cssText = 'top:auto;bottom:14px'; return t; };
+    // Une vraie image (photo, dessin, coloriage) relue case par case, dans les gris et l'ambre de Pixel. Le résultat est gardé : une carte redessinée ne clignote pas.
+    const trames = new Map();
+    const tramer = (cle, source, x, y, L, H, lireCase) => {
+      const c = Object.assign(document.createElement('canvas'), { width: L * 5, height: H * 5, className: 'q-brut q-trame' });
+      c.style.cssText = `left:${x * 5}px;top:${y * 5}px;width:${L * 5}px;height:${H * 5}px`;
+      const poser = cases => { const g2 = c.getContext('2d'); cases.forEach((f, i) => { if (f) { g2.fillStyle = f; g2.fillRect(i % L * 5, Math.floor(i / L) * 5, 4, 4); } }); };
+      const id = `${cle}|${L}|${H}`;
+      if (cle && trames.has(id)) { poser(trames.get(id)); return c; }
+      const lireImage = im => {
+        const z = 4, t = Object.assign(document.createElement('canvas'), { width: L * z, height: H * z }), g2 = t.getContext('2d', { willReadFrequently: true }), l = im.naturalWidth || im.width, h = im.naturalHeight || im.height, q = Math.max(L * z / l, H * z / h);
+        g2.drawImage(im, (L * z - l * q) / 2, (H * z - h * q) / 2, l * q, h * q);
+        const d = g2.getImageData(0, 0, L * z, H * z).data, cases = [];
+        for (let i = 0; i < L * H; i++) { const px4 = []; for (let j = 0; j < z * z; j++) { const o = ((Math.floor(i / L) * z + Math.floor(j / z)) * L * z + i % L * z + j % z) * 4; px4.push([d[o], d[o + 1], d[o + 2], d[o + 3]]); } cases.push(lireCase(px4)); }
+        if (trames.size > 40) trames.clear();
+        if (cle) trames.set(id, cases); // sans clé : le dessin change, on le relit à chaque fois
+        poser(cases);
+      };
+      const essai = im => { try { lireImage(im); } catch { /* image d'un autre site : la case reste vide */ } };
+      if (typeof source !== 'string') essai(source);
+      else { const im = new Image(); im.onload = () => essai(im); im.src = source; }
+      return c;
+    };
+    const proche = ([a, b, c]) => PALETTE.map(f => [lire(f).slice(0, 3).reduce((t, v, i) => t + (v - [a, b, c][i]) ** 2, 0), f]).sort((x, y) => x[0] - y[0])[0][1];
+    // Photo : la lumière en quatre gris, les tons chauds en ambre.
+    const casePhoto = l => { const [a, b, c] = [0, 1, 2].map(i => l.reduce((t, v) => t + v[i], 0) / l.length), lum = (a * .3 + b * .59 + c * .11) / 255; return a - c > 45 ? (lum > .5 ? '#efb949' : OR) : GRIS[lum > .62 ? 0 : lum > .42 ? 1 : lum > .22 ? 2 : 3]; };
+    const photoP = (id, x, y, L, H) => { const f = WALLPAPERS.find(q => q.id === id)?.file; return f ? [tramer(`fond ${id}`, `assets/${f}`, x, y, L, H, casePhoto)] : [px(350, 350, put => bloc(put, x, y, L, H, GRIS[1]))]; };
+    const labG = (t, c) => g('t-labl', t, `opacity:1;color:${c}`);
+    const piedG = (t, c) => g('t-foot q-pied', t, `color:${c}`);
+    const lueur = (markup, c) => `<g class="q-lueur" style="--l:${c}">${markup}</g>`;
+    const anneauG = (cx, cy, r, part, c, ep) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="${ep}"/>${part > 0 ? lueur(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${ep}" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * r * part} 999" transform="rotate(-90 ${cx} ${cy})"/>`, c) : ''}`;
+    const discG = (cx, cy, l) => l.map(x => `<circle cx="${cx}" cy="${cy}" r="${x}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="5"/>`).join('') + lueur(trait(`M${cx - l[0]} ${cy}A${l[0]} ${l[0]} 0 0 1 ${cx} ${cy - l[0]}`, '#fff', 6), '#fff');
+    const orbe = (txt, x, y, d, encre) => g('q-orbe', txt, `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;color:${encre};font-size:${Math.round(d * .36)}px`);
+    const boutonG = (nom, ico, x, y, d, encre, fn) => { const b = rondBtn(nom, ico, d, `left:${x - d / 2}px;top:${y - d / 2}px;color:${encre}`, fn); b.classList.add('q-orbe'); return b; };
+    const invisible = (nom, style, fn) => { const b = bouton('', fn, 'q-nu'); b.ariaLabel = nom; b.style.cssText = style; return b; };
+    const vide = (ctx, nom, ico, phrase) => ({
+      pixel: (w, h) => [px(w, h, (put, W) => { for (let x = 3; x + 8 <= W; x += 11) cadre(put, x, 9, 8, 8, GRIS[1], 2); }), nomP(nom), big('0'), bouton('Ajouter ▸', () => ctx.open?.())],
+      pp: (w, h) => [px(w, h, (put, W) => { for (let x = 3; x + 7 <= W; x += 9) cadre(put, x, 9, 7, 7, GRIS[1], 2); }), nomP(court(nom, 14), 'left:13px;font-size:12px'), big('0'), bouton('Ajouter', () => ctx.open?.())],
+      glow: () => [labG(nom, 'rgba(255,255,255,.85)'), g('t-big2', '0'), piedG(phrase, 'rgba(255,255,255,.85)'), ouvrir(ctx)],
+      pg: () => [labG(nom.replace('Mes ', ''), 'rgba(255,255,255,.85)'), g('t-big2', '0'), ouvrir(ctx)],
+      pv: () => [ttl(Q0(nom.replace('Mes ', ''))), k(phrase, 'left:18px;right:14px;top:42px'), ouvrir(ctx)],
+      pm: () => [lab(ico, Q0(nom.replace('Mes ', ''))), gros(0), bouton('Ajouter', () => ctx.open?.(), 't-go e-pill')],
+      verre: () => [...titre(nom, phrase), ouvrir(ctx)],
+      ev: () => [lab(ico, nom), gros(0), k(phrase, 'left:20px;top:94px'), bouton('Ajouter', () => ctx.open?.(), 't-go e-pill')],
+    });
+    const photo = (id, style) => {
+      const f = WALLPAPERS.find(x => x.id === id)?.file, d = g('q-brut q-photo', '', style);
+      d.style.backgroundImage = f ? `url("assets/${f}")` : 'linear-gradient(150deg,#5b6270,#23262d)';
+      return d;
+    };
+
+    const Q2 = {
+      aujourdhui: ctx => {
+        const liste = s => [...ctx.body.querySelectorAll(`.q-sec-${s} li`)];
+        const coche = (li, c) => { const i = li.querySelector('input'); return { t: li.querySelector('.q-titre')?.textContent ?? '', i, ok: !!i?.checked, c }; };
+        const minutes = t => { const m = /(\d+) h (\d+)/.exec(t); return m ? +m[1] * 60 + +m[2] : null; };
+        const rangs = (s, n) => {
+          const [un, ...reste] = [...s.faire.filter(x => x.type === 't')];
+          const l = [un, ...s.faire.filter(x => x.type === 'r'), ...reste, ...s.faire.filter(x => x.type === 'h')].filter(Boolean).slice(0, n);
+          return l.map(x => {
+            const b = x.i && !x.i.disabled ? bouton('', () => x.i.click(), 't-tache') : g('t-tache', '');
+            if (x.i && !x.i.disabled) b.ariaLabel = `Cocher : ${x.t}`;
+            b.append(el('i', x.c ? `box-shadow:inset 0 0 0 2px ${x.c}` : ''), el('span', '', x.t), ...(x.h ? [el('small', '', x.h)] : []));
+            return b;
+          });
+        };
+        return {
+          etat: () => {
+            if (!ctx.body.querySelector('.q-auj')) return null;
+            const demain = /^Demain/.test(ctx.body.querySelector('.choices [aria-pressed=true]')?.textContent ?? ''), now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+            const l = [...liste('retard').map(x => ({ ...coche(x, R), type: 't' })), ...liste('taches').map(x => ({ ...coche(x, B), type: 't' })),
+              ...liste('agenda').map(x => { const h = x.querySelector('.q-when')?.textContent ?? '', [d, f] = h.split(' – '), fin = minutes(f ?? d); return { t: x.querySelector('.q-titre')?.textContent ?? '', h: d.replace(/ h 00$/, ' h').replace('Toute la journée', ''), ok: !demain && fin !== null && !/^Dès/.test(d) && fin < m, c: R, type: 'r' }; }),
+              ...liste('habitudes').map(x => ({ ...coche(x, V), type: 'h' }))];
+            const d = new Date(now); d.setDate(d.getDate() + demain);
+            return { nom: demain ? 'Demain' : "Aujourd'hui", num: d.getDate(), faire: l.filter(x => !x.ok), fait: l.filter(x => x.ok).length };
+          },
+          ...(() => {
+            const date = (s, w, h, z, x0) => px(w, h, put => [...String(s.num)].forEach((c, n) => [...CHIFFRES[c]].forEach((b, i) => { if (b === '1') for (let q = 0; q < z * z; q++) { const y = Math.floor(i / 5) * z + Math.floor(q / z); put(x0 + n * 6 * z + i % 5 * z + q % z, 4 + y, y >= 7 * z * (1 - s.fait / Math.max(1, s.fait + s.faire.length)) ? OR : GRIS[0]); } })));
+            const nus = (s, n) => rangs(s, n).map(b => { b.querySelector('i').style.boxShadow = ''; return b; });
+            const part = s => s.fait / Math.max(1, s.fait + s.faire.length), reste = s => (s.faire.length ? pluriel(s.faire.length, 'reste', 'restent') : s.fait ? 'tout est fait' : 'rien de prévu');
+            return {
+              // Pixel : la date du jour se remplit d'ambre à mesure que tu coches.
+              pixel: (s, w, h) => { const gd = h > 300, l = g('t-liste', '', gd ? 'left:16px;top:200px' : `left:${(5 + 11 * 3) * 5}px`); l.append(...nus(s, Math.max(1, Math.floor((h - (gd ? 250 : 72)) / 28)))); return [date(s, w, h, gd ? 5 : 3, 3), l, big(String(s.faire.length)), tagP(s.nom, reste(s))]; },
+              glow: (s, w, h) => { const gd = h > 300, l = g('t-gliste', '', `left:20px;top:46px;right:${gd ? 20 : 146}px`), x = gd ? w / 2 : w - 74, y = gd ? h * .67 : h / 2; l.append(...nus(s, Math.max(1, Math.floor((gd ? y - 122 : h - 82) / 30)))); return [svg(w, h, anneauG(x, y, gd ? 66 : 46, part(s), '#ffe0b0', gd ? 14 : 10)), labG(s.nom, '#ffd0b8'), l, g('q-centre', String(s.faire.length), `left:${x - 46}px;width:92px;top:${y - 20}px;font-size:28px`), piedG(s.fait ? `${s.fait} déjà ${pluriel(s.fait, 'fait')}` : reste(s), '#ffd0b8')]; },
+              pv: s => [g('q-date', String(s.num)), ttl(s.nom), bulle(String(s.faire.length), s.faire.length ? pluriel(s.faire.length, 'RESTE', 'RESTENT') : 'À FAIRE', 'left:18px;bottom:18px;width:64px;height:64px;flex-direction:column;font-size:19px')],
+              pm: s => { const n = s.faire.length + s.fait; return [lab('sun', s.nom), gros(s.faire.length, n ? `/${n}` : ''), k(s.faire.length ? 'à faire' : reste(s), 'left:16px;bottom:14px'), caps(remplir(Math.max(1, Math.min(n, 7)), part(s)), '', 'left:16px;right:16px;top:98px;height:36px;gap:6px')]; },
+              pp: (s, w, h) => [date(s, w, h, 2, 5), big(String(s.faire.length)), tagP(s.nom, reste(s))],
+              pg: (s, w, h) => [svg(w, h, anneauG(w / 2, h / 2 + 3, 42, part(s), '#ffe0b0', 9)), labG(s.nom, '#ffd0b8'), g('q-centre', String(s.faire.length), `left:0;right:0;top:${h / 2 - 17}px;font-size:30px`), piedG(s.faire.length ? 'à faire' : reste(s), '#ffd0b8')],
+            };
+          })(),
+          verre: (s, w, h) => {
+            const n = s.faire.length, bloc = g('t-gliste', '', 'left:22px;top:52px;right:100px');
+            bloc.append(...rangs(s, Math.max(1, Math.floor((h - 92) / 32))));
+            return [g('q-date', String(s.num), `font-size:${Math.min(300, h * 1.18)}px`), ttl(s.nom), n ? bloc : k(s.fait ? 'Tout est fait.' : 'Rien de prévu.', 'left:22px;top:48px'),
+              ...(s.fait ? [k(`${s.fait} déjà ${pluriel(s.fait, 'fait')}`, 'left:22px;bottom:17px')] : []), ...(n ? [bulle(String(n), pluriel(n, 'RESTE', 'RESTENT'), 'right:18px;bottom:18px;width:72px;height:72px;flex-direction:column;font-size:22px')] : [])];
+          },
+          ev: (s, w, h) => {
+            const n = s.faire.length, tout = n + s.fait, bloc = g('t-gliste', '', `left:${Math.round(w * .46)}px;top:46px;right:14px`);
+            bloc.append(...rangs(s, Math.max(1, Math.floor((h - 60) / 32))).map(b => { b.querySelector('i').style.boxShadow = ''; return b; }));
+            return [lab('sun', s.nom), gros(n, tout ? `/${tout}` : ''), k(n ? 'à faire' : s.fait ? 'tout est fait' : 'rien de prévu', 'left:20px;top:100px'), ...(tout ? [caps(remplir(Math.min(tout, 7), s.fait / tout), '', `left:20px;width:${Math.round(w * .46 - 40)}px;bottom:20px;height:30px;gap:6px`)] : []), bloc];
+          },
+        };
+      },
+
+      courses: ctx => {
+        const nuage = (s, rangees, style) => { const d = g('q-nuage', '', `${style};max-height:${rangees * 37 - 7}px`); d.append(...s.l.map(x => Object.assign(el('span', '', court(x.n, 22)), { className: x.ok ? 'pris' : '' }))); return d; };
+        const v = vide(ctx, 'Courses', 'cart', 'Ta liste est vide');
+        return {
+          etat: () => { if (typeof coursesNettoyer !== 'function') return null; const l = coursesNettoyer(ctx.peer('courses')).items; return { l: [...l.filter(x => !x.ok), ...l.filter(x => x.ok)], n: l.filter(x => !x.ok).length }; },
+          vide: v,
+          ...(() => {
+            // Une case par article, pleine une fois l'article pris.
+            const cases = (put, s, W, rangees, y0) => { for (const t of rangees > 30 ? [13, 7, 5, 4, 3, 2] : [7, 5, 4, 3, 2]) { const col = Math.floor((W - 4) / (t + 2)), lig = Math.ceil(s.l.length / col); if (lig * (t + 2) > rangees && t > 2) continue; [...s.l.filter(x => x.ok), ...s.l.filter(x => !x.ok)].slice(0, col * Math.floor(rangees / (t + 2))).forEach((x, i) => { const a = 3 + i % col * (t + 2), b = y0 + Math.floor(i / col) * (t + 2); if (x.ok) bloc(put, a, b, t, t, OR); else cadre(put, a, b, t, t, GRIS[3]); }); return y0 + Math.min(lig, Math.floor(rangees / (t + 2))) * (t + 2); } };
+            const reste = s => (s.n ? 'à prendre' : 'tout est pris');
+            return {
+              pixel: (s, w, h) => { let y; const d = px(w, h, (put, W) => { y = cases(put, s, W, h > 300 ? 32 : 9, 3) * 5 + 4; }), noms = g('q-noms', '', `top:${y}px;max-height:${Math.floor((h - y - 48) / 21) * 21}px`); noms.append(...s.l.filter(x => !x.ok).slice(0, 24).map(x => el('span', '', x.n))); return [d, noms, big(`${s.n}/${s.l.length}`), tagP('Courses', reste(s))]; },
+              glow: (s, w, h) => { const b = g('q-reste', '', ''); b.append(el('span', '', reste(s)), el('b', '', String(s.n))); return [labG('Courses', '#a7f3c4'), nuage(s, Math.max(1, Math.floor((h - 92) / 37)), 'left:20px;right:16px;top:46px'), b]; },
+              pv: s => [ttl('Courses'), nuage({ l: s.l.filter(x => !x.ok).map(x => ({ n: court(x.n, 14) })) }, 2, 'left:16px;right:10px;top:46px'), bulle(String(s.n), '', 'right:12px;bottom:12px;width:54px;height:54px;font-size:19px')],
+              pm: s => [lab('cart', 'Courses'), gros(s.n, `/${s.l.length}`), k(reste(s), 'left:16px;bottom:14px'), caps(remplir(Math.min(s.l.length, 7), 1 - s.n / s.l.length), '', 'left:16px;right:16px;top:98px;height:36px;gap:5px')],
+              pp: (s, w, h) => [px(w, h, (put, W, H) => cases(put, s, W, H - 13, 3)), big(`${s.n}/${s.l.length}`), tagP('Courses', reste(s))],
+              pg: s => { const l = g('q-pile', ''); l.append(...s.l.filter(x => !x.ok).slice(0, 2).map(x => el('span', '', court(x.n, 11)))); return [labG('Courses', '#a7f3c4'), g('t-big2', String(s.n), 'font-size:60px;top:34px'), l, piedG(reste(s), '#a7f3c4')]; },
+            };
+          })(),
+          verre: (s, w, h) => (!s.l.length ? v.verre() : [ttl('Courses'), nuage(s, Math.max(1, Math.floor((h - (h < 190 ? 62 : 120)) / 37)), `left:20px;right:${h < 190 ? 92 : 18}px;top:54px`), bulle(String(s.n), 'À PRENDRE', 'right:14px;bottom:14px;width:70px;height:70px;flex-direction:column;font-size:22px')]),
+          ev: (s, w, h) => (!s.l.length ? v.ev() : [lab('cart', 'Courses'), gros(s.n, `/${s.l.length}`), k(s.n ? 'à prendre' : 'tout est pris', 'left:20px;top:100px'), nuage(s, Math.max(1, Math.floor((h - 62) / 37)), 'left:128px;right:14px;top:48px')]),
+        };
+      },
+
+      depenses: ctx => {
+        const jours = s => { const n = new Date(+s.mois.slice(0, 4), +s.mois.slice(5, 7), 0).getDate(), j = Array(n).fill(0); for (const l of s.lignes) if (l.devise === Q.DEVISE) j[+l.jour.slice(8) - 1] += l.cents; return j; };
+        const lire = s => { const j = jours(s), auj = Q.aujourdhui(), ici = auj.slice(0, 7) === s.mois.slice(0, 7), fin = ici ? +auj.slice(8) : j.length; return { j, ici, fin, total: j.reduce((a, b) => a + b, 0), jour: ici ? j[fin - 1] : 0, n: s.lignes.length }; };
+        const sous = d => (d.ici ? `${euros(d.jour)} € aujourd'hui` : `${d.n} ${pluriel(d.n, 'dépense')}`);
+        // Le total qui monte depuis le 1er, adouci : un point tous les cinq jours environ.
+        const courbe = (s, x0, x1, y0, haut, n) => {
+          const pas = (x1 - x0) / n, max = Math.max(1, s.total);
+          let c = 0; const tous = s.j.slice(0, s.fin).map((v, i) => { c += v; return [x0 + (i + 1) * pas, y0 - c / max * (y0 - haut)]; });
+          const q = [[x0, y0], ...tous.filter((_, i) => i % 5 === 4 && i < tous.length - 3), tous.at(-1)], [x, y] = q.at(-1);
+          return { x, y, d: q.map(([a, b], i) => { if (!i) return `M${a} ${b}`; const [u, v] = q[i - 1], m = (a - u) / 2; return `C${u + m} ${v} ${a - m} ${b} ${a} ${b}`; }).join('') };
+        };
+        // Quatorze jours au plus, jusqu'à aujourd'hui : en petit, le mois entier serait illisible.
+        const derniers = s => s.j.slice(Math.max(0, s.fin - 14), Math.max(14, s.fin));
+        const batons = (w, h, l, auj) => px(w, h, (put, W, H) => { const pas = Math.max(2, Math.floor((W - 4) / l.length)), max = Math.max(1, ...l), x0 = Math.floor((W - pas * l.length) / 2) + 1, y0 = H - 10; l.forEach((v, i) => { const n = v ? Math.max(1, Math.round(v / max * (y0 - 3))) : 1; bloc(put, x0 + i * pas, y0 - n, Math.max(1, pas - 1), n, i === auj ? OR : v ? GRIS[2] : GRIS[0]); }); });
+        const glowC = (s, w, h, x0, x1, y0, haut) => { const { d, x, y } = courbe(s, x0, x1, y0, haut, s.fin); return svg(w, h, `<path d="${d}L${x} ${h}L${x0} ${h}z" fill="rgba(110,215,255,.13)"/>${lueur(trait(d, '#7fdcff', 5), '#4cc8ff')}${lueur(`<circle cx="${x}" cy="${y}" r="7.5" fill="#fff"/>`, '#fff')}`); };
+        return {
+          pixel: (s, w, h) => [batons(w, h, s.j, s.ici ? s.fin - 1 : -1), big(`${euros(s.total)} €`), tagP(s.mois, sous(s))],
+          glow: (s, w, h) => [glowC(s, w, h, w * .48, w - 38, h - 38, 40), labG(s.mois, '#a5e4ff'), g('t-big2', `${euros(s.total)} €`), piedG(sous(s), '#a5e4ff')],
+          pv: (s, w, h) => { const { d, x, y } = courbe(s, 8, w - 16, h * .56, h * .27, s.fin); return [svg(w, h, `<path d="${d}L${x} ${h}L8 ${h}z" fill="${B}" opacity=".16"/>${trait(d, B, 8)}<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".6"/>`), ttl('Dépenses'), bas(`${euros(s.total)} €`, sous(s))]; },
+          pm: s => { const l = derniers(s), max = Math.max(1, ...l); return [lab('euro', 'Dépenses'), gros(euros(s.total), '€', s.total >= 1e6 ? 'font-size:34px' : ''), k(sous(s), 'left:16px;bottom:14px'), caps(l.map(v => (v ? Math.max(.16, v / max) : 0)), '', 'left:16px;right:16px;top:94px;height:42px;gap:4px')]; },
+          pp: (s, w, h) => [batons(w, h, derniers(s), s.ici ? Math.min(13, s.fin - 1) : -1), big(`${euros(s.total)}€`), tagP('Dépenses', s.mois.toLowerCase())],
+          pg: (s, w, h) => [glowC(s, w, h, 0, w - 24, h - 40, h * .43), labG(s.mois, '#a5e4ff'), g('t-big2', `${euros(s.total)} €`), piedG(s.ici ? `+${euros(s.jour)} €` : 'dépenses', '#a5e4ff')],
+          etat: () => { const s = ctx.body.releve; if (!s) return null; return { ...lire(s), mois: Q.fmt(s.mois, { month: 'long' }) }; },
+          verre: (s, w, h) => {
+            const x0 = w * .42, { d, x, y } = courbe(s, x0, w - 10, h - 37, h * .32, s.j.length);
+            return [svg(w, h, `<path d="${d}L${x} ${h}L${x0} ${h}z" fill="${B}" opacity=".16"/>${trait(d, B, 9)}<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" opacity=".6"/>`), ...titre('Dépenses', s.mois), bas(`${euros(s.total)} €`, sous(s))];
+          },
+          ev: (s, w, h) => { const max = Math.max(1, ...s.j); return [lab('euro', 'Dépenses'), gros(euros(s.total), '€'), stat(`${euros(s.ici ? s.jour : Math.max(...s.j))} €`, s.ici ? "aujourd'hui" : 'le plus gros jour'),
+            caps(s.j.map(v => (v ? Math.max(.16, v / max) : 0)), '', `left:20px;right:20px;bottom:34px;height:${Math.max(34, h - 142)}px;gap:3px`), echelle(['1', '8', '15', '22', String(s.j.length)], 'left:20px;right:20px;bottom:14px')]; },
+        };
+      },
+
+      abos: ctx => {
+        const v = vide(ctx, 'Abonnements', 'loop', 'Aucun abonnement suivi');
+        const jourJ = s => (s.j ? `${s.j} j` : '!');
+        const frise = (s, x0, x1, H) => { const X = d => x0 + d / H * (x1 - x0), p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1); return { X, p: p.map(x => ({ x: X(Q.ecart(s.auj, x.date)), q: Math.sqrt(x.cents / max), n: +x.date.slice(8) })) }; };
+        const cinqSemaines = s => { const l = Q.lundi(s.auj), dus = new Set(Q.prevision(s.l, s.auj, Q.plus(l, 34)).map(x => x.date)); return Array.from({ length: 35 }, (_, i) => { const d = Q.plus(l, i); return { un: d === s.un.next, du: dus.has(d), auj: d === s.auj }; }); };
+        const calendrier = (s, w, h) => px(w, h, (put, W, H) => { const t = Math.min(7, Math.floor((W - 4) / 7) - 2, Math.floor((H - 12) / 5) - 1), pas = Math.min(Math.floor((W - 4) / 7), t + 3), pasY = Math.min(t + 2, Math.floor((H - 12) / 5)), x0 = Math.floor((W - 6 * pas - t) / 2); cinqSemaines(s).forEach((d, i) => { const x = x0 + i % 7 * pas, y = 3 + Math.floor(i / 7) * pasY; bloc(put, x, y, t, t, d.un ? OR : d.du ? GRIS[3] : GRIS[0]); if (d.auj) cadre(put, x - 1, y - 1, t + 2, t + 2, ENC); }); });
+        const glowF = (s, w, y, x0, x1, H, d) => { const { X, p } = frise(s, x0, x1, H), x = Math.max(d / 2 + 14, X(s.j)); let libre = x + d / 2 + 4; return { x, points: p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${(d > 66 ? 12 : 9) + (d > 66 ? 16 : 9) * q.q}" fill="${['#c99bff', '#dcbcff', '#b57af5'][i % 3]}"/>`).join(''), dates: p.filter(q => q.x > libre && (libre = q.x + 22)) }; };
+        return {
+          vide: v,
+          pixel: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(s.nom, s.prix)],
+          glow: (s, w, h) => { const y = h * .54, f = glowF(s, w, y, 34, w - 48, Math.max(20, Math.ceil(s.j * 1.15)), 68); return [svg(w, h, trait(`M20 ${y}H${w - 20}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 68, '#4a1a94'), ...f.dates.map(q => g('q-centre', String(q.n), `left:${q.x - 20}px;width:40px;top:${y + 32}px;font-size:12px;line-height:16px;color:#e6ccff`)), piedG(`${s.nom} · ${s.prix}`, '#e6ccff')]; },
+          pv: (s, w, h) => { const y = h * .53, { X, p } = frise(s, 24, w - 24, Math.max(12, Math.ceil(s.j * 1.6))), x = Math.max(44, X(s.j)); return [svg(w, h, trait(`M14 ${y}H${w - 14}`, 'rgba(255,255,255,.14)', 12) + p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${9 + 10 * q.q}" fill="${[B, V, R][i % 3]}" opacity=".85"/>`).join('')), ttl('Abonnements'), bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${x - 29}px;top:${y - 29}px;width:58px;height:58px;flex-direction:column;font-size:18px`), Object.assign(bas(court(s.nom, 16), s.prix), { className: 'q-bas q-mini' })]; },
+          pm: s => { const st = g('e-stat', '', ''), cal = g('q-cal', ''); st.append(el('span', '', court(s.nom, 9)), el('span', '', s.prix)); for (const d of cinqSemaines(s).slice(0, 21)) { const c = el('i', ''); c.className = `${d.un ? 'plein' : d.du ? 'du' : ''}${d.auj ? ' auj' : ''}`; cal.append(c); } return [lab('loop', 'Abonnements'), gros(s.j, 'j'), st, cal]; },
+          pp: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(court(s.nom, 9), s.prix)],
+          pg: (s, w, h) => { const y = h * .52, f = glowF(s, w, y, 14, w - 14, Math.max(12, Math.ceil(s.j * 1.6)), 64); return [svg(w, h, trait(`M0 ${y}H${w}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 64, '#4a1a94'), piedG(s.nom, '#e6ccff')]; },
+          etat: () => {
+            if (typeof abosNettoyer !== 'function') return null;
+            const auj = Q.aujourdhui(), l = abosNettoyer(ctx.peer('abos')).filter(a => a.actif).sort((a, b) => a.next.localeCompare(b.next)), un = l[0];
+            if (!un) return { l };
+            const meme = l.filter(a => a.next === un.next);
+            return { l, auj, un, j: Math.max(0, Q.ecart(auj, un.next)), nom: meme.length > 1 ? `${meme.length} abonnements` : un.nom, prix: Q.totauxTexte(Q.totaux(meme)) };
+          },
+          verre: (s, w, h) => {
+            if (!s.un) return v.verre();
+            const H = Math.max(20, Math.ceil(s.j * 1.15)), X = d => 40 + d / H * (w - 80), y = h * .66, p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1);
+            let libre = X(s.j) + 44;
+            const dates = [], ronds = p.map((x, i) => { const cx = X(Q.ecart(s.auj, x.date)); if (cx >= libre) { dates.push(k(String(+x.date.slice(8)), `left:${cx - 20}px;width:40px;top:${y + 38}px;text-align:center`)); libre = cx + 20; } return `<circle cx="${cx}" cy="${y}" r="${12 + 16 * Math.sqrt(x.cents / max)}" fill="${[B, V, R][i % 3]}" opacity=".85"/>`; }).join('');
+            const b = bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${X(s.j) - 31}px;top:${y - 31}px;width:62px;height:62px;flex-direction:column;font-size:19px`);
+            return [svg(w, h, trait(`M22 ${y}H${w - 22}`, 'rgba(255,255,255,.14)', 14) + (X(s.j) > 60 ? trait(`M22 ${y}H${X(s.j)}`, 'rgba(255,255,255,.3)', 14) : '') + ronds), ...titre('Abonnements', `${s.nom}, ${s.prix}`), b,
+              k(s.j ? Q.dateCourte(s.un.next) : 'à confirmer', `left:${Math.max(4, X(s.j) - 50)}px;width:${X(s.j) < 54 ? 'auto' : '100px'};top:${y + 38}px;text-align:center;font-weight:700;color:#fff`), ...dates];
+          },
+          ev: (s, w, h) => {
+            if (!s.un) return v.ev();
+            // Cinq semaines depuis lundi ; aujourd'hui est cerclé, le prochain prélèvement plein, les suivants plus sombres.
+            const l = Q.lundi(s.auj), dus = new Set(Q.prevision(s.l, s.auj, Q.plus(l, 34)).map(x => x.date)), cal = g('q-cal', '', `grid-auto-rows:${Math.min(26, Math.floor((h - 94) / 5))}px`);
+            for (let i = 0; i < 35; i++) { const d = Q.plus(l, i), c = el('i', ''); c.className = `${d === s.un.next ? 'plein' : dus.has(d) ? 'du' : ''}${d === s.auj ? ' auj' : ''}`; cal.append(c); }
+            return [lab('loop', 'Abonnements'), gros(s.j, 'j'), k(s.j ? `avant ${court(s.nom, 18)}` : `${court(s.nom, 18)}, à confirmer`, 'left:20px;top:100px'), g('e-pied', s.prix, 'left:20px;bottom:17px'), cal];
+          },
+        };
+      },
+
+      repas: ctx => {
+        let noms = null;
+        const tirer = () => { let b = ctx.body.querySelector('.repas-roulette .primary'); if (!b) { vrai(ctx, /^Surprends-moi$/)?.click(); b = ctx.body.querySelector('.repas-roulette .primary'); } b?.click(); };
+        const rouleau = (s, h, serre) => { const d = g(`q-rouleau${serre ? ' serre' : ''}`, '', `top:${h > 300 ? h * .3 : serre ? 40 : 46}px`); d.append(el('span', '', s.avant), el('b', '', s.ici), el('span', '', s.apres)); return d; };
+        const lancer = (s, t, cls) => { const b = bouton(s.tourne ? '…' : t, tirer, cls); b.disabled = s.tourne || !s.n; b.ariaLabel = 'Tirer une recette au sort'; return b; };
+        const tirP = (s, w, h, petit) => { const o = h > 300 ? 90 : 0; return [px(w, h, (put, W) => { const y = 7 + o / 5; cadre(put, 2, y, W - 4, 10, GRIS[3]); bloc(put, 3, y + 4, 1, 2, OR); bloc(put, W - 4, y + 4, 1, 2, OR); }), g('t-mono q-ligne', s.avant, `top:${o + 13}px`), g('t-mono q-ligne q-ici', s.ici, `top:${o + 45}px;font-size:${petit ? '12px;left:25px;right:22px' : '19px'}`), ...(petit ? [] : [g('t-mono q-ligne', s.apres, `top:${o + 90}px`)])]; };
+        const recettes = s => `${s.n.toLocaleString('fr-FR')} recettes`;
+        const petitR = (s, blanc) => { const d = g(`q-rouleau petit${blanc ? ' blanc' : ''}`, '', 'top:39px'); d.append(el('span', '', s.avant), el('b', '', s.ici)); return d; };
+        return {
+          pixel: (s, w, h) => { const b = lancer(s, 'Tirer ▸'); b.style.cssText = 'left:14px;right:auto;bottom:12px'; return [...tirP(s, w, h), b, tagP('Repas', recettes(s))]; },
+          glow: (s, w, h) => { const d = rouleau(s, h, h < 190); d.classList.add('blanc'); return [labG('Repas', '#ffc9b5'), d, piedG(recettes(s), '#ffc9b5'), lancer(s, 'Tirer', 't-go q-voile')]; },
+          pv: s => [ttl('Repas'), petitR(s), lancer(s, 'Tirer')],
+          pm: s => [lab('fork', 'Repas'), petitR(s), lancer(s, 'Tirer au sort', 'q-lien')],
+          pp: (s, w, h) => { const b = lancer(s, 'Tirer ▸'); b.style.cssText = 'left:12px;right:auto;bottom:12px'; return [...tirP(s, w, h, true), b]; },
+          pg: s => [labG('Repas', '#ffc9b5'), petitR(s, true), lancer(s, 'Tirer', 't-go q-voile q-large')],
+          etat: () => {
+            if (typeof repasCharger !== 'function') return null;
+            if (!noms) { noms = []; repasCharger().then(c => { noms = c.recettes.map(r => r.t); }).catch(() => { noms = null; }); }
+            const t = ctx.body.querySelector('.repas-defile,.repas-roulette .book-title')?.textContent, i = Math.max(1, (noms ?? []).indexOf(t)), l = noms?.length ?? 0;
+            const tourne = !!ctx.body.querySelector('.repas-defile');
+            return { ici: t || 'On mange quoi ?', avant: noms?.[t ? i - 1 : Math.floor(l * .3)] ?? '', apres: noms?.[t ? (i + 1) % l : Math.floor(l * .7)] ?? '', n: l, tourne };
+          },
+          verre: (s, w, h) => { const b = bouton(s.tourne ? '…' : 'Tirer', tirer); b.disabled = s.tourne || !s.n; b.ariaLabel = 'Tirer une recette au sort'; return [ttl('Repas'), rouleau(s, h), b]; },
+          ev: (s, w, h) => { const b = bouton('Tirer au sort', tirer, 'q-lien'); b.disabled = s.tourne || !s.n; return [lab('fork', 'Repas'), rouleau(s, h, h < 190), b, ...(s.n ? [k(`${s.n.toLocaleString('fr-FR')} recettes`, 'right:20px;bottom:18px')] : [])]; },
+        };
+      },
+
+      dictee: ctx => {
+        // Le vrai bouton du widget (dash/voice-pill.js) écoute le clavier et le pointeur : on lui envoie la touche Entrée.
+        const pilule = () => ctx.body.querySelector('.dictee-pill button');
+        const parler = () => pilule()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        const onde = n => Array.from({ length: n }, (_, i) => .1 + .9 * Math.sin(Math.PI * i / (n - 1)) ** .8 * (.35 + .65 * Math.abs(Math.sin(i * 2.1 + .6))));
+        const phrase = s => s.erreur || (s.ecoute ? s.live || 'Je t’écoute…' : s.texte ? `« ${s.texte.length > 60 ? `…${s.texte.slice(-58)}` : s.texte} »` : '');
+        const barres = (n, haut, jusque, style) => { const d = g('q-onde', '', style); onde(n).forEach((v, i) => { const b = el('i', `height:${Math.round(Math.max(6, v * haut))}px;animation-delay:${(i % 7) * -.13}s`); b.className = i < jusque * n ? 'on' : ''; d.append(b); }); return d; };
+        const declencheur = (s, taille, style) => { const b = rondBtn(s.ecoute ? 'Terminer la dictée' : 'Dicter', 'mic', taille, style, parler); b.setAttribute('aria-pressed', String(s.ecoute)); b.disabled = !s.pret; return b; };
+        // L'onde de chaque côté du micro : à gauche ce qui est dit, à droite ce qui vient.
+        const micro = (s, w, y, haut, T, marge) => {
+          const larg = w / 2 - marge - T / 2 - 10, n = Math.max(3, Math.floor(larg / 9.75));
+          const demi = (cote, on) => { const d = barres(n * 2, haut, 9, `${cote}:${marge}px;width:${larg}px;top:${y - haut / 2}px;height:${haut}px`); [...d.children].forEach((b, i) => { b.className = on ? 'on' : ''; if (cote === 'left' ? i >= n : i < n) b.remove(); }); d.classList.toggle('vit', s.ecoute); return d; };
+          return [demi('left', true), demi('right', s.ecoute), declencheur(s, T, `left:${w / 2 - T / 2}px;top:${y - T / 2}px`)];
+        };
+        const ondeP = (s, w, h) => px(w, h, (put, W, H) => { const n = Math.floor((W - 5) / 2), moitie = Math.min(26, Math.floor((H - 14) / 2)), y = 3 + moitie; onde(n).forEach((v, i) => { const q = Math.max(1, Math.round(v * moitie)); bloc(put, 3 + i * 2, y - q, 1, 2 * q, s.ecoute || i < n * .55 ? OR : GRIS[1]); }); });
+        const mot = s => (s.ecoute ? 'J’écoute' : 'Parle');
+        const suite = (s, style) => (phrase(s) ? [k(phrase(s), `white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${style}`)] : []);
+        return {
+          pixel: (s, w, h) => [ondeP(s, w, h), phrase(s) ? g('t-mono', phrase(s), 'left:14px;right:76px;bottom:26px;overflow:hidden;text-overflow:ellipsis') : big(mot(s)), ...(phrase(s) ? [] : [g('t-mono', 'DICTÉE', 'right:70px;bottom:27px;font-size:9px;font-weight:400')]), declencheur(s, 48, 'right:12px;bottom:12px')],
+          glow: (s, w, h) => [labG('Dictée', '#ffc4d6'), ...micro(s, w, h * .53, Math.min(150, h * .5), 76, 22), piedG(phrase(s) || 'Touche et parle', `#ffc4d6${phrase(s) ? ';text-transform:none' : ''}`)],
+          pv: (s, w, h) => [ttl('Dictée'), ...micro(s, w, h * .58, 78, 66, 12), ...suite(s, 'left:16px;right:12px;bottom:12px')],
+          pm: s => { const o = barres(10, 44, s.ecoute ? 1 : .6, 'left:16px;right:72px;bottom:16px;height:44px'); o.classList.toggle('vit', s.ecoute); return [lab('mic', 'Dictée'), gros(mot(s), '', 'font-size:34px;line-height:44px'), ...suite(s, 'left:16px;right:12px;top:84px'), o, declencheur(s, 44, 'right:14px;bottom:16px')]; },
+          pp: (s, w, h) => [ondeP(s, w, h), phrase(s) ? g('t-mono', phrase(s), 'left:13px;right:66px;bottom:26px;overflow:hidden;text-overflow:ellipsis') : big(mot(s), 'font-size:18px;bottom:22px'), declencheur(s, 44, 'right:11px;bottom:12px')],
+          pg: (s, w, h) => [labG('Dictée', '#ffc4d6'), ...micro(s, w, h * .53, 72, 68, 12), piedG(phrase(s) || 'Parle', `#ffc4d6${phrase(s) ? ';text-transform:none' : ''}`)],
+          etat: () => { const a = ctx.body.querySelector('.dictee-text'); if (!a) return null; const p = pilule(), err = ctx.body.querySelector('.dictee-status.bad'); return { texte: a.value.trim(), live: ctx.body.querySelector('.dictee-live')?.textContent ?? '', ecoute: p?.getAttribute('aria-pressed') === 'true', pret: !!p && !p.disabled, erreur: err?.textContent ?? '' }; },
+          verre: (s, w, h) => {
+            return [...titre('Dictée', phrase(s) || 'Touche et parle'), ...micro(s, w, h * .6, Math.min(150, h * .46), 72, 22)];
+          },
+          ev: (s, w, h) => {
+            const b = rondBtn(s.ecoute ? 'Terminer la dictée' : 'Dicter', 'mic', 44, 'right:14px;top:12px', parler); b.setAttribute('aria-pressed', String(s.ecoute)); b.disabled = !s.pret;
+            const e = Math.max(36, Math.min(110, h - 138)), o = barres(29, e, s.ecoute ? 1 : .6, `left:20px;right:20px;bottom:16px;height:${e}px`); o.classList.toggle('vit', s.ecoute);
+            return [lab('mic', 'Dictée'), gros(s.ecoute ? 'J’écoute' : 'Parle', '', 'font-size:44px'), k(phrase(s) || 'ton texte s’écrit tout seul', 'left:20px;right:20px;top:97px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), o, b];
+          },
+        };
+      },
+
+      ambiances: ctx => {
+        const SON = { pluie: 'Pluie', vent: 'Vent', feu: 'Feu', cabine: 'Avion', blanc: 'Bruit' };
+        const mix = a => Object.entries(a.sound?.vol ?? {}).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]);
+        const appliquer = a => [...ctx.body.querySelectorAll('button')].find(b => b.ariaLabel === `Appliquer : ${a.name}`)?.click();
+        const v = vide(ctx, 'Mes ambiances', 'reglages', 'Garde ton fond et tes sons');
+        const son = a => SON[mix(a)[0]?.[0]] ?? 'image', poser = (a, d, style) => rondBtn(`Appliquer : ${a.name}`, son(a), d, style, () => appliquer(a));
+        const poserG = (a, x, y) => boutonG(`Appliquer : ${a.name}`, son(a), x, y, 44, '#3b1a78', () => appliquer(a));
+        const plein = (a, style) => { const p = photo(a.wall, `border-radius:0;${style}`); p.classList.add('voile'); return p; };
+        return {
+          vide: v,
+          pixel: ([a, b, c, ...x], w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5) - 11; return [...photoP(a.wall, 3, 3, W - (b ? 36 : 6), H), ...(b ? photoP(b.wall, W - 31, 5, 16, H - 4) : []), ...(c ? photoP(c.wall, W - 13, 7, 10, H - 8) : []), big(court(a.name, 16), 'font-size:20px;bottom:14px'), tagP('Ambiances', `1 sur ${1 + !!b + !!c + x.length}`)]; },
+          glow: ([a, b, c], w, h) => { const l = Math.round(w * (b ? .66 : 1)), m = Math.round((w - l) / (c ? 2 : 1)); return [plein(a, `left:0;top:0;bottom:0;width:${l}px`), ...(b ? [photo(b.wall, `border-radius:0;left:${l}px;top:0;bottom:0;width:${m}px`)] : []), ...(c ? [photo(c.wall, `border-radius:0;left:${l + m}px;right:0;top:0;bottom:0`)] : []), labG('Ambiances', '#fff'), g('q-nom', a.name, `left:20px;bottom:20px;width:${l - 84}px;font-weight:800`), poserG(a, l - 32, h - 36)]; },
+          pv: ([a]) => [plein(a, 'inset:0'), g('q-brut q-blanc', 'Ambiances', 'left:18px;top:15px;font:700 16px/22px var(--sans)'), g('q-brut q-blanc q-nom', a.name, 'left:18px;right:64px;bottom:16px;font-size:18px;line-height:21px'), poser(a, 44, 'right:12px;bottom:14px')],
+          pm: ([a]) => [photo(a.wall, 'border-radius:0;left:0;right:0;top:0;height:69%;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)'), g('q-nom', a.name, 'left:16px;right:56px;bottom:32px;font-size:19px;line-height:22px;font-weight:500'), k('Ambiances', 'left:16px;bottom:14px'), poser(a, 44, 'right:10px;bottom:10px;background:none')],
+          pp: (l, w, h) => [...photoP(l[0].wall, 2, 2, Math.floor(w / 5) - 4, Math.floor(h / 5) - 12), big(court(l[0].name, 17), 'font-size:14px;bottom:14px')],
+          pg: ([a], w, h) => [plein(a, 'inset:0'), labG('Ambiance', '#fff'), g('q-nom', a.name, 'left:16px;right:62px;bottom:14px;font-size:19px;line-height:22px;font-weight:800'), poserG(a, w - 34, h - 36)],
+          etat: () => (typeof ambiancesClean === 'function' ? ambiancesClean(ctx.peer('ambiances')).items : null),
+          verre: (l, w, h) => {
+            if (!l.length) return v.verre();
+            const [a, b, c] = l, W = Math.round(w * .6), H = h - 20;
+            const carte = photo(a.wall, `left:10px;top:10px;width:${W}px;height:${H}px`); carte.classList.add('voile');
+            return [...(c ? [photo(c.wall, `right:18px;top:${h * .29}px;width:${w * .35}px;height:${h * .57}px;opacity:.55`)] : []), ...(b ? [photo(b.wall, `left:${w * .42}px;top:${h * .225}px;width:${w * .41}px;height:${h * .68}px;opacity:.85`)] : []), carte,
+              g('q-brut q-blanc', 'Mes ambiances', 'left:24px;top:20px;font:700 18px/24px var(--sans)'), g('q-brut q-blanc q-nom', a.name, `left:24px;bottom:20px;width:${W - 78}px`),
+              rondBtn(`Appliquer : ${a.name}`, SON[mix(a)[0]?.[0]] ?? 'image', 44, `left:${W - 46}px;bottom:18px`, () => appliquer(a))];
+          },
+          ev: (l, w, h) => {
+            if (!l.length) return v.ev();
+            const a = l[0], m = mix(a).slice(0, 3);
+            return [photo(a.wall, `right:0;top:0;bottom:0;width:${Math.round(w * .56)}px;border-radius:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 75%);mask-image:linear-gradient(90deg,transparent,#000 75%)`), lab('reglages', 'Mes ambiances'), g('q-nom', a.name, `left:20px;top:48px;width:${Math.round(w * .55)}px;font-size:32px;line-height:36px;font-weight:500`),
+              ...(m.length ? [caps([0, 1, 2].map(i => (m[i]?.[1] ?? 0) / 100), '', 'left:20px;width:88px;bottom:18px;height:40px')] : []), k(`1 sur ${l.length}`, `left:${m.length ? 124 : 20}px;bottom:18px`), rondBtn(`Appliquer : ${a.name}`, SON[m[0]?.[0]] ?? 'image', 44, 'right:14px;bottom:14px', () => appliquer(a))];
+          },
+        };
+      },
+
+      dessin: ctx => {
+        const boite = (w, h) => (h > 300 ? [10, 140, w - 20, h - 150] : [146, 10, w - 156, h - 20]);
+        const feuille = (s, [X, Y, L, H], sombre) => {
+          const c = Object.assign(document.createElement('canvas'), { width: L * 2, height: H * 2, className: 'q-brut q-feuille' });
+          c.style.cssText = `left:${X}px;top:${Y}px;width:${L}px;height:${H}px`;
+          const f = document.createElement('canvas'), z = Math.max(L * 2 / ATELIER.W, H * 2 / ATELIER.H), x = c.getContext('2d');
+          f.width = ATELIER.W / 2; f.height = ATELIER.H / 2;
+          const fx = f.getContext('2d'); fx.scale(.5, .5); atelierPeindreFond(fx, ATELIER.W, ATELIER.H, s.fond);
+          for (const i of [f, s.papier]) x.drawImage(i, L - ATELIER.W * z / 2, H - ATELIER.H * z / 2, ATELIER.W * z, ATELIER.H * z);
+          // Minimal Dark : la feuille claire passe en sombre, les couleurs gardent leur teinte.
+          if (sombre && atelierFond(s.fond).papier !== 'ardoise') c.classList.add('nuit');
+          return c;
+        };
+        const dessiner = () => ctx.body.parentElement?.querySelector('.atelier-zoom')?.click();
+        const quand = s => (s.at ? (d => (d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} jours`))(Math.round((new Date().setHours(12, 0, 0, 0) - new Date(s.at).setHours(12, 0, 0, 0)) / 864e5)) : '');
+        const crayon = (s, d, style) => { const b = rondBtn('Dessiner', 'pen', d, `${style};${atelierFond(s.fond).papier === 'ardoise' ? 'background:#fff;color:#0d0d0e' : 'background:#17191c;color:#fff'}`, dessiner); b.classList.add('q-brut'); return b; };
+        // Pixel : dans chaque case, le trait le plus marqué l'emporte sur le papier.
+        const feuilleP = (s, x, y, L, H, w, h) => {
+          const f = feuille(s, [0, 0, (L - 2) * 5, (H - 2) * 5]), nuit = atelierFond(s.fond).papier === 'ardoise', papier = nuit ? 40 : 255;
+          const c = tramer('', f, x + 1, y + 1, L - 2, H - 2, l => { const p = l.map(v => [Math.max(...[0, 1, 2].map(i => Math.abs(v[i] - papier))), v]).sort((a, b) => b[0] - a[0])[0]; return p[0] < 90 ? (nuit ? GRIS[3] : '#f7f7f5') : proche(p[1]); });
+          return [px(w, h, put => cadre(put, x, y, L, H, GRIS[3])), c];
+        };
+        const nombreD = s => (s.n ? pluriel(s.n, 'dessin') : 'à toi de jouer');
+        const penche = (s, b, r) => { const c = feuille(s, b); c.classList.add('q-penche'); c.style.transform = `rotate(${r}deg)`; return c; };
+        return {
+          pixel: (s, w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5), gd = h > 300; return [...feuilleP(s, gd ? 3 : W - 43, gd ? 8 : 3, gd ? W - 6 : 40, H - (gd ? 18 : 12), w, h), nomP('Dessine'), big(String(s.n)), tagP(pluriel(s.n, 'dessin'), quand(s) || 'au doigt')]; },
+          glow: (s, w, h) => { const gd = h > 300; return [penche(s, gd ? [28, 92, w - 56, h - 150] : [w - 218, 18, 196, h - 40], 3), labG('Dessin', '#eadfc8'), g('t-big2', String(s.n)), piedG(quand(s) || nombreD(s), '#eadfc8'), crayon(s, 44, 'right:14px;bottom:14px')]; },
+          pv: (s, w, h) => [feuille(s, [8, 46, w - 16, h - 54]), ttl('Dessin'), ...(s.at ? [k(quand(s).replace('il y a ', '').replace(' jours', ' j'), 'right:18px;top:20px')] : []), crayon(s, 44, 'right:16px;bottom:16px')],
+          pm: (s, w, h) => [feuille(s, [8, 88, w - 16, h - 96], true), lab('pen', 'Dessin'), gros(s.n), k(s.n ? quand(s).replace('il y a ', '').replace(' jours', ' j') : 'dessine', 'right:16px;top:60px')],
+          pp: (s, w, h) => [...feuilleP(s, 2, 2, Math.floor(w / 5) - 4, Math.floor(h / 5) - 12, w, h), big(String(s.n)), tagP(pluriel(s.n, 'dessin'), quand(s).replace('il y a ', '').replace(' jours', ' j') || 'dessine')],
+          pg: (s, w, h) => [penche(s, [20, 42, w - 40, h - 82], -3), labG('Dessin', '#eadfc8'), piedG(s.n ? `${s.n} ${pluriel(s.n, 'dessin')}` : 'Dessine', '#eadfc8')],
+          clic: dessiner,
+          etat: () => { const p = ctx.body.querySelector('.atelier-paper'); if (!p || typeof ATELIER === 'undefined') return null; const d = ctx.peer('dessin') ?? {}, l = items(ctx, 'dessin'), i = l.find(x => x?.slot === d.current); return { papier: p, fond: i?.fond ?? d.fond, n: l.length, at: Math.max(0, ...l.map(x => +x?.at || 0)) }; },
+          verre: (s, w, h) => [feuille(s, boite(w, h)), ...titre('Dessin', quand(s)), ...(h > 300 ? [k(`${s.n} ${pluriel(s.n, 'dessin')}`, 'right:22px;top:24px')] : [bas(s.n ? String(s.n) : 'Dessine', s.n ? pluriel(s.n, 'dessin') : 'au doigt')]), rondBtn('Dessiner', 'pen', 44, `right:20px;bottom:20px;${atelierFond(s.fond).papier === 'ardoise' ? 'background:#fff;color:#0d0d0e' : 'background:#17191c;color:#fff'}`, dessiner)].map((n, i, l) => { if (i === l.length - 1) n.classList.add('q-brut'); return n; }),
+          ev: (s, w, h) => [feuille(s, boite(w, h), true), lab('pen', 'Dessin'), gros(s.n), k(s.n ? pluriel(s.n, 'dessin') : 'à toi de jouer', 'left:20px;top:100px'), ...(h > 300 || !s.at ? [] : [g('e-pied', court(Q0(quand(s)), 14), 'left:20px;bottom:17px')]), rondBtn('Dessiner', 'pen', 44, 'right:20px;bottom:20px', dessiner)],
+        };
+      },
+
+      coloriage: ctx => {
+        const image = (s, w, h, vert, petit) => {
+          const gd = h > 300, L = petit ? w : gd ? w : Math.round(w * .62), H = petit || (gd ? h - 130 : h), i = coloriageSvg(s.pic, {}), r = 1.4 / Math.max(L / 400, H / 300) * (!gd && s.pic.id === 'mandala' ? .57 : 1);
+          i.setAttribute('class', `q-brut q-colo${vert ? ' vert' : ''}`); i.setAttribute('preserveAspectRatio', 'xMidYMid slice'); if (!gd && s.pic.id === 'mandala') i.setAttribute('viewBox', petit ? '64 14 272 272' : '85 64 230 172'); // les pétales de près, comme sur le canvas
+          i.setAttribute('aria-hidden', 'true');
+          i.style.cssText = `left:auto;right:0;top:auto;bottom:0;width:${L}px;height:${H}px`;
+          if (vert) i.insertAdjacentHTML('afterbegin', '<defs><linearGradient id="q-vert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="color-mix(in srgb,var(--ev) 60%,#fff)"/><stop offset="1" stop-color="color-mix(in srgb,var(--ev) 75%,#000)"/></linearGradient></defs>');
+          for (const n of i.querySelectorAll('[data-z]')) {
+            const c = s.f[n.dataset.z], fond = n.dataset.z === 'z0' && n.getAttribute('width') === '400' && n.getAttribute('height') === '300';
+            n.removeAttribute('fill'); n.removeAttribute('stroke'); n.setAttribute('stroke-width', fond ? 0 : r); n.setAttribute('class', c ? 'mis' : fond ? 'fond' : 'libre');
+            // Minimal Dark : une seule couleur ; les teintes sombres de la personne donnent un vert plus sombre.
+            if (c) { const [a, b, d] = lire(c); n.style.fill = vert ? 'url(#q-vert)' : c; if (vert) n.style.opacity = fond ? .25 : (.45 + .55 * Math.max(a, b, d) / 255).toFixed(2); }
+          }
+          return i;
+        };
+        const lancer = () => ctx.body.parentElement?.querySelector('.atelier-zoom')?.click();
+        // Une seule teinte : la couleur la plus utilisée ressort, les autres passent au second ton.
+        const premiere = f => { const l = Object.values(f); return l.sort((a, b) => l.filter(x => x === b).length - l.filter(x => x === a).length)[0]; };
+        const pixels = (s, x, y, L, H) => {
+          const i = coloriageSvg(s.pic, {}), un = premiere(s.f), rond = s.pic.id === 'mandala', vb = rond ? [66, 16, 268, 268] : [0, 0, 400, 300], z = Math.min(L / vb[2], H / vb[3]);
+          i.setAttribute('xmlns', NS); i.setAttribute('viewBox', vb.join(' ')); i.setAttribute('width', L * 8); i.setAttribute('height', H * 8); i.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          for (const n of i.querySelectorAll('[data-z]')) { const c = s.f[n.dataset.z], grand = (n.getAttribute('width') === '400' && n.getAttribute('height') === '300') || (rond && +n.getAttribute('r') > 100); n.setAttribute('fill', c ? (c === un ? OR : GRIS[3]) : 'none'); n.setAttribute('stroke', grand ? 'none' : GRIS[1]); n.setAttribute('stroke-width', .7 / z); }
+          return tramer(`coloriage ${s.pic.id} ${JSON.stringify(s.f)}`, `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(i))}`, x, y, L, H, l => { const v = l.filter(q => q[3] > 120); return v.length > l.length * .4 ? proche([0, 1, 2].map(q => v.reduce((t, a) => t + a[q], 0) / v.length)) : null; });
+        };
+        const lumiere = (s, w, h, petit) => { const i = image(s, w, h, false, petit), un = premiere(s.f); i.classList.add('q-lueur'); i.style.setProperty('--l', 'rgba(150,175,255,.8)'); for (const n of i.querySelectorAll('.mis')) n.style.fill = s.f[n.dataset.z] === un ? '#a9bcff' : '#fff'; return i; };
+        const zones = s => `${s.n}/${s.tout}`;
+        return {
+          pixel: (s, w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5), gd = h > 300, L = gd ? W - 6 : Math.floor(W / 2); return [pixels(s, W - L - 3, gd ? 7 : 2, L, H - (gd ? 18 : 11)), nomP(s.pic.name), big(zones(s)), tagP('Coloriage', 'zones')]; },
+          glow: (s, w, h) => [lumiere(s, w, h), labG('Coloriage', '#c3d0ff'), g('t-big2', zones(s)), ...(h > 300 ? [] : [piedG(s.pic.name, '#c3d0ff')])],
+          pv: (s, w, h) => [image(s, w, h, false, h - 44), ttl('Coloriage'), bulle(String(s.n), '', s.pic.id === 'mandala' ? `left:${w / 2 - 19}px;top:${44 + (h - 44) / 2 - 19}px;width:38px;height:38px;font-size:14px` : 'right:14px;bottom:14px;width:44px;height:44px')],
+          pm: (s, w, h) => [image(s, w, h, true, h - 88), lab('drop', 'Coloriage'), gros(s.n, `/${s.tout}`)],
+          pp: (s, w, h) => [pixels(s, 2, 2, Math.floor(w / 5) - 4, Math.floor(h / 5) - 12), big(zones(s)), tagP('Coloriage', 'zones')],
+          pg: (s, w, h) => [lumiere(s, w, h, h - 44), labG('Coloriage', '#c3d0ff'), ...(s.pic.id === 'mandala' ? [g('q-centre', String(s.n), `left:0;right:0;top:${44 + (h - 44) / 2 - 20}px;font-size:15px`)] : [g('q-reste', String(s.n), 'font-size:20px')])],
+          clic: lancer,
+          etat: () => { if (typeof coloriageClean !== 'function') return null; const s = coloriageClean(ctx.peer('coloriage')), pic = COLORIAGES.find(p => p.id === s.pic), f = s.fills[s.pic] ?? {}; return { pic, f, n: Object.keys(f).length, tout: pic.shapes.length }; },
+          verre: (s, w, h) => [image(s, w, h), ...titre('Coloriage', s.pic.name), ...(h > 300 ? [k(`${s.n} ${pluriel(s.n, 'zone')} sur ${s.tout}`, 'right:22px;top:24px')] : [bas(String(s.n), `${pluriel(s.n, 'zone')} sur ${s.tout}`)]), rondBtn('Colorier', 'drop', 48, h <= 300 && s.pic.id === 'mandala' ? `right:${Math.round(w * .31) - 24}px;top:${h / 2 - 24}px` : 'right:18px;bottom:18px', lancer)],
+          ev: (s, w, h) => [image(s, w, h, true), lab('drop', 'Coloriage'), gros(s.n, `/${s.tout}`), k(s.n ? `${pluriel(s.n, 'zone coloriée', 'zones coloriées')}` : 'à colorier', 'left:20px;top:100px'), ...(h > 300 ? [] : [g('e-pied', s.pic.name, 'left:20px;bottom:17px')])],
+        };
+      },
+
+      tangram: ctx => {
+        const meme = (a, b) => a.length === b.length && a.every(([x, y]) => b.some(([u, v]) => Math.hypot(x - u, y - v) < .2));
+        const plateau = (s, w, h, ton, boite) => {
+          const p = s.m.polys.flat(), [x0, x1] = [Math.min(...p.map(q => q[0])), Math.max(...p.map(q => q[0]))], [y0, y1] = [Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[1]))];
+          const gd = h > 300, L = boite?.[2] ?? (gd ? w - 60 : w * .58), H = boite?.[3] ?? (gd ? h - 190 : h - 70), u = Math.min(L / (x1 - x0), H / (y1 - y0)), ox = boite ? boite[0] + (boite[2] - (x1 - x0) * u) / 2 : w - 24 - (x1 - x0) * u - (gd ? (L - (x1 - x0) * u) / 2 : 0), oy = boite ? boite[1] + (boite[3] - (y1 - y0) * u) / 2 : h - 26 - (y1 - y0) * u;
+          const pts = q => { const cx = q.reduce((a, b) => a + b[0], 0) / q.length, cy = q.reduce((a, b) => a + b[1], 0) / q.length; return q.map(([x, y]) => `${(ox + (cx + (x - cx) * .94 - x0) * u).toFixed(1)},${(oy + (cy + (y - cy) * .94 - y0) * u).toFixed(1)}`).join(' '); };
+          return svg(w, h, `<g class="q-tan ${ton ?? ''}">${s.vides.map(q => `<polygon class="libre" points="${pts(q)}"/>`).join('')}${s.posees.map(q => `<polygon class="p${q.i}" points="${pts(q.p)}"/>`).join('')}</g>`);
+        };
+        const lancer = () => vrai(ctx, /^Agrandir$/)?.click();
+        const TONS = [GRIS[3], GRIS[1], GRIS[2], OR, GRIS[3], GRIS[1], GRIS[0]];
+        const cases = (s, w, h, x, y, L, H) => px(w, h, put => {
+          const p = s.m.polys.flat(), xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), dx = Math.max(...xs) - x0, dy = Math.max(...ys) - y0, u = Math.min(L / dx, H / dy), ox = x + Math.floor((L - dx * u) / 2), oy = y + Math.floor((H - dy * u) / 2);
+          const dedans = (q, a, b) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const [xi, yi] = q[i], [xj, yj] = q[j]; if ((yi > b) !== (yj > b) && a < (xj - xi) * (b - yi) / (yj - yi) + xi) r = !r; } return r; };
+          const ici = (q, i, j) => dedans(q, x0 + (i + .5) / u, y0 + (j + .5) / u);
+          for (let j = 0; j < Math.ceil(dy * u); j++) for (let i = 0; i < Math.ceil(dx * u); i++) {
+            const q = s.posees.find(t => ici(t.p, i, j));
+            if (q) { put(ox + i, oy + j, TONS[q.i]); continue; }
+            const v = s.vides.find(t => ici(t, i, j));
+            if (v && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !ici(v, i + a, j + b))) put(ox + i, oy + j, GRIS[0]);
+          }
+        });
+        const fait = s => `${s.posees.length}/7`;
+        return {
+          pixel: (s, w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5), gd = h > 300; return [cases(s, w, h, gd ? 5 : Math.floor(W * .4), gd ? 8 : 3, gd ? W - 10 : Math.floor(W * .54), H - (gd ? 20 : 13)), big(fait(s)), tagP('Tangram', s.m.name)]; },
+          glow: (s, w, h) => [plateau(s, w, h, 'lumiere', h > 300 ? null : [w * .42, 30, w * .52, h - 62]), labG('Tangram', '#b5f5ea'), g('t-big2', fait(s)), piedG(s.m.name, '#b5f5ea')],
+          pv: (s, w, h) => [plateau(s, w, h, '', [18, 46, w - 36, h - 92]), ttl('Tangram'), g('q-bas', '', 'font:700 24px/28px var(--sans)')].map((n, i) => { if (i === 2) n.textContent = fait(s); return n; }),
+          pm: (s, w, h) => [plateau(s, w, h, 'vert', [18, 90, w - 36, h - 104]), lab('tan', 'Tangram'), gros(s.posees.length, '/7')],
+          pp: (s, w, h) => [cases(s, w, h, 3, 3, Math.floor(w / 5) - 6, Math.floor(h / 5) - 14), big(fait(s)), tagP('Tangram', court(s.m.name, 10))],
+          pg: (s, w, h) => [plateau(s, w, h, 'lumiere', [18, 44, w - 36, h - 84]), labG('Tangram', '#b5f5ea'), piedG(`${s.posees.length} sur 7`, '#b5f5ea')],
+          clic: lancer,
+          etat: () => {
+            if (typeof tangramClean !== 'function') return null;
+            const s = tangramClean(ctx.peer('tangram')), m = TANGRAM_MODELS.find(x => x.id === s.model), pieces = s.pieces.map((x, i) => ({ i, p: tangramWorld(TANGRAM_PIECES[i], x) }));
+            // Une autre solution que la référence compte aussi : le widget dit « Réussi ».
+            if (ctx.meta.textContent === 'Réussi') return { m, posees: pieces, vides: [] };
+            const posees = [], vides = [];
+            for (const q of m.polys) { const x = pieces.find(y => !posees.includes(y) && meme(y.p, q)); if (x) posees.push(x); else vides.push(q); }
+            return { m, posees, vides };
+          },
+          verre: (s, w, h) => [plateau(s, w, h), ...titre('Tangram', s.m.name), bulle(`${s.posees.length}/7`, 'PIÈCES', `${h > 300 ? 'right:20px;top:18px' : 'left:26px;bottom:20px'};width:66px;height:66px;flex-direction:column;font-size:19px`)],
+          ev: (s, w, h) => [plateau(s, w, h, 'vert'), lab('tan', 'Tangram'), gros(s.posees.length, '/7'), k(s.m.name, 'left:20px;top:100px')],
+        };
+      },
+
+      playlist: ctx => {
+        const disque = (w, h, rayons, dessin) => { const r = Math.min(104, h * .54), cx = w - 76, cy = h > 300 ? h * .42 : h / 2; return [svg(w, h, dessin(cx, cy, r)), rondBtn('Ajouter ta musique', 'plus', 56, `left:${cx - 28}px;top:${cy - 28}px`, () => ctx.open?.())]; };
+        const arc = (cx, cy, r, a, b) => { const p = t => `${(cx + Math.cos(t) * r).toFixed(1)} ${(cy + Math.sin(t) * r).toFixed(1)}`; return `M${p(a)}A${r} ${r} 0 0 1 ${p(b)}`; };
+        const ouvre = () => ctx.open?.();
+        const sillons = (w, h, cx, cy, l) => px(w, h, put => { l.forEach((r, i) => anneauPx(put, cx, cy, r, 1, GRIS[i % 2 ? 0 : 1], GRIS[0])); for (let a = Math.PI; a < 1.5 * Math.PI; a += .06) { put(cx + Math.cos(a) * (l[0] - .6), cy + Math.sin(a) * (l[0] - .6), OR); } glyphe(put, '+', cx - 2, cy - 2, ENC); });
+        return {
+          pixel: (s, w, h) => { const gd = h > 300, x = gd ? 16 : 150, y = gd ? 16 : 28; return [gd ? sillons(w, h, Math.floor(w / 10), 35, [19, 14, 9]) : sillons(w, h, 15, 14, [10.6, 7.6, 4.8]), g('t-mono', 'Ta musique', `left:${x}px;top:${y}px;font-size:17px`), g('t-mono', 'SPOTIFY OU YOUTUBE', `left:${x}px;top:${y + 26}px;font-size:9px;opacity:.75`), g('t-mono', 'PLAYLIST', 'left:16px;bottom:14px;font-size:9px;font-weight:400'), bouton('Ajouter ▸', ouvre)]; },
+          glow: (s, w, h) => { const x = w - 84, y = h / 2; return [svg(w, h, discG(x, y, [74, 58, 42])), labG('Playlist', '#ffd9b5'), g('q-nom', 'Ajoute ta musique', 'left:20px;top:44px;width:130px;font-size:24px;line-height:28px;font-weight:800'), boutonG('Ajouter ta musique', 'plus', x, y, 54, '#c2410c', ouvre), piedG('Spotify ou YouTube', '#ffd9b5')]; },
+          pv: (s, w, h) => { const x = w * .61, y = h * .64; return [svg(w, h, [70, 58, 46, 34].map(r => `<circle cx="${x}" cy="${y}" r="${r}" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.14)"/>`).join('') + trait(arc(x, y, 64, Math.PI, 1.5 * Math.PI), 'rgba(255,255,255,.55)', 7)), ttl('Playlist'), rondBtn('Ajouter ta musique', 'plus', 48, `left:${x - 24}px;top:${y - 24}px`, ouvre)]; },
+          pm: (s, w, h) => { const x = w * .66, y = h * .69; return [svg(w, h, [76, 62, 48, 34].map(r => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#2b2c30" stroke-width="6"/>`).join('') + trait(arc(x, y, 62, Math.PI, 1.5 * Math.PI), '#5a5b61', 6)), lab('music', 'Playlist'), rondBtn('Ajouter ta musique', 'plus', 44, `left:${x - 22}px;top:${y - 22}px`, ouvre)]; },
+          pp: (s, w, h) => [sillons(w, h, Math.floor(w / 10), 12, [10, 7.2, 4.6]), invisible('Ajouter ta musique', `left:${w / 2 - 30}px;top:30px;width:60px;height:60px`, ouvre), big('+'), tagP('Playlist', 'ajouter')],
+          pg: (s, w, h) => [svg(w, h, discG(w / 2, h * .53, [54, 42])), labG('Playlist', '#ffd9b5'), boutonG('Ajouter ta musique', 'plus', w / 2, h * .53, 52, '#c2410c', ouvre), piedG('Ajouter', '#ffd9b5')],
+          si: s => s.vide,
+          verre: (s, w, h) => [...disque(w, h, 5, (cx, cy, r) => [1, .87, .73, .6, .46].map((q, i) => `<circle cx="${cx}" cy="${cy}" r="${r * q}" fill="rgba(255,255,255,${i ? .045 : .07})" stroke="rgba(255,255,255,.13)"/>`).join('') + trait(arc(cx, cy, r * .84, 3.5, 4.4), 'rgba(255,255,255,.55)', 9) + trait(arc(cx, cy, r * .84, .35, 1.25), 'rgba(255,255,255,.2)', 9)), ...titre('Playlist', 'Spotify ou YouTube'), g('q-nom', 'Ajoute ta musique', 'left:22px;bottom:20px')],
+          ev: (s, w, h) => [...disque(w, h, 5, (cx, cy, r) => [1.08, .94, .79, .65, .5].map(q => `<circle cx="${cx}" cy="${cy}" r="${r * q}" fill="none" stroke="#2b2c30" stroke-width="7"/>`).join('') + trait(arc(cx, cy, r * .79, 3.6, 4.71), '#5a5b61', 7)), lab('music', 'Playlist'), g('q-nom', 'Ta musique', 'left:20px;top:48px;width:150px;font-size:36px;line-height:38px;font-weight:500'), k('Spotify ou YouTube', 'left:20px;bottom:17px')],
+        };
+      },
+
+      inspiration: ctx => {
+        const ajout = () => { const b = vrai(ctx, /Ajouter une photo/); if (b) b.click(); else ctx.open?.(); };
+        const mur = (w, h) => {
+          const photos = [...ctx.body.querySelectorAll('.insp img')].filter(i => i.src).slice(0, 4), z = h / 195, L = Math.max(84, (w - 188) / 2), x0 = w - 2 * L - 20;
+          return [[x0, 12, 104], [x0 + L + 8, 76, 110], [x0, 124, 82], [x0 + L + 8, -14, 82]].flatMap(([x, y, t], i) => {
+            const pos = `left:${x}px;top:${y * z}px;width:${L}px;height:${t * z}px`, p = photos[i];
+            if (p) { const im = Object.assign(document.createElement('img'), { src: p.src, alt: '', className: 'q-cadre q-brut' }); im.style.cssText = pos; return [im]; }
+            const c = g(`q-cadre${i === photos.length ? ' suivant' : ''}`, '', pos);
+            return i === photos.length ? [c, rondBtn('Ajouter une photo', 'plus', 48, `left:${x + L / 2 - 24}px;top:${(y + t / 2) * z - 24}px`, ajout)] : [c];
+          });
+        };
+        const photosDe = n => [...ctx.body.querySelectorAll('.insp img')].filter(i => i.src).slice(0, n);
+        // Chaque cadre montre une vraie photo ; le premier cadre libre sert à en ajouter une.
+        const cadres = (l, photo1, libre, ajoute) => { const ph = photosDe(l.length); return l.flatMap((b, i) => (ph[i] ? photo1(ph[i], b) : i === ph.length ? ajoute(b) : libre(b, i))); };
+        const pos = ([x, y, L, H]) => `left:${x}px;top:${y}px;width:${L}px;height:${H}px`;
+        const vraie = (im, b) => { const n = Object.assign(document.createElement('img'), { src: im.src, alt: '', className: 'q-cadre q-brut' }); n.style.cssText = pos(b); return [n]; };
+        const plus = (b, T, encre) => { const [x, y, L, H] = b; return encre ? boutonG('Ajouter une photo', 'plus', x + L / 2, y + H / 2, T, encre, ajout) : rondBtn('Ajouter une photo', 'plus', T, `left:${x + L / 2 - T / 2}px;top:${y + H / 2 - T / 2}px`, ajout); };
+        const murP = (w, h, l) => cadres(l, (im, [x, y, L, H]) => [im.complete && im.naturalWidth ? tramer(`photo ${im.src}`, im, x, y, L, H, casePhoto) : tramer(`photo ${im.src}`, im.src, x, y, L, H, casePhoto)], ([x, y, L, H]) => [px(w, h, put => cadre(put, x, y, L, H, GRIS[1], 2))], ([x, y, L, H]) => [px(w, h, put => { cadre(put, x, y, L, H, OR); glyphe(put, '+', x + Math.floor(L / 2) - 2, y + Math.floor(H / 2) - 2, ENC); }), invisible('Ajouter une photo', pos([x * 5, y * 5, L * 5, H * 5]), ajout)]);
+        const DEGRADES = [['#ff9b6a', '#d1457c'], ['#5b8cff', '#3a3fb8'], ['#2fc4a4', '#0f6b66'], ['#a978ff', '#5a2bb0']];
+        const murG = (l, T) => cadres(l, vraie, (b, i) => [g('q-cadre', '', `${pos(b)};box-shadow:none;opacity:.38;background:linear-gradient(160deg,${DEGRADES[i % 4]})`)], b => [g('q-cadre', '', `${pos(b)};background:linear-gradient(160deg,${DEGRADES[0]});box-shadow:0 0 26px rgba(255,140,120,.45)`), plus(b, T, '#d1457c')]);
+        const murV = l => cadres(l, vraie, b => [g('q-cadre', '', pos(b))], b => [g('q-cadre suivant', '', pos(b)), plus(b, 44)]);
+        return {
+          pixel: (s, w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5) - 13, m = Math.floor((W - 12) / 3), a = Math.ceil(H * .55); return [...murP(w, h, [[3, 3, m, H], [6 + m, 3, m, a], [6 + m, a + 5, m, H - a - 2], [9 + 2 * m, 3, m, H]]), big(`${s.n}/6`), tagP('Inspiration', s.n ? 'tes photos' : 'ajoute une image')]; },
+          glow: (s, w, h) => { const z = h / 195, x = w - 190; return [...murG([[x, 14 * z, 82, 104 * z], [x, 126 * z, 82, 80 * z], [x + 90, -14 * z, 82, 84 * z], [x + 90, 78 * z, 82, 104 * z]], 46), labG('Inspiration', '#c9c9d2'), g('t-big2', `${s.n}/6`), piedG(s.n ? 'tes photos' : 'tes photos ici', '#c9c9d2')]; },
+          pv: (s, w, h) => [...murV([[12, 48, 70, h - 60], [90, 48, w - 90, 54], [90, 110, w - 90, h - 110]]), ttl('Inspiration')],
+          pm: (s, w, h) => [...murV([[w - 108, 92, 48, h - 100], [w - 54, 44, 54, 58], [w - 54, 108, 54, h - 108]]), lab('image', 'Inspiration'), gros(s.n, '/6')],
+          pp: (s, w, h) => { const W = Math.floor(w / 5), H = Math.floor(h / 5) - 13, m = Math.floor((W - 6) / 2), a = Math.floor((H - 1) / 2); return [...murP(w, h, [[2, 3, m, H], [4 + m, 3, m, a], [4 + m, 4 + a, m, H - a - 1]]), big(`${s.n}/6`), tagP('Images', s.n ? 'tes photos' : 'ajouter')]; },
+          pg: (s, w, h) => [...murG([[14, 40, 68, h - 74], [90, 40, w - 104, (h - 82) / 2], [90, 48 + (h - 82) / 2, w - 104, (h - 82) / 2]], 44), labG('Inspiration', '#c9c9d2'), piedG(`${s.n} sur 6`, '#c9c9d2')],
+          verre: (s, w, h) => [...mur(w, h), ...(s.n ? [ttl('Inspiration'), bas(String(s.n), `${pluriel(s.n, 'photo')} sur 6`)] : [...titre('Inspiration', 'Tes photos ici'), g('q-nom', 'Ajoute une image', 'left:22px;bottom:20px;width:120px')])],
+          ev: (s, w, h) => [...mur(w, h), lab('image', 'Inspiration'), gros(s.n, '/6'), k(s.n ? 'tes photos' : 'tes photos ici', 'left:20px;top:100px')],
+        };
+      },
+    };
+    const Q0 = t => t.charAt(0).toUpperCase() + t.slice(1);
+    for (const [type, fabrique] of Object.entries(Q2)) {
+      const avant = FACES[type];
+      FACES[type] = ctx => {
+        const base = avant?.(ctx) ?? {}, neuf = fabrique(ctx);
+        const mettre = (nom, moyen, petit) => (_, w, h) => {
+          const cle = w < 140 || h < 150 ? null : w < 250 ? petit : moyen, s = cle && (neuf.etat ?? base.etat)();
+          if (s && (neuf.si?.(s) ?? true)) {
+            const l = neuf.vide && !(s.l ?? s).length ? neuf.vide[cle](w, h) : neuf[cle](s, w, h);
+            if (cle === petit) for (const n of l) n.classList.add('q-p');
+            return l;
+          }
+          // Trop petite pour un dessin : celui d'avant. Widget pas encore chargé : son titre seul.
+          const ancien = base[nom] ?? (nom === 'ev' ? base.minimal : undefined);
+          return ancien && !(cle && neuf.etat) ? ancien(base.etat(), w, h) : [ttl(ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent ?? '')];
+        };
+        return { ...base, etat: base.etat ?? (() => null), clic: neuf.clic ?? base.clic ?? (() => ctx.open?.()), minimal: mettre('minimal', 'verre', 'pv'), ev: mettre('ev', 'ev', 'pm'), pixel: mettre('pixel', 'pixel', 'pp'), glow: mettre('glow', 'glow', 'pg'), sansPetit: !avant };
+      };
+    }
+  }
+
   const vivantes = new Set();
   // Appelé par le dashboard pour chaque widget monté. Renvoie la fonction de nettoyage, ou rien si ce widget n'a pas de face.
   window.folvaThemeFace = (type, ctx, face) => {
@@ -902,7 +1424,8 @@
       prevu = 0;
       const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
-      node.hidden = !THEMES.includes(t) || !dessin;
+      const carte = node.parentElement;
+      node.hidden = !THEMES.includes(t) || !dessin || (def.sansPetit && (carte?.clientWidth < 140 || carte?.clientHeight < 150));
       if (node.hidden) return node.replaceChildren();
       const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
       if (!w || !h) return;
@@ -915,10 +1438,12 @@
     face(node, plus_tard);
     if (def.clic) node.addEventListener('click', e => { if (!e.target.closest('button,a')) { e.stopPropagation(); def.clic(def.etat()); } }, true);
     const horloge = def.tick && setInterval(plus_tard, def.tick);
-    const obs = new MutationObserver(plus_tard);
+    // Le chrono de la dictée bat chaque seconde : redessiner la carte ferait sauter l'onde et perdre un clic en cours.
+    const obs = new MutationObserver(l => { if (l.some(m => !m.target.matches?.('.voice-pill__time'))) plus_tard(); });
     obs.observe(ctx.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
     const taille = new ResizeObserver(plus_tard);
     taille.observe(node);
+    if (def.sansPetit && node.parentElement) taille.observe(node.parentElement); // cachée, la face n'a plus de taille : la carte dit quand la remontrer
     if (def.evenement) document.addEventListener(def.evenement, plus_tard);
     for (const n of def.voir?.() ?? []) obs.observe(n, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
     vivantes.add(plus_tard);
