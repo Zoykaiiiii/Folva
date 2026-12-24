@@ -1,6 +1,7 @@
 /* Deuxième partie de l'accueil (Tour.tsx) : la liste à gauche, le panneau en couleur à droite.
    --p : un pixel de la maquette, réduit à la largeur du panneau. --e : l'échelle du contenu de ce panneau. */
-.fz-tour { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 60px; align-items: start; margin-top: 72px; }
+.fz-tour { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 60px; align-items: start; }
+.fz-tour-piste { margin-top: 72px; }
 .fz-tour-list { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--frame-line); } /* taste-skill-ignore : rail vertical de la liste, demandé par Damien */
 .fz-tour-list li { position: relative; padding: 12px 0 12px 20px; }
 .fz-tour-list li::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
@@ -39,9 +40,17 @@
 .tw-choix button { position: relative; width: calc(116 * var(--p)); height: calc(46 * var(--p)); padding: 0; border: 0; background: none; color: #4c4c52; font-family: inherit; font-size: max(12px, calc(18 * var(--p))); font-weight: 600; cursor: pointer; }
 .tw-choix button[aria-pressed="true"] { color: #fff; }
 
+/* PC : bloquée au milieu de l'écran, sous le menu, pendant que la piste défile (Damien, 24 déc.). Le panneau se réduit pour tenir en hauteur. */
+@media (min-width: 900px) and (min-height: 480px) {
+  .fz-tour-piste { --haut: min(620px, 100vh - 132px); height: calc(var(--haut) + 240vh); }
+  .fz-tour { position: sticky; top: calc(50vh + 40px - var(--haut) / 2); min-height: var(--haut); }
+  .fz-panneaux { justify-self: end; width: min(100%, calc(var(--haut) * 940 / 620)); }
+}
+
 @media (max-width: 899px) {
   /* Téléphone : chaque élément, description ouverte, se place au-dessus de son panneau. */
-  .fz-tour { display: flex; flex-direction: column; margin-top: 40px; }
+  .fz-tour { display: flex; flex-direction: column; }
+  .fz-tour-piste { margin-top: 40px; }
   .fz-tour-list, .fz-panneaux { display: contents; }
   .fz-tour-list li { order: calc(var(--n) * 2); padding: 36px 0 14px; }
   .fz-tour-list li:first-child { padding-top: 0; }

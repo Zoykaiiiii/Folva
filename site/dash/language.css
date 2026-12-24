@@ -1,5 +1,6 @@
 .language-picker{font:inherit;font-size:.875rem;color:inherit}
 .language-picker summary{width:max-content;min-height:2.75rem;display:flex;align-items:center;cursor:pointer;gap:.5em}
+.language-picker summary::-webkit-details-marker{display:none} /* Safari ajoutait son propre triangle */
 .language-picker summary::after{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-.12em)}
 .language-picker[open] summary::after{transform:rotate(225deg)}
 .language-picker form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding-block:.25rem .5rem}

@@ -39,9 +39,10 @@ a{color:inherit}
 /* Grand écran : le nom va tout en haut à gauche de la page, au-dessus du formulaire (choix de Damien, 18 déc.). Sur mobile, le panneau est déjà en haut. */
 @media (min-width:861px){.art .mark{position:fixed;top:36px;left:36px;color:var(--ink)}}
 .art .tagline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.art{background:#0c2f66;container-type:inline-size}
+/* Pas de container-type ici : Safari y enfermerait le petit logo, fixé en haut à gauche de la page. */
+.art{background:#0c2f66}
 #vague{position:absolute;left:0;top:0;z-index:0;image-rendering:pixelated}
-.enseigne{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;gap:.24em;font-size:min(17cqw,120px);font-weight:700;letter-spacing:-.05em;line-height:1}
+.enseigne{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;gap:.24em;font-size:min(7.5vw,120px);font-weight:700;letter-spacing:-.05em;line-height:1}
 .enseigne svg{width:.78em;height:.78em}
 /* Le bandeau cookies (ajouté à la fin du body) ne doit pas créer une rangée de grille sous le panneau. */
 body>div:empty,body>div:has(>.flowzvi-cookie-ui){position:fixed;left:16px;bottom:16px;z-index:10}
@@ -80,6 +81,7 @@ form .btn{margin-top:12px}
   .art{grid-area:1/1;min-height:210px;padding:20px}
   .mark{position:absolute!important;inset:0;width:100%;height:100%;font-size:0} /* le grand nom du panneau sert de lien vers l'accueil */
   .mark i{display:none}
+  .enseigne{font-size:16vw}
   main{grid-area:2/1;place-items:start center;padding:24px 8px 40px}
   h1{font-size:30px}
 }

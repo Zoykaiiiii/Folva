@@ -16,7 +16,7 @@ const cote = (l: number, h: number, x?: number, y?: number) => ({ "--l": l, "--h
 /** Un widget ; `puis` : son état d'après, qui apparaît par-dessus. `pc` : trop petit pour le téléphone, donc absent. */
 function W({ nom, puis, l, h, x, y, rayon = 28, flotte, pc, className = "" }:
   { nom: string; puis?: string; l: number; h: number; x?: number; y?: number; rayon?: number; flotte?: number; pc?: boolean; className?: string }) {
-  const photo = (n: string, c?: string) => <img className={c} src={`/landing/tour/${n}.webp`} alt="" loading="lazy" decoding="async" />;
+  const photo = (n: string, c?: string) => <img className={c} src={`/landing/tour/${n}.webp`} alt="" loading="lazy" />;
   return (
     <div className={`tw ${flotte === undefined ? "" : "tw-flotte"} ${pc ? "tw-pc" : ""} ${className}`} style={{ ...cote(l, h, x, y), "--r": rayon, "--d": `-${flotte ?? 0}s` } as CSSProperties}>
       {photo(nom)}{puis && photo(puis, "tw-apres")}
@@ -33,17 +33,51 @@ export function Pixels({ fond, taille, graine, murs, className }: { fond: () => 
 
 export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[]; choixStyle: string }) {
   const [actif, setActif] = useState(0), [style, setStyle] = useState(0);
-  const boite = useRef<HTMLDivElement>(null), choisi = useRef({ etape: false, style: false });
+  const piste = useRef<HTMLDivElement>(null), boite = useRef<HTMLDivElement>(null), choisi = useRef(false);
 
-  // Avance seul tant que la section est à l'écran et que personne n'a choisi.
+  // PC : la section reste bloquée à l'écran (sticky) pendant que la piste défile ; un quart de piste par panneau.
+  const course = () => {
+    const p = piste.current!, b = boite.current!, haut = parseFloat(getComputedStyle(b).top) || 0;
+    return { debut: p.getBoundingClientRect().top + scrollY - haut, long: p.offsetHeight - b.offsetHeight };
+  };
+  useEffect(() => {
+    let prevu = 0;
+    const lire = () => {
+      prevu = 0;
+      const { debut, long } = course();
+      if (long > 100) setActif(Math.min(3, Math.max(0, Math.floor((scrollY - debut) / long * 4))));
+    };
+    const suivre = () => { prevu ||= requestAnimationFrame(lire); };
+    addEventListener("scroll", suivre, { passive: true }); addEventListener("resize", suivre);
+    suivre();
+    return () => { removeEventListener("scroll", suivre); removeEventListener("resize", suivre); cancelAnimationFrame(prevu); };
+  }, []);
+  // Un clic va au milieu du quart choisi : la section est bloquée, donc rien d'autre ne bouge. Écran trop bas : simple changement.
+  const aller = (i: number) => {
+    const { debut, long } = course();
+    if (long > 100) scrollTo({ top: debut + long * (i + 0.5) / 4, behavior: "instant" });
+    setActif(i);
+  };
+
+  // Toutes les photos d'avance, avant d'arriver sur la section : un panneau ne s'ouvre jamais sur des widgets vides.
+  useEffect(() => {
+    const vue = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      vue.disconnect();
+      for (const im of piste.current!.querySelectorAll("img")) { im.loading = "eager"; im.decode?.().catch(() => {}); }
+    }, { rootMargin: "1500px" });
+    vue.observe(piste.current!);
+    return () => vue.disconnect();
+  }, []);
+
+  // Le style change seul tant que la section est à l'écran et que personne n'a choisi.
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let vu = false;
     const vue = new IntersectionObserver((es) => { for (const e of es) vu = e.isIntersecting; });
     vue.observe(boite.current!);
-    const a = setInterval(() => { if (vu && !choisi.current.etape) setActif((i) => (i + 1) % 4); }, 6000);
-    const b = setInterval(() => { if (vu && !choisi.current.style) setStyle((i) => (i + 1) % 4); }, 2600);
-    return () => { vue.disconnect(); clearInterval(a); clearInterval(b); };
+    const b = setInterval(() => { if (vu && !choisi.current) setStyle((i) => (i + 1) % 4); }, 2600);
+    return () => { vue.disconnect(); clearInterval(b); };
   }, []);
 
   const fondDe = (id: Etape["id"]) => id === "perso" ? `mur-${STYLES[style][0]}` : COULEURS[id];
@@ -78,6 +112,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
   };
 
   return (
+    <div className="fz-tour-piste" ref={piste}>
     <div className="fz-tour" ref={boite}>
       <ol className="fz-tour-list">
         {etapes.map((e, i) => (
@@ -85,7 +120,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
             <h3>{e.titre}</h3>
             <div className="fz-tour-txt"><p>{e.texte}</p></div>
             <button type="button" className="fz-tour-btn" aria-label={e.titre} aria-pressed={i === actif}
-              onClick={() => { choisi.current.etape = true; setActif(i); }} />
+              onClick={() => aller(i)} />
           </li>
         ))}
       </ol>
@@ -99,7 +134,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
               {e.id === "perso" && (
                 <div className="tw-choix" role="group" aria-label={choixStyle} style={{ "--k": style } as CSSProperties}>
                   {STYLES.map(([t, nom], k) => (
-                    <button key={t} type="button" aria-pressed={k === style} onClick={() => { choisi.current = { etape: true, style: true }; setStyle(k); }}>{nom}</button>
+                    <button key={t} type="button" aria-pressed={k === style} onClick={() => { choisi.current = true; setStyle(k); }}>{nom}</button>
                   ))}
                 </div>
               )}
@@ -107,6 +142,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
           </figure>
         ))}
       </div>
+    </div>
     </div>
   );
 }
