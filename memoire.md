@@ -1300,3 +1300,8 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - **Migration `20261224190000_trois_cartes_gratuit.sql` et `supabase/functions/ia/logique.ts` : en ligne depuis le 24 déc. (fonction `ia` version 29), avec l'accord de Damien.** Pas encore vu avec un vrai compte Gratuit.
 - Le deuxième cerveau de Worker (canvas `maquette/deuxieme-cerveau/`) n'existe pas encore : ne pas l'annoncer sur le site.
 - Tests déjà en échec avant ce travail : `cartes` (`cartesHoles`), `menu-lateral` (« Intégrations » en plus), `zvi-dashboard` (taille minimale), `cahier` (import Google Drive).
+
+## Mesure d'audience (24 déc. 2026, Claude ; mis en ligne)
+- `site/mesure.js` : Vercel Web Analytics, sans cookie, chargé par `layout.tsx`, `login.html`, `legal.html` et `dashboard.html`. Actif seulement sur `folva.app`. Paramètres `?` et `#` retirés des adresses. Refus par le bouton de `legal.html#audience` (`flowzvi:mesure` dans le navigateur).
+- Analytics activé dans Vercel par Damien le 24 déc. Aucun inscrit à prévenir ce jour-là.
+- Test : `NODE_PATH=~/pw/node_modules node --test tests/mesure.check.cjs`. `cookies` et `login` échouaient déjà avant ce travail.

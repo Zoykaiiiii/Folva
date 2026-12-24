@@ -50,6 +50,7 @@
 <script src="dash/language.js" defer></script>
 <link rel="stylesheet" href="/cookies.css">
 <script src="/cookies.js" defer></script>
+<script src="/mesure.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -178,7 +179,7 @@
       <h2 id="t-conf">Confidentialité, l'essentiel</h2>
       <ul class="essentiel">
         <li><b>Ton espace est privé.</b> Personne d'autre que toi ne voit ton dashboard.</li>
-        <li><b>Pas de publicité, pas de revente.</b> Aucun outil de mesure d'audience ni de pistage publicitaire.</li>
+        <li><b>Pas de publicité, pas de revente.</b> Aucun pistage publicitaire. Nous comptons les visites sans cookie, et tu peux <a href="#audience">refuser</a>.</li>
         <li><b>Tout est récupérable et effaçable.</b> Il suffit de nous écrire.</li>
       </ul>
       <p class="lead">Le responsable du traitement est l'éditeur indiqué plus haut. Pour toute question sur tes données, écris à <span class="todo">[À remplir : adresse de contact]</span>.</p>
@@ -194,10 +195,11 @@
           <tr><th scope="row">Si tu connectes Gmail (offre Worker)&nbsp;: ton adresse Gmail, l'autorisation donnée par Google, et les mails que Zvi lit ou envoie à ta demande.</th><td>Te laisser lire tes derniers mails et envoyer ceux que tu valides, depuis Folva.</td><td>Ton consentement, retirable à tout moment</td></tr>
           <tr><th scope="row">Si tu importes depuis Google Drive&nbsp;: seulement le fichier que tu choisis.</th><td>L'ajouter à ton Cahier.</td><td>Fourniture du service</td></tr>
           <tr><th scope="row">Des données techniques&nbsp;: adresse IP, type de navigateur, heures de connexion, enregistrées par nos hébergeurs.</th><td>Sécurité du service et prévention des abus.</td><td>Intérêt légitime</td></tr>
+          <tr><th scope="row">La mesure d'audience&nbsp;: page vue, date et heure, site d'où tu viens, pays, région et ville estimés, type d'appareil, système et navigateur.</th><td>Compter les visites et savoir quelles pages servent.</td><td>Intérêt légitime, avec <a href="#audience">droit de refus</a></td></tr>
           <tr><th scope="row">Le paiement, quand une offre payante sera ouverte&nbsp;: ton email, l'offre choisie et l'état du paiement. Nous ne voyons jamais ta carte bancaire.</th><td>Te donner accès à l'offre et tenir la comptabilité.</td><td>Fourniture du service, obligation légale</td></tr>
         </tbody>
       </table>
-      <p>Nous ne collectons ni ta position, ni tes contacts, ni de données de santé.</p>
+      <p>Nous ne collectons ni ta position précise, ni tes contacts, ni de données de santé.</p>
       <p>Quand tu demandes une génération dans le Cahier, le texte du chapitre ou le passage à expliquer est envoyé à fal, qui passe par OpenRouter pour utiliser le modèle Gemma, développé par Google. Quand tu écris à Zvi, ta demande, jusqu’à six messages précédents du fil, l’image que tu joins et les éléments de ton espace utiles à la réponse suivent le même chemin vers le modèle Gemini Flash-Lite, développé par Google. Folva n'utilise pas ton contenu pour entraîner un modèle d'IA.</p>
 
       <h3 id="google">Gmail et Google Drive</h3>
@@ -214,7 +216,7 @@
       <h3 id="acces">Qui y a accès</h3>
       <p>Toi, et les prestataires techniques qui font tourner Folva, chacun pour sa seule mission&nbsp;:</p>
       <ul>
-        <li><b>Vercel</b> affiche le site.</li>
+        <li><b>Vercel</b> affiche le site et compte les visites.</li>
         <li><b>Supabase</b> gère les comptes, la base de données, les fichiers et les emails de connexion.</li>
         <li><b>fal et OpenRouter</b> traitent les demandes que tu envoies à l’IA de Folva avec le prestataire qui exécute le modèle Gemma.</li>
         <li><b>Google</b>, seulement si tu choisis « Continuer avec Google », si tu connectes Gmail ou si tu importes depuis Google Drive.</li>
@@ -232,19 +234,26 @@
         <li><b>Après une demande de suppression</b>&nbsp;: tout est effacé sous 30 jours, copies de sauvegarde comprises.</li>
         <li><b>Un compte inactif pendant 3 ans</b> est supprimé, après un email pour te prévenir.</li>
         <li><b>Les données techniques</b> sont gardées peu de temps par nos hébergeurs, en général quelques jours.</li>
+        <li><b>La mesure d'audience</b>&nbsp;: l'identifiant de visite est supprimé par Vercel après 24 heures. Les statistiques sont conservées par Vercel selon la durée prévue par notre offre.</li>
         <li><b>Les preuves de paiement</b> sont gardées 10 ans, comme l'exige la loi pour la comptabilité.</li>
       </ul>
 
       <h3 id="navigateur">Cookies et stockage local</h3>
-      <p>Folva n'utilise pas de cookie publicitaire ni de mesure d'audience. Le bandeau te propose deux catégories&nbsp;:</p>
+      <p>Folva n'utilise ni cookie publicitaire ni cookie de mesure d'audience. Le bandeau te propose deux catégories&nbsp;:</p>
       <ul>
         <li><b>Essentiels</b>, toujours actifs&nbsp;: ta connexion et la mémorisation de tes choix. Sans eux, le site ne marche pas.</li>
         <li><b>Pochettes de playlists</b>, désactivées par défaut&nbsp;: afficher les images de Spotify et YouTube leur transmet ton adresse IP.</li>
       </ul>
       <p>Refuser ne change rien d'autre au fonctionnement de Folva. Tu peux changer d'avis à tout moment avec le bouton ci-dessous.</p>
-      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, tes préférences de cookies, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session et le code de parrainage sont envoyés à Supabase, pour te reconnaître et enregistrer l'invitation.</p>
+      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, tes préférences de cookies, ton refus éventuel de la mesure d'audience, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session et le code de parrainage sont envoyés à Supabase, pour te reconnaître et enregistrer l'invitation.</p>
 
       <button type="button" class="btn btn-soft" data-cookie-settings>Modifier mes choix de cookies</button>
+
+      <h3 id="audience">Mesure d'audience</h3>
+      <p>Pour savoir combien de personnes visitent Folva, nous utilisons Vercel Web Analytics, sur le site, la page de connexion et le dashboard. Cet outil ne dépose pas de cookie. Il distingue les visites avec un identifiant technique calculé à partir de la requête de ton navigateur, supprimé après 24 heures.</p>
+      <p>Le contenu de ton espace et ton adresse email ne sont pas envoyés à cet outil. Les adresses de pages sont transmises sans leurs paramètres, donc sans code de parrainage.</p>
+      <p>Tu peux refuser ici. Ton choix vaut pour ce navigateur, et il est à refaire si tu effaces ses données.</p>
+      <button type="button" class="btn btn-soft" data-mesure>Refuser la mesure d'audience</button>
 
       <h3 id="droits">Tes droits</h3>
       <p>Tu peux à tout moment demander à voir tes données, les corriger, les effacer, en recevoir une copie dans un format lisible, t'opposer à un usage ou le faire limiter. Tu peux aussi indiquer ce que tu veux qu'il advienne de tes données après ton décès.</p>
@@ -257,7 +266,7 @@
       <h3>Changements</h3>
       <p>Si cette page change sur un point important, nous te prévenons sur le site ou par email avant que le changement s'applique.</p>
 
-      <p class="updated">Mis à jour le 11 décembre 2026.</p>
+      <p class="updated">Mis à jour le 24 décembre 2026.</p>
     </section>
   </div>
 </main>
