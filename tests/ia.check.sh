@@ -28,4 +28,5 @@ docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres < supabase/migrati
 # De la migration des limites : les crédits, les essais et ia_reserver (le reste demande toutes les tables : tests/rls.check.sh).
 { sed -n '/^create schema if not exists renzvi_internal/,/^\$\$;/p' supabase/migrations/20261118172456_study_course_plan_quotas.sql
   sed '/^-- 4\. /,$d' supabase/migrations/20261224150000_limites_offres.sql; } | docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres
+docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres < supabase/migrations/20261224190000_trois_cartes_gratuit.sql
 docker run --rm --network "$name" -v "$PWD:/app" -w /app -e DB_URL="postgres://postgres:test@$name:5432/postgres" -e DENO_DIR=/app/.deno-cache denoland/deno:2.1.4 test -A tests/ia.test.ts

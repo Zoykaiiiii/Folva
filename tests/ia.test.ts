@@ -237,4 +237,16 @@ test('Zvi garde le texte multiligne, la référence à la réponse précédente 
   }
 });
 
+test('Gratuit : l’essai garde trois cartes, Pro garde les dix', async () => {
+  const MIA = '00000000-0000-4000-8000-00000000000d', texte = Array.from({ length: 10 }, (_, i) => `Voici la phrase numéro ${i + 1} du cours de droit.`).join(' ');
+  await sql`insert into auth.users (id, email_confirmed_at) values (${MIA}, now())`;
+  jetons['jeton-mia'] = MIA;
+  const travail = id(), essai = await appel('jeton-mia', { travail, type: 'cartes', texte });
+  assertEquals([essai.ok, essai.resultat.cartes.length], [true, 3]);
+  const [garde] = await sql`select jsonb_array_length(resultat->'cartes') as n from public.ia_travaux where id = ${travail}`;
+  assertEquals(garde.n, 3, 'le résultat gardé en base est coupé aussi');
+  assertEquals((await appel('jeton-mia', { travail: id(), type: 'cartes', texte })).raison, 'essai_cartes_fini');
+  assertEquals((await appel('jeton-lea', { travail: id(), type: 'cartes', texte })).resultat.cartes.length, 10);
+});
+
 addEventListener('unload', () => sql.end());

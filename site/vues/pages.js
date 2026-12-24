@@ -26,7 +26,7 @@ window.vuePages = function vuePages(ctx) {
   const MIN = { heure: [3, 2], minuteur: [4, 6], cartes: [4, 6], cahier: [4, 6], vol: [4, 6], semaine: [4, 4], habitudes: [4, 4], ambiance: [4, 6], lecture: [4, 6], inspiration: [4, 6], respiration: [3, 6], playlist: [4, 4], quiz: [4, 6], schemas: [4, 6], repas: [4, 6] };
   // Un widget dessiné (face des modèles Illustratif, Pixel, Glow, Minimal Dark) tient en petit carré : 2 colonnes sur 3 rangées.
   const DESSINES = ['illustratif', 'pixel', 'glow', 'minimal', 'glass'];
-  const dessine = id => DESSINES.includes(document.documentElement.dataset.modele) && !!ctx.box(id)?.querySelector(document.documentElement.dataset.modele === 'illustratif' ? ':scope > .face' : ':scope > .t-face:not([hidden])');
+  const dessine = id => DESSINES.includes(document.documentElement.dataset.modele) && (ctx.box(id)?.dataset.verrou != null || !!ctx.box(id)?.querySelector(document.documentElement.dataset.modele === 'illustratif' ? ':scope > .face' : ':scope > .t-face:not([hidden])'));
   // Taille de départ d'un widget qui n'a pas encore de place, selon son préréglage (en cases de la grille fine).
   const PRESET = { s: [4, 4], m: [4, 6], l: [8, 6] };
   // Widget dessiné : petit carré, large ou grand, comme les widgets d'un téléphone.

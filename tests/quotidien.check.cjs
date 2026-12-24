@@ -37,6 +37,11 @@ function seed(b, date = day) {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle'] });
   const errors = [];
   const until = async (fn, what, ms = 8000) => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error(`délai dépassé : ${what}`); await new Promise(r => setTimeout(r, 100)); } };
+  const ferme = async (page, id) => {
+    await W(page, id).locator('.cat-lock').waitFor();
+    await W(page, id).getByRole('button', { name: 'Débloquer' }).click();
+    await page.waitForSelector('#paywall[open]');
+  };
   async function open(bac, { plan = 'pro', width = 1440, height = 1000, extra = '', attendre = QW, reference } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: width < 600 });
     const page = await context.newPage();
@@ -44,7 +49,7 @@ function seed(b, date = day) {
     page.on('pageerror', e => errors.push(`${bac}: ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&labo=1&plan=${plan}${extra}`);
     for (const id of attendre) await page.waitForSelector(`#board [data-widget=${id}] .body > :not(.empty:only-child) >> visible=true`);
-    if (attendre.includes('depenses')) await page.waitForSelector('#board [data-widget=depenses] .q-total:not([hidden])');
+    if (attendre.includes('depenses') && plan !== 'gratuit') await page.waitForSelector('#board [data-widget=depenses] .q-total:not([hidden])');
     return { page, context };
   }
   const W = (page, id) => page.locator(`#board [data-widget=${id}]`);
@@ -193,13 +198,11 @@ function seed(b, date = day) {
     await page.waitForSelector('#board [data-widget=agenda] .q-list');
     assert.match(await W(page, 'agenda').innerText(), /Soirée/);
     await context.close();
-    // Gratuit : la répétition ouvre les plans ; les rendez-vous qui se répètent restent affichés (rien n'est perdu).
+    // Gratuit : le widget est réservé à Pro ; il garde sa place derrière un cadenas, et rien n'est effacé.
+    const avant = JSON.stringify(srv.bac('plein', 'agenda').rows.agenda);
     const g = await open('agenda', { plan: 'gratuit' });
-    assert.match(await W(g.page, 'agenda').innerText(), /Yoga/);
-    await W(g.page, 'agenda').getByRole('button', { name: 'Nouveau rendez-vous' }).click();
-    await fiche(g.page).locator('select').last().selectOption('jour');
-    await g.page.waitForSelector('#paywall[open]');
-    assert.match(await g.page.textContent('#pw-why'), /répètent/);
+    await ferme(g.page, 'agenda');
+    assert.equal(JSON.stringify(srv.bac('plein', 'agenda').rows.agenda), avant);
     await g.context.close();
     console.log('2. Agenda : OK');
   }
@@ -253,13 +256,11 @@ function seed(b, date = day) {
     assert.equal(b.rows.courses.items.length, 4);
     await page.keyboard.press('Escape');
     await context.close();
-    // Gratuit : la liste enregistrée reste, l'utiliser ouvre les plans.
+    // Gratuit : le widget est réservé à Pro ; il garde sa place derrière un cadenas, et rien n'est effacé.
+    const avant = JSON.stringify(srv.bac('plein', 'courses').rows.courses);
     const g = await open('courses', { plan: 'gratuit' });
-    await W(g.page, 'courses').getByRole('button', { name: /Mes listes/ }).click();
-    assert.match(await fiche(g.page).innerText(), /restent enregistrées[\s\S]*La semaine/);
-    await fiche(g.page).getByRole('button', { name: 'Utiliser la liste La semaine' }).click();
-    await g.page.waitForSelector('#paywall[open]');
-    assert.equal(srv.bac('plein', 'courses').rows.courses.listes.length, 1, 'rien n’est effacé en Gratuit');
+    await ferme(g.page, 'courses');
+    assert.equal(JSON.stringify(srv.bac('plein', 'courses').rows.courses), avant);
     await g.context.close();
     console.log('3. Liste de courses : OK');
   }
@@ -319,10 +320,11 @@ function seed(b, date = day) {
     await shot(de, 'depenses-agrandi');
     await page.keyboard.press('Escape');
     await context.close();
-    // Gratuit : les dépenses restent, la répartition est proposée en Pro.
+    // Gratuit : le widget est réservé à Pro ; il garde sa place derrière un cadenas, et rien n'est effacé.
+    const avant = JSON.stringify(srv.bac('plein', 'dep').depenses);
     const g = await open('dep', { plan: 'gratuit' });
-    assert.equal((await W(g.page, 'depenses').locator('.q-total').textContent()).replace(/\s/g, ' '), '12,80 €');
-    assert.equal(await W(g.page, 'depenses').locator('.q-compare').isHidden(), true);
+    await ferme(g.page, 'depenses');
+    assert.equal(JSON.stringify(srv.bac('plein', 'dep').depenses), avant);
     await g.context.close();
     console.log('4. Mes dépenses : OK');
   }
@@ -380,11 +382,11 @@ function seed(b, date = day) {
     await saved(page);
     assert.equal(b.rows.abos.items.find(a => a.id === ABO_A).lien, 'https://exemple.fr/compte');
     await context.close();
-    // Gratuit : la prévision est proposée en Pro ; les abonnements restent.
-    const g = await open('abos', { plan: 'gratuit', reference });
-    await W(g.page, 'abos').getByRole('button', { name: 'Agrandir Mes abonnements' }).click();
-    assert.match(await W(g.page, 'abos').locator('.q-prevision').innerText(), /Avec Pro/);
-    assert.equal(await W(g.page, 'abos').locator('.q-abos-big .q-item').count(), 2);
+    // Gratuit : le widget est réservé à Pro ; il garde sa place derrière un cadenas, et rien n'est effacé.
+    const avant = JSON.stringify(srv.bac('plein', 'abos').rows.abos);
+    const g = await open('abos', { plan: 'gratuit' });
+    await ferme(g.page, 'abos');
+    assert.equal(JSON.stringify(srv.bac('plein', 'abos').rows.abos), avant);
     await g.context.close();
     console.log('5. Mes abonnements : OK');
   }

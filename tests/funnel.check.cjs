@@ -95,11 +95,11 @@ const { start } = require('./demo.cjs');
     assert.deepEqual(ecran.profil, { role: 'etudiant', buts: ['exams', 'focus'], detail: 'fac', source: 'TikTok' });
     const study = ecran.widgets.filter(id => ecran.where[id] === 'study');
     assert.ok(study.length <= 8, `8 widgets au plus : ${study}`);
-    for (const id of ['compte', 'revisions', 'cartes', 'minuteur', 'vol', 'taches']) assert.ok(study.includes(id), `${id} dans Study : ${study}`);
+    for (const id of ['compte', 'cahier', 'cartes', 'minuteur', 'vol', 'taches']) assert.ok(study.includes(id), `${id} dans Study : ${study}`);
     const compte = db.compte ?? db.rows?.compte;
     assert.equal(compte.items[0].title, 'Partiel de droit civil');
     assert.equal(compte.items[0].date, iso(12));
-    assert.deepEqual(ecran.pages.map(p => p.name), ['Study', 'Chill']);
+    assert.deepEqual(ecran.pages.map(p => p.name), ['Study'], 'Gratuit : un seul mode');
     assert.equal(ecran.wallpaper, 'noir');
     const places = ecran.vues.places.pages.study;
     assert.equal(places.g, 2);
@@ -131,7 +131,7 @@ const { start } = require('./demo.cjs');
     await enregistre(page);
     const db = srv.bac('nouveau', `pris${style}`), ecran = db.ecran ?? db.rows?.ecran;
     assert.deepEqual([ecran.look.modele, ecran.look.theme, ecran.wallpaper], [style, theme, fond]);
-    assert.deepEqual(ecran.widgets.filter(id => ecran.where[id] === 'study').sort(), ['cahier', 'cartes', 'compte', 'heure', 'minuteur', 'notes', 'revisions', 'taches']);
+    assert.deepEqual(ecran.widgets.filter(id => ecran.where[id] === 'study').sort(), ['cahier', 'cartes', 'compte', 'heure', 'minuteur', 'notes', 'taches', 'vol']);
     assert.deepEqual(ecran.vues.places.pages.study.d.heure, { p: 0, c: 10, r: 0, w: 2, h: 3 });
     assert.equal(await page.evaluate(() => localStorage.getItem('renzvi:tableau')), null, 'le choix ne sert qu’une fois');
     await shot(page, `10-pris-${style}-tableau`);
@@ -265,9 +265,9 @@ const { start } = require('./demo.cjs');
     // Les limites écrites ici sont celles des offres du tableau.
     const plans = await page.evaluate(() => Object.fromEntries(Object.entries(PLANS).map(([id, p]) => [id, p.inclus.join(' | ')])));
     for (const [id, base, ecrit] of [
-      ['gratuit', '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '10 cartes', '10 cartes IA'], ['gratuit', '1 objectif', '1 objectif'],
-      ['pro', '5 cours importés, PDF jusqu’à 60 pages', '5 cours importés'], ['pro', '60 pages', 'PDF jusqu’à 60 pages'], ['pro', '4 pages de widgets', '4 pages de widgets'],
-      ['worker', 'Cours illimités', 'Cours illimités'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'PDF jusqu’à 300 pages'],
+      ['gratuit', '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '3 cartes', '3 cartes écrites par l’IA'], ['gratuit', '9 widgets de base', '9 widgets de base'], ['gratuit', '1 mode', '1 mode'],
+      ['pro', '5 cours importés, PDF jusqu’à 60 pages', '5 cours'], ['pro', '37 widgets', '37 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
+      ['worker', 'Cours illimités', 'Autant de cours que tu veux'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'PDF jusqu’à 300 pages'],
     ]) { assert.ok(plans[id].includes(base), base); assert.ok(textes[id].includes(ecrit), ecrit); }
     assert.ok(!textes.pro.includes('Zvi'), 'Pro n’annonce pas Zvi');
     await page.locator('.of-rythme button').last().click();
@@ -315,7 +315,7 @@ const { start } = require('./demo.cjs');
     await page.waitForSelector('#board .widget:not([hidden])');
     await enregistre(page);
     const ecran = (b => b.ecran ?? b.rows?.ecran)(srv.bac('nouveau', 'passer'));
-    assert.deepEqual(ecran.pages.map(p => p.name), ['Study', 'Chill']);
+    assert.deepEqual(ecran.pages.map(p => p.name), ['Study'], 'Gratuit : un seul mode');
     assert.equal(ecran.profil, undefined);
     assert.equal(await page.locator('.widget:visible').count() > 0, true);
     await page.context().close();

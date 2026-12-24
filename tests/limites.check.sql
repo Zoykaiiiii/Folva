@@ -13,7 +13,7 @@ begin
   assert ia_reserver(g, gen_random_uuid(), 'zvi', 10)->>'raison' = 'plan_worker';
   assert ia_reserver(g, gen_random_uuid(), 'resume', 10)->>'raison' = 'plan_pro';
   t := gen_random_uuid(); j := ia_reserver(g, t, 'cartes', 40000);
-  assert (j->>'ok')::boolean and (j->>'solde')::int = 0, 'essai Gratuit : ' || j;
+  assert (j->>'ok')::boolean and (j->>'solde')::int = 0 and (j->>'cartes_max')::int = 3, 'essai Gratuit, 3 cartes : ' || j;
   assert ia_reserver(g, gen_random_uuid(), 'cartes', 10)->>'raison' = 'essai_cartes_fini', 'un seul essai à la fois';
   perform ia_terminer(t, 'echoue', null, 0);
   t := gen_random_uuid(); assert (ia_reserver(g, t, 'cartes', 40000)->>'ok')::boolean, 'essai raté rendu';

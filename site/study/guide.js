@@ -19,6 +19,8 @@ function guideWidget({ body, meta, data, save, sb }) {
   body.append(view, note);
   const say = (text, bad = false) => { note.textContent = text; note.classList.toggle('msg', bad); };
   const persist = () => save({ ...flags });
+  // En Gratuit, Révisions du jour est réservé à Pro : la première séance se fait dans Flashcards.
+  const sansRevisions = () => !!window.folvaVerrouille?.('revisions');
   const present = id => !!document.querySelector(`[data-widget="${id}"]`);
   const goTo = id => document.querySelector(`[data-widget="${id}"]`)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
@@ -52,7 +54,7 @@ function guideWidget({ body, meta, data, save, sb }) {
     const steps = [done.cours, done.cours && flags.chapitres, done.cartes, done.seance];
     const now = steps.findIndex(x => !x);
     meta.textContent = now < 0 ? 'Terminé' : `Étape ${now + 1} / 4`;
-    const missing = GUIDE_WIDGETS.filter(([id]) => !present(id));
+    const missing = GUIDE_WIDGETS.filter(([id]) => !present(id) && !(id === 'revisions' && sansRevisions()));
     const items = [];
     if (missing.length) {
       // On ajoute seulement ce qui manque, sur la page affichée : rien n'est retiré ni déplacé.
@@ -81,7 +83,10 @@ function guideWidget({ body, meta, data, save, sb }) {
         el('p', 'zone', 'Dans Flashcards, choisis ton cours : l’IA fait les cartes. Le coût en crédits est affiché avant de lancer.'),
         button('primary', 'Ouvrir Flashcards', () => goTo('cartes')),
       ]),
-      step(4, 'Fais ta première séance', done.seance, now === 3, [
+      step(4, 'Fais ta première séance', done.seance, now === 3, sansRevisions() ? [
+        el('p', 'zone', 'Dans Flashcards, ouvre ton paquet, retourne chaque carte, puis dis si tu savais.'),
+        button('primary', 'Ouvrir Flashcards', () => goTo('cartes')),
+      ] : [
         el('p', 'zone', 'Dans Révisions du jour : « Voir la réponse », puis dis si tu savais. La prochaine date de chaque carte est calculée pour toi.'),
         button('primary', 'Ouvrir Révisions du jour', () => goTo('revisions')),
       ]),
@@ -90,7 +95,7 @@ function guideWidget({ body, meta, data, save, sb }) {
       max: steps.length, value: steps.filter(Boolean).length, ariaLabel: 'Étapes terminées',
     });
     items.push(progress, list);
-    if (now < 0) items.push(el('p', 'cartes-sum', 'Tout est prêt.'), el('p', 'zone', 'Reviens chaque jour : Révisions du jour te dit quoi revoir, et rien d’autre.'));
+    if (now < 0) items.push(el('p', 'cartes-sum', 'Tout est prêt.'), el('p', 'zone', sansRevisions() ? 'Ton cours et tes cartes t’attendent ici.' : 'Reviens chaque jour : Révisions du jour te dit quoi revoir, et rien d’autre.'));
     items.push(button('link', 'Masquer le guide', () => { flags.masque = true; persist(); draw(); }));
     view.replaceChildren(...items);
   }

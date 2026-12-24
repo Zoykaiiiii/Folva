@@ -35,7 +35,7 @@ const rangee = r => {
   // mets : { exemplaire: [données ou null, colonne, rangée, largeur, hauteur] }, sur une page Study de 12 × 12.
   const ouvrir = async (nom, mets, { look = { modele: 'glow' }, plan, query = '', viewport = { width: 1440, height: 900 }, ...contexte } = {}) => {
     const db = srv.bac('plein', nom), ids = Object.keys(mets);
-    if (plan) db.abonnement = { plan, statut: 'actif', fin: null };
+    if (plan) db.abonnement = plan === 'gratuit' ? null : { plan, statut: 'actif', fin: null };
     for (const id of ids) if (mets[id][0]) db.rows[id] = structuredClone(mets[id][0]);
     db.rows.ecran = { ...db.rows.ecran, look, bonjour: false, widgets: ids, where: Object.fromEntries(ids.map(i => [i, 'study'])), pages: [{ id: 'study', name: 'Study', wall: 'lagune' }],
       vues: { v: 1, page: {}, places: { pages: { study: { n: 1, g: 2, k: 'dessin2', d: Object.fromEntries(ids.map(i => [i, { p: 0, c: mets[i][1], r: mets[i][2], w: mets[i][3], h: mets[i][4] }])) } } } } };
@@ -43,7 +43,8 @@ const rangee = r => {
     page.on('pageerror', e => erreurs.push(`${nom} : ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${nom}&pages=1${query}`, { waitUntil: 'domcontentloaded' });
     if (ids.length) await page.waitForFunction(() => document.querySelector('.obj-carte[data-format]'));
-    if (plan) await page.waitForFunction(() => document.getElementById('plan-nom').textContent !== 'Gratuit');
+    if (plan && plan !== 'gratuit') await page.waitForFunction(() => document.getElementById('plan-nom').textContent !== 'Gratuit');
+    else if (plan) await page.waitForFunction(() => document.documentElement.dataset.modes === 'un');
     const w = page.locator('[data-instance=objectif]');
     // L'ouverture est animée : attend aussi que le panneau ne bouge plus.
     const zoome = async (id = 'objectif', oui = true) => {
@@ -164,19 +165,16 @@ const rangee = r => {
       await enBase(d => d.n === 100 && d.fini === jour(), 'l’ancien objectif revient');
       await fermer();
     },
-    // Un objectif en Gratuit, trois en Pro ; ceux déjà posés restent après un retour en Gratuit.
+    // Réservé à Pro, trois au plus ; ceux déjà posés restent derrière un cadenas après un retour en Gratuit.
     async limites() {
-      const g = await ouvrir('gratuit', {});
-      let vue = await catalogue(g.page);
-      await vue.getByRole('button', { name: 'Ajouter : Objectif de l’année' }).click();
-      for (let i = 0; i < 50 && !g.db.rows.ecran.widgets.includes('objectif'); i++) await g.page.waitForTimeout(100);
-      assert.deepEqual(g.db.rows.ecran.widgets, ['objectif']);
-      await vue.getByRole('button', { name: 'Ajouter un objectif' }).click();
+      const g = await ouvrir('gratuit', {}, { plan: 'gratuit' });
+      const ferme = await catalogue(g.page);
+      assert.equal(await ferme.getByRole('button', { name: 'Ajouter : Objectif de l’année' }).count(), 0);
+      await ferme.getByRole('button', { name: 'Débloquer avec Pro' }).click();
       await g.page.waitForSelector('#paywall[open]');
-      assert.match(await g.page.textContent('#pw-why'), /^Un deuxième objectif fait partie de Pro/);
       await g.fermer();
       const p = await ouvrir('pro', { objectif: [SUCRE, 0, 0, 2, 3] }, { plan: 'pro' });
-      vue = await catalogue(p.page);
+      const vue = await catalogue(p.page);
       for (const n of [2, 3]) {
         await vue.getByRole('button', { name: 'Ajouter un objectif' }).click();
         await vue.getByRole('button', { name: 'Ajouter : Objectif de l’année' }).click();
@@ -188,7 +186,8 @@ const rangee = r => {
       assert.match(await vue.textContent(), /Exemplaire 1 · Jours sans sucre.*Exemplaire 2 · à choisir/s);
       p.db.abonnement = null;
       await p.page.reload({ waitUntil: 'domcontentloaded' });
-      await p.page.waitForFunction(() => document.querySelectorAll('.obj-carte[data-format]').length === 3);
+      await p.page.waitForFunction(() => document.querySelectorAll('.widget[data-verrou]').length === 3);
+      assert.deepEqual(p.db.rows.ecran.widgets, ['objectif', 'objectif--2', 'objectif--3']);
       await p.fermer();
     },
     // Zvi, sept jours sans rien : une bulle pour les comptes sans le chat, le message du chat pour les autres.

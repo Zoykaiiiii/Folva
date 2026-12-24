@@ -1275,7 +1275,10 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 | Cours importés | 1 | 5 | illimités |
 | Pages par PDF | 10 | 60 | 300 |
 | Pages de widgets par mode | 1 | 4 | 12 |
-| IA sur les cours | une création de 10 cartes au plus | 200 crédits / mois | 800 crédits / mois |
+| Widgets | 9, et le Guide | 37 | 37 |
+| Modes | 1, sans changement | 6 | 6 |
+| Objectifs de l'année | 0 | 3 | 3 |
+| IA sur les cours | une création de 3 cartes au plus | 200 crédits / mois | 800 crédits / mois |
 | Zvi | non | 10 messages, une fois | 1 crédit par message |
 | Intégrations | non | non | oui |
 
@@ -1287,4 +1290,7 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - **Whop annuel (24 déc.) : fonction `whop` en ligne (version 5) et site poussé. Aucun vrai paiement essayé.** La fonction `whop` accepte `rythme: 'an'`. Offres cachées créées dans Whop le 24 déc. : Pro annuel `plan_1itmRAcxFkZEc` (76,70 €) et Worker annuel `plan_AikZrhYCiJVwt` (143,90 €), 365 jours, sans essai ni frais initiaux ; réglage du compte « Taxes incluses ». `WHOP_PRO_ANNUAL_VARIANT_ID` et `WHOP_WORKER_ANNUAL_VARIANT_ID` sont remplis dans Supabase (24 déc.). `WHOP_DASHBOARD_URL` corrigé le 24 déc. en `https://folva.app/espace` (il valait l'ancienne adresse `renzvi.vercel.app`, ce qui bloquait tout paiement depuis folva.app). `WHOP_ON` reste à `false` tant que `site/legal.html` a des champs « À remplir ». Guide : `supabase/whop.md`.
 - **Offres à la fin du funnel (24 déc.) :** après « Voilà ton tableau », `site/dash/offres.js` (style dans `funnel.css`) ; pas montré à un compte déjà abonné ni avec « Passer ». Vente fermée (`WHOP_ON`) : « Bientôt disponible », seul Gratuit se choisit ; vente ouverte : le tableau est enregistré, puis Whop. Pro n'y parle que d'IA (Zvi : 10 messages d'essai seulement). La mer vient de `site/dash/mer.js`, à reconstruire après un changement de `zvi-mer.ts` : `cd prototype && npm run build:mer`. Test : `tests/funnel.check.cjs` (`PARTIE=parcours` ou `offres`).
 - **Page `/tarifs` (24 déc.) :** cartes de la maquette du funnel (`maquette-offres.html`), dans `prototype/components/landing/Offres.tsx` : vague de pixels en couleur (moteur `zvi-mer.ts`), Zvi qui surfe sur Worker, carte qui se lève sous la souris. « Annuel −20 % » par défaut ; les prix de la comparaison suivent le bouton. Changer `PLANS` dans `dashboard.html` oblige à changer `Offres.tsx` et `Comparaison.tsx` : `tests/tarifs.check.cjs` vérifie les cartes. `components/ui/pricing.tsx` et `pricing-demo.tsx` ne servent plus. Le paywall du tableau garde ses cartes à lui.
+- **Gratuit réduit (24 déc., demande de Damien ; en ligne) :** widgets gratuits dans `GRATUITS` (`site/dashboard.html`) : Bonjour, Heure, Tâches, Notes, Minuteur, Compte à rebours, Vol focus, Cours, Flashcards, plus le Guide. Révisions du jour passe en Pro. Un seul mode (`modeUnique`, `data-modes="un"`) : ni bouton ni appui long. Un widget payant déjà posé garde sa place et ses données derrière un cadenas (`renduVerrou`) ; ceux des autres modes reviennent avec Pro. Test : `tests/offre-gratuite.check.cjs`. Dans `tests/demo.cjs`, les comptes d'exemple sont Pro par défaut ; Gratuit = `abonnement = null`.
+- **Migration `20261224190000_trois_cartes_gratuit.sql` et `supabase/functions/ia/logique.ts` : en ligne depuis le 24 déc. (fonction `ia` version 29), avec l'accord de Damien.** Pas encore vu avec un vrai compte Gratuit.
+- Le deuxième cerveau de Worker (canvas `maquette/deuxieme-cerveau/`) n'existe pas encore : ne pas l'annoncer sur le site.
 - Tests déjà en échec avant ce travail : `cartes` (`cartesHoles`), `menu-lateral` (« Intégrations » en plus), `zvi-dashboard` (taille minimale), `cahier` (import Google Drive).

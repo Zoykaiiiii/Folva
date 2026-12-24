@@ -12,7 +12,7 @@ const { custom } = require('./menu.cjs');
   const errors = [], dossier = process.argv[2];
   const ouvrir = async (plan, outlook) => {
     const bac = `integ${plan}${outlook}`, b = srv.bac('plein', bac);
-    if (plan !== 'gratuit') b.abonnement = { plan, statut: 'actif', fin: null };
+    b.abonnement = plan === 'gratuit' ? null : { plan, statut: 'actif', fin: null };
     b.rows.agenda = { events: [] };
     b.rows.ecran = { ...b.rows.ecran, widgets: ['agenda', 'taches', 'cahier'], where: { agenda: 'study', taches: 'study', cahier: 'study' }, pages: [{ id: 'study', name: 'Study' }] };
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'fr-FR', reducedMotion: 'reduce' });

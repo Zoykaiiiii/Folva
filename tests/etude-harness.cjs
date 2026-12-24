@@ -78,6 +78,7 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
   await table('rpc/', (route, req) => {
     if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
     if (req.url().endsWith('/ia_solde')) return json(route, 200, { plan: 'pro', solde: db.ia ?? 10, essai_cartes: !!db.iaEssai });
+    if (req.url().endsWith('/renzvi_plan')) return json(route, 200, db.plan ?? 'gratuit');
     return req.url().endsWith('/study_answer') ? json(route, 200, studyAnswer(db, req.postDataJSON())) : json(route, 200, []);
   });
   // L'IA : la grille de prix, le solde, les résultats gardés et la fonction serveur, simulés (une carte par phrase, et une sans source).

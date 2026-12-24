@@ -12,7 +12,7 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle'] });
   const errors = [];
   const open = async (bac, plan, query = '') => {
-    if (plan) srv.bac('plein', bac).abonnement = { plan, statut: 'actif', fin: null };
+    srv.bac('plein', bac).abonnement = plan ? { plan, statut: 'actif', fin: null } : null;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));

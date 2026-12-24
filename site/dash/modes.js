@@ -64,7 +64,7 @@
     function onDown(e) {
       if (press || wheel || e.button !== 0 || !e.isPrimary || ctx.blocked()) return;
       const action = ctx.holdAction?.(e.target);
-      if (!action && !safeTarget(e.target)) return;
+      if (!action && (ctx.seul?.() || !safeTarget(e.target))) return;
       if (String(getSelection()).length) return;
       press = { id: e.pointerId, x: e.clientX, y: e.clientY };
       press.show = setTimeout(() => {
@@ -137,7 +137,7 @@
       return row;
     }
     function open(x, y, back) {
-      if (wheel || dlg.open) return;
+      if (wheel || dlg.open || ctx.seul?.()) return;
       lastFocus = back instanceof HTMLElement && back !== document.body ? back : null;
       const pages = ctx.pages(), cur = ctx.current(), canCreate = ctx.canCreate();
       const canRemove = pages.length > 1;

@@ -465,6 +465,9 @@ dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
 .pw-note{margin-top:16px;color:var(--slate);font-size:13px;line-height:18px;text-align:center}
 .pw-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .cat-lock{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 8px;border-radius:var(--pill);background:var(--tint);font-size:11px;line-height:16px;font-weight:600;vertical-align:2px}
+/* Widget réservé à Pro, gardé à sa place avec ses données. */
+.widget[data-verrou]>.body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.widget[data-verrou] .cat-lock{margin:0}
 .cat-lock svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2}
 dialog.cat{width:min(980px,100vw - 24px);height:min(720px,100dvh - 24px);max-height:none;padding:0;overflow:hidden}
 dialog.cat[open]{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr)}
@@ -1031,6 +1034,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 .set-group > h3{font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
 .set-lead{margin:4px 0 14px;font-size:14px}
 .set-lead b{font-weight:600}
+/* Gratuit : un seul mode, donc rien pour en changer (modeUnique). */
+html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:none}
 .set-group .set-sec{padding:14px 0;border:0}
 .set-group .set-sec h4{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:14px;line-height:20px;font-weight:600}
 .set-group .set-sec h4 span{font-weight:400;font-size:13px;color:var(--slate)}
@@ -1164,7 +1169,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     </div>
     <div class="acct-offre" id="acct-offre" data-plan="gratuit">
       <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
-      <p class="acct-offre-info" id="plan-info">Passe à Pro pour l’IA sur tes cours et 4 pages par mode.</p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 37 widgets, tous les modes et l’IA sur tes cours.</p>
       <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
     </div>
     <div class="acct-list" id="acct-list">
@@ -1277,8 +1282,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     </section>
     <section class="set-group" aria-labelledby="g-space">
       <h3 id="g-space">Espace actuel</h3>
-      <p class="set-lead">Mode affiché : <b id="page-current"></b></p>
-      <div class="page-tools">
+      <p class="set-lead pour-modes">Mode affiché : <b id="page-current"></b></p>
+      <div class="page-tools pour-modes">
         <button class="ghost" id="page-new" type="button">Créer un mode</button>
         <button class="ghost" id="page-rename" type="button">Renommer</button>
         <button class="ghost" id="page-delete" type="button">Supprimer ce mode</button>
@@ -3383,22 +3388,29 @@ WIDGETS.push(
 );
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
-// Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas ; jamais dans un mode par défaut sans le labo.
-const PAYANT = new Set(['quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
+// Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas.
+// En Gratuit, il reste les widgets simples (Damien, 24 déc. 2026) : Bonjour, Heure, Tâches, Notes, Minuteur, Compte à rebours,
+// Vol focus, Cours et Flashcards, plus le Guide qui explique ces deux-là.
+const GRATUITS = new Set(['heure', 'taches', 'notes', 'minuteur', 'compte', 'vol', 'cahier', 'cartes', 'guide']);
+const PAYANT = new Set(WIDGETS.map(w => w.id).filter(id => !GRATUITS.has(id)));
+// Ceux-là ne sont jamais posés d'office par un mode, même avec Pro : on les choisit dans le catalogue.
+const HORS_MODE = new Set(['quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
 // La base vérifie l'IA, Zvi, les cours, les PDF, les polices et le fond vidéo (20261224150000_limites_offres.sql).
-// shortcut: les cadenas de widgets, les pages et les objectifs sont vérifiés dans le navigateur seulement ; ils ne coûtent rien au serveur.
+// shortcut: les cadenas de widgets, le mode unique, les pages et les objectifs sont vérifiés dans le navigateur seulement ; ils ne coûtent rien au serveur.
 // Pages de widgets par mode (Damien, 24 déc. 2026).
 // Les pages déjà créées restent : la limite joue seulement à l'ajout.
 const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
-// Un objectif de l'année en Gratuit, trois avec Pro et Worker, tous modes confondus (Damien, 23 déc. 2026). Un objectif par widget.
+// Trois objectifs de l'année avec Pro et Worker, tous modes confondus ; aucun en Gratuit (Damien, 24 déc. 2026). Un objectif par widget.
 const OBJECTIFS_MAX = 3;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours importé, PDF de ${CAHIER.pdfPages.gratuit} pages au plus`, '10 cartes faites par l’IA pour essayer', 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Quiz et Schémas', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'PDF jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours importé, PDF de ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Vol focus', 'Thèmes et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 37 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'PDF jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
+// Tant que le plan n'est pas lu, rien n'est retiré de l'écran : un abonné ne doit pas voir passer des cadenas.
+let planConnu = false;
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
 // Essai du partage Gratuit/Pro dans le labo : ?plan=gratuit (ou pro, worker) force le plan sur cet appareil, ?plan=0 l'enlève.
 // Sans effet hors du labo. Ce n'est pas une sécurité : les cadenas sont dans le navigateur, les données restent protégées par la base.
@@ -3412,6 +3424,8 @@ const PLAN_TEST = (() => {
 // L'offre appliquée ici : celle du compte, ou celle du labo.
 const offreVue = () => PLAN_TEST || (LABO || CHILL_LABO ? 'worker' : planActuel);
 const debloque = () => offreVue() !== 'gratuit';
+// Un seul mode en Gratuit (Damien, 24 déc. 2026). Les autres modes d'un ancien abonné sont gardés et reviennent avec Pro.
+const modeUnique = () => planConnu && !debloque();
 // Zvi : inclus dans Worker ; avec Pro, 10 messages d'essai comptés par la base (ia_solde). Ses mails restent réservés à Worker.
 let zviEssai = false;
 const zviPermis = () => planActuel === 'worker' || planActuel === 'pro' && zviEssai;
@@ -3431,13 +3445,14 @@ const definitionOf = id => {
 // shortcut: on ne peut plus relier hors Worker, mais un compte déjà relié continue ; à couper côté serveur avant d'ouvrir le paiement.
 const marquerIntegrations = () => { document.documentElement.dataset.integrations = offreVue() === 'worker' ? 'oui' : 'non'; };
 const verrouille = id => PAYANT.has(widgetType(id)) && !debloque();
+window.folvaVerrouille = verrouille; // pour le Guide (study/guide.js)
 function lockChip() {
   const chip = document.createElement('span');
   chip.className = 'cat-lock';
   chip.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.500" width="8" height="5.500" rx="1.200"/><path d="M4 5.500V4a2 2 0 0 1 4 0v1.500"/></svg>Pro';
   return chip;
 }
-for (const m of MODES) m.widgets = m.widgets.filter(id => WIDGETS.some(w => w.id === id) && (LABO || !PAYANT.has(id)));
+for (const m of MODES) m.widgets = m.widgets.filter(id => WIDGETS.some(w => w.id === id) && (LABO || !HORS_MODE.has(id)));
 
 function block(text) {
   $('app').hidden = true;
@@ -3466,6 +3481,8 @@ if (!sb) {
   const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
   let currentPage = FIRST_PAGE.id;
   const pageOf = id => screen.where[id] ?? screen.pages[0].id;
+  const modeGratuit = () => (screen.pages.find(p => p.id === MODES[0].id) ?? screen.pages[0]).id;
+  const plusieursModes = () => screen.pages.length > 1 && !modeUnique();
   const instanceIn = (type, mode) => screen.widgets.find(id => widgetType(id) === type && pageOf(id) === mode);
   const peerIn = (type, mode) => MULTI_WIDGETS.has(type) ? instanceIn(type, mode) ?? type : type;
   const widgetModel = (type, id) => screen.widgetModels[id] ?? WIDGET_MODELS[type]?.[0][0];
@@ -3909,10 +3926,18 @@ if (!sb) {
 
   // Ces widgets ont déjà leur propre grande vue.
   const OWN_ZOOM = ['cahier', 'vol', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre'];
+  function renduVerrou({ body, instance }) {
+    const w = definitionOf(instance), ouvrir = button('primary', 'Débloquer', () => openPaywall(w.title));
+    ouvrir.ariaLabel = `Débloquer ${w.title} avec Pro`;
+    body.closest('.widget').dataset.verrou = '';
+    body.append(lockChip(), ouvrir);
+  }
   function mount(w, user, arriving) {
-    // Widget payant gardé à l'écran d'un compte Gratuit : pas affiché, mais jamais retiré de la liste (rien n'est perdu
-    // si le plan Pro tarde à se charger ; loadPlan l'affiche ensuite).
-    if (verrouille(w.id)) return;
+    // Widget payant sur l'écran d'un compte Gratuit : il garde sa place et ses données, derrière un cadenas (renduVerrou).
+    // Plan pas encore lu : rien n'est affiché, loadPlan le pose ensuite.
+    const ferme = verrouille(w.id);
+    if (ferme && !planConnu) return;
+    if (ferme) w = { ...w, render: renduVerrou };
     const box = el('section', 'widget glass');
     const type = widgetType(w.id);
     box.dataset.widget = type;
@@ -3932,7 +3957,7 @@ if (!sb) {
     const entry = { box, edit };
     layout.apply(box, w.id);
     entry.layout = layout.decorate(w, box, head);
-    if (!OWN_ZOOM.includes(type)) {
+    if (!ferme && !OWN_ZOOM.includes(type)) {
       entry.zoomBtn = button('zoom', '', () => zoom(entry));
       entry.zoomBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.500 2.500h4v4M13.500 2.500 9 7M6.500 13.500h-4v-4M2.500 13.500 7 9"/></svg>';
       entry.zoomBtn.ariaLabel = `Agrandir ${w.title}`;
@@ -3967,7 +3992,7 @@ if (!sb) {
     };
     entry.cleanup = w.render(ctx);
     // Face des thèmes Pixel, Glow et Minimal Dark, pour les widgets qui n'ont pas déjà la leur.
-    const themeCleanup = window.folvaThemeFace?.(type, ctx, face);
+    const themeCleanup = !ferme && window.folvaThemeFace?.(type, ctx, face);
     if (themeCleanup) { const avant = entry.cleanup; entry.cleanup = () => { themeCleanup(); avant?.(); }; }
     }
     catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "Ce widget n'a pas pu se charger.")); }
@@ -4105,7 +4130,7 @@ if (!sb) {
   function refreshBoard() {
     const here = onPage();
     $('board-empty').hidden = here.length > 0;
-    if ($('empty-title')) $('empty-title').textContent = `${screen.pages.length > 1 ? 'Cette page' : 'Ton écran'} est vide`;
+    if ($('empty-title')) $('empty-title').textContent = `${plusieursModes() ? 'Cette page' : 'Ton écran'} est vide`;
     here.forEach((id, i) => {
       const { before, after } = mounted.get(id).edit;
       before.disabled = i === 0;
@@ -4116,7 +4141,7 @@ if (!sb) {
   // Masqués, pas retirés : le minuteur et les sons d'une autre page continuent de tourner.
   // Les modes ne sont plus listés dans le menu : « Changer de mode » ouvre la roue et montre le mode affiché.
   function drawPages() {
-    const many = screen.pages.length > 1, name = pageNow().name;
+    const many = plusieursModes(), name = pageNow().name;
     $('mode-now').textContent = `Mode : ${name}`;
     $('bar-mode-name').textContent = name;
     $('bar-mode').ariaLabel = `Mode ${name}. Changer de mode`;
@@ -5322,11 +5347,11 @@ if (!sb) {
   }
 
   // ---------- Favoris : un raccourci vers un widget déjà sur l'écran, jamais une copie ----------
-  const favIds = () => screen.favoris.filter(id => screen.widgets.includes(id) && mounted.has(id));
+  const favIds = () => screen.favoris.filter(id => screen.widgets.includes(id) && mounted.has(id) && (!modeUnique() || pageOf(id) === currentPage));
   const titleOf = id => definitionOf(id).title;
   function drawFavs() {
     const list = $('favs-list'), focused = document.activeElement?.dataset.favorite;
-    const many = screen.pages.length > 1;
+    const many = plusieursModes();
     list.replaceChildren(...favIds().map(id => {
       const li = el('li');
       const b = button('bar-btn', '', () => goFav(id, { sidebar: true }));
@@ -5461,7 +5486,7 @@ if (!sb) {
       const rest = el('ul', 'fav-rows');
       for (const id of others) {
         const li = el('li');
-        li.append(el('span', 'fav-row-name', titleOf(id)), el('span', 'fav-row-where', screen.pages.length > 1 ? pageName(pageOf(id)) : ''),
+        li.append(el('span', 'fav-row-name', titleOf(id)), el('span', 'fav-row-where', plusieursModes() ? pageName(pageOf(id)) : ''),
           icon(`add-${id}`, `Ajouter ${titleOf(id)} aux favoris`, 'M8 3v10M3 8h10', () => setFavs([...favs, id], `del-${id}`), full));
         rest.append(li);
       }
@@ -5522,7 +5547,7 @@ if (!sb) {
     if (!screenUser) return;
     const ids = [];
     for (const type of new Set(listOf(e.detail?.ids))) {
-      if (!WIDGETS.some(w => w.id === type) || instanceIn(type, currentPage)) continue;
+      if (!WIDGETS.some(w => w.id === type) || verrouille(type) || instanceIn(type, currentPage)) continue;
       const id = availableInstance(type, currentPage);
       if (!id || screen.widgets.includes(id)) continue;
       screen.widgets = [...screen.widgets, id];
@@ -5953,7 +5978,7 @@ if (!sb) {
     const cle = `flowzvi:zvi-rappels:${userId}`, jour = Q.aujourdhui(), minutes = Q.maintenant();
     let vus = [];
     try { const v = JSON.parse(localStorage.getItem(cle)); if (v?.jour === jour) vus = listOf(v.vus); } catch {}
-    const present = (...types) => screen.widgets.filter(id => types.includes(widgetType(id)) && mounted.has(id));
+    const present = (...types) => screen.widgets.filter(id => types.includes(widgetType(id)) && mounted.has(id) && !verrouille(id));
     const poses = type => present(type).flatMap(id => listOf(stored[id]?.items));
     const leJour = iso => iso ? dayKey(new Date(iso)) : null;
     // Un objectif sans pixel allumé depuis sept jours. Zvi en parle une fois, puis laisse passer sept autres jours.
@@ -6081,13 +6106,14 @@ if (!sb) {
     };
     if (!modes) {
       modes = window.renzviModes({
+        seul: modeUnique, // en Gratuit, l'appui long n'ouvre pas la roue
         holdAction: target => target.closest?.('#bonjour-banner') ? askHideBonjour : null,
         pages: () => screen.pages,
         current: () => currentPage,
         // Changement de mode depuis la roue : transition en pixels (dash/pixel-mode.js).
         show: id => id === currentPage || !window.folvaPixelMode ? showPage(id) : window.folvaPixelMode(() => showPage(id)),
         remove: askDeletePage,
-        canCreate: () => screen.pages.length < MAX_SCREEN_PAGES,
+        canCreate: () => !modeUnique() && screen.pages.length < MAX_SCREEN_PAGES,
         create: ({ name, icon, accent, sameWall }) => {
           const page = { id: crypto.randomUUID(), name: name.slice(0, MAX_PAGE_NAME), icon, ...(accent && { accent }), wall: sameWall ? wallNow() : 'blanc' };
           changeWalls(() => { screen.pages = [...screen.pages, page]; });
@@ -6161,12 +6187,13 @@ if (!sb) {
     }
   }
 
-  const missingModes = () => MODES.filter(m => !screen.pages.some(p => p.id === m.id));
+  const missingModes = () => MODES.filter((m, i) => (debloque() || !i) && !screen.pages.some(p => p.id === m.id));
   // Les widgets du mode y sont rangés, même s'ils étaient sur une autre page : rien n'est supprimé.
   function installModes() {
     for (const mode of missingModes()) {
       screen.pages = [...screen.pages, { id: mode.id, name: mode.name, ...(mode.wall && { wall: mode.wall }) }];
       for (const type of mode.widgets) {
+        if (verrouille(type)) continue;
         const id = instanceIn(type, mode.id) ?? availableInstance(type, mode.id);
         if (!id) continue;
         if (!screen.widgets.includes(id)) screen.widgets = [...screen.widgets, id];
@@ -6200,7 +6227,7 @@ if (!sb) {
   }
   // Le catalogue : une liste rangée par catégories, une recherche, et un aperçu. Rien n'est ajouté sans le bouton de l'aperçu.
   const CATEGORIES = [...MODES.map(m => m.name), 'Quotidien', 'En préparation'];
-  const categoryOf = w => w.cat ?? (w.labo && !PAYANT.has(w.id) ? 'En préparation' : MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas'].includes(w.id) ? 'Study' : 'Quotidien'));
+  const categoryOf = w => w.cat ?? (MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas'].includes(w.id) ? 'Study' : 'Quotidien'));
   const plain = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const STAGE_WIDTH = { s: '263px', m: '356px', l: '728px' };
   let picked = null, pickedSize = DEFAULT_SIZE, previewCleanup = null;
@@ -6268,7 +6295,7 @@ if (!sb) {
         const ic = window.renzviIcone?.(w.id);
         if (ic) item.prepend(ic);
         if (w === BONJOUR && screen.bonjour) item.append(el('span', 'cat-where', 'En haut du tableau'));
-        else if (instanceIn(w.id, currentPage)) item.append(el('span', 'cat-where', screen.pages.length > 1 ? 'Dans cet espace' : 'Sur ton écran'));
+        else if (instanceIn(w.id, currentPage)) item.append(el('span', 'cat-where', plusieursModes() ? 'Dans cet espace' : 'Sur ton écran'));
         else if (MULTI_WIDGETS.has(w.id) && screen.widgets.some(id => widgetType(id) === w.id)) item.append(el('span', 'cat-where', 'Exemplaire indépendant'));
         else if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', `Sur la page « ${pageName(pageOf(w.id))} »`));
         const li = el('li');
@@ -6345,7 +6372,7 @@ if (!sb) {
     // Ces widgets se posent plusieurs fois sur la même page ; pour les autres, un exemplaire par mode.
     const repete = ['taches', 'objectif'].includes(w.id), objectif = w.id === 'objectif', complet = objectif && objectifsPoses() >= OBJECTIFS_MAX;
     if (active && !addingCopy) {
-      stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
+      stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (plusieursModes() ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
       const removeWidget = id => {
         screen.widgets = screen.widgets.filter(widget => widget !== id);
         screen.favoris = screen.favoris.filter(widget => widget !== id);
@@ -6374,9 +6401,8 @@ if (!sb) {
         actions.append(remove);
       }
       if (complet) stage.append(el('p', 'stage-none', `${OBJECTIFS_MAX} objectifs, c’est le maximum.`));
-      const copy = repete && !complet && availableInstance(w.id, currentPage);
+      const copy = repete && !complet && !verrouille(w.id) && availableInstance(w.id, currentPage);
       if (copy) actions.append(button('ghost', objectif ? 'Ajouter un objectif' : 'Ajouter un exemplaire', () => {
-        if (objectif && verrou('Un deuxième objectif')) return;
         pickedSize = screen.sizes[copy] ?? w.size ?? DEFAULT_SIZE;
         drawPreview(w, user, true);
         view.querySelector('.primary')?.focus();
@@ -6417,7 +6443,7 @@ if (!sb) {
       b.setAttribute('aria-pressed', size.id === pickedSize);
       sizes.append(b);
     }
-    pick.append(sizes, el('p', '', `${EXAMPLES[w.id] || w.id === 'semaine' ? 'Aperçu avec des exemples' : 'Aperçu'} : rien ne joue et rien n'est enregistré. ${vue.pages ? `Sera ajouté sur « ${vue.pages()[vue.current()]?.name} »${screen.pages.length > 1 ? ` du mode ${pageName(currentPage)}` : ''}, à la première place libre.` : screen.pages.length > 1 ? `Sera ajouté sur « ${pageName(currentPage)} ».` : 'Sera ajouté sur ton écran.'}`));
+    pick.append(sizes, el('p', '', `${EXAMPLES[w.id] || w.id === 'semaine' ? 'Aperçu avec des exemples' : 'Aperçu'} : rien ne joue et rien n'est enregistré. ${vue.pages ? `Sera ajouté sur « ${vue.pages()[vue.current()]?.name} »${plusieursModes() ? ` du mode ${pageName(currentPage)}` : ''}, à la première place libre.` : plusieursModes() ? `Sera ajouté sur « ${pageName(currentPage)} ».` : 'Sera ajouté sur ton écran.'}`));
     if (verrouille(w.id)) {
       const open = button('primary', 'Débloquer avec Pro', () => openPaywall(w.title));
       actions.append(open);
@@ -6426,8 +6452,7 @@ if (!sb) {
     }
     const add = button('primary', 'Ajouter', () => {
       if (!instance || screen.widgets.includes(instance)) return;
-      if (objectif && objectifsPoses() && verrou('Un deuxième objectif')) return;
-      // Gratuit : une page par mode, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
+      // Gratuit : une seule page, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
       if (vue.prevoirPlace && !vue.prevoirPlace(instance, { page: 1 }).ok && verrou('Un widget de plus quand la page est pleine')) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
       if (!screen.aide && !onPage().length) screen.aide = {};
@@ -6709,20 +6734,21 @@ if (!sb) {
       showScreen(user);
     };
     const base = el('ul', 'base');
-    for (const mode of MODES) {
+    const modes = missingModes();
+    for (const mode of modes) {
       const li = el('li');
-      li.append(el('b', '', mode.name), el('p', 'desc', `${mode.desc} : ${mode.widgets.map(id => definitionOf(id).title).join(', ')}.`));
+      li.append(el('b', '', mode.name), el('p', 'desc', `${mode.desc} : ${mode.widgets.filter(id => !verrouille(id)).map(id => definitionOf(id).title).join(', ')}.`));
       base.append(li);
     }
     const actions = el('div', 'actions');
-    actions.append(button('primary', 'Installer Study et Chill', () => finish(true)), button('ghost', 'Commencer sans widget', () => finish(false)));
-    $('setup').replaceChildren(el('h1', '', 'Tes deux modes'), el('p', 'lead', "Tu passes de l'un à l'autre en un clic, et tu peux tout changer ensuite."), base, actions);
+    actions.append(button('primary', `Installer ${modes.map(m => m.name).join(' et ')}`, () => finish(true)), button('ghost', 'Commencer sans widget', () => finish(false)));
+    $('setup').replaceChildren(el('h1', '', 'Tes premiers widgets'), el('p', 'lead', 'Tu peux tout changer ensuite.'), base, actions);
   }
 
   // Funnel des nouveaux comptes (Damien, 20 déc.) : les réponses choisissent les widgets de la première page.
   // On ne garde que les réponses (rôle, objectifs, précision, source), jamais de texte libre : RGPD, le minimum.
   const PLAN_BUTS = {
-    exams: ['compte', 'revisions', 'cartes', 'cahier', 'quiz'], focus: ['minuteur', 'vol'], orga: ['taches', 'notes', 'compte'],
+    exams: ['compte', 'cartes', 'cahier'], focus: ['minuteur', 'vol'], orga: ['taches', 'notes', 'compte'],
     projets: ['taches', 'notes', 'compte'], habitudes: ['taches', 'minuteur'], equilibre: ['taches', 'minuteur'], inspi: ['notes'], souffler: [],
   };
   const RAISON = {
@@ -6740,9 +6766,9 @@ if (!sb) {
   // maquette « Dispositions par rôle » validée par Damien le 20 déc. Le gabarit fixe aussi les widgets posés,
   // pour que la page soit toujours pleine (7 au plus avec Bonjour : sous la limite du Gratuit).
   const DISPOS = {
-    exams: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], vol: [10, 0, 2, 3], cahier: [0, 3, 4, 6], revisions: [4, 3, 4, 3], taches: [8, 3, 4, 6], cartes: [4, 6, 4, 3] },
+    exams: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], vol: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 6], cartes: [4, 3, 4, 3], notes: [4, 6, 4, 3] },
     // Le tableau de la page étudiante (prototype/components/landing/Etudiant.tsx) : le même que sur ses photos.
-    etudiant: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], revisions: [4, 3, 4, 3], taches: [8, 3, 4, 3], cartes: [4, 6, 4, 3], notes: [8, 6, 4, 3] },
+    etudiant: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 3], cartes: [4, 3, 4, 3], vol: [4, 6, 4, 3], notes: [8, 6, 4, 3] },
     orga: { bonjour: [0, 0, 4, 3], taches: [4, 0, 4, 6], compte: [8, 0, 4, 3], notes: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
     creatif: { bonjour: [0, 0, 4, 3], notes: [4, 0, 4, 6], taches: [8, 0, 4, 3], compte: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
     pro: { taches: [0, 0, 4, 6], bonjour: [4, 0, 4, 3], compte: [8, 0, 4, 3], notes: [4, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
@@ -6851,7 +6877,9 @@ if (!sb) {
   }
   async function loadBoard(user) {
     $('load-error').hidden = true;
-    const { data, error } = await sb.from('widget_state').select('widget,data,updated_at').eq('user_id', user.id);
+    // L'offre en même temps (3 s au plus) : sinon les widgets payants arrivent après les autres et décalent le tableau.
+    const [{ data, error }] = await Promise.all([sb.from('widget_state').select('widget,data,updated_at').eq('user_id', user.id),
+      planConnu || Promise.race([loadPlan().catch(() => {}), new Promise(r => setTimeout(r, 3000))])]);
     // Sans données, on n'affiche rien : un écran vide écraserait ce qui est enregistré.
     if (error) { window.folvaEntree?.(false); $('load-error').hidden = false; $('retry').onclick = () => loadBoard(user); return; }
     loaded = true;
@@ -6893,6 +6921,7 @@ if (!sb) {
       const last = localStorage.getItem('renzvi:page');
       if (screen.pages.some(p => p.id === last)) currentPage = last;
     } catch {}
+    if (modeUnique()) currentPage = modeGratuit();
     if (saved.aide && typeof saved.aide === 'object') screen.aide = Object.fromEntries(['add', 'move', 'wall', 'off'].map(key => [key, saved.aide[key] === true]));
     drawSwatches();
     drawSettings();
@@ -6963,7 +6992,8 @@ if (!sb) {
     if (!plan || !PLANS[plan.id]) return;
     // L'essai de Zvi : seulement pour Pro. Une fois ouvert, il reste ouvert jusqu'au rechargement, pour finir l'action du dernier message.
     const essai = plan.id === 'pro' && (zviEssai || ((await sb.rpc('ia_solde')).data?.essais_zvi ?? 0) > 0);
-    const changed = planActuel !== plan.id || zviEssai !== essai;
+    const premier = !planConnu, changed = planActuel !== plan.id || zviEssai !== essai;
+    planConnu = true;
     planActuel = plan.id;
     zviEssai = essai;
     marquerIntegrations();
@@ -6971,10 +7001,12 @@ if (!sb) {
     if (changed) configurerZvi();
     if (changed) document.dispatchEvent(new Event('renzvi:plan'));
     if (changed && zviPermis() && loaded) chargerZvi();
-    if (changed && loaded) {
-      for (const id of mounted.keys()) if (verrouille(id)) unmount(id);
+    document.documentElement.dataset.modes = modeUnique() ? 'un' : 'plusieurs';
+    if ((changed || premier) && loaded && !$('screen').hidden) {
+      for (const id of [...mounted.keys()]) if (PAYANT.has(widgetType(id))) unmount(id);
       for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), screenUser);
-      drawPages();
+      if (modeUnique() && currentPage !== modeGratuit()) showPage(modeGratuit());
+      else drawPages();
     }
     $('plan-nom').textContent = plan.nom;
     $('acct-offre').dataset.plan = plan.id;
@@ -6982,7 +7014,7 @@ if (!sb) {
     $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Passe à Pro pour l’IA sur tes cours et 4 pages par mode.';
+      $('plan-info').textContent = 'Passe à Pro pour les 37 widgets, tous les modes et l’IA sur tes cours.';
       return plan.id;
     }
     // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.
@@ -6996,7 +7028,8 @@ if (!sb) {
     return plan.id;
   }
   $('menu').addEventListener('toggle', e => { if (e.newState === 'open') loadPlan(); });
-  loadPlan(); // au démarrage aussi : les cadenas du catalogue en dépendent
+  // Au démarrage aussi : les widgets payants attendent l'offre pour s'afficher. Une lecture ratée est retentée.
+  loadPlan().then(function encore() { if (!planConnu) setTimeout(() => loadPlan().then(encore), 5000); });
   if (WHOP_ON) {
     addEventListener('focus', loadPlan);
     const returned = new URL(location.href);

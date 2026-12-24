@@ -98,7 +98,9 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
   const bac = sub => {
     if (!bacs.has(sub)) {
       const profil = PROFILS[sub.split('-')[1]] ?? PROFILS.plein;
-      bacs.set(sub, { rows: profil(), files: new Map(), saves: 0, panne: false });
+      bacs.set(sub, { rows: profil(), files: new Map(), saves: 0, panne: false,
+        // Comptes d'exemple en Pro (tous les widgets, tous les modes) ; le Gratuit se demande avec abonnement = null.
+        abonnement: profil === PROFILS.nouveau ? null : { plan: 'pro', statut: 'actif', fin: null } });
     }
     return bacs.get(sub);
   };

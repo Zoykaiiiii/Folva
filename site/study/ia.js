@@ -7,7 +7,7 @@ const IA_MESSAGES = {
   session: 'Ta session a expiré : recharge la page et reconnecte-toi.',
   plan_worker: 'Zvi est inclus dans Worker.',
   plan_pro: 'L’IA sur tes cours est incluse dans Pro.',
-  essai_cartes_fini: 'Tu as utilisé ton essai. Avec Pro, l’IA continue sur tous tes cours.',
+  essai_cartes_fini: 'Tes 3 cartes d’essai sont faites. Avec Pro, l’IA continue sur tous tes cours.',
   essai_zvi_fini: 'Tes 10 messages d’essai sont utilisés. Zvi est inclus dans Worker.',
   trop_de_travaux: 'Une génération est déjà en cours : attends qu’elle finisse.',
   trop_de_demandes: 'Beaucoup de demandes cette heure-ci : réessaie un peu plus tard.',

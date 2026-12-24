@@ -14,7 +14,7 @@ const { custom, closeCustom } = require('./menu.cjs');
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   const open = async (bac, plan, opts = {}) => {
-    if (plan) srv.bac('plein', bac).abonnement = { plan, statut: 'actif', fin: null };
+    srv.bac('plein', bac).abonnement = plan ? { plan, statut: 'actif', fin: null } : null;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));

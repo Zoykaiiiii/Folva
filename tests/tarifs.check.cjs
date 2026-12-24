@@ -11,6 +11,7 @@ const propre = s => s.replace(/\s+/g, ' ').trim();
 const dash = fs.readFileSync(path.join(__dirname, '../site/dashboard.html'), 'utf8');
 const PLANS = new Function(`const CAHIER_LIMITS = { gratuit: 1, pro: 5 }, CAHIER = { pdfPages: { gratuit: 10, pro: 60 } };
 ${dash.match(/const OBJECTIFS_MAX = \d+;/)[0]}
+const ${dash.match(/MAX_SCREEN_PAGES = \d+/)[0]};
 ${dash.match(/const PAGES_OFFRE = .*/)[0]}
 ${dash.match(/const PLANS = \{[\s\S]*?\n\};/)[0]}
 return PLANS;`)();
@@ -45,9 +46,9 @@ const vagues = () => [...document.querySelectorAll('.offre-mer canvas')].map(c =
       const cartes = await page.$$eval('.offre', e => e.map(c => c.textContent)), dit = (i, texte) => assert.ok(cartes[i].includes(texte), `${i} : ${texte}`);
       const [g, p, w] = Object.values(PLANS).map(x => x.inclus.join(' | '));
       for (const [i, plan, dansTableau, surCarte] of [
-        [0, g, '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], [0, g, '1 page de widgets', '1 page de widgets'], [0, g, '10 cartes', '10 cartes IA'], [0, g, '1 objectif', '1 objectif'],
-        [1, p, 'Jusqu’à 5 cours importés, PDF jusqu’à 60 pages', '5 cours importés'], [1, p, '60 pages', 'PDF jusqu’à 60 pages'], [1, p, '4 pages de widgets', '4 pages de widgets'],
-        [2, w, 'Cours illimités', 'Cours illimités'], [2, w, '4 fois plus que Pro', '4 fois plus d’IA que Pro'], [2, w, '300 pages', 'PDF jusqu’à 300 pages'],
+        [0, g, '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], [0, g, '1 page de widgets', '1 page de widgets'], [0, g, '3 cartes', '3 cartes écrites par l’IA'], [0, g, '9 widgets de base', '9 widgets de base'], [0, g, '1 mode', '1 mode'],
+        [1, p, 'Jusqu’à 5 cours importés, PDF jusqu’à 60 pages', '5 cours'], [1, p, '37 widgets', '37 widgets'], [1, p, '4 pages de widgets', '4 pages par mode'], [1, p, '6 modes', '6 modes'],
+        [2, w, 'Cours illimités', 'Autant de cours que tu veux'], [2, w, '4 fois plus que Pro', '4 fois plus d’IA que Pro'], [2, w, '300 pages', 'PDF jusqu’à 300 pages'],
       ]) { assert.ok(plan.includes(dansTableau), dansTableau); dit(i, surCarte); }
     }
     for (let k = 0; k < 3; k++) {

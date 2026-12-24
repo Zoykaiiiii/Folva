@@ -185,10 +185,21 @@ const PARTIES = {
     pia = await open(essai.db);
     await zoom(pia);
     await pia.locator('.fc-tas-neuf', { hasText: 'La cellule' }).click();
-    await pia.getByRole('button', { name: 'Créer 10 cartes pour essayer' }).click();
+    await pia.getByRole('button', { name: 'Créer 3 cartes pour essayer' }).click();
     await pia.locator('.fc-recto').waitFor();
     assert.equal(essai.db.iaCalls.length, 1);
     assert.equal(await pia.locator('#paywall[open]').count(), 0);
+    // Une fois les cartes vues, la suite du cours est proposée avec Pro.
+    while (await pia.locator('.fc-seance').count()) {
+      const pile = await pia.locator('.fc-cote.su .fc-pile').innerHTML();
+      await pia.locator('.fc-seance:not([data-dos]) .fc-voir').click();
+      await pia.locator('.fc-seance[data-dos]').waitFor();
+      await pia.getByRole('button', { name: 'Je savais' }).click();
+      await attendre(pia, 'carte rangée', async () => !await pia.locator('.fc-cote.su .fc-pile').count() || await pia.locator('.fc-cote.su .fc-pile').innerHTML() !== pile);
+    }
+    if (process.env.PHOTO_FIN) await pia.screenshot({ path: process.env.PHOTO_FIN });
+    await pia.getByRole('button', { name: 'Avoir toutes mes cartes' }).click();
+    await pia.locator('#paywall[open]').waitFor();
     await pia.close();
     const { db, c } = base(['cartes', 'cahier']), hier = new Date(Date.now() - 864e5).toISOString();
     const k = Object.assign(card('Biologie', 'Où est l’ADN ?', hier), { back: 'Dans le noyau, enroulé en chromosomes.', course_id: c.id, src_page: 1, src_offset: T[1].indexOf('l’ADN'), src_length: 5 });

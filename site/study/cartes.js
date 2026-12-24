@@ -392,12 +392,12 @@ function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
         });
         texte.append(liste);
       }
-      const go = button('pap-btn fort', infos?.essai ? 'Créer 10 cartes pour essayer' : prix ? `Créer les cartes · ${plural(prix.credits, 'crédit')}` : 'Créer les cartes', creer);
+      const go = button('pap-btn fort', infos?.essai ? 'Créer 3 cartes pour essayer' : prix ? `Créer les cartes · ${plural(prix.credits, 'crédit')}` : 'Créer les cartes', creer);
       go.disabled = !prix || prix.trop;
       const rang = el('div', 'fc-rang');
       rang.append(go);
       texte.append(rang, el('p', 'fc-solde', !infos ? 'Calcul du coût…' : !infos.grille ? 'L’IA n’est pas disponible pour le moment.' : prix.trop ? 'Ce cours est trop long pour l’IA. Découpe-le en chapitres dans Cours.'
-        : infos.essai ? 'Ton essai gratuit, une seule fois : 10 cartes au plus.' : `10 cartes au plus à la fois.${infos.solde == null ? '' : ` Il te reste ${plural(infos.solde, 'crédit')}.`}`));
+        : infos.essai ? 'Ton essai gratuit, une seule fois : 3 cartes au plus.' : `10 cartes au plus à la fois.${infos.solde == null ? '' : ` Il te reste ${plural(infos.solde, 'crédit')}.`}`));
     }
     boite.append(dessin, texte);
     view.replaceChildren(tete(c.title, () => { choix = null; setMode(duDeck(deck).length && seance?.deck === nomPaquet(c) ? 'gerer' : 'paquets'); }), boite);
@@ -561,6 +561,8 @@ function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
     const rang = el('div', 'fc-rang');
     if (n) rang.append(button('pap-btn fort', n > 1 ? `Revoir les ${n}` : 'La revoir', () => { commencer(seance.deck, seance.revoir); draw(); view.querySelector('.fc-recto')?.focus({ preventScroll: true }); }));
     rang.append(button(`pap-btn${n ? '' : ' fort'}`, 'Tout refaire', () => { commencer(seance.deck); draw(); }));
+    // En Gratuit, la suite du cours passe par Pro : proposée ici, quand les cartes d'essai viennent d'être vues.
+    if (window.folvaVerrouille?.('revisions')) rang.append(button('pap-btn', 'Avoir toutes mes cartes', () => window.renzviVerrou?.('L’IA sur tout ton cours')));
     fin.append(el('p', 'fc-gros', n ? `Encore ${n} à revoir` : seance.total ? 'Tout est su' : 'Ce paquet est vide'), table, rang);
     view.replaceChildren(tete(seance.deck, paquets, button('pap-btn', 'Gérer', () => setMode('gerer'))), fin);
   }

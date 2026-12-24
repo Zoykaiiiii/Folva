@@ -102,6 +102,9 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
         // fal peut déjà avoir facturé la requête : conserver l'estimation et éviter un deuxième envoi.
         ko(new ErreurFournisseur('délai dépassé', !fal, fal && appels ? Number(reserve.estimation_centimes ?? 0) : 0));
       }))]);
+      // Gratuit : ia_reserver limite l'essai à quelques cartes.
+      const max = Number(reserve.cartes_max), cartes = (propre as { cartes?: unknown[] }).cartes;
+      if (type === 'cartes' && max > 0 && Array.isArray(cartes)) cartes.splice(max);
       await o.base.terminer(travail, 'reussi', propre, depense, null, essai);
       return reponse(200, { ok: true, travail, credits: reserve.credits, solde: reserve.solde, resultat: propre });
     } catch (e) {

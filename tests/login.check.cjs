@@ -48,6 +48,8 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
   });
   // Le cahier demande la liste des cours : aucun ici.
   await context.route(`${SUPABASE}/rest/v1/study_courses*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
+  await context.route(`${SUPABASE}/rest/v1/plans*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, [{ id: 'pro', nom: 'Pro', prix_mensuel_ttc_centimes: 799 }]));
+  await context.route(`${SUPABASE}/rest/v1/abonnements*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
   await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return preflight(route);
@@ -61,7 +63,7 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
       return json(route, 200, {ok: true, widget: 'compte', data: db.rows.compte});
     }
     if (req.url().endsWith('get_my_referral')) return db.failRpc ? json(route, 500, { message: 'panne' }) : json(route, 200, [{ referral_code: 'ABCD1234', referral_count: 1 }]);
-    if (req.url().endsWith('renzvi_plan')) return json(route, 200, 'gratuit');
+    if (req.url().endsWith('renzvi_plan')) return json(route, 200, 'pro'); // tous les widgets et les modes ; le Gratuit est dans offre-gratuite.check.cjs
     if (db.failClaim) return json(route, 500, { message: 'panne' });
     db.claims.push(req.postDataJSON().p_code);
     return json(route, 200, true);
@@ -251,14 +253,14 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await shot(page, 'setup-funnel');
     await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
     await page.waitForSelector('#board .widget:not([hidden])');
-    assert.equal(await page.locator('.widget:visible').count(), 8, 'Study : le cahier, les révisions, les flashcards et les 5 widgets de travail (8 = plafond Gratuit)');
+    assert.equal(await page.locator('.widget:visible').count(), 9, 'Study en Pro : le cahier, les révisions, les flashcards, l’agenda et les widgets de travail');
     assert.deepEqual(await modeNames(page), ['Study', 'Chill']);
     assert.equal(await modeNow(page), 'Study');
     assert.equal(await page.isVisible('#setup'), false);
     await saved(page);
     assert.deepEqual(db.rows.ecran.pages, [{ id: 'study', name: 'Study' }, { id: 'chill', name: 'Chill', wall: 'lac' }]);
     assert.equal(db.rows.ecran.wallpaper, 'blanc');
-    assert.equal(db.rows.ecran.widgets.length, 14); // Study 8 + Chill 6
+    assert.equal(db.rows.ecran.widgets.length, 15); // Study 9 + Chill 6
     await shot(page, 'ecran-photo');
     await page.reload();
     await page.waitForSelector('.widget');
@@ -277,7 +279,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await showMenu(page); await page.click('#open-add');
     await page.getByRole('button', { name: 'Installer : Study et Chill' }).click();
     assert.deepEqual(await modeNames(page), ['Mon écran', 'Study', 'Chill']);
-    assert.equal(await page.locator('.widget:visible').count(), 8);
+    assert.equal(await page.locator('.widget:visible').count(), 9);
     assert.ok(await page.locator('[data-widget=taches]', { hasText: 'Déjà là' }).isVisible());
     assert.match(await wall(), /bohinj/);
     await goMode(page, 'Mon écran');

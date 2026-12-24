@@ -22,7 +22,7 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     // Compte Pro par défaut : en Gratuit, 2 pages au plus par mode (vérifié à la fin).
-    if (opts.plan !== 'gratuit') srv.bac('plein', bac).abonnement = { plan: 'pro', statut: 'actif', fin: null };
+    srv.bac('plein', bac).abonnement = opts.plan === 'gratuit' ? null : { plan: 'pro', statut: 'actif', fin: null };
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&pages=1`);
     await page.waitForSelector('.board[data-vue=pages] .widget:not([hidden])');
     return { page, context };

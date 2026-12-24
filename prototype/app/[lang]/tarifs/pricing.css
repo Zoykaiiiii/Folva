@@ -16,7 +16,7 @@
 .offre-prix small { color: #5f5f64; font-size: 15px; font-weight: 500; letter-spacing: 0; }
 .offre-total { min-height: 20px; margin-top: 2px; color: #5f5f64; font-size: 14px; line-height: 20px; }
 .offre-tag { min-height: 26px; margin-top: 8px; color: #5f5f64; font-size: 15px; line-height: 26px; }
-.offre-tag b { margin-right: 8px; padding: 4px 10px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 600; }
+.offre h2 b { margin-left: 4px; padding: 4px 10px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 600; letter-spacing: 0; vertical-align: 3px; }
 .offre .fz-btn { min-height: 50px; margin-top: 16px; font-size: 16px; font-weight: 600; }
 .offre .offre-clair { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #c9c9cc; }
 .offre .offre-clair:hover { background: #ebebed; }

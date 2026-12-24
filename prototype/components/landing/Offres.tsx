@@ -26,9 +26,9 @@ const TXT: Record<Langue, Textes> = {
     paiement: "Paiement", annuel: "Annuel", mensuel: "Mensuel", recommande: "Recommandé", applis: "Branché à tes applis",
     parMois: "/ mois", toujours: "pour toujours", totalMois: "TTC, chaque mois", totalAn: (total) => `${total} TTC, une fois par an`,
     plans: [
-      { nom: "Gratuit", tag: "Pour essayer.", bouton: "Créer mon espace", inclus: ["1 cours importé, 10 pages au plus", "1 page de widgets par mode", "10 cartes IA pour essayer", "1 objectif de l’année"] },
-      { nom: "Pro", tag: "Pour réviser avec l’IA.", bouton: "Commencer gratuitement", lancement: "9,99 € / mois à partir du 1er mars 2027.", inclus: ["5 cours importés", "4 pages de widgets par mode", "L’IA fait tes cartes, quiz et résumés", "PDF jusqu’à 60 pages"] },
-      { nom: "Worker", tag: "Zvi s’occupe de ton tableau.", bouton: "Commencer gratuitement", lancement: "Avant le 1er mars 2027 : ton prix à vie.", inclus: ["Cours illimités", "Zvi agit dans ton tableau", "4 fois plus d’IA que Pro", "PDF jusqu’à 300 pages"] },
+      { nom: "Gratuit", tag: "Pour prendre le pli.", bouton: "Créer mon espace", inclus: ["9 widgets de base", "1 cours importé, 10 pages au plus", "3 cartes écrites par l’IA", "1 mode, 1 page de widgets"] },
+      { nom: "Pro", tag: "Dépose ton cours, révise ce soir.", bouton: "Commencer gratuitement", lancement: "9,99 € / mois à partir du 1er mars 2027.", inclus: ["L’IA fait tes cartes, quiz et résumés", "Les 37 widgets, Chill compris", "Ton objectif de l’année, pixel par pixel", "5 cours, 6 modes, 4 pages par mode"] },
+      { nom: "Worker", tag: "Zvi s’occupe de ton tableau.", bouton: "Commencer gratuitement", lancement: "Avant le 1er mars 2027 : ton prix à vie.", inclus: ["Demande à Zvi, il agit pour toi", "Autant de cours que tu veux", "4 fois plus d’IA que Pro", "PDF jusqu’à 300 pages"] },
     ],
   },
   en: {
@@ -37,9 +37,9 @@ const TXT: Record<Langue, Textes> = {
     paiement: "Billing", annuel: "Annual", mensuel: "Monthly", recommande: "Recommended", applis: "Connected to your apps",
     parMois: "/ month", toujours: "forever", totalMois: "Tax included, every month", totalAn: (total) => `${total} tax included, once a year`,
     plans: [
-      { nom: "Free", tag: "To try it out.", bouton: "Create my space", inclus: ["1 imported class, up to 10 pages", "1 widget page per mode", "10 AI flashcards to try", "1 yearly goal"] },
-      { nom: "Pro", tag: "To study with AI.", bouton: "Start for free", lancement: "€9.99 / month from March 1, 2027.", inclus: ["5 imported classes", "4 widget pages per mode", "AI makes your flashcards, quizzes and summaries", "PDFs up to 60 pages"] },
-      { nom: "Worker", tag: "Zvi takes care of your board.", bouton: "Start for free", lancement: "Before March 1, 2027: your price for life.", inclus: ["Unlimited classes", "Zvi acts in your board", "4 times more AI than Pro", "PDFs up to 300 pages"] },
+      { nom: "Free", tag: "To get into the habit.", bouton: "Create my space", inclus: ["9 core widgets", "1 imported class, up to 10 pages", "3 flashcards written by AI", "1 mode, 1 widget page"] },
+      { nom: "Pro", tag: "Drop in your class, study tonight.", bouton: "Start for free", lancement: "€9.99 / month from March 1, 2027.", inclus: ["AI makes your flashcards, quizzes and summaries", "All 37 widgets, Chill included", "Your yearly goal, pixel by pixel", "5 classes, 6 modes, 4 pages per mode"] },
+      { nom: "Worker", tag: "Zvi takes care of your board.", bouton: "Start for free", lancement: "Before March 1, 2027: your price for life.", inclus: ["Ask Zvi, he does it for you", "As many classes as you want", "4 times more AI than Pro", "PDFs up to 300 pages"] },
     ],
   },
 };
@@ -110,10 +110,10 @@ export default function Offres({ lang }: { lang: Langue }) {
         <div className="offres-cartes">
           {t.plans.map((p, i) => (
             <article key={p.nom} className={`offre ${i === 1 ? "offre-voulue" : ""}`} aria-labelledby={`offre-${i}`}>
-              <h2 id={`offre-${i}`}>{p.nom}</h2>
+              <h2 id={`offre-${i}`}>{p.nom}{i === 1 && <> <b>{t.recommande}</b></>}</h2>
               <p className="offre-prix">{mois[i]} <small>{i ? t.parMois : t.toujours}</small></p>
               <p className="offre-total">{!i ? "" : annuel ? t.totalAn(euros(parAn(PRIX[i]))) : t.totalMois}</p>
-              <p className="offre-tag">{i === 1 && <b>{t.recommande}</b>}{p.tag}</p>
+              <p className="offre-tag">{p.tag}</p>
               <Link className={`fz-btn ${i === 1 ? "" : "offre-clair"}`} href="/login.html">{p.bouton}</Link>
               <ul>{p.inclus.map((f) => <li key={f}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5 9-11" /></svg>{f}</li>)}</ul>
               {i === 2 && (

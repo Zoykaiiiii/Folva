@@ -19,7 +19,7 @@ import "./pixels.css";
 const TXT = {
   fr: {
     titreOnglet: "Folva — Tableau de bord personnel : tâches, notes, focus, cours",
-    resume: "Ton tableau de bord personnel tout-en-un : tâches, notes, agenda, habitudes, minuteur focus, musique et flashcards IA sur un seul écran. Gratuit pour commencer.",
+    resume: "Ton tableau de bord personnel tout-en-un : tâches, notes, agenda, habitudes, minuteur focus, musique et flashcards IA sur un seul écran. Une offre gratuite pour commencer.",
     sauter: "Aller au contenu",
     creer: "Créer mon espace", acceder: "Accéder à mon espace",
     news: "Prix de lancement : Pro à 7,99 € par mois",
@@ -45,7 +45,7 @@ const TXT = {
   },
   en: {
     titreOnglet: "Folva — Personal Dashboard for Tasks, Notes, Focus & Study",
-    resume: "Your all-in-one personal dashboard: tasks, notes, calendar, habits, focus timer, music and AI flashcards, all on one screen. Free to start.",
+    resume: "Your all-in-one personal dashboard: tasks, notes, calendar, habits, focus timer, music and AI flashcards, all on one screen. Free plan to start.",
     sauter: "Skip to content",
     creer: "Create my space", acceder: "Go to my space",
     news: "Launch price: Pro at €7.99 a month",

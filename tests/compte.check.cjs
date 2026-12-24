@@ -85,6 +85,7 @@ const { openMe, acctSection } = require('./menu.cjs');
 
   // 1. Identité et premier écran : nom, adresse, initiales, plan ; tout est replié.
   {
+    srv.bac('plein', 'carte').abonnement = null;
     const { page, context } = await open({ width: 1440, height: 900 }, 'carte');
     await openMe(page);
     await page.waitForSelector('#menu:popover-open');

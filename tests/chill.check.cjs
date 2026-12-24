@@ -59,7 +59,7 @@ const AUDIO_SPY = () => {
   window.requestAnimationFrame = f => { window.__raf++; return raf(f); };
 };
 
-async function openBoard(browser, base, { options = {}, rows = {}, query = '?chill=1', clock = false } = {}) {
+async function openBoard(browser, base, { options = {}, rows = {}, query = '?chill=1', clock = false, plan = 'pro' } = {}) {
   const context = await browser.newContext(options);
   await context.addInitScript(session => (localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', session), localStorage.setItem('renzvi:vue-defaut', 'grille')), JSON.stringify({ access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: USER }));
   await context.addInitScript(AUDIO_SPY);
@@ -73,7 +73,9 @@ async function openBoard(browser, base, { options = {}, rows = {}, query = '?chi
     for (const row of req.postDataJSON()) db.rows[row.widget] = row.data;
     return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } });
   });
-  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, route.request().url().endsWith('/verrou_compte') ? { ok: true, revision: null } : []));
+  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, route.request().url().endsWith('/renzvi_plan') ? plan : route.request().url().endsWith('/verrou_compte') ? { ok: true, revision: null } : []));
+  await context.route(`${SUPABASE}/rest/v1/abonnements*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
+  await context.route(`${SUPABASE}/rest/v1/plans*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, [{ id: 'gratuit', nom: 'Gratuit', prix_mensuel_ttc_centimes: 0 }, { id: 'pro', nom: 'Pro', prix_mensuel_ttc_centimes: 799 }]));
   await context.route(`${SUPABASE}/rest/v1/study_*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
   await context.route(`${SUPABASE}/storage/v1/object/**`, route => {
     const req = route.request(), m = req.method();
@@ -121,11 +123,12 @@ async function stroke(page, canvas, from = [.3, .5], to = [.7, .5]) {
   const desk = { viewport: { width: 1440, height: 1200 } };
   const CHILL_FILES = /chill\/(jardin|atelier|jeux|fenetre|ambiances|cinq|labo)\.js|chill\.css/;
 
-  // 1. Expérience publique : aucun widget Chill du labo, aucun module chargé, même si l'écran enregistré les cite.
+  // 1. Expérience publique : les widgets Chill restent fermés, aucun module chargé, même si l'écran enregistré les cite.
   {
     requests.length = 0;
-    const { page, errors, context } = await openBoard(browser, base, { options: desk, rows: board(['jardin', 'dessin', 'respiration', 'ambiance']), query: '' });
-    assert.equal(await page.locator('#board .widget').count(), 2, 'seuls les widgets publics sont affichés');
+    const { page, errors, context } = await openBoard(browser, base, { options: desk, rows: board(['jardin', 'dessin', 'respiration', 'ambiance']), query: '', plan: 'gratuit' });
+    await page.locator('#board .widget[data-verrou]').first().waitFor();
+    assert.equal(await page.locator('#board .widget[data-verrou]').count(), 4, 'en Gratuit, tout Chill reste derrière un cadenas');
     assert.equal(await page.locator('#chill-labo').count(), 0, 'pas de bouton Labo Chill');
     await showMenu(page); await page.click('#open-add');
     const catalog = await page.textContent('#catalog');

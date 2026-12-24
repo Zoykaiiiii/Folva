@@ -4,9 +4,9 @@
 (() => {
   // Limites : PLANS de dashboard.html (vérifiées par tests/funnel.check.cjs). Pro n'annonce pas Zvi : il n'a que 10 messages d'essai.
   const OFFRES = {
-    gratuit: { tag: 'Pour essayer.', inclus: ['1 cours importé, 10 pages au plus', '1 page de widgets par mode', '10 cartes IA pour essayer', '1 objectif de l’année'], palette: 3, eau: .36 },
-    pro: { tag: 'Pour réviser avec l’IA.', inclus: ['5 cours importés', '4 pages de widgets par mode', 'L’IA fait tes cartes, quiz et résumés', 'PDF jusqu’à 60 pages'], lancement: '9,99 € / mois à partir du 1er mars 2027.', palette: 0, eau: .5 },
-    worker: { tag: 'Zvi s’occupe de ton tableau.', inclus: ['Cours illimités', 'Zvi agit dans ton tableau', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages'], lancement: 'Avant le 1er mars 2027 : ton prix à vie.', palette: 2, eau: .62 },
+    gratuit: { tag: 'Pour prendre le pli.', inclus: ['9 widgets de base', '1 cours importé, 10 pages au plus', '3 cartes écrites par l’IA', '1 mode, 1 page de widgets'], palette: 3, eau: .36 },
+    pro: { tag: 'Dépose ton cours, révise ce soir.', inclus: ['L’IA fait tes cartes, quiz et résumés', 'Les 37 widgets, Chill compris', 'Ton objectif de l’année, pixel par pixel', '5 cours, 6 modes, 4 pages par mode'], lancement: '9,99 € / mois à partir du 1er mars 2027.', palette: 0, eau: .5 },
+    worker: { tag: 'Zvi s’occupe de ton tableau.', inclus: ['Demande à Zvi, il agit pour toi', 'Autant de cours que tu veux', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages'], lancement: 'Avant le 1er mars 2027 : ton prix à vie.', palette: 2, eau: .62 },
   };
   const NOTION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"/></svg>';
   const APPLIS = [['Notion', NOTION], ['Google Agenda', '<img alt="" src="landing/logos/google-agenda.png">'], ['Outlook', '<img alt="" src="landing/logos/outlook.svg">'], ['Drive', '<img alt="" src="landing/logos/google-drive.png">']];
@@ -70,8 +70,8 @@
         const plan = plans[id], deplie = grand || id === choix, titre = grand ? 'h2' : 'b';
         const c = el(grand ? 'article' : 'button', `of-carte${id === 'pro' ? ' voulue' : ''}`);
         c.dataset.offre = id;
-        c.innerHTML = `<span class="of-tete"><${titre}>${plan.nom}</${titre}><span class="of-prix">${euros(plan.prix && annuel ? Math.round(parAn(id) / 12) : plan.prix)}<small>${plan.prix ? '/ mois' : 'pour toujours'}</small></span></span>
-          <span class="of-total">${!plan.prix ? '' : annuel ? `${euros(parAn(id))} TTC, une fois par an` : 'TTC, chaque mois'}</span><span class="of-tag">${id === 'pro' ? '<b>Recommandé</b> ' : ''}${o.tag}</span>`;
+        c.innerHTML = `<span class="of-tete"><${titre}>${plan.nom}${id === 'pro' ? ' <i>Recommandé</i>' : ''}</${titre}><span class="of-prix">${euros(plan.prix && annuel ? Math.round(parAn(id) / 12) : plan.prix)}<small>${plan.prix ? '/ mois' : 'pour toujours'}</small></span></span>
+          <span class="of-total">${!plan.prix ? '' : annuel ? `${euros(parAn(id))} TTC, une fois par an` : 'TTC, chaque mois'}</span><span class="of-tag">${o.tag}</span>`;
         if (grand) c.append(prendre(id, ouvert ? id === 'pro' : id === 'gratuit'));
         if (deplie) {
           // Sur téléphone la carte est un bouton : que des span dedans.

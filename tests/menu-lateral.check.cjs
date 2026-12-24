@@ -255,6 +255,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
 
   // 5. Compte : informations, abonnement, verrou de l'appareil, déconnexion ; l'apparence n'y est plus.
   {
+    srv.bac('plein', 'compte').abonnement = null;
     const { page, context } = await open({ width: 1440, height: 900 }, 'compte');
     await openMe(page);
     const menu = page.locator('#menu');
