@@ -1,5 +1,5 @@
 // Parcours des nouveaux comptes (funnel), validé par Damien le 20 déc. (maquette/funnel, variante pixels).
-// Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → une question du rôle → date d'exam si « exams » → style → fond → « comment tu as connu Folva ? » → fin.
+// Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → une question du rôle → date d'exam si « exams » → style → fond → « comment tu as connu Folva ? » → fin → les offres (dash/offres.js).
 // Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { grille, raisons } pour l'écran final ;
 // preparer(null) (« Passer ») donne le tableau par défaut. fini() ouvre le tableau.
 // Téléphone : une colonne, les pixels en bas de l'écran (épars au début, ils se rangent en blocs à chaque réponse).
@@ -145,8 +145,9 @@
 
   // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
   // apercu(réponses) → [{ type, titre, c, r, w, h }] sans rien enregistrer (tableau de droite sur PC).
+  // offres() → les réglages de folvaOffres, ou rien pour un compte déjà abonné (pas d'écran des offres).
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, preparer, fini }) => {
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, offres, preparer, fini }) => {
     const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
     let photo = null, photoNote = '';
     const prenom = nom;
@@ -166,16 +167,18 @@
     document.body.append(root);
     document.body.classList.add('funnel-ouvert');
 
+    const vendre = () => window.folvaOffres && offres?.();
+    let rangerOffres = null;
     // Les étapes dépendent des réponses : le rôle choisit les questions, « exams » ajoute la date.
-    const etapes = () => ['bienvenue', 'role', 'buts', ...(DETAIL[rep.role] ? ['detail'] : []), ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'source', 'fin'];
+    const etapes = () => ['bienvenue', 'role', 'buts', ...(DETAIL[rep.role] ? ['detail'] : []), ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'source', 'fin', ...(vendre() ? ['offres'] : [])];
     let ici = 'bienvenue';
-    const fermer = () => { root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
+    const fermer = () => { rangerOffres?.(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
     const passer = () => { preparer?.(null); fermer(); };
     // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
     const ouvrir = () => {
       if (!window.folvaPixelMode) return fermer();
       document.body.classList.remove('funnel-ouvert');
-      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => root.remove());
+      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => { rangerOffres?.(); root.remove(); });
     };
 
     const bouton = (cls, texte, action) => { const b = el('button', cls); b.type = 'button'; b.textContent = texte; b.onclick = action; return b; };
@@ -218,8 +221,10 @@
 
     function aller(etape) {
       ici = etape;
-      const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin'), k = questions.indexOf(etape);
-      ranger(etape === 'bienvenue' ? 0 : etape === 'fin' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1));
+      rangerOffres?.();
+      rangerOffres = null;
+      const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin' && e !== 'offres'), k = questions.indexOf(etape);
+      ranger(etape === 'bienvenue' ? 0 : etape === 'fin' || etape === 'offres' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1));
       root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
       const v = el('div', `fn-ecran fn-${etape}`);
@@ -373,7 +378,13 @@
           l.append(li);
         }
         v.append(mini, l);
-        bas.append(bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
+        bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
+      }
+      else if (etape === 'offres') {
+        const o = window.folvaOffres({ ...vendre(), gratuit: b => { b.disabled = true; window.folvaOffres.noyer(root, 'gratuit', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
+        rangerOffres = o.fermer;
+        v.append(o.ecran);
+        root.scrollTop = 0;
       }
       else if (etape === 'accueil') {
         const h = el('h1', 'fn-titre', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.');
@@ -381,7 +392,7 @@
         v.append(h, el('p', 'fn-sous', 'Ton tableau arrive.'));
         setTimeout(ouvrir, 1600);
       }
-      v.append(bas);
+      if (etape !== 'offres') v.append(bas);
       page.replaceChildren(v);
       if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });

@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "build:courrier": "node scripts/build-courrier.mjs && tailwindcss -i courrier/styles.css -o ../site/dash/courrier.css --minify",
+    "build:mer": "esbuild components/landing/zvi-mer.ts --bundle --minify --format=iife --global-name=folvaMer --target=es2020 --outfile=../site/dash/mer.js",
     "build:cookies": "esbuild cookies/index.tsx --bundle --minify --format=esm --target=es2020 --outfile=../site/cookies-ui.js && tailwindcss -i cookies/styles.css -o ../site/cookies.css --minify"
   },
   "dependencies": {

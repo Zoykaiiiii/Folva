@@ -1409,6 +1409,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="dash/agenda-ciel.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/objectif.js"></script>
+<script src="dash/mer.js"></script>
+<script src="dash/offres.js"></script>
 <script src="dash/funnel.js"></script>
 <script src="dash/pixel-mode.js"></script>
 <script src="dash/focus-history.js"></script>
@@ -6778,6 +6780,13 @@ if (!sb) {
       fonds: [...peints.map(w => [w.id, w.name, `assets/${w.file}`]), ['blanc', 'Blanc', 'assets/fond-blanc.svg'], ['noir', 'Noir', 'assets/fond-noir.svg']],
       choisi: tableauChoisi(),
       envoyerPhoto: envoyerPhotoFond,
+      // Après les questions : les offres. Le tableau est enregistré avant de partir chez Whop, pour le retrouver au retour.
+      offres: () => planActuel === 'gratuit' && { plans: PLANS, ouvert: WHOP_ON, async payer(bouton, plan, annuel, note) {
+        bouton.disabled = true;
+        if (await flush()) return openWhop(bouton, plan, annuel, note);
+        note.textContent = renzviT('whopUnavailable');
+        bouton.disabled = false;
+      } },
       apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || type === 'heure' || MODES[0].widgets.includes(type))
         .map(([type, [c, r, w, h]]) => ({ type, titre: type === 'bonjour' ? 'Aujourd’hui' : definitionOf(type).title, c, r, w, h })),
       preparer(rep) {
@@ -7007,14 +7016,14 @@ if (!sb) {
     }
   }
 
-  async function openWhop(button, plan) {
+  async function openWhop(button, plan, annuel = pwAnnuel, note = $('pw-note')) {
     button.disabled = true;
-    $('pw-note').textContent = renzviT('whopOpening');
+    note.textContent = renzviT('whopOpening');
     try {
       const { data } = await sb.auth.getSession();
       if (!data.session) throw new Error();
       const response = await fetch(`${SUPABASE_URL}/functions/v1/whop/checkout`, {
-        method: 'POST', body: JSON.stringify({ plan, rythme: pwAnnuel ? 'an' : 'mois' }),
+        method: 'POST', body: JSON.stringify({ plan, rythme: annuel ? 'an' : 'mois' }),
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
       });
       if (!response.ok) throw new Error();
@@ -7022,7 +7031,7 @@ if (!sb) {
       if (url.origin !== 'https://whop.com') throw new Error();
       location.assign(url);
     } catch {
-      $('pw-note').textContent = renzviT('whopUnavailable');
+      note.textContent = renzviT('whopUnavailable');
       button.disabled = false;
     }
   }
