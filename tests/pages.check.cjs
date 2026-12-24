@@ -135,6 +135,9 @@ const { choisirVue } = require('./menu.cjs');
     await longPress(page, head.x + 4, head.y + 4);
     assert.equal(await editing(page), true, 'appui long sur un widget : édition');
     await page.mouse.up();
+    // Fluidité : ni animation sans fin ni flou sur les cartes pendant l'édition (34 images par seconde au lieu de 60 sur un MacBook de 2017).
+    assert.deepEqual(await page.locator('#board > .widget').evaluateAll(l => l.filter(b => getComputedStyle(b).backdropFilter !== 'none'
+      || b.getAnimations().some(x => x.effect.getTiming().iterations === Infinity)).map(b => b.dataset.instance)), [], 'édition fluide');
     assert.equal(await wheelOpen(page), false, 'jamais les deux gestes');
     assert.equal(await page.getByRole('button', { name: 'Terminer' }).isVisible(), true);
     assert.ok(await page.locator('.pg-cell').count() > 0, 'les cases existent (invisibles depuis le 19 déc.)');

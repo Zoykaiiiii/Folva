@@ -68,8 +68,10 @@
 .pages-editing .board[data-vue=pages]>.widget{overflow:visible}
 /* Damien (19 déc.) : un mode Disposer plus calme. Pas de quadrillage ni de contour : les widgets frémissent comme sur un téléphone. */
 @keyframes pg-tremble{0%,100%{rotate:-.35deg}50%{rotate:.35deg}}
-.pages-editing .board[data-vue=pages]>.widget:not(.lifted){animation:pg-tremble .32s ease-in-out infinite}
+.pages-editing .board[data-vue=pages]>.widget:not(.lifted){animation:pg-tremble .32s ease-in-out 3} /* une seconde, pas en boucle : sans fin, toutes les cartes étaient recalculées à chaque image */
 .pages-editing .board[data-vue=pages]>.widget:nth-child(2n):not(.lifted){animation-duration:.36s;animation-direction:reverse}
+/* En pause pendant un glisser ; animation:none la ferait repartir au lâcher. */
+.dragging .board[data-vue=pages]>.widget:not(.lifted){animation-play-state:paused}
 .pages-editing .board[data-vue=pages]>.widget.lifted{scale:1.03;transition:scale .15s}
 @media (prefers-reduced-motion:reduce){.pages-editing .board[data-vue=pages]>.widget:not(.lifted){animation:none}}
 .pages-editing .board[data-vue=pages]>.widget>.head{padding-inline-start:32px;cursor:grab;touch-action:none}
@@ -105,7 +107,7 @@
 .pg-move:hover,.pg-size:hover,.resizing .pg-size{background:var(--accent);color:var(--on-accent)}
 @media (pointer:coarse){.pages-editing .pg-move,.pages-editing .pg-size{width:36px;height:36px}}
 .pg-cell{position:relative;pointer-events:none} /* repère du mode Disposer : un point au centre de chaque case, pas de quadrillage */
-.pg-cell::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgb(255 255 255/.4);transition:scale .2s,background-color .2s}
+.pg-cell::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgb(255 255 255/.4)} /* sans transition : il y en a 144 */
 .dragging .pg-cell::after,.resizing .pg-cell::after{scale:1.35;background:rgb(255 255 255/.6)}
 :root[data-theme=light]:not([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) .pg-cell::after{background:rgb(0 0 0/.22)}
 .pg-drop{z-index:3;display:grid;place-items:center;border-radius:var(--r-panel);background:rgb(255 255 255/.18);box-shadow:inset 0 0 0 2px rgb(255 255 255/.85);font-size:13px;font-weight:600;color:#fff;pointer-events:none;transition:background-color .15s}

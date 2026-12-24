@@ -441,6 +441,11 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 }
 :root[data-modele=glass][data-theme=dark] .widget.zoomed {background:rgb(16 18 22/.88)}
 :root[data-modele=glass]:not([data-theme=dark]) .widget.zoomed {background:rgb(255 255 255/.9)}
+/* Pendant un geste (disposer, roue des modes, changement de mode), pas de flou : il était recalculé pour chaque carte à chaque image.
+   Le verre devient plus plein, pour rester lisible sur une photo. */
+body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filter:none!important; backdrop-filter:none!important}
+:root[data-modele=glass][data-theme=dark] body:is(.pages-editing,.en-mouvement) :is(.hello,#bonjour-banner.widget,.widget:not(.zoomed,.etude-sheet,.cahier-open,[data-widget=etude])) {background:rgb(24 27 32/.78)}
+:root[data-modele=glass]:not([data-theme=dark]) body:is(.pages-editing,.en-mouvement) :is(.hello,#bonjour-banner.widget,.widget:not(.zoomed,.etude-sheet,.cahier-open,[data-widget=etude])) {background:rgb(246 247 249/.8)}
 /* Le mode clair ou sombre se choisit encore dans Personnaliser : c'est lui qui choisit le verre. */
 /* Verre clair : encre foncée sur les faces (textes gris, bulles, pilules, cases). */
 :root[data-modele=glass]:not([data-theme=dark]) .t-face {color:#17191c}

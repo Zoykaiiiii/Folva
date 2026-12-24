@@ -3994,6 +3994,7 @@ if (!sb) {
   }
   // Ouvrir et fermer un widget, depuis sa place : réutilisé par toutes les présentations.
   function zoom(next) {
+    if (!next && !zoomed) return; // rien d'ouvert : la suite obligeait à recalculer toute la page, à chaque changement de mode
     if (next?.box.dataset.widget === 'semaine') {
       next.box.querySelector('.focus-history-open')?.click();
       return;
@@ -4049,12 +4050,12 @@ if (!sb) {
   addEventListener('keydown', e => { if (e.key === 'Escape' && zoomed && !e.defaultPrevented && !document.querySelector('dialog[open]')) zoom(null); });
   // Les widgets qui arrivent (ajout, changement de mode) se posent l'un après l'autre.
   function arrive(ids) {
-    ids.forEach((id, i) => {
-      const box = mounted.get(id)?.box;
-      if (!box) return;
-      box.classList.remove('arrive');
+    if (document.body.classList.contains('fv-pixels-on')) return; // l'ouverture en pixels remplace cette arrivée
+    const boxes = ids.map(id => mounted.get(id)?.box).filter(Boolean);
+    for (const box of boxes) box.classList.remove('arrive');
+    boxes[0]?.getBoundingClientRect(); // une seule fois pour toutes, pour pouvoir rejouer l'animation
+    boxes.forEach((box, i) => {
       box.style.animationDelay = `${Math.min(i, 8) * 40}ms`;
-      box.getBoundingClientRect();
       box.classList.add('arrive');
       box.addEventListener('animationend', () => box.classList.remove('arrive'), { once: true });
     });
@@ -4128,9 +4129,15 @@ if (!sb) {
   // Après un changement de mode : le focus va sur le bouton du menu, ou sur celui qui l'ouvre s'il est replié.
   const focusTab = () => { const b = $('open-modes'); (b.checkVisibility?.() ?? !!b.offsetParent) ? b.focus() : $('bar-toggle').focus(); };
   // Changer de mode : le fond passe en fondu, la pastille glisse, les widgets du mode se posent. Rien n'est rechargé ni perdu.
+  let finMouvement;
   function showPage(id, favorite) {
     if (!favorite) cancelFavorite();
     const changed = id !== currentPage;
+    if (changed && !document.body.classList.contains('fv-pixels-on')) { // sans flou le temps que le fond change (.7 s) et que les cartes se posent (.5 s et 320 ms de décalage)
+      document.body.classList.add('en-mouvement');
+      clearTimeout(finMouvement);
+      finMouvement = setTimeout(() => document.body.classList.remove('en-mouvement'), 900);
+    }
     zoom(null);
     currentPage = id;
     if (screen.bonjour) showBonjour(true);
@@ -4139,7 +4146,10 @@ if (!sb) {
     applyWallpaper();
     applyAccent();
     const ready = drawPages();
-    if (changed) arrive(onPage());
+    if (changed) {
+      if (scrollY) scrollTo(scrollX, 0); // un nouveau mode s'ouvre en haut
+      arrive(onPage());
+    }
     return ready;
   }
   // Présentations. Contrat d'un fichier de présentation : window[make](ctx) rend { relayout(), leave() }.

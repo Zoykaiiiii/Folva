@@ -140,6 +140,8 @@
     calque.setAttribute('aria-hidden', 'true');
     const x = calque.getContext('2d');
     let change = null, fige = null;
+    // Avant la copie : deux écrans de cartes floutées l'un sur l'autre, c'était le plus gros à-coup.
+    document.body.classList.add('en-mouvement');
     try {
       fige = depart ? Object.assign(depart, { inert: true }) : figer();
       (racine ?? document.body).append(calque);
@@ -197,7 +199,7 @@
       fige?.remove();
       // Sinon l'arrivée des widgets, retenue pendant la transition, se jouerait à la fin.
       for (const b of document.querySelectorAll('#app .widget.arrive')) b.classList.remove('arrive');
-      document.body.classList.remove('fv-pixels-on');
+      document.body.classList.remove('fv-pixels-on', 'en-mouvement');
       enCours = false;
     }
   };

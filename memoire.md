@@ -1260,3 +1260,9 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
   3. « Choisis ton Zvi » : les quatre sur la même mer ; en choisir un change sa couleur.
 - Page étudiante : même scène, textes d'études. Mouvement réduit : tout est affiché d'un coup, sans défilement bloqué.
 - Tests : `tests/landing-zvi.check.cjs` (remplace `landing-pixels.check`). `hero.check` échoue toujours en tablette, sur la place du titre de la deuxième partie, comme avant.
+
+## Fluidité du tableau (24 déc. 2026, Claude ; en ligne)
+- Mesuré sur le Mac de Damien (MacBook Pro 2017, Iris 650, Retina). Causes : flou des cartes recalculé à chaque image, tremblement sans fin en mode Disposer, 144 points animés, copie d'écran floutée au changement de mode. Pas les anciens modèles.
+- Pendant un geste (`pages-editing`, `en-mouvement` sur `body`) : pas de flou, verre plus plein (`themes.css`). Le frémissement dure une seconde. `zoom(null)` ne fait plus rien si rien n'est agrandi.
+- Glass : déplacer 34 → 60 images/s, sélection 45 → 58. Changement de mode : environ 20 % de blocage en moins, reste ~170 ms au clic.
+- Garde-fou dans `tests/pages.check.cjs`. Échouaient déjà avant : `pages-touch`, `pages-slide`, `vues`. `pixel-mode` dépasse sa limite de 2,5 s quand le Mac est chargé, avant comme après.

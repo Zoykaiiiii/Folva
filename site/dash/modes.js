@@ -159,6 +159,7 @@
       // Ordre d'apparition : le mode actuel d'abord, puis ses voisins.
       const sel = wheel.selected;
       [...wheel.el.children].forEach((el, i) => el.querySelector('.mw-item')?.style.setProperty('--i', Math.abs(i - sel)));
+      document.body.classList.add('en-mouvement');
       dlg.dataset.state = 'open';
       dlg.showModal();
       // Plein écran, roue au centre, sur un fond flouté.
@@ -172,6 +173,7 @@
       dlg.dataset.state = 'closing';
       const done = () => {
         w.destroy();
+        document.body.classList.remove('en-mouvement');
         if (dlg.open) dlg.close();
         dlg.dataset.state = '';
         if (after) after(); else lastFocus?.isConnected && lastFocus.focus();
