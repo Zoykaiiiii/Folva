@@ -1,62 +1,65 @@
+import type { ReactNode } from "react";
 import type { Langue } from "@/lib/langue";
 
 // Tableau « Comparer les offres » sous les cartes de /tarifs. Uniquement ce que les offres annoncent déjà
-// (PLANS de site/dashboard.html, CAHIER_LIMITS de site/study/cahier.js) : rien d'inventé.
+// (PLANS de site/dashboard.html, repris dans Offres.tsx) : rien d'inventé.
 // true = inclus, false = non inclus, texte = valeur.
 type Ligne = [string, boolean | string, boolean | string, boolean | string];
 type Groupe = { titre: string; lignes: Ligne[] };
 
-const TXT: Record<Langue, { titre: string; offre: string; offres: [string, string, string]; prix: [string, string, string]; mois: string; inclus: string; non: string; groupes: Groupe[]; note: string }> = {
+const TXT: Record<Langue, { titre: string; offre: string; offres: [string, string, string]; mois: string; inclus: string; non: string; groupes: Groupe[]; note: string }> = {
   fr: {
-    titre: "Comparer les offres", offre: "Offre", offres: ["Gratuit", "Pro", "Worker"], prix: ["0 €", "7,99 €", "14,99 €"], mois: "/ mois",
+    titre: "Comparer les offres", offre: "Offre", offres: ["Gratuit", "Pro", "Worker"], mois: "/ mois",
     inclus: "Inclus", non: "Non inclus",
     groupes: [
       { titre: "Ton tableau", lignes: [
         ["Widgets de base : minuteur, tâches, notes, habitudes", true, true, true],
         ["Pages de widgets par mode", "1", "4", "12"],
+        ["Objectifs de l’année", "1", "3", "3"],
         ["Modes et fonds d’écran", true, true, true],
         ["Fond d’écran en vidéo", false, true, true],
         ["Tes propres polices", false, true, true],
         ["Dictée et widgets Chill", false, true, true],
-        ["Intégrations : relier tes autres outils", false, false, true],
+        ["Intégrations : Notion, Google Agenda, Outlook, Google Drive", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Cours dans le Cahier", "1", "5", "Illimités"],
+        ["Cours importés", "1", "5", "Illimités"],
+        ["Pages par PDF", "10", "60", "300"],
         ["Flashcards et révisions du jour", true, true, true],
-        ["Quiz, Schémas et Mon espace Study", false, true, true],
+        ["Quiz et Schémas", false, true, true],
       ] },
       { titre: "IA", lignes: [
         ["IA sur tes cours : cartes, quiz et résumés", "10 cartes", true, true],
         ["Crédits IA par mois", false, "200", "800"],
-        ["Pages par PDF", "10", "60", "300"],
-        ["Zvi, l’assistant de ton tableau", false, "10 messages", true],
+        ["Zvi, l’assistant de ton tableau", false, "10 messages", "1 crédit par message"],
       ] },
     ],
     note: "Prix de lancement, TTC. Les abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
   },
   en: {
-    titre: "Compare plans", offre: "Plan", offres: ["Free", "Pro", "Worker"], prix: ["€0", "€7.99", "€14.99"], mois: "/ month",
+    titre: "Compare plans", offre: "Plan", offres: ["Free", "Pro", "Worker"], mois: "/ month",
     inclus: "Included", non: "Not included",
     groupes: [
       { titre: "Your board", lignes: [
         ["Core widgets: timer, tasks, notes, habits", true, true, true],
         ["Widget pages per mode", "1", "4", "12"],
+        ["Yearly goals", "1", "3", "3"],
         ["Modes and wallpapers", true, true, true],
         ["Video wallpaper", false, true, true],
         ["Your own fonts", false, true, true],
         ["Dictation and Chill widgets", false, true, true],
-        ["Integrations: connect your other tools", false, false, true],
+        ["Integrations: Notion, Google Calendar, Outlook, Google Drive", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Classes in the Notebook", "1", "5", "Unlimited"],
+        ["Imported classes", "1", "5", "Unlimited"],
+        ["Pages per PDF", "10", "60", "300"],
         ["Flashcards and daily review", true, true, true],
-        ["Quizzes, Diagrams and My Study space", false, true, true],
+        ["Quizzes and Diagrams", false, true, true],
       ] },
       { titre: "AI", lignes: [
         ["AI on your classes: flashcards, quizzes and summaries", "10 cards", true, true],
         ["AI credits per month", false, "200", "800"],
-        ["Pages per PDF", "10", "60", "300"],
-        ["Zvi, your board's assistant", false, "10 messages", true],
+        ["Zvi, your board's assistant", false, "10 messages", "1 credit per message"],
       ] },
     ],
     note: "Launch prices, tax included. Paid plans open soon: nothing is charged today.",
@@ -70,7 +73,7 @@ function Case({ v, t }: { v: boolean | string; t: (typeof TXT)["fr"] }) {
     : <span className="cmp-non" role="img" aria-label={t.non}>—</span>}</td>;
 }
 
-export default function Comparaison({ lang }: { lang: Langue }) {
+export default function Comparaison({ lang, prix, facture }: { lang: Langue; prix: ReactNode[]; facture: string }) {
   const t = TXT[lang];
   return (
     <section className="cmp" aria-labelledby="cmp-titre">
@@ -78,8 +81,8 @@ export default function Comparaison({ lang }: { lang: Langue }) {
       <table>
         <thead>
           <tr>
-            <th scope="col"><span className="fz-masque">{t.offre}</span></th>
-            {t.offres.map((o, i) => <th key={o} scope="col"><b>{o}</b><span>{t.prix[i]} <small>{t.mois}</small></span></th>)}
+            <th scope="col"><span className="fz-masque">{t.offre}</span><span className="cmp-rythme">{facture}</span></th>
+            {t.offres.map((o, i) => <th key={o} scope="col"><b>{o}</b><span>{prix[i]} <small>{t.mois}</small></span></th>)}
           </tr>
         </thead>
         {t.groupes.map((g) => (
