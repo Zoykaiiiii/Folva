@@ -843,7 +843,7 @@ async function checkDrive(browser, base, shot) {
     }
 
     // Quotas : le contrôle précède les fichiers. Worker importe au-delà d'une page de cours.
-    for (const [plan, count, allowed] of [['gratuit', 1, false], ['pro', 10, false], ['worker', 501, true]]) {
+    for (const [plan, count, allowed] of [['gratuit', 1, false], ['pro', 5, false], ['worker', 501, true]]) {
       const quotaDb = fresh();
       quotaDb.plan = plan;
       quotaDb.courses = Array.from({ length: count }, (_, i) => ({

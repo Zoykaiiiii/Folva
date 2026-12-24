@@ -72,6 +72,7 @@ async function openBoard(browser, base, db, options = { viewport: { width: 1440,
     if (req.method() === 'OPTIONS') return preflight(route);
     if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
     if (req.url().endsWith('/renzvi_plan')) return json(route, 200, db.plan ?? 'pro'); // l'IA du Cahier est réservée à Pro
+    if (req.url().endsWith('/ia_solde')) return json(route, 200, { plan: db.plan ?? 'pro', solde: db.ia ?? null, essai_cartes: false, essais_zvi: 0 });
     if (!req.url().endsWith('/study_answer')) return json(route, 200, []);
     if (db.failAnswer) return json(route, 500, { message: 'panne' });
     return json(route, 200, studyAnswer(db, req.postDataJSON()));
@@ -677,7 +678,7 @@ const select = (page, word) => page.evaluate(w => {
       await page.waitForFunction(() => document.querySelector('[data-widget=cahier] .cahier-title')?.textContent === 'La membrane');
       await outil(page, 'IA : cartes et résumé du chapitre');
       await c.getByRole('button', { name: 'Générer des cartes · 1 crédit' }).waitFor();
-      assert.match(await c.locator('.ia-panel').innerText(), /crédits de découverte à la première utilisation/);
+      assert.match(await c.locator('.ia-panel').innerText(), /Revoir un résultat déjà fait ne coûte rien/);
       await shot(page, 'ia-panneau');
       await c.getByRole('button', { name: 'Générer des cartes · 1 crédit' }).dblclick();
       await c.getByRole('button', { name: 'Ajouter les cartes cochées' }).waitFor();

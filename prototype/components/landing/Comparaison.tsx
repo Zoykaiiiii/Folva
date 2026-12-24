@@ -13,7 +13,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     groupes: [
       { titre: "Ton tableau", lignes: [
         ["Widgets de base : minuteur, tâches, notes, habitudes", true, true, true],
-        ["Pages de widgets par mode", "2", "12", "12"],
+        ["Pages de widgets par mode", "1", "4", "12"],
         ["Modes et fonds d’écran", true, true, true],
         ["Fond d’écran en vidéo", false, true, true],
         ["Tes propres polices", false, true, true],
@@ -21,15 +21,15 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Intégrations : relier tes autres outils", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Cours dans le Cahier", "1", "10", "Illimités"],
+        ["Cours dans le Cahier", "1", "5", "Illimités"],
         ["Flashcards et révisions du jour", true, true, true],
         ["Quiz, Schémas et Mon espace Study", false, true, true],
       ] },
       { titre: "IA", lignes: [
-        ["IA sur tes cours : cartes, quiz et résumés", false, true, true],
-        ["Quantité d’IA", false, "Standard", "4 fois Pro"],
-        ["Pages par PDF pour l’IA", false, "60", "300"],
-        ["Zvi, l’assistant de ton tableau", false, false, true],
+        ["IA sur tes cours : cartes, quiz et résumés", "10 cartes", true, true],
+        ["Crédits IA par mois", false, "200", "800"],
+        ["Pages par PDF", "10", "60", "300"],
+        ["Zvi, l’assistant de ton tableau", false, "10 messages", true],
       ] },
     ],
     note: "Prix de lancement, TTC. Les abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
@@ -40,7 +40,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     groupes: [
       { titre: "Your board", lignes: [
         ["Core widgets: timer, tasks, notes, habits", true, true, true],
-        ["Widget pages per mode", "2", "12", "12"],
+        ["Widget pages per mode", "1", "4", "12"],
         ["Modes and wallpapers", true, true, true],
         ["Video wallpaper", false, true, true],
         ["Your own fonts", false, true, true],
@@ -48,15 +48,15 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Integrations: connect your other tools", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Classes in the Notebook", "1", "10", "Unlimited"],
+        ["Classes in the Notebook", "1", "5", "Unlimited"],
         ["Flashcards and daily review", true, true, true],
         ["Quizzes, Diagrams and My Study space", false, true, true],
       ] },
       { titre: "AI", lignes: [
-        ["AI on your classes: flashcards, quizzes and summaries", false, true, true],
-        ["Amount of AI", false, "Standard", "4x Pro"],
-        ["Pages per PDF for AI", false, "60", "300"],
-        ["Zvi, your board's assistant", false, false, true],
+        ["AI on your classes: flashcards, quizzes and summaries", "10 cards", true, true],
+        ["AI credits per month", false, "200", "800"],
+        ["Pages per PDF", "10", "60", "300"],
+        ["Zvi, your board's assistant", false, "10 messages", true],
       ] },
     ],
     note: "Launch prices, tax included. Paid plans open soon: nothing is charged today.",

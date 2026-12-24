@@ -43,6 +43,9 @@ psql < tests/zvi-outils.check.sql
 echo 'Outils Zvi, sessions et isolation des comptes : OK'
 psql < tests/verrou-compte.check.sql
 echo 'Verrou du compte : OK'
+lim=$(psql < tests/limites.check.sql 2>&1 || true)
+grep -q 'LIMITES OK' <<<"$lim" || { echo "$lim"; exit 1; }
+echo 'Limites par offre : OK'
 out=$(psql < tests/rls.check.sql 2>&1 || true)
 echo "$out" | tr '|' '\n'
 grep -q 'RAPPORT OK' <<<"$out"

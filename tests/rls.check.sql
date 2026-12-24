@@ -124,8 +124,8 @@ begin
 
   -- Quotas : un lot qui remplit jusqu'au plafond passe, une ligne de plus est refusée.
   select count(*) into n from study_courses;
-  for i in n+1..10 loop insert into study_courses(user_id,subject,title,kind,file_name,file_size,page_count,text_chars) values (a,'Bio','Cours '||i,'texte','a.txt',10,1,10); end loop;
-  begin insert into study_courses(user_id,subject,title,kind,file_name,file_size,page_count,text_chars) values (a,'Bio','Cours 11','texte','a.txt',10,1,10); r := array_append(r, 'limite: 11e cours Pro ACCEPTE'); exception when raise_exception then r := array_append(r, 'ok refus précis du 11e cours Pro: '||(sqlerrm='study_course_quota')::int); end;
+  for i in n+1..5 loop insert into study_courses(user_id,subject,title,kind,file_name,file_size,page_count,text_chars) values (a,'Bio','Cours '||i,'texte','a.txt',10,1,10); end loop;
+  begin insert into study_courses(user_id,subject,title,kind,file_name,file_size,page_count,text_chars) values (a,'Bio','Cours 6','texte','a.txt',10,1,10); r := array_append(r, 'limite: 6e cours Pro ACCEPTE'); exception when raise_exception then r := array_append(r, 'ok refus précis du 6e cours Pro: '||(sqlerrm='study_course_quota')::int); end;
   select count(*) into n from study_cards; insert into study_cards(deck,kind,front,back) select 'Q','qa','f'||g,'b' from generate_series(n+1,3000) g;
   begin insert into study_cards(deck,kind,front,back) values ('Q','qa','f','b'); r := array_append(r, 'limite: 3001e carte de A ACCEPTE'); exception when others then r := array_append(r, 'limite: 3001e carte de A refusé'); end;
   select count(*) into n from study_questions; insert into study_questions(deck,question,choix,bonnes) select 'Q','q'||g,'["a","b"]','[0]' from generate_series(n+1,3000) g;
@@ -133,9 +133,9 @@ begin
   select count(*) into n from study_schemas; insert into study_schemas(deck,titre,largeur,hauteur) select 'Q','s'||g,10,10 from generate_series(n+1,200) g;
   begin insert into study_schemas(deck,titre,largeur,hauteur) values ('Q','s',10,10); r := array_append(r, 'limite: 201e schéma de A ACCEPTE'); exception when others then r := array_append(r, 'limite: 201e schéma de A refusé'); end;
   -- Un seul envoi de plusieurs lignes ne doit pas dépasser le plafond (l'import CSV envoie jusqu'à 500 lignes d'un coup).
-  delete from study_courses where title='Cours 10';
+  delete from study_courses where title='Cours 5';
   begin insert into study_courses(user_id,subject,title,kind,file_name,file_size,page_count,text_chars) values (a,'Bio','Lot 1','texte','a.txt',10,1,10), (a,'Bio','Lot 2','texte','a.txt',10,1,10), (a,'Bio','Lot 3','texte','a.txt',10,1,10);
-    select count(*) into n from study_courses; r := array_append(r, 'limite: lot de 3 cours à 9/10 ACCEPTE, total '||n); exception when raise_exception then r := array_append(r, 'ok refus précis du lot de cours Pro: '||(sqlerrm='study_course_quota')::int); end;
+    select count(*) into n from study_courses; r := array_append(r, 'limite: lot de 3 cours à 4/5 ACCEPTE, total '||n); exception when raise_exception then r := array_append(r, 'ok refus précis du lot de cours Pro: '||(sqlerrm='study_course_quota')::int); end;
 
   -- IA : le navigateur ne peut que lire (ia.js:26, :29, :38). Toute écriture passe par la fonction serveur.
   begin perform ia_reserver(a, gen_random_uuid(), 'cartes', 100); r := array_append(r, 'interdit: A appelle ia_reserver: ACCEPTE'); exception when insufficient_privilege then r := array_append(r, 'interdit: A appelle ia_reserver: refusé'); end;
@@ -227,7 +227,7 @@ begin
   select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute');
   r := array_append(r, 'anon exécute une fonction définisseur: '||coalesce(s, '0'));
   select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral');
+    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral', 'ia_solde');
   r := array_append(r, 'interdit: autre fonction définisseur ouverte aux comptes: '||coalesce(s, '0'));
   r := array_append(r, 'anon exécute study_answer: '||has_function_privilege('anon', 'public.study_answer(uuid,integer,timestamptz,smallint,jsonb,timestamptz)', 'execute')::int);
 

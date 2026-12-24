@@ -11,6 +11,8 @@ const LEA = '00000000-0000-4000-8000-00000000000a', TOM = '00000000-0000-4000-80
 // La fréquence est testée à part : ailleurs, la limite par heure ne doit pas gêner.
 await sql`update public.ia_reglages set travaux_par_heure = 1000`;
 await sql`insert into auth.users (id, email_confirmed_at) values (${LEA}, now()), (${TOM}, now()), (${SANS}, null)`;
+// Les limites par offre sont testées par tests/limites.check.sql : ici, Léa et Tom ont Pro.
+await sql`insert into public.abonnements (user_id, plan, statut) values (${LEA}, 'pro', 'actif'), (${TOM}, 'pro', 'actif')`;
 
 const base: Base = {
   async reserver(u, t, ty, c, k) { const [r] = await sql`select public.ia_reserver(${u}::uuid, ${t}::uuid, ${ty}, ${c}, ${k ?? null}) as r`; return r.r; },
@@ -32,9 +34,9 @@ test('session, entrée et prix fixés par le serveur', async () => {
   assertEquals((await appel('jeton-lea', { travail: id(), type: 'piratage', texte: TEXTE })).raison, 'entree');
   // Le navigateur tente de fixer son prix, son solde et la personne débitée : ignoré.
   const r = await appel('jeton-lea', { travail: id(), type: 'cartes', texte: 'x'.repeat(9000), credits: 0, solde: 9999, user: TOM });
-  assertEquals([r.ok, r.credits, r.solde], [true, 3, 27], '9000 caractères = 3 crédits, sur 30 de découverte');
+  assertEquals([r.ok, r.credits, r.solde], [true, 3, 197], '9000 caractères = 3 crédits, sur les 200 du mois');
   assertEquals(await solde(TOM), 0, 'Tom n’a rien payé');
-  assertEquals((await journal(LEA)).map(j => `${j.motif} ${j.variation} ${j.solde_apres}`), ['decouverte 30 30', 'reservation -3 27']);
+  assertEquals((await journal(LEA)).map(j => `${j.motif} ${j.variation} ${j.solde_apres}`), ['offre 200 200', 'reservation -3 197']);
   // Depuis le navigateur (rôle authenticated), impossible d'appeler les fonctions d'écriture ou d'écrire son solde.
   for (const essai of [
     () => sql.begin(async t => { await t`set local role authenticated`; await t`select public.ia_reserver(${LEA}::uuid, ${id()}::uuid, 'cartes', 10)`; }),
@@ -106,7 +108,7 @@ test('travail interrompu : crédits rendus au prochain passage', async () => {
 });
 
 test('solde insuffisant, email non vérifié, texte trop long, budget global, IA coupée', async () => {
-  assertEquals((await appel('jeton-sans', { travail: id(), type: 'expliquer', texte: TEXTE })).raison, 'solde_insuffisant', 'pas de crédits de découverte sans email vérifié');
+  assertEquals((await appel('jeton-sans', { travail: id(), type: 'cartes', texte: TEXTE })).raison, 'solde_insuffisant', 'pas de crédits de découverte sans email vérifié');
   assertEquals((await appel('jeton-lea', { travail: id(), type: 'expliquer', texte: 'x'.repeat(2001) })).raison, 'texte_trop_long');
   await sql`update public.ia_portefeuilles set solde = 2 where user_id = ${LEA}`;
   const r = await appel('jeton-lea', { travail: id(), type: 'cartes', texte: 'x'.repeat(20000) });
@@ -186,7 +188,7 @@ test('fal commun au Cahier et à Zvi, Worker vérifié avant tout appel et image
   await sql`update public.abonnements set fin = now() + interval '1 hour' where user_id = ${SANS}`;
   const travail = id();
   const r = await appel('jeton-sans', { ...chat, travail }, o);
-  assertEquals([r.ok, r.credits, r.solde, r.resultat.action], [true, 0, 0, { type: 'tache', valeur: 'Réviser' }]);
+  assertEquals([r.ok, r.credits, r.solde, r.resultat.action], [true, 1, 799, { type: 'tache', valeur: 'Réviser' }]);
   const [trace] = await sql`select estimation_centimes::float as e, depense_centimes::float as d from public.ia_travaux where id = ${travail}`;
   assertEquals([trace.e, trace.d], [1, 0.042]);
   assertEquals((await appel('jeton-sans', { ...chat, travail }, o)).deja, true);

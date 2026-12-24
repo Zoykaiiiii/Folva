@@ -179,6 +179,17 @@ const PARTIES = {
     await pia.locator('#paywall[open]').waitFor();
     assert.equal(libre.db.iaCalls, undefined);
     await pia.close();
+    // Gratuit, essai pas encore utilisé : une création passe, sans la carte des plans.
+    const essai = base(['cartes', 'cahier']);
+    essai.db.iaEssai = true;
+    pia = await open(essai.db);
+    await zoom(pia);
+    await pia.locator('.fc-tas-neuf', { hasText: 'La cellule' }).click();
+    await pia.getByRole('button', { name: 'Créer 10 cartes pour essayer' }).click();
+    await pia.locator('.fc-recto').waitFor();
+    assert.equal(essai.db.iaCalls.length, 1);
+    assert.equal(await pia.locator('#paywall[open]').count(), 0);
+    await pia.close();
     const { db, c } = base(['cartes', 'cahier']), hier = new Date(Date.now() - 864e5).toISOString();
     const k = Object.assign(card('Biologie', 'Où est l’ADN ?', hier), { back: 'Dans le noyau, enroulé en chromosomes.', course_id: c.id, src_page: 1, src_offset: T[1].indexOf('l’ADN'), src_length: 5 });
     db.cards.push(k);

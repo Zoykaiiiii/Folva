@@ -21,7 +21,7 @@ export function contexteZvi(brut: unknown): Contexte {
     const cours = typeof lecture?.cours === 'string' && UUID.test(lecture.cours) ? lecture.cours : undefined;
     const chapitre = typeof lecture?.chapitre === 'string' && /^[\w-]{1,40}$/.test(lecture.chapitre) ? lecture.chapitre : undefined;
     const s = lecture?.selection;
-    const selection = cours && s && [s.page,s.pos,s.length].every(Number.isInteger) && s.page >= 0 && s.page < 200 &&
+    const selection = cours && s && [s.page,s.pos,s.length].every(Number.isInteger) && s.page >= 0 && s.page < 300 &&
       s.pos >= 0 && s.length > 0 && s.length <= 2000 ? { page: s.page, pos: s.pos, length: s.length } : undefined;
     const note = lecture?.note;
     return { cours, chapitre, selection, fuseau: typeof c?.fuseau === 'string' ? c.fuseau.slice(0, 80) : undefined,
@@ -91,7 +91,8 @@ export function donneesZvi(url: string, cle: string, jeton: string, utilisateur:
     },
     async cartes(rows, signal) {
       const plan = await fetch(`${url}/rest/v1/rpc/renzvi_plan`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}', signal });
-      if (!plan.ok || await plan.json() !== 'worker') throw new Error('Worker requis');
+      // La réservation du message a déjà vérifié Worker ou l'essai de Pro.
+      if (!plan.ok || !['pro', 'worker'].includes(await plan.json())) throw new Error('Worker requis');
       const r = await fetch(`${url}/rest/v1/study_cards?on_conflict=id`, { method: 'POST', signal,
         headers: { ...headers, 'content-type': 'application/json', prefer: 'resolution=ignore-duplicates,return=minimal' },
         body: JSON.stringify(rows.map(row => ({ ...row, user_id: utilisateur }))) });

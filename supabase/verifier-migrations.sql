@@ -22,6 +22,7 @@ select migration, case when ok then 'OK' else 'MANQUE' end as etat from (values
   ('20261209180000_prix_lancement',        exists(select 1 from public.plans where id = 'pro' and prix_mensuel_ttc_centimes = 799)),
   ('20261214150000_whop_reel',             to_regproc('public.whop_apply') is not null),
   ('20261223120000_objectif',              exists(select 1 from pg_constraint where conname = 'widget_state_widget_check'
-                                             and pg_get_constraintdef(oid) like '%objectif%'))
+                                             and pg_get_constraintdef(oid) like '%objectif%')),
+  ('20261224150000_limites_offres',        to_regproc('public.ia_solde') is not null)
 ) as t(migration, ok)
 order by migration;

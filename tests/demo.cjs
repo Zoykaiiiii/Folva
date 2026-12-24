@@ -192,6 +192,8 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
         // la règle « en vigueur » est simplifiée ici : la vraie est testée par tests/rls.check.sql.
         if (table.startsWith('plans')) return json(res, 200, [{ id: 'gratuit', nom: 'Gratuit', prix_mensuel_ttc_centimes: 0 }, { id: 'pro', nom: 'Pro', prix_mensuel_ttc_centimes: 799 }, { id: 'worker', nom: 'Worker', prix_mensuel_ttc_centimes: 1499 }]);
         if (table === 'rpc/renzvi_plan') return json(res, 200, b.abonnement && b.abonnement.statut !== 'expire' && (!b.abonnement.fin || new Date(b.abonnement.fin) > new Date()) ? b.abonnement.plan : 'gratuit');
+        // Crédits et essais : la vraie règle est testée par tests/limites.check.sql.
+        if (table === 'rpc/ia_solde') return json(res, 200, b.iaSolde ?? { plan: b.abonnement?.plan ?? 'gratuit', solde: 200, essai_cartes: false, essais_zvi: 0 });
         if (table.startsWith('abonnements')) return json(res, 200, b.abonnement ? [b.abonnement] : []);
         // Les tables Study et IA sont vides ici : les widgets montrent leur état de départ.
         return json(res, req.method === 'POST' ? 201 : 200, [], { 'content-range': '*/0' });

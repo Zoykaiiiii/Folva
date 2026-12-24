@@ -5,7 +5,7 @@
 // Une sélection du texte peut devenir une flashcard (cartes.js), qui garde la position du passage pour y revenir.
 // Utilise el, button, plural et listOf, définis par dashboard.html.
 const CAHIER = {
-  pdfBytes: 20 * 1048576, textBytes: 2 * 1048576, pdfPages: 200, chapters: 80,
+  pdfBytes: 20 * 1048576, textBytes: 2 * 1048576, pdfPages: { gratuit: 10, pro: 60, worker: 300 }, chapters: 80,
   subject: 60, title: 120, chapterTitle: 80, results: 40, positions: 30,
   pdfjs: 'vendor/pdfjs-6.4.299/',
 };
@@ -441,7 +441,7 @@ function cahierVisionneuse({ image, label, reader, origine, panneau, source, pag
   resize.observe(lap);
 }
 
-async function cahierReadPdf(file, onProgress, signal) {
+async function cahierReadPdf(file, onProgress, signal, maxPages = CAHIER.pdfPages.worker) {
   const lib = await cahierPdfLib();
   const bytes = await file.arrayBuffer();
   signal.throwIfAborted();
@@ -455,7 +455,7 @@ async function cahierReadPdf(file, onProgress, signal) {
       if (signal.aborted) throw e;
       throw cahierUserError(renzviT(e?.name === 'PasswordException' ? 'pdfPassword' : 'pdfUnreadable'));
     }
-    if (pdf.numPages > CAHIER.pdfPages) throw cahierUserError(renzviT('pdfTooManyPages', pdf.numPages, CAHIER.pdfPages));
+    if (pdf.numPages > maxPages) throw cahierUserError(renzviT(maxPages < CAHIER.pdfPages.worker ? 'pdfTooManyPagesPlan' : 'pdfTooManyPages', pdf.numPages, maxPages, maxPages < CAHIER.pdfPages.pro ? CAHIER.pdfPages.pro : CAHIER.pdfPages.worker));
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       if (signal.aborted) throw new DOMException('Import annulé', 'AbortError');
@@ -482,7 +482,7 @@ async function cahierReadPdf(file, onProgress, signal) {
   }
 }
 
-const CAHIER_LIMITS = { gratuit: 1, pro: 10, worker: Infinity };
+const CAHIER_LIMITS = { gratuit: 1, pro: 5, worker: Infinity };
 
 // Le nombre de cours Worker peut dépasser le nombre de lignes renvoyées par l'API en une fois.
 async function cahierLoadCourses(sb, fields) {
@@ -1556,7 +1556,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
             progress.max = total;
             progress.value = n;
             status.textContent = renzviT('importProgress', n, total);
-          }, signal)
+          }, signal, CAHIER.pdfPages[plan])
           : await FICHIER_LECTEURS[type](original);
         // Le stockage ne garde que PDF et texte : d'un fichier Word ou Excel, on garde le texte lu.
         const converti = !isPdf && type !== 'texte';

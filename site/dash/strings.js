@@ -94,6 +94,7 @@ const RENZVI_STRINGS = {
   pdfTooLarge: ['Ce fichier est trop lourd : {0} Mo au plus.', 'This file is too large. Maximum size: {0} MB.', 'Este archivo es demasiado grande. El máximo es {0} MB.'],
   textTooLarge: ['Ce texte est trop long : {0} Mo au plus.', 'This text is too large. Maximum size: {0} MB.', 'Este texto es demasiado grande. El máximo es {0} MB.'],
   pdfTooManyPages: ['Ce PDF a {0} pages, le maximum est de {1}. Coupe-le en plusieurs parties.', 'This PDF has {0} pages. Split it into files of {1} pages or fewer.', 'Este PDF tiene {0} páginas. Divídelo en archivos de {1} páginas como máximo.'],
+  pdfTooManyPagesPlan: ['Ce PDF a {0} pages, le maximum de ton offre est de {1} ({2} avec l’offre au-dessus). Coupe-le en plusieurs parties.', 'This PDF has {0} pages. Your plan allows {1} ({2} with the next plan up). Split it into smaller files.', 'Este PDF tiene {0} páginas. Tu plan permite {1} ({2} con el plan superior). Divídelo en varias partes.'],
   pdfPassword: ['Ce PDF est protégé par un mot de passe. Enlève la protection puis réessaie.', 'This PDF is password-protected. Remove the password and try again.', 'Este PDF está protegido con contraseña. Elimina la contraseña y vuelve a intentarlo.'],
   pdfUnreadable: ["Ce fichier n'a pas pu être lu comme un PDF.", 'This file could not be read as a PDF.', 'No se pudo leer este archivo como PDF.'],
   textUnreadable: ['Impossible de lire ce texte.', 'This text could not be read.', 'No se pudo leer este texto.'],

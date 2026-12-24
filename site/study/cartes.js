@@ -392,19 +392,19 @@ function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
         });
         texte.append(liste);
       }
-      const go = button('pap-btn fort', prix ? `Créer les cartes · ${plural(prix.credits, 'crédit')}` : 'Créer les cartes', creer);
+      const go = button('pap-btn fort', infos?.essai ? 'Créer 10 cartes pour essayer' : prix ? `Créer les cartes · ${plural(prix.credits, 'crédit')}` : 'Créer les cartes', creer);
       go.disabled = !prix || prix.trop;
       const rang = el('div', 'fc-rang');
       rang.append(go);
       texte.append(rang, el('p', 'fc-solde', !infos ? 'Calcul du coût…' : !infos.grille ? 'L’IA n’est pas disponible pour le moment.' : prix.trop ? 'Ce cours est trop long pour l’IA. Découpe-le en chapitres dans Cours.'
-        : `10 cartes au plus à la fois.${infos.solde == null ? '' : ` Il te reste ${plural(infos.solde, 'crédit')}.`}`));
+        : infos.essai ? 'Ton essai gratuit, une seule fois : 10 cartes au plus.' : `10 cartes au plus à la fois.${infos.solde == null ? '' : ` Il te reste ${plural(infos.solde, 'crédit')}.`}`));
     }
     boite.append(dessin, texte);
     view.replaceChildren(tete(c.title, () => { choix = null; setMode(duDeck(deck).length && seance?.deck === nomPaquet(c) ? 'gerer' : 'paquets'); }), boite);
   }
 
   async function creer() {
-    if (travail || window.renzviVerrou?.('L’IA')) return;
+    if (travail || !choix.infos?.essai && window.renzviVerrou?.('L’IA')) return;
     const { cours: c, parts, i } = choix, part = parts[i], ici = choix, nom = nomPaquet(c);
     const cles = new Set(duDeck(nom).map(k => cartesKey(k.front, k.back)));
     const neuves = res => listOf(res?.cartes).filter(k => k.source && k.question && k.reponse && !cles.has(cartesKey(k.question.slice(0, CARTES.front), k.reponse.slice(0, CARTES.back))));
@@ -418,7 +418,8 @@ function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
     if (!cartes.length || cartes.length < listOf(avant.resultat?.cartes).filter(k => k.source).length) {
       const r = await iaDemander(sb, { travail: crypto.randomUUID(), type: 'cartes', texte: part.texte, cle: part.cle });
       if (!r.ok) return fin(r.message);
-      if (ici.infos) ici.infos.solde = r.solde;
+      if (ici.infos?.essai) ici.infos.essai = false;
+      else if (ici.infos) ici.infos.solde = r.solde;
       cartes = neuves(r.resultat); // une carte dont la source n'est pas dans le cours n'est jamais gardée
     }
     if (!cartes.length) return fin('L’IA n’a rien trouvé de nouveau à demander ici. Essaie un autre chapitre.');

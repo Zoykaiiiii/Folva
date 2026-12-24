@@ -6,6 +6,9 @@
 const IA_MESSAGES = {
   session: 'Ta session a expiré : recharge la page et reconnecte-toi.',
   plan_worker: 'Zvi est inclus dans Worker.',
+  plan_pro: 'L’IA sur tes cours est incluse dans Pro.',
+  essai_cartes_fini: 'Tu as utilisé ton essai. Avec Pro, l’IA continue sur tous tes cours.',
+  essai_zvi_fini: 'Tes 10 messages d’essai sont utilisés. Zvi est inclus dans Worker.',
   trop_de_travaux: 'Une génération est déjà en cours : attends qu’elle finisse.',
   trop_de_demandes: 'Beaucoup de demandes cette heure-ci : réessaie un peu plus tard.',
   budget_global: "L'IA est en pause pour aujourd'hui. Tes cours et tes cartes restent disponibles.",
@@ -15,7 +18,7 @@ const IA_MESSAGES = {
   reseau: "La demande n'est pas partie. Vérifie ta connexion : rien n'a été débité.",
 };
 function iaMessage(r) {
-  if (r.raison === 'solde_insuffisant') return `Il te faut ${plural(r.credits, 'crédit')}, tu en as ${r.solde}.`;
+  if (r.raison === 'solde_insuffisant') return `Il te faut ${plural(r.credits, 'crédit')}, tu en as ${r.solde}.${r.recharge_le ? ` Tes crédits reviennent le ${new Date(r.recharge_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : ''}`;
   if (r.raison === 'texte_trop_long') return `Ce passage est trop long pour l'IA (${r.max} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
   return IA_MESSAGES[r.raison] ?? "La demande n'a pas abouti.";
 }
@@ -27,8 +30,9 @@ async function iaInfos(sb) {
     const { data } = await sb.from('ia_prix').select('type,caracteres_par_credit,credits_min,credits_max,caracteres_max');
     if (data?.length) iaGrille = Object.fromEntries(data.map(p => [p.type, p]));
   }
-  const { data: w } = await sb.from('ia_portefeuilles').select('solde,decouverte_donnee').maybeSingle();
-  return { grille: iaGrille, solde: w && (w.solde > 0 || w.decouverte_donnee) ? w.solde : null };
+  // ia_solde recharge les crédits du mois si besoin : la table seule montrerait le solde du mois passé.
+  const { data: s } = await sb.rpc('ia_solde');
+  return { grille: iaGrille, solde: s && s.plan !== 'gratuit' ? s.solde : null, essai: !!s?.essai_cartes };
 }
 function iaCout(grille, type, caracteres) {
   const p = grille?.[type];
@@ -84,7 +88,7 @@ function iaPanneau(ctx) {
   async function preparer() {
     const { grille, solde } = await iaInfos(ctx.sb);
     if (!grille) { infos.textContent = "L'IA n'est pas encore disponible."; return; }
-    const soldeTexte = solde == null ? 'Tu as des crédits de découverte à la première utilisation (email vérifié).' : `Ton solde : ${plural(solde, 'crédit')}.`;
+    const soldeTexte = solde == null ? '' : `Ton solde : ${plural(solde, 'crédit')}.`;
     infos.textContent = `${texte.length.toLocaleString('fr-FR')} caractères. ${soldeTexte} Revoir un résultat déjà fait ne coûte rien.`;
     actions.replaceChildren();
     // Le quiz n'est proposé que si son widget est disponible (widget en préparation, ?labo=1).

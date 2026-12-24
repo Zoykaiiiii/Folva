@@ -34,7 +34,18 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     assert.equal(await page.locator('#menu').evaluate(n => n.matches(':popover-open')), false, 'la carte du compte se ferme');
     assert.deepEqual(await cards(page).locator('h3').allTextContents(), ['Gratuit', 'Pro', 'Worker']);
     const prix = (await cards(page).locator('.pw-prix').allTextContents()).map(t => t.replace(/\s/g, ' '));
-    assert.deepEqual(prix, ['0 €pour toujours', '7,99 €TTC / mois', '14,99 €TTC / mois']);
+    assert.deepEqual(prix, ['0 €pour toujours', '6,39 €TTC / mois', '11,99 €TTC / mois'], 'annuel par défaut');
+    const facture = async () => (await cards(page).locator('.pw-facture').allTextContents()).map(t => t.replace(/\s/g, ' '));
+    assert.deepEqual(await facture(), ['', '76,70 € TTC, payés une fois par an', '143,90 € TTC, payés une fois par an']);
+    assert.deepEqual((await page.locator('#pw-rythme button').allTextContents()).map(t => t.split(' ')[0]), ['Annuel', 'Mensuel'], 'l’annuel est en premier');
+    await page.click('#pw-rythme [data-rythme=mois]');
+    assert.deepEqual((await cards(page).locator('.pw-prix').allTextContents()).map(t => t.replace(/\s/g, ' ')), ['0 €pour toujours', '7,99 €TTC / mois', '14,99 €TTC / mois']);
+    assert.equal(await page.locator('#pw-rythme [aria-pressed=true]').getAttribute('data-rythme'), 'mois');
+    await page.keyboard.press('Escape');
+    await openMe(page);
+    await page.click('#plan-plans');
+    await page.waitForSelector('#paywall[open]');
+    assert.equal(await page.locator('#pw-rythme [aria-pressed=true]').getAttribute('data-rythme'), 'an', 'rouvert : annuel à nouveau');
     assert.equal(await cards(page).nth(0).locator('.pw-now').textContent(), 'Ton plan actuel');
     assert.equal(await cards(page).locator('canvas.pixel-card-canvas').count(), 3, 'une PixelCard par plan');
     await page.getByRole('button', { name: 'Choisir Pro' }).click();
@@ -79,6 +90,15 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     await context.close();
   }
 
+  // 5. Zvi avec Pro : ouvert tant que la base annonce des messages d'essai, fermé ensuite.
+  for (const [bac, essais] of [['zviessai', 10], ['zvifini', 0]]) {
+    srv.bac('plein', bac).iaSolde = { plan: 'pro', solde: 200, essai_cartes: false, essais_zvi: essais };
+    const { page, context } = await open(bac, 'pro');
+    assert.equal(await page.evaluate(() => typeof window.renzviZvi), essais ? 'function' : 'undefined', `Zvi, ${essais} messages d’essai`);
+    assert.equal(await page.locator('#chat-ia-js').count(), essais ? 1 : 0);
+    await context.close();
+  }
+
   // Paiement ouvert. Le retour peut être saisi par n'importe qui. Les droits suivent uniquement la lecture Supabase.
   {
     const { page, context } = await open('whop', null, '&whop-test=1&whop=retour');
@@ -87,6 +107,8 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     await openMe(page);
     await page.locator('#plan-plans').click();
     assert.match(await page.textContent('#pw-note'), /conditions de vente/);
+    assert.ok(await page.locator('#pw-rythme').isHidden(), 'Whop n’a que le mensuel : pas de choix annuel');
+    assert.match(await cards(page).nth(1).locator('.pw-prix').textContent(), /^7,99/);
     assert.equal(await page.locator('#pw-note a').getAttribute('href'), 'legal.html#cgv');
     const url = 'https://whop.com/checkout/ch_fixture/';
     await page.route('**/functions/v1/whop/checkout', async route => {

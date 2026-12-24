@@ -186,15 +186,6 @@ function PricingToggle({ locale }: { locale: string }) {
         />
         <button
           type="button"
-          ref={monthlyBtnRef}
-          aria-pressed={isMonthly}
-          onClick={() => handleToggle(true)}
-          className={cn("relative z-10 rounded-full px-4 sm:px-6 py-2 text-sm font-medium transition-colors", isMonthly ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
-        >
-          {l.mensuel}
-        </button>
-        <button
-          type="button"
           ref={annualBtnRef}
           aria-pressed={!isMonthly}
           onClick={() => handleToggle(false)}
@@ -202,6 +193,15 @@ function PricingToggle({ locale }: { locale: string }) {
         >
           {l.annuel}
           <span className={cn("hidden sm:inline", !isMonthly && "text-primary-foreground/80")}>{l.economie}</span>
+        </button>
+        <button
+          type="button"
+          ref={monthlyBtnRef}
+          aria-pressed={isMonthly}
+          onClick={() => handleToggle(true)}
+          className={cn("relative z-10 rounded-full px-4 sm:px-6 py-2 text-sm font-medium transition-colors", isMonthly ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+        >
+          {l.mensuel}
         </button>
       </div>
     </div>

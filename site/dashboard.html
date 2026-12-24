@@ -444,6 +444,11 @@ dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
 .pw-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
 .pw-head > div{flex:1}
 .pw-head p{margin-top:4px;color:var(--slate);font-size:14px;line-height:20px}
+.pw-rythme{display:flex;gap:4px;width:fit-content;margin:0 auto 20px;padding:4px;border-radius:99px;background:var(--tint)}
+.pw-rythme[hidden]{display:none}
+.pw-rythme button{min-height:40px;padding:0 18px;border:0;border-radius:99px;background:none;color:var(--slate);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pw-rythme button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.pw-facture{min-height:18px;margin-top:4px;color:var(--slate);font-size:13px;line-height:18px}
 .pw-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media (max-width:760px){.pw-plans{grid-template-columns:1fr}}
 .pw-card.pixel-card{display:flex;flex-direction:column;align-items:stretch;place-items:stretch;width:auto;height:auto;padding:24px}
@@ -1160,7 +1165,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     </div>
     <div class="acct-offre" id="acct-offre" data-plan="gratuit">
       <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
-      <p class="acct-offre-info" id="plan-info">Passe à Pro pour l’IA sur tes cours et 12 pages par mode.</p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour l’IA sur tes cours et 4 pages par mode.</p>
       <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
     </div>
     <div class="acct-list" id="acct-list">
@@ -1374,10 +1379,11 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   <div class="pw-head">
     <div>
       <h2 id="pw-title">Choisis ton plan</h2>
-      <p id="pw-why">Prix TTC, par mois, sans engagement.</p>
+      <p id="pw-why"></p>
     </div>
     <form method="dialog"><button class="x" aria-label="Fermer les plans">×</button></form>
   </div>
+  <div class="pw-rythme" id="pw-rythme" role="group" aria-label="Paiement"><button type="button" data-rythme="an">Annuel <b>−20&nbsp;%</b></button><button type="button" data-rythme="mois">Mensuel</button></div>
   <div class="pw-plans" id="pw-plans"></div>
   <p class="pw-note" id="pw-note" role="status"></p>
 </dialog>
@@ -3379,17 +3385,17 @@ WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année'
 // Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas ; jamais dans un mode par défaut sans le labo.
 const PAYANT = new Set(['quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
-// shortcut: les cadenas sont côté navigateur seulement ; l'IA est déjà protégée par les crédits du serveur, le reste est cosmétique.
-// À vérifier côté serveur (renzvi_plan) avant d'ouvrir le paiement.
-// Gratuit : 1 page de widgets par mode, limitée par la place seulement (Damien, 19 déc. 2026). Pro et Worker : 12 pages.
+// La base vérifie l'IA, Zvi, les cours, les PDF, les polices et le fond vidéo (20261224150000_limites_offres.sql).
+// shortcut: les cadenas de widgets, les pages et les objectifs sont vérifiés dans le navigateur seulement ; ils ne coûtent rien au serveur.
+// Pages de widgets par mode (Damien, 24 déc. 2026).
 // Les pages déjà créées restent : la limite joue seulement à l'ajout.
-const GRATUIT_PAGES = 1;
+const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
 // Un objectif de l'année en Gratuit, trois avec Pro et Worker, tous modes confondus (Damien, 23 déc. 2026). Un objectif par widget.
 const OBJECTIFS_MAX = 3;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours importé`, 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', 'Jusqu’à 12 pages de widgets par mode', `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés`, 'L’IA sur tes cours : cartes, quiz et résumés', 'Quiz et Schémas', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '4 fois plus d’IA que Pro', 'PDF jusqu’à 300 pages (60 avec Pro)', 'Zvi, l’assistant de ton tableau', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Ton espace, sans payer.', inclus: ['Les widgets de base : minuteur, tâches, notes, habitudes…', '1 page de widgets par mode, autant qu’il en tient', '1 objectif de l’année', `${CAHIER_LIMITS.gratuit} cours importé, PDF de ${CAHIER.pdfPages.gratuit} pages au plus`, '10 cartes faites par l’IA pour essayer', 'Flashcards et Révisions du jour', 'Modes, pages et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Pour réviser avec l’IA.', inclus: ['Tout Gratuit', `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Quiz et Schémas', 'Dictée et les widgets Chill', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Pour les gros volumes de cours.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'PDF jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
@@ -3402,7 +3408,12 @@ const PLAN_TEST = (() => {
     return (LABO || CHILL_LABO) ? localStorage.getItem('renzvi:plan-test') || '' : '';
   } catch { return ''; }
 })();
-const debloque = () => PLAN_TEST ? PLAN_TEST !== 'gratuit' : planActuel !== 'gratuit' || LABO || CHILL_LABO;
+// L'offre appliquée ici : celle du compte, ou celle du labo.
+const offreVue = () => PLAN_TEST || (LABO || CHILL_LABO ? 'worker' : planActuel);
+const debloque = () => offreVue() !== 'gratuit';
+// Zvi : inclus dans Worker ; avec Pro, 10 messages d'essai comptés par la base (ia_solde). Ses mails restent réservés à Worker.
+let zviEssai = false;
+const zviPermis = () => planActuel === 'worker' || planActuel === 'pro' && zviEssai;
 // Heure ne persiste aucun contenu. Pour les autres, les clés sont autorisées dans widget_state.
 const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure', 'objectif']);
 const WIDGET_SLOTS = 12;
@@ -3417,7 +3428,7 @@ const definitionOf = id => {
 // Relier un autre outil (Notion, agendas, Outlook, Drive) : Worker seulement (Damien, 23 déc. 2026). « oui » ou « non » sur <html>,
 // posé quand le plan est connu : avant, rien n'est verrouillé, pour ne pas montrer les plans à un abonné Worker au démarrage.
 // shortcut: on ne peut plus relier hors Worker, mais un compte déjà relié continue ; à couper côté serveur avant d'ouvrir le paiement.
-const marquerIntegrations = () => { document.documentElement.dataset.integrations = (PLAN_TEST ? PLAN_TEST === 'worker' : planActuel === 'worker' || LABO || CHILL_LABO) ? 'oui' : 'non'; };
+const marquerIntegrations = () => { document.documentElement.dataset.integrations = offreVue() === 'worker' ? 'oui' : 'non'; };
 const verrouille = id => PAYANT.has(widgetType(id)) && !debloque();
 function lockChip() {
   const chip = document.createElement('span');
@@ -3751,7 +3762,7 @@ if (!sb) {
       liberer();
     }
     if (reponse.client) {
-      if (planActuel !== 'worker' || reponse.outil !== action.type || !reponse.args) return { ok: false, message: 'L’autorisation du tableau a changé.' };
+      if (!zviPermis() || reponse.outil !== action.type || !reponse.args) return { ok: false, message: 'L’autorisation du tableau a changé.' };
       signal?.throwIfAborted();
       // En cas de sauvegarde interrompue après l'effet local, le même reçu peut être
       // renvoyé au prochain essai. Le flush ci-dessus retente l'écriture du premier geste.
@@ -3788,7 +3799,7 @@ if (!sb) {
   }
 
   async function agirCompteZvi(id, action, signal) {
-    if (planActuel !== 'worker') return {ok:false, raison:'offre'};
+    if (!zviPermis()) return {ok:false, raison:'offre'};
     if (action.type === 'compte_ajouter') return enregistrerCompte(id, action, signal);
     if (action.type === 'compte_modifier') return avecOutilZvi(action, () => ajouterCompte(action.cible, action, signal), signal);
     const deplacement = await avecOutilZvi(action, async () => {
@@ -3808,7 +3819,7 @@ if (!sb) {
   }
 
   function agirElementZvi({action,widget,id,avant,apres},signal) {
-    if (planActuel !== 'worker') return {ok:false,raison:'offre'};
+    if (!zviPermis()) return {ok:false,raison:'offre'};
     return avecOutilZvi(action, async () => {
       const {data,error} = await sb.rpc('zvi_element_ecrire',{p_widget:widget,p_id:id,p_avant:avant,p_apres:apres})
         .abortSignal(AbortSignal.any([signal,AbortSignal.timeout(20000)]));
@@ -4209,8 +4220,12 @@ if (!sb) {
           mode: page,
           cancelFavorite,
           addWidget: () => screenUser && openCatalog(screenUser),
-          maxPages: () => debloque() ? Infinity : GRATUIT_PAGES,
-          verrou: raison => verrou(raison),
+          maxPages: () => PAGES_OFFRE[offreVue()],
+          verrou: raison => {
+            if (offreVue() === 'worker') return false;
+            openPaywall(raison, offreVue() === 'pro' ? 'Worker' : 'Pro');
+            return true;
+          },
           remove: id => id === 'bonjour' ? askHideBonjour() : retirerWidget(id),
         }) };
         drawLayoutPages();
@@ -5588,7 +5603,7 @@ if (!sb) {
         if (await goFav('notes', { expand }) && expand) mounted.get('notes')?.box.querySelector('.nn-item')?.click();
       }} : undefined,
       rpc: async (args, signal) => {
-        if (planActuel !== 'worker') return { ok: false, raison: 'offre' };
+        if (!zviPermis()) return { ok: false, raison: 'offre' };
         signal.throwIfAborted();
         try {
           const { data, error } = await sb.rpc('zvi_outil', args).abortSignal(AbortSignal.any([signal, AbortSignal.timeout(20000)]));
@@ -5718,7 +5733,7 @@ if (!sb) {
   }
   async function repondreZvi({ texte, fichiers }, signal, historique) {
     const erreur = message => Object.assign(new Error(message), { name: 'ZviErreur' });
-    if (planActuel !== 'worker') throw erreur('Zvi est inclus dans Worker.');
+    if (!zviPermis()) throw erreur('Zvi est inclus dans Worker.');
     let demande = texte.trim();
     if (demande.length > 4000) throw erreur('Ton message dépasse 4 000 caractères.');
     const fichier = fichiers?.[0];
@@ -5845,7 +5860,7 @@ if (!sb) {
     }, signal);
     signal.throwIfAborted();
     if (!r.ok) throw erreur(r.raison === 'fournisseur' ? 'Zvi est indisponible pour le moment. Réessaie dans un instant.' : r.message);
-    if (planActuel !== 'worker') throw erreur('Zvi est inclus dans Worker.');
+    if (!zviPermis()) throw erreur('Zvi est inclus dans Worker.');
     const resultat = r.resultat;
     if (typeof resultat?.texte !== 'string') throw erreur('La réponse de Zvi est illisible.');
     if (resultat.cartesEnregistrees > 0) cartesChanged();
@@ -5894,7 +5909,7 @@ if (!sb) {
     return planZvi(actions, demande, historique, precision);
   }
   function configurerZvi() {
-    window.renzviZvi = planActuel === 'worker' ? repondreZvi : undefined;
+    window.renzviZvi = zviPermis() ? repondreZvi : undefined;
     document.dispatchEvent(new Event('renzvi:zvi'));
   }
   // Le Zvi choisi (forme, couleur, nom, messages) suit le compte, comme le reste de l'écran.
@@ -5974,7 +5989,7 @@ if (!sb) {
     const rappel = window.renzviZviRappel(true);
     if (rappel) objectifZvi(rappel);
   }
-  // L'îlot React est chargé à la demande pour Worker et le labo.
+  // L'îlot React est chargé à la demande pour Worker, l'essai de Pro et le labo.
   function chargerZvi() {
     configurerZvi();
     if ($('chat-ia-js')) return;
@@ -6045,7 +6060,7 @@ if (!sb) {
     choisirTheme();
     window.folvaEntree?.(true);
     $('open-add').onclick = () => openCatalog(user);
-    if (LABO || planActuel === 'worker') chargerZvi();
+    if (LABO || zviPermis()) chargerZvi();
     setTimeout(passerZvi, 8000);
     setInterval(passerZvi, 60000);
     $('cat-search').oninput = () => drawCatalog(user);
@@ -6938,13 +6953,16 @@ if (!sb) {
     for (const x of l.data) if (PLANS[x.id]) PLANS[x.id].prix = x.prix_mensuel_ttc_centimes;
     const plan = l.data.find(x => x.id === p.data);
     if (!plan || !PLANS[plan.id]) return;
-    const changed = planActuel !== plan.id;
+    // L'essai de Zvi : seulement pour Pro. Une fois ouvert, il reste ouvert jusqu'au rechargement, pour finir l'action du dernier message.
+    const essai = plan.id === 'pro' && (zviEssai || ((await sb.rpc('ia_solde')).data?.essais_zvi ?? 0) > 0);
+    const changed = planActuel !== plan.id || zviEssai !== essai;
     planActuel = plan.id;
+    zviEssai = essai;
     marquerIntegrations();
     actualiserCourrier();
     if (changed) configurerZvi();
     if (changed) document.dispatchEvent(new Event('renzvi:plan'));
-    if (changed && planActuel === 'worker' && loaded) chargerZvi();
+    if (changed && zviPermis() && loaded) chargerZvi();
     if (changed && loaded) {
       for (const id of mounted.keys()) if (verrouille(id)) unmount(id);
       for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), screenUser);
@@ -6956,7 +6974,7 @@ if (!sb) {
     $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Passe à Pro pour l’IA sur tes cours et 12 pages par mode.';
+      $('plan-info').textContent = 'Passe à Pro pour l’IA sur tes cours et 4 pages par mode.';
       return plan.id;
     }
     const prix = (plan.prix_mensuel_ttc_centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
@@ -7012,11 +7030,17 @@ if (!sb) {
 
   $('plan-plans').onclick = () => openPaywall();
   let pixels = [];
+  // Annuel d'abord, et repris à chaque ouverture (Damien, 24 déc. 2026) : 20 % de moins, comme sur /tarifs.
+  // shortcut: une fois le paiement ouvert, mensuel seul tant que Whop n'a pas les offres annuelles ; à brancher dans openWhop et functions/whop.
+  let pwAnnuel = true;
+  const euros = (centimes, decimales = 2) => (centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: decimales });
   function openPaywall(raison, offre = 'Pro') {
+    pwAnnuel = !WHOP_ON;
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
     $('add-dialog').close();
     $('settings').close();
-    $('pw-why').textContent = raison ? `${raison} fait partie de ${offre}. Prix TTC, par mois, sans engagement.` : 'Prix TTC, par mois, sans engagement.';
+    $('pw-why').textContent = raison ? `${raison} fait partie de ${offre}.` : 'Prix TTC. Tu résilies quand tu veux et tu gardes ton offre jusqu’à la fin de la période payée.';
+    $('pw-rythme').hidden = WHOP_ON;
     $('pw-note').replaceChildren();
     if (WHOP_ON && planActuel === 'gratuit') {
       const cgv = el('a', '', renzviT('whopTerms'));
@@ -7024,17 +7048,25 @@ if (!sb) {
       cgv.target = '_blank';
       $('pw-note').append(renzviT('whopNote'), ' ', cgv, '.');
     }
+    $('paywall').showModal();
+    dessinerPlans();
+  }
+  function dessinerPlans() {
+    for (const p of pixels) p.destroy();
+    for (const b of $('pw-rythme').children) b.setAttribute('aria-pressed', (b.dataset.rythme === 'an') === pwAnnuel);
     const check = '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 10.5l3.200 3.200L13 7"/></svg>';
     const cards = Object.entries(PLANS).map(([id, plan]) => {
       const card = el('article', `pw-card pw-${id}`);
       card.setAttribute('aria-labelledby', `pw-${id}-nom`);
       const nom = el('h3', '', plan.nom);
       nom.id = `pw-${id}-nom`;
-      const prix = el('p', 'pw-prix', (plan.prix / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: plan.prix ? 2 : 0 }));
+      const an = Math.round(plan.prix * .96) * 10; // 12 mois à -20 %, au dixième d'euro
+      const prix = el('p', 'pw-prix', euros(pwAnnuel ? Math.round(an / 12) : plan.prix, plan.prix ? 2 : 0));
       prix.append(el('small', '', plan.prix ? 'TTC / mois' : 'pour toujours'));
+      const facture = !plan.prix ? '' : pwAnnuel ? `${euros(an)} TTC, payés une fois par an` : 'Payé chaque mois';
       const list = el('ul');
       for (const f of plan.inclus) { const li = el('li'); li.innerHTML = check; li.append(el('span', '', f)); list.append(li); }
-      card.append(nom, el('p', 'pw-tag', plan.tag), prix, ...(plan.lancement ? [el('p', 'pw-lancement', plan.lancement)] : []), list);
+      card.append(nom, el('p', 'pw-tag', plan.tag), prix, el('p', 'pw-facture', facture), ...(plan.lancement ? [el('p', 'pw-lancement', pwAnnuel ? 'Prix de lancement, jusqu’au 28 février 2027' : plan.lancement)] : []), list);
       if (id === planActuel) card.append(el('p', 'pw-now', 'Ton plan actuel'));
       else if (id !== 'gratuit' && WHOP_ON && planActuel === 'gratuit') {
         const checkout = button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => openWhop(checkout, id));
@@ -7045,11 +7077,16 @@ if (!sb) {
       return card;
     });
     $('pw-plans').replaceChildren(...cards);
-    $('paywall').showModal();
     const css = getComputedStyle(document.documentElement), theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const accent = css.getPropertyValue('--accent').trim() || undefined;
     pixels = cards.map((card, i) => window.pixelCard?.(card, { theme, gap: 6, speed: 30, opacity: 0.35, fade: 0.7, radius: 20, noFocus: true, introDelay: i * 120, ...(card.classList.contains('pw-pro') && accent ? { colors: [accent], glowColor: accent } : {}) })).filter(Boolean);
   }
+  $('pw-rythme').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || (b.dataset.rythme === 'an') === pwAnnuel) return;
+    pwAnnuel = !pwAnnuel;
+    dessinerPlans();
+  };
   $('paywall').addEventListener('close', () => { for (const p of pixels) p.destroy(); pixels = []; });
   window.renzviVerrou = verrou; // pour le Cahier (study/cahier.js) : l'IA est réservée à Pro
 

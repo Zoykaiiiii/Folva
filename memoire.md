@@ -1266,3 +1266,22 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Pendant un geste (`pages-editing`, `en-mouvement` sur `body`) : pas de flou, verre plus plein (`themes.css`). Le frémissement dure une seconde. `zoom(null)` ne fait plus rien si rien n'est agrandi.
 - Glass : déplacer 34 → 60 images/s, sélection 45 → 58. Changement de mode : environ 20 % de blocage en moins, reste ~170 ms au clic.
 - Garde-fou dans `tests/pages.check.cjs`. Échouaient déjà avant : `pages-touch`, `pages-slide`, `vues`. `pixel-mode` dépasse sa limite de 2,5 s quand le Mac est chargé, avant comme après.
+
+## Limites par offre et crédits IA (24 déc. 2026)
+Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits IA pour Zvi, limites par offre dans la base.
+
+| | Gratuit | Pro | Worker |
+|---|---|---|---|
+| Cours importés | 1 | 5 | illimités |
+| Pages par PDF | 10 | 60 | 300 |
+| Pages de widgets par mode | 1 | 4 | 12 |
+| IA sur les cours | une création de 10 cartes au plus | 200 crédits / mois | 800 crédits / mois |
+| Zvi | non | 10 messages, une fois | 1 crédit par message |
+| Intégrations | non | non | oui |
+
+- **Migration `20261224150000_limites_offres.sql` : testée le 24 déc. sur une base jetable (PGlite, hors du projet) avec toutes les migrations, puis appliquée sur la vraie base le 24 déc. avec l'accord de Damien.** `limites.check.sql`, `rls.check.sql`, `zvi-outils`, `verrou-compte` et `ia.test.ts` passent.
+- Recharge : à la première utilisation après un mois, sans cumul, aussi pour l'annuel. Résilier puis revenir dans le mois ne redonne rien. `ia_solde()` donne au tableau le solde et les essais restants.
+- La base vérifie l'IA, Zvi, les cours, les PDF, les polices et le fond vidéo. Les pages, les objectifs et les cadenas de widgets restent vérifiés dans le navigateur.
+- **Fonction `ia` complète mise en ligne le 24 déc. (version 26), avec l'accord de Damien** : lecture Gmail, agenda, actions Mail et essai Pro de Zvi. Pas encore essayée avec un vrai compte Gmail. Site poussé juste après.
+- Paywall du tableau : annuel par défaut à chaque ouverture. Quand `WHOP_ON` passera à vrai, il n'affichera que le mensuel tant que Whop n'a pas les offres annuelles.
+- Tests déjà en échec avant ce travail : `cartes` (`cartesHoles`), `menu-lateral` (« Intégrations » en plus), `zvi-dashboard` (taille minimale), `cahier` (import Google Drive).

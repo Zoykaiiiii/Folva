@@ -25,4 +25,7 @@ alter table public.ia_reglages add column decouvertes_par_jour integer not null 
 SQL
 docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres < supabase/migrations/20261115000000_abonnements.sql
 docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres < supabase/migrations/20261121165404_zvi_ia.sql
+# De la migration des limites : les crédits, les essais et ia_reserver (le reste demande toutes les tables : tests/rls.check.sh).
+{ sed -n '/^create schema if not exists renzvi_internal/,/^\$\$;/p' supabase/migrations/20261118172456_study_course_plan_quotas.sql
+  sed '/^-- 4\. /,$d' supabase/migrations/20261224150000_limites_offres.sql; } | docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres
 docker run --rm --network "$name" -v "$PWD:/app" -w /app -e DB_URL="postgres://postgres:test@$name:5432/postgres" -e DENO_DIR=/app/.deno-cache denoland/deno:2.1.4 test -A tests/ia.test.ts
