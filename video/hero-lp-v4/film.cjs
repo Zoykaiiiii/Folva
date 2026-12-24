@@ -235,10 +235,10 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await changerMode('Study', true); await attendre(700);
       await decollage('calme'); await fonduBlanc(1000);
     },
-    async accueil() { // celle de l'accueil, 35 s (demande de Damien, 22 déc. 2026) : un seul zoom, sur le rappel de Zvi ; puis note, tâches, Chill et son, Vol de focus
-      ralenti = .4; await entreePixels(); ralenti = 1; // le tableau entier se voit presque une seconde avant le zoom
-      await jusqua(BULLE); ralenti = 1.4; camera(W, H, 1.7, 700); await jusqua(`${BULLE}[data-etat=fini]`); ralenti = 1; await attendre(900);
-      camera(W / 2, H / 2, 1, 700); await bulleFinie(); ralenti = .6; await ouvrir('notes', 800); await attendre(550); ralenti = 1; await finNote(); // la bulle part avant : cachée par la note, elle rejouerait sa sortie à la fermeture
+    async accueil() { // celle de l'accueil, 35 s (demande de Damien, 22 déc. 2026) : sans zoom depuis le 24 déc. ; rappel de Zvi, note, tâches, Chill et son, Vol de focus
+      ralenti = .4; await entreePixels(); ralenti = 1; // le tableau entier se voit presque une seconde avant le rappel
+      await jusqua(BULLE); ralenti = 1.4; await jusqua(`${BULLE}[data-etat=fini]`); ralenti = 1; await attendre(1400);
+      await bulleFinie(); ralenti = .6; await ouvrir('notes', 800); await attendre(550); ralenti = 1; await finNote(); // la bulle part avant : cachée par la note, elle rejouerait sa sortie à la fermeture
       await taper('— à revoir : la nullité', 2); await attendre(250);
       ralenti = .4; await fermer(550); await attendre(400); ralenti = 1;
       for (let i = 0; i < 3; i++) { await aller(`${w('taches')} .t-face >> button[aria-label^="Cocher «"] >> nth=0`, i ? 200 : 700, 12); await clic(); await attendre(i < 2 ? 450 : 750); } // la liste remonte : même endroit

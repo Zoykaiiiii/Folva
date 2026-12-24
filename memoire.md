@@ -1225,3 +1225,6 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Cinq cartes, celles qui marchent : Drive, Google Agenda, Notion, Spotify, Emploi du temps. Outlook passe en « Bientôt » : le serveur répond encore 503 (clés absentes de Supabase). Quand elles y sont : retirer `bientot` dans `integrations.tsx` et écrire sa carte dans `TXT.cartes`.
 - Sous le panneau : la playlist Spotify marche avec tous les plans, le reste fait partie de Worker (section 86).
 - Tests : `tests/landing-eventail.check.cjs`. `tests/hero.check.cjs` échoue en format tablette sur la position du titre de la deuxième partie, sans rapport avec l'éventail.
+
+## 90. Vidéo de l'accueil sans zoom (24 déc. 2026, Claude ; mise en ligne à la demande de Damien)
+- Vidéo : le zoom sur le rappel de Zvi est retiré, le cadre ne bouge plus. Même déroulé, 35,7 s. `film.cjs accueil`, puis compression : 1920 px crf 26, 960 px crf 27, image fixe à 5,4 s. Sur téléphone, le texte de la bulle est trop petit pour être lu.
