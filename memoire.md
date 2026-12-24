@@ -1235,6 +1235,12 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - **Ouverture du tableau (24 déc., demande de Damien)** : la même vague remplace l'entrée « version A » du 21 déc. Palette au hasard, jamais deux fois de suite la même (`flowzvi:vague`), 1,3 s minimum, puis le tableau s'ouvre du milieu en pixels. Elle est dessinée dans un fil séparé (OffscreenCanvas) : elle reste fluide pendant que le tableau charge. Sans ce fil, la page la dessine.
 - Fluidité : un pixel de canvas par case, 60 images/s, chaque case glisse vers sa couleur. Tests : `tests/entrance.check.cjs`, `tests/auth-vague.check.cjs`. `pages-slide.check` échouait déjà sur la version en ligne.
 
+## Acheter depuis /tarifs (24 déc. 2026, Claude ; en ligne, vente fermée)
+- Parcours voulu par Damien : « Prendre Worker » sur /tarifs → connexion si besoin (`login.html?offre=…&rythme=…&langue=…`, choix gardé dans `renzvi:achat`) → retour sur /tarifs → paiement Whop seulement si on reclique. Code : `prototype/components/landing/achat.ts`.
+- Funnel : l'offre déjà payée s'affiche (« Tu as Worker. ») au lieu des trois cartes. Au retour de Whop, « Ton paiement arrive. » jusqu'à la confirmation, sans jamais reproposer d'acheter.
+- **Ouvrir la vente = deux interrupteurs ensemble** : `WHOP_ON` dans `site/dashboard.html` et `VENTE.ouverte` dans `prototype/components/landing/Offres.tsx` (`tests/tarifs.check.cjs` refuse qu'ils diffèrent). Avant : mentions légales, TVA et versements Whop, un vrai achat test remboursé.
+- Tests : `tests/achat.check.cjs`, `tests/funnel.check.cjs`, `tests/tarifs.check.cjs`. Pas testés : retour après Google, vrai paiement.
+
 ## Mail avec Outlook, et une seule entrée pour importer un agenda (24 déc. 2026, Claude ; en ligne)
 - **Mail s'ouvre avec Outlook seulement** (planche « Mail ↔ Outlook » validée par Damien). Sans compte relié, le bouton Mail ouvre la fenêtre commune des intégrations (`folvaInteg.relierMail`), avec une case « Relier aussi mon agenda », décochée. Gmail ne reste que pour les comptes déjà reliés. `?mailoutlook=0` rend l'ancien parcours Gmail, pour ses tests.
 - Personnaliser → Intégrations : une carte Outlook, avec deux cases (Mail, Agenda). Décocher coupe un seul usage : nouvelle action `retirer` de la fonction `outlook`. **Fonction redéployée le 24 déc. (version 3)**, sinon décocher, « Retirer » et « Déconnecter de Mail » échouent.

@@ -45,9 +45,28 @@
     return () => { ro.disconnect(); arreter(); };
   }
 
-  // plans : PLANS du tableau ; ouvert : la vente est ouverte ; payer(bouton, offre, annuel, note) ouvre Whop ; gratuit() continue.
-  // Rend { ecran, fermer }.
-  window.folvaOffres = ({ plans, ouvert, payer, gratuit }) => {
+  // L'offre est déjà payée (ou Whop va la confirmer) : on montre la sienne, sans rien vendre.
+  function dejaPris({ plans, abonne, entrer }) {
+    const o = OFFRES[abonne], ecran = el('div', 'of of-pris', `<div class="of-haut"><div><h1 class="fn-q" tabindex="-1">${abonne ? `Tu as ${plans[abonne].nom}.` : 'Ton paiement arrive.'}</h1>
+      <p class="fn-sous">${abonne ? 'Ton offre est active et ton tableau est prêt.' : 'On attend la confirmation de Whop. Ça prend quelques secondes.'}</p></div></div><div class="of-cartes"></div><div class="of-bas"></div>`);
+    let fermer = () => {};
+    if (abonne) {
+      const c = el('article', 'of-carte voulue', `<span class="of-tete"><h2>${plans[abonne].nom} <i>Ton offre</i></h2></span><span class="of-tag">${o.tag}</span><ul class="of-liste">${o.inclus.map(x => `<li>${x}</li>`).join('')}</ul><span class="of-mer" aria-hidden="true"></span>`);
+      c.dataset.offre = abonne;
+      ecran.querySelector('.of-cartes').append(c);
+      fermer = mer(c.lastChild, o, Object.keys(OFFRES).indexOf(abonne), matchMedia('(min-width:1024px)').matches);
+    }
+    const b = el('button', 'fn-btn', abonne ? 'Ouvrir mon Folva' : 'Entrer sans attendre');
+    b.type = 'button';
+    b.onclick = () => entrer(b, abonne || 'gratuit');
+    ecran.querySelector('.of-bas').append(b);
+    return { ecran, fermer };
+  }
+
+  // plans : PLANS du tableau ; ouvert : la vente est ouverte ; payer(bouton, offre, annuel, note) ouvre Whop ; entrer(bouton, offre) continue.
+  // abonne : l'offre déjà payée ; attente : payée, pas encore confirmée. Rend { ecran, fermer }.
+  window.folvaOffres = ({ plans, ouvert, payer, entrer, abonne, attente }) => {
+    if (abonne || attente) return dejaPris({ plans, abonne, entrer });
     const pc = matchMedia('(min-width:1024px)');
     let annuel = true, choix = 'pro', arrets = [];
     const ecran = el('div', 'of', `<div class="of-haut"><div><h1 class="fn-q" tabindex="-1">Tu pars avec quelle offre&nbsp;?</h1><p class="fn-sous">Ton tableau est prêt dans les trois cas.${ouvert ? '' : ' Pro et Worker ouvrent bientôt.'}</p></div>
@@ -57,7 +76,7 @@
     const rythme = [...ecran.querySelectorAll('.of-rythme button')];
     const arreter = () => { for (const f of arrets) f(); arrets = []; };
     const bouton = (texte, plein, action) => { const b = el('button', `fn-btn${plein ? '' : ' clair'}`, texte); b.type = 'button'; b.onclick = action ? () => action(b) : null; b.disabled = !action; return b; };
-    const prendre = (id, plein, detail = '') => id === 'gratuit' ? bouton('Continuer en gratuit', plein, gratuit)
+    const prendre = (id, plein, detail = '') => id === 'gratuit' ? bouton('Continuer en gratuit', plein, b => entrer(b, 'gratuit'))
       : ouvert ? bouton(`Prendre ${plans[id].nom}${detail}`, plein, b => payer(b, id, annuel, note)) : bouton('Bientôt disponible', false);
     const parAn = id => Math.round(plans[id].prix * .96) * 10; // 12 mois à -20 %, au dixième d'euro
 

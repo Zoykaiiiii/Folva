@@ -41,6 +41,11 @@ const vagues = () => [...document.querySelectorAll('.offre-mer canvas')].map(c =
     const an = await prix('.offre-prix');
     assert.deepEqual(an, fr ? ['0 €', '6,39 €', '11,99 €'] : ['€0', '€6.39', '€11.99']);
     assert.deepEqual(await prix('.cmp thead th:not(:first-child) > span'), an);
+    // Une offre payante ne se dit jamais gratuite : « Bientôt » tant que la vente est fermée, « Prendre » ensuite, comme dans le tableau.
+    const boutons = await page.$$eval('.offre .fz-btn', e => e.map(b => [b.textContent, b.disabled === true]));
+    assert.deepEqual(boutons, /const WHOP_ON = true;/.test(dash)
+      ? (fr ? [['Créer mon espace', false], ['Prendre Pro', false], ['Prendre Worker', false]] : [['Create my space', false], ['Get Pro', false], ['Get Worker', false]])
+      : (fr ? [['Créer mon espace', false], ['Bientôt disponible', true], ['Bientôt disponible', true]] : [['Create my space', false], ['Coming soon', true], ['Coming soon', true]]));
     // Les limites écrites sur les cartes sont celles du tableau.
     if (fr) {
       const cartes = await page.$$eval('.offre', e => e.map(c => c.textContent)), dit = (i, texte) => assert.ok(cartes[i].includes(texte), `${i} : ${texte}`);

@@ -3411,6 +3411,8 @@ const PLANS = {
 let planActuel = 'gratuit';
 // Tant que le plan n'est pas lu, rien n'est retiré de l'écran : un abonné ne doit pas voir passer des cadenas.
 let planConnu = false;
+// Retour de Whop : le paiement est fait, l'offre arrive dans les secondes qui suivent. Le funnel ne repropose pas d'acheter.
+let paiementAttendu = false;
 // Le labo (?labo=1, ?chill=1) sert aux essais : il ouvre tout, comme avant.
 // Essai du partage Gratuit/Pro dans le labo : ?plan=gratuit (ou pro, worker) force le plan sur cet appareil, ?plan=0 l'enlève.
 // Sans effet hors du labo. Ce n'est pas une sécurité : les cadenas sont dans le navigateur, les données restent protégées par la base.
@@ -6807,12 +6809,12 @@ if (!sb) {
       choisi: tableauChoisi(),
       envoyerPhoto: envoyerPhotoFond,
       // Après les questions : les offres. Le tableau est enregistré avant de partir chez Whop, pour le retrouver au retour.
-      offres: () => planActuel === 'gratuit' && { plans: PLANS, ouvert: WHOP_ON, async payer(bouton, plan, annuel, note) {
+      offres: () => ({ plans: PLANS, ouvert: WHOP_ON, abonne: planActuel !== 'gratuit' && planActuel, attente: paiementAttendu, async payer(bouton, plan, annuel, note) {
         bouton.disabled = true;
         if (await flush()) return openWhop(bouton, plan, annuel, note);
         note.textContent = renzviT('whopUnavailable');
         bouton.disabled = false;
-      } },
+      } }),
       apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || type === 'heure' || MODES[0].widgets.includes(type))
         .map(([type, [c, r, w, h]]) => ({ type, titre: type === 'bonjour' ? 'Aujourd’hui' : definitionOf(type).title, c, r, w, h })),
       preparer(rep) {
@@ -7036,9 +7038,10 @@ if (!sb) {
     if (returned.searchParams.get('whop') === 'retour') {
       returned.searchParams.delete('whop');
       history.replaceState(history.state, '', returned);
+      paiementAttendu = true;
       notice(renzviT('whopPending'), false);
       (async () => {
-        for (let attempt = 0; attempt < 8; attempt++) {
+        for (let attempt = 0; attempt < 40; attempt++) {
           if (['pro', 'worker'].includes(await loadPlan())) {
             notice(renzviT('whopConfirmed'), false);
             break;

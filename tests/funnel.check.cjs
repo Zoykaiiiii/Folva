@@ -249,6 +249,7 @@ const { start } = require('./demo.cjs');
     });
     const prix = async () => (await page.locator('.of-prix').evaluateAll(l => l.map(x => x.firstChild.textContent))).map(net);
     assert.deepEqual(await prix(), ['0 €', '6,39 €', '11,99 €'], 'annuel d’abord');
+    assert.ok(await page.locator('.of h1').evaluate(h => { const f = h.closest('.funnel'); f.scrollTop = 0; return h.getBoundingClientRect().top >= 0; }), `${nom} : le titre n’est pas coupé`);
     assert.equal(net(await page.locator('.of-rythme [aria-pressed=true]').textContent()), 'Annuel −20 %');
     await page.waitForTimeout(1600);
     if (shots) await page.screenshot({ path: `${shots}/offres-${nom}.png` });
@@ -256,6 +257,7 @@ const { start } = require('./demo.cjs');
     for (const id of ['gratuit', 'pro', 'worker']) {
       if (!grand) { await carte(id).click(); await page.waitForTimeout(1300); if (shots) await page.screenshot({ path: `${shots}/offres-${nom}-${id}.png` }); }
       textes[id] = await carte(id).textContent();
+      if (viewport.height < 700) { await carte(id).locator('.of-mer').scrollIntoViewIfNeeded(); await page.waitForTimeout(1300); }
       const peinte = () => carte(id).locator('canvas:not(.of-zvi)').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, s = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { n++; s = (s * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1e9; } return [n / (c.width * c.height), s]; });
       const a = await peinte(); await page.waitForTimeout(300); const b = await peinte();
       assert.ok(a[0] > .15 && a[0] < .98, `${nom} ${id} : vague ${a[0]}`);
@@ -292,20 +294,43 @@ const { start } = require('./demo.cjs');
     await context.close();
   };
   if (partie !== 'parcours') {
-  await essayer('offrespc', { width: 1440, height: 900 }, false);
-  await essayer('offrespetit', { width: 1024, height: 768 }, true);
-  await essayer('offrestel', { width: 375, height: 667 }, false);
-  await essayer('offrestelouvert', { width: 390, height: 844 }, true);
-  {
+  // Chaque cas a son bac de données : trois files côte à côte, pour finir en une minute.
+  const file = async (...cas) => { for (const c of cas) await c(); };
+  await Promise.all([
+    file(() => essayer('offrespc', { width: 1440, height: 900 }, false), () => essayer('offrestel', { width: 375, height: 667 }, false)),
+    file(() => essayer('offresbas', { width: 1440, height: 640 }, false), () => essayer('offrestelouvert', { width: 390, height: 844 }, true)),
+    file(() => essayer('offrespetit', { width: 1024, height: 768 }, true), async () => {
     srv.bac('nouveau', 'abonne').abonnement = { plan: 'pro', statut: 'actif', fin: null };
     const page = await open('abonne');
     await page.waitForFunction(() => planActuel === 'pro');
     await jusquaFin(page);
+    await suite(page);
+    // Déjà payé : son offre, rien à acheter.
+    assert.equal(await page.locator('.of h1').textContent(), 'Tu as Pro.');
+    assert.equal(await page.locator('.of-carte').count(), 1);
+    assert.equal(await page.getByRole('button', { name: /^Prendre|Bientôt/ }).count(), 0);
+    if (shots) { await page.waitForTimeout(1500); await page.screenshot({ path: `${shots}/offres-pro-pris.png` }); }
     await suite(page, 'Ouvrir mon Folva');
     await page.waitForSelector('.funnel', { state: 'detached' });
     await page.context().close();
-  }
-
+  },
+    async () => {
+    // Retour de Whop avant la confirmation : on attend, puis l'offre s'affiche toute seule.
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=attente&whop-test&whop=retour`);
+    await page.waitForSelector('.funnel h1');
+    await jusquaFin(page); await suite(page);
+    assert.equal(await page.locator('.of h1').textContent(), 'Ton paiement arrive.');
+    assert.equal(await page.getByRole('button', { name: /^Prendre/ }).count(), 0, 'jamais payer deux fois');
+    srv.bac('nouveau', 'attente').abonnement = { plan: 'worker', statut: 'actif', fin: null };
+    await page.waitForFunction(() => document.querySelector('.of h1')?.textContent === 'Tu as Worker.');
+    if (shots) { await page.waitForTimeout(1500); await page.screenshot({ path: `${shots}/offres-worker-pris.png` }); }
+    await suite(page, 'Ouvrir mon Folva');
+    await page.waitForSelector('.funnel', { state: 'detached' });
+    await page.context().close();
+  }),
+  ]);
   }
 
   // « Passer » dès le début : le tableau par défaut (Study et Chill), sans profil.

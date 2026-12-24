@@ -168,6 +168,19 @@ if (/^[0-9A-F]{8}$/i.test(refCode ?? '')) { try { localStorage.setItem('renzvi:r
 const emailVitrine = new URLSearchParams(location.hash.slice(1)).get('email');
 if (emailVitrine) { document.getElementById('email').value = emailVitrine.slice(0, 254); history.replaceState(null, '', location.pathname + location.search); }
 
+// Venu de /tarifs pour acheter : le choix attend ici, même après le détour par Google, puis on ramène à /tarifs.
+const ACHAT = 'renzvi:achat';
+function lireAchat(texte) {
+  const p = new URLSearchParams(texte ?? ''), [offre, rythme, langue] = ['offre', 'rythme', 'langue'].map(k => p.get(k));
+  return ['pro', 'worker'].includes(offre) && ['an', 'mois'].includes(rythme) && ['fr', 'en'].includes(langue) ? { offre, rythme, langue } : null;
+}
+let achat = lireAchat(location.search);
+try {
+  if (achat) sessionStorage.setItem(ACHAT, String(new URLSearchParams(achat)));
+  else if (!location.search && !location.hash) sessionStorage.removeItem(ACHAT); // une connexion normale oublie un ancien choix
+  else achat = lireAchat(sessionStorage.getItem(ACHAT));
+} catch {}
+
 function show(step) {
   for (const s of ['email', 'code']) $('step-' + s).hidden = s !== step;
 }
@@ -208,6 +221,8 @@ if (IN_APP.test(navigator.userAgent)) {
   $('email-form').style.marginTop = '16px';
 }
 
+if (achat) $('intro').textContent = `Connecte-toi pour prendre ${achat.offre === 'pro' ? 'Pro' : 'Worker'}. On te ramène ensuite aux tarifs.`;
+
 // Google revient ici avec une erreur dans l'adresse si la connexion a échoué ou a été annulée.
 if (/[?&#]error/.test(location.search + location.hash)) {
   $('email-msg').textContent = "La connexion avec Google n'a pas abouti. Réessaie, ou reçois un code par email.";
@@ -223,7 +238,8 @@ if (!window.supabase) {
   const toDashboard = () => {
     if (versTableau) return;
     versTableau = true;
-    location.replace('dashboard.html');
+    try { sessionStorage.removeItem(ACHAT); } catch {}
+    location.replace(achat ? `/${achat.langue}/tarifs?offre=${achat.offre}&rythme=${achat.rythme}` : 'dashboard.html');
   };
   sb.auth.getSession().then(({ data }) => { if (data.session) toDashboard(); });
   sb.auth.onAuthStateChange((event, session) => { if (session) toDashboard(); });

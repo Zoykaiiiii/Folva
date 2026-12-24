@@ -145,7 +145,7 @@
 
   // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
   // apercu(réponses) → [{ type, titre, c, r, w, h }] sans rien enregistrer (tableau de droite sur PC).
-  // offres() → les réglages de folvaOffres, ou rien pour un compte déjà abonné (pas d'écran des offres).
+  // offres() → les réglages de folvaOffres ; un compte déjà abonné y voit son offre au lieu des trois.
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
   window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, offres, preparer, fini }) => {
     const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
@@ -381,10 +381,9 @@
         bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
       }
       else if (etape === 'offres') {
-        const o = window.folvaOffres({ ...vendre(), gratuit: b => { b.disabled = true; window.folvaOffres.noyer(root, 'gratuit', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
+        const o = window.folvaOffres({ ...vendre(), entrer: (b, id) => { b.disabled = true; window.folvaOffres.noyer(root, id, nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
         rangerOffres = o.fermer;
         v.append(o.ecran);
-        root.scrollTop = 0;
       }
       else if (etape === 'accueil') {
         const h = el('h1', 'fn-titre', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.');
@@ -394,9 +393,15 @@
       }
       if (etape !== 'offres') v.append(bas);
       page.replaceChildren(v);
+      if (etape === 'offres') root.scrollTop = 0;
       if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });
     }
+    // L'offre payée se confirme pendant cet écran : il se met à jour tout seul.
+    document.addEventListener('renzvi:plan', function change() {
+      if (!root.isConnected) return document.removeEventListener('renzvi:plan', change);
+      if (ici === 'offres' && !root.querySelector('.of-noyade')) aller('offres');
+    });
     aller(choisi ? 'fin' : 'bienvenue');
   };
 })();
