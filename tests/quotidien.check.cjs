@@ -43,7 +43,7 @@ function seed(b, date = day) {
     if (reference) await page.clock.setFixedTime(reference);
     page.on('pageerror', e => errors.push(`${bac}: ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&labo=1&plan=${plan}${extra}`);
-    for (const id of attendre) await page.waitForSelector(`#board [data-widget=${id}] .body > :not(.empty:only-child)`);
+    for (const id of attendre) await page.waitForSelector(`#board [data-widget=${id}] .body > :not(.empty:only-child) >> visible=true`);
     if (attendre.includes('depenses')) await page.waitForSelector('#board [data-widget=depenses] .q-total:not([hidden])');
     return { page, context };
   }
@@ -349,7 +349,7 @@ function seed(b, date = day) {
     assert.equal(liees()[0].categorie, 'Abonnements');
     const musique = b.rows.abos.items.find(a => a.id === ABO_M);
     assert.equal(musique.payes[date(-1)], 'paye');
-    assert.ok(musique.next > day(0), 'échéance suivante');
+    assert.ok(musique.next > date(0), 'échéance suivante');
     await until(async () => (await W(page, 'depenses').locator('.q-total').textContent()).replace(/\s/g, ' ') === '24,49 €', 'Mes dépenses suit');
     // Nouvel essai sur la même échéance (autre onglet, ancienne version) : la base refuse le doublon, on avance seulement.
     await page.evaluate(() => {}); // rien à faire côté page : on remet l'ancienne échéance dans les données

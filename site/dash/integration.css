@@ -67,6 +67,10 @@ dialog.integ-fiche{width:min(440px,100vw - 24px)}
 .integ-option:has(input:checked){box-shadow:inset 0 0 0 2px var(--ink)}
 .integ-option:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .integ-option input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.integ-option :is(.integ-option-text,.integ-option-nom){flex:1}
+.integ-source{width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.integ-source:hover{background:var(--tint)}
+.integ-usages{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .integ-option.off{background:var(--tint);color:var(--slate);cursor:default}
 .integ-option-text{display:grid;gap:3px}
 .integ-option-nom{font-size:15px;font-weight:600}

@@ -45,7 +45,7 @@ test('Mail est réservé à Worker et indique la configuration manquante', async
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-    const url = `${demo.url}/dashboard.html?profil=simple&bac=courriervide`;
+    const url = `${demo.url}/dashboard.html?mailoutlook=0&profil=simple&bac=courriervide`;
     const bac = demo.bac('simple', 'courriervide');
     bac.rows.ecran.look = { theme: 'light', fini: 'poli', poliFlou: 16, titre: 'fraunces', texte: 'inter', coins: 'nets' };
     const actualiserPlan = async (plan, nom) => {
@@ -219,7 +219,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       if (request.method() === 'POST') sentMessage = request.postDataJSON();
       return route.fulfill({ headers, ...mockGmail(new URL(request.url()), request.headers().authorization, request.method()) });
     });
-    await page.goto(`${demo.url}/dashboard.html?profil=simple&bac=courrier&pages=1`);
+    await page.goto(`${demo.url}/dashboard.html?mailoutlook=0&profil=simple&bac=courrier&pages=1`);
     const command = page.getByRole('button', { name: 'Mail', exact: true });
     await command.waitFor();
     const dashboardBefore = await page.locator('#board').boundingBox();
@@ -620,7 +620,7 @@ test('Les messages de Personnaliser et de Gmail gardent leur police d’interfac
     bac.abonnement = { plan: 'worker', statut: 'actif' };
     bac.rows.ecran.look = { fini: 'poli', titre: 'fraunces' };
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(`${demo.url}/dashboard.html?profil=simple&bac=courrierpolice`);
+    await page.goto(`${demo.url}/dashboard.html?mailoutlook=0&profil=simple&bac=courrierpolice`);
     await page.locator('#open-custom').click();
     await page.locator('#pager-texte [aria-label="Page 4 sur 4"]').click();
     await page.getByRole('button', { name: 'Source Serif 4', exact: true }).click();

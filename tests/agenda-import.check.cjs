@@ -35,6 +35,7 @@ const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
     // Lien refusé par le serveur : message clair, rien n'est ajouté.
     reponse = { status: 'injoignable' };
     await ag.getByRole('button', { name: 'Importer un agenda' }).click();
+    await fiche().getByRole('button', { name: /^Google Agenda/ }).click();
     await fiche().getByLabel('Lien de l’agenda').fill('webcal://calendar.google.com/calendar/ical/x/basic.ics');
     await fiche().getByRole('button', { name: 'Importer' }).click();
     await fiche().getByRole('alert').filter({ hasText: 'Impossible de lire ce lien' }).waitFor();

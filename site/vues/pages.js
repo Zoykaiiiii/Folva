@@ -31,6 +31,8 @@ window.vuePages = function vuePages(ctx) {
   const PRESET = { s: [4, 4], m: [4, 6], l: [8, 6] };
   // Widget dessiné : petit carré, large ou grand, comme les widgets d'un téléphone.
   const PRESET_DESSIN = { s: [2, 3], m: [4, 3], l: [4, 6] };
+  // Agenda en grand : sept colonnes lisibles demandent deux largeurs de carte.
+  const GRAND_DESSIN = { agenda: [8, 6] };
   // Disposition des canvas validés par Damien (19 déc. 2026, maquette/themes-widgets/*-canvas.html), en cases : [c, r, w, h].
   // Prise d'un coup quand le mode passe aux widgets dessinés ; ensuite chacun range comme il veut.
   const CANVAS = {
@@ -95,7 +97,7 @@ window.vuePages = function vuePages(ctx) {
   function startSize(id) {
     const q = dessine(id) && CANVAS[typeOf(id)];
     if (q) return [q[2], q[3]];
-    const box = ctx.box(id), presets = dessine(id) ? PRESET_DESSIN : PRESET, [w0, h0] = presets[box?.dataset.size] ?? presets.m, [mw, mh] = minOf(id);
+    const box = ctx.box(id), presets = dessine(id) ? { ...PRESET_DESSIN, l: GRAND_DESSIN[typeOf(id)] ?? PRESET_DESSIN.l } : PRESET, [w0, h0] = presets[box?.dataset.size] ?? presets.m, [mw, mh] = minOf(id);
     // Une largeur réglée à la poignée dans la grille habituelle (sur 12 colonnes) est reprise telle quelle.
     return [clamp((!dessine(id) && Number(box?.dataset.span)) || w0, mw, COLS), clamp(h0, mh, ROWS)];
   }

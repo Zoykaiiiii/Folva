@@ -15,7 +15,7 @@ const { custom } = require('./menu.cjs');
     if (plan !== 'gratuit') b.abonnement = { plan, statut: 'actif', fin: null };
     b.rows.agenda = { events: [] };
     b.rows.ecran = { ...b.rows.ecran, widgets: ['agenda', 'taches', 'cahier'], where: { agenda: 'study', taches: 'study', cahier: 'study' }, pages: [{ id: 'study', name: 'Study' }] };
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'fr-FR' });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'fr-FR', reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('filechooser', () => {}); // sinon le sélecteur de fichiers est annulé et referme « Importer un cours »
@@ -41,7 +41,7 @@ const { custom } = require('./menu.cjs');
       await pastille.click();
       await paywall('Relier Notion');
       await custom(page);
-      for (const nom of ['Notion', 'Google Agenda', 'Gmail', 'Outlook']) assert.equal(await carte(page, nom).locator('.integ-badge').textContent(), 'Worker', nom);
+      for (const nom of ['Notion', 'Google Agenda', 'Outlook']) assert.equal(await carte(page, nom).locator('.integ-badge').textContent(), 'Worker', nom);
       assert.equal(await carte(page, 'Spotify').locator('.integ-badge').textContent(), 'Par lien');
       if (dossier) { await page.locator('#integ-slot').scrollIntoViewIfNeeded(); await page.locator('#integ-slot').screenshot({ path: `${dossier}/${plan}.png` }); }
       await carte(page, 'Outlook').getByRole('button', { name: 'Voir Worker' }).click();
@@ -59,7 +59,7 @@ const { custom } = require('./menu.cjs');
       await paywall('Google Drive');
       await context.close();
     }
-    for (const [etat, badge, bouton] of [['libre', 'Non relié', 'Connecter'], ['relie', 'Relié', 'Gérer'], ['panne', 'Par lien .ics', 'Coller un lien']]) {
+    for (const [etat, badge, bouton] of [['libre', 'Non relié', 'Connecter'], ['relie', 'Relié', 'Délier'], ['panne', 'Par lien .ics', 'Coller un lien']]) {
       const { page, context } = await ouvrir('worker', etat);
       assert.equal(await page.locator('#board .integ-worker').first().isVisible(), false);
       await custom(page);
@@ -68,6 +68,7 @@ const { custom } = require('./menu.cjs');
       if (dossier) await page.locator('#integ-slot').screenshot({ path: `${dossier}/worker-${etat}.png` });
       await o.getByRole('button', { name: bouton }).click();
       if (etat === 'libre') await page.getByRole('button', { name: 'Continuer vers Microsoft' }).waitFor();
+      assert.equal(await carte(page, 'Gmail').count(), 0, 'Gmail n’est plus proposé');
       assert.equal(await page.locator('#paywall[open]').count(), 0);
       await context.close();
     }

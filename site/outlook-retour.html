@@ -16,7 +16,7 @@
       const code = params.get('code');
       sessionStorage.setItem('flowzvi:outlook-return', JSON.stringify(code && !params.has('error')
         ? { code, state: pending.state, pour: pending.pour }
-        : { cancelled: true, pour: pending.pour }));
+        : { cancelled: true, pour: pending.pour, bloque: /AADSTS(65001|9009\d)/.test(params.get('error_description') ?? '') })); // accord réservé à l'administrateur (école, entreprise)
     }
   } catch {}
   location.replace(destination);

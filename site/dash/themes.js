@@ -773,7 +773,7 @@
   // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
   // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
   // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu : leur bouton ou leur toile servent dès la carte.
-  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'agenda', 'courses', 'depenses', 'abos', 'ambiances'];
+  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'abos', 'ambiances'];
   const simple = ctx => {
     const etat = () => ({ titre: ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent.trim() ?? '', meta: ctx.meta?.textContent.trim() ?? '' });
     const ico = type => { const i = window.renzviIcone?.(type); if (i) i.classList.add('t-ico'); return i ?? div('t-ico'); };
@@ -782,6 +782,40 @@
     return { etat, clic: () => ctx.open?.(), pixel: dessin, glow: dessin, minimal: dessin };
   };
   for (const type of SIMPLES) FACES[type] ??= simple;
+
+  // Agenda. Grande : le grand agenda en réduit, du lundi au dimanche, avec les dessins. Moyenne, petite et téléphone : la journée
+  // dessinée (dash/agenda-ciel.js). Planches validées par Damien le 24 déc.
+  FACES.agenda = ctx => {
+    const bloc = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text ?? '' });
+    const etat = () => { const r = ctx.body.querySelector('.agenda-reperes'); return { jours: r?.jours ?? [], ciel: r?.ciel, meta: ctx.meta?.textContent ?? '' }; };
+    // Trop de rendez-vous pour la place : ceux d'aujourd'hui déjà finis cèdent la leur en premier.
+    const garder = (rdv, n) => rdv.length > n ? [...rdv.filter(r => !r.passe), ...rdv.filter(r => r.passe)].slice(0, n) : rdv;
+    const dessin = ({ jours, ciel, meta }, w, h) => {
+      if (!ciel) return [];
+      if (w < 560) return [folvaCiel.carte({ ...ciel, jours }, w, h)];
+      const basse = h < 220, node = div(`t-agenda ta-grande${basse ? ' ta-basse' : ''}`), haut = bloc('ta-haut'), grille = bloc('ta-grille');
+      haut.append(bloc('ta-titre', 'Agenda'), bloc('ta-meta', meta));
+      node.append(haut, grille);
+      // Le dessin au-dessus du nom ; si une journée n'y tient pas, il passe à côté de l'heure.
+      const libre = h - (basse ? 85 : 119), aise = Math.floor((libre + 5) / 93), large = aise > 0 && jours.every(j => j.rdv.length <= aise), une = libre < 100;
+      const n = large ? aise : Math.max(1, Math.floor((libre + 5) / (une ? 45 : 51))), taille = large ? 26 : 14;
+      for (const j of jours) {
+        const col = bloc(`ta-col${j.auj ? ' ta-auj' : ''}`), tete = bloc('ta-tete');
+        tete.append(bloc('ta-dow', Q.majuscule(Q.fmt(j.jour, { weekday: 'short' }).replace('.', ''))), bloc('ta-num', String(Number(j.jour.slice(8)))));
+        if (j.rdv.length > n) tete.append(bloc('ta-plus', `+${j.rdv.length - n}`));
+        col.append(tete);
+        for (const r of garder(j.rdv, n)) {
+          const c = bloc(`ta-rdv${une ? ' ta-une' : ''}${large ? ' ta-large' : ''}`), ico = bloc('ta-ico');
+          ico.innerHTML = `<svg viewBox="0 0 ${taille} ${taille}" width="${taille}" height="${taille}" aria-hidden="true">${folvaCiel.dessin(folvaCiel.nom(r.titre), taille / 2, taille / 2, taille, { nu: true })}</svg>`;
+          c.append(ico, bloc('ta-h', large ? r.quand : r.quand.replace('Dès ', '').replace(/^(Fin .*) 00$/, '$1')), bloc('ta-t', r.titre));
+          col.append(c);
+        }
+        grille.append(col);
+      }
+      return [node];
+    };
+    return { etat, clic: () => ctx.open?.(), pixel: dessin, glow: dessin, minimal: dessin };
+  };
 
   // Bonjour n'est pas un widget monté : le dashboard le passe en carte de la grille en Pixel, et cette face le dessine.
   // Tout vient de la bannière elle-même (prénom, date, bilan) ; l'heure suit l'horloge.

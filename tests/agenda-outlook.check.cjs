@@ -45,7 +45,14 @@ const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
     const ag = page.locator('#board [data-widget=agenda]');
     await ag.getByRole('button', { name: 'Agrandir Agenda' }).click();
     const fiche = () => page.locator('dialog.q-fiche[open]').last();
-    await ag.getByRole('button', { name: 'Connecter Outlook' }).click();
+    // Une seule entrée : « Importer un agenda », puis Outlook, Google Agenda ou un autre lien.
+    assert.equal(await ag.getByRole('button', { name: 'Connecter Outlook' }).count(), 0);
+    await ag.getByRole('button', { name: 'Importer un agenda' }).click();
+    await fiche().getByRole('button', { name: /^Google Agenda/ }).click();
+    assert.match(await fiche().innerText(), /Importer Google Agenda[\s\S]*Adresse secrète/);
+    await fiche().getByRole('button', { name: 'Annuler' }).click();
+    await ag.getByRole('button', { name: 'Importer un agenda' }).click();
+    await fiche().getByRole('button', { name: /^Outlook/ }).click();
     assert.match(await fiche().innerText(), /Connecter Outlook à Folva[\s\S]*Jamais tes mails/);
     await fiche().getByRole('button', { name: 'Continuer vers Microsoft' }).click();
     await page.waitForURL(/dashboard\.html/);
@@ -65,13 +72,16 @@ const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
     assert.equal(parNom['Réunion projet'].h1, '14:00');
     assert.equal(parNom['Réunion projet'].lieu, 'Salle 2');
     assert.deepEqual([parNom['Congés'].d, parNom['Congés'].f, parNom['Congés'].all], [day(1), day(2), true], 'fin exclusive chez Microsoft');
-    assert.equal(await ag.getByRole('button', { name: 'Connecter Outlook' }).count(), 0, 'une seule connexion');
-    // Retirer délie aussi le compte Microsoft.
+    await ag.getByRole('button', { name: 'Importer un agenda' }).click();
+    assert.equal(await fiche().getByRole('button', { name: /^Outlook/ }).count(), 0, 'une seule connexion');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog.q-fiche'));
+    // Retirer coupe l'Agenda seulement : Mail peut rester relié.
     await ag.getByRole('button', { name: 'Retirer Outlook' }).click();
     await fiche().getByRole('button', { name: 'Retirer', exact: true }).click();
     await page.waitForFunction(() => !document.querySelector('.q-imports .q-import'));
     await page.waitForTimeout(300);
-    assert.equal(recus.at(-1).action, 'disconnect');
+    assert.deepEqual(recus.at(-1), { action: 'retirer', droit: 'agenda' });
     assert.deepEqual(errors, []);
     console.log('Connexion Outlook dans Agenda : OK');
   } finally {

@@ -45,7 +45,8 @@ const OUTLOOK: MailService = {
 type OutlookResult = { status: string; email?: string; token?: string; expiresAt?: number; mails?: boolean; url?: string }
 export type OutlookRequest = (body: object) => Promise<OutlookResult>
 const versOutlook = (request: OutlookRequest): GmailSessionRequest => async body => {
-  const r = await request(body.action === 'start' ? { action: 'start', agenda: false, mails: true } : body)
+  // Se déconnecter de Mail laisse l'Agenda relié.
+  const r = await request(body.action === 'start' ? { action: 'start', agenda: false, mails: true } : body.action === 'disconnect' ? { action: 'retirer', droit: 'mails' } : body)
   if (r.status === 'authorize') return { status: 'authorize', url: r.url! }
   if (r.status === 'reconnect') return { status: 'reconnect', email: r.email! }
   if (r.status !== 'ready' || !r.mails) return { status: 'missing' }
@@ -56,6 +57,8 @@ type Props = {
   userId: string
   requestOutlook?: OutlookRequest
   returnedOutlook?: GmailReturn
+  // Aucun compte relié : la page ouvre la fenêtre de connexion commune (dash/integration.js).
+  onConnect?: (etat: { expire?: string; message?: string; deconnecte?: boolean }) => void
   outlookIcon?: string
   configured: boolean
   requestSession: GmailSessionRequest
@@ -66,16 +69,22 @@ type Props = {
   onReadRevoked?: () => void
 }
 
-export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, requestOutlook, returnedOutlook, outlookIcon = '/landing/logos/outlook.svg', addTask, onClose, onReadRevoked }: Props) {
+export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, requestOutlook, returnedOutlook, onConnect, outlookIcon = '/landing/logos/outlook.svg', addTask, onClose, onReadRevoked }: Props) {
   const [expanded, setExpanded] = useState(false)
   const [outlookRequest] = useState(() => requestOutlook && versOutlook(requestOutlook))
   const outlook = useGmailSession(Boolean(outlookRequest), outlookRequest ?? (async () => ({ status: 'missing' })), returnedOutlook, OUTLOOK)
   const google = useGmailSession(configured, requestSession, returned)
-  // Outlook d'abord (ouvert à tous) ; Gmail reste en bêta pour les comptes déjà reliés ou qui le choisissent.
-  const [choix, setChoix] = useState<'gmail'>()
+  // Outlook pour tous ; Gmail reste seulement pour les comptes déjà reliés.
   const relie = (x: typeof google) => x.status === 'ready' || x.status === 'reconnect'
-  // Outlook injoignable (pas encore configuré sur le serveur) : Mail reste sur Gmail comme avant.
-  const gmail = relie(outlook) ? outlook : relie(google) || choix === 'gmail' || !outlookRequest || outlook.status === 'retry' ? google : outlook
+  const gmail = relie(outlook) ? outlook : relie(google) || !outlookRequest || google.status === 'retry' && outlook.status === 'missing' ? google : outlook
+  const attente = Boolean(outlookRequest) && !relie(outlook) && !relie(google) && (outlook.status === 'checking' || google.status === 'checking')
+  const aRelier = Boolean(outlookRequest) && !attente && gmail === outlook && (outlook.status === 'missing' || outlook.status === 'reconnect')
+  const etaitRelie = useRef(false)
+  useEffect(() => {
+    if (outlook.status === 'ready') etaitRelie.current = true
+    if (!aRelier) return
+    onConnect?.({ deconnecte: etaitRelie.current && outlook.status === 'missing', expire: outlook.status === 'reconnect' ? outlook.email : undefined, message: outlook.error || undefined })
+  }, [aRelier, outlook.status])
   const service = gmail === outlook ? OUTLOOK : GMAIL
   const icone = service === OUTLOOK ? outlookIcon : gmailIcon || '/dash/gmail.png'
   setMailService(service.nom)
@@ -370,7 +379,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
     }),
   }
   if (!connected) {
-    const checking = gmail.status === 'checking' || outlook.status === 'checking' && !choix
+    const checking = gmail.status === 'checking' || attente || aRelier
     const retry = gmail.status === 'retry'
     return (
       <section className="courrier courrier-connect" ref={shell}>
@@ -394,7 +403,6 @@ export default function Courrier({ userId, configured, requestSession, returned,
               {!retry && <img src={service === OUTLOOK ? outlookIcon : '/dash/google-g.png'} width="18" height="18" alt="" />}
               {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : service === OUTLOOK ? 'Continuer avec Microsoft' : 'Continuer avec Google'}
             </button>
-            {service === OUTLOOK && configured && !retry && !expired && <button type="button" className="courrier-cancel" onClick={() => setChoix('gmail')}>Utiliser Gmail (bêta)</button>}
             <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
           </div>
         </>}
@@ -421,7 +429,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
               {((choices.read === 'allow' && !gmail.read) || (choices.send === 'allow' && !gmail.send)) &&
                 <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>{service === OUTLOOK ? 'Continuer avec Microsoft' : 'Continuer avec Google'}</button>}
               <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => { onReadRevoked?.(); void gmail.disconnect() }}>
-                {gmail.busy ? 'Déconnexion…' : service === OUTLOOK ? 'Déconnecter Outlook (Mail et Agenda)' : 'Déconnecter de Mail'}
+                {gmail.busy ? 'Déconnexion…' : 'Déconnecter de Mail'}
               </button>
               {error && <p role="alert">{error}</p>}
             </div>

@@ -1401,6 +1401,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="chill/chill.js"></script>
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
+<script src="dash/agenda-ciel.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/objectif.js"></script>
 <script src="dash/funnel.js"></script>
@@ -3368,7 +3369,7 @@ WIDGETS.push({ id: 'repas', labo: true, title: "Qu'est-ce qu'on mange ?", desc: 
 // Gratuits ; certaines fonctions à l'intérieur sont réservées à Pro (qPro, qVerrou dans quotidien/core.js).
 WIDGETS.push(
   { id: 'aujourdhui', labo: true, cat: 'Quotidien', title: "Aujourd'hui", desc: 'Tes tâches du jour et en retard, tes rendez-vous, tes habitudes et ce qui arrive.', render: chillLazy('quotidien/aujourdhui.js', 'aujourdhuiWidget') },
-  { id: 'agenda', labo: true, cat: 'Quotidien', title: 'Agenda', desc: 'Tes rendez-vous, au jour et à la semaine.', render: chillLazy('quotidien/agenda.js', 'agendaWidget') },
+  { id: 'agenda', labo: true, tailleAjout: 'l', cat: 'Quotidien', title: 'Agenda', desc: 'Tes rendez-vous, au jour et à la semaine.', render: chillLazy('quotidien/agenda.js', 'agendaWidget') },
   { id: 'courses', labo: true, cat: 'Quotidien', title: 'Liste de courses', desc: 'Ta liste rangée par rayons, à cocher au magasin.', render: chillLazy('quotidien/courses.js', 'coursesWidget') },
   { id: 'depenses', labo: true, cat: 'Quotidien', title: 'Mes dépenses', desc: 'Tes dépenses du mois, notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
   { id: 'abos', labo: true, cat: 'Quotidien', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
@@ -5099,8 +5100,8 @@ if (!sb) {
   let courrierLoading = null, unmountCourrier = null, courrierAnimation = null;
   let courrierGeneration = 0;
   let lectureGmailActive;
-  const MAIL_OUTLOOK = new URLSearchParams(location.search).has('mailoutlook'); // en attente : seulement pour les tests
-  const moduleCourrier = () => import('./dash/courrier.js?v=11');
+  const MAIL_OUTLOOK = new URLSearchParams(location.search).get('mailoutlook') !== '0'; // 0 : les tests de Gmail
+  const moduleCourrier = () => import('./dash/courrier.js?v=12');
   const gmailConfigure = () => {
     const config = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
     return !!config?.content && (!config.dataset.origin || config.dataset.origin === location.origin);
@@ -5213,9 +5214,7 @@ if (!sb) {
           configured: gmailConfigure(),
           returned,
           requestSession: body => sessionCourrier(body, generation, mailUserId),
-          // Outlook dans Mail : codé et testé (tests/courrier-outlook.check.cjs), en attente : l'Agenda Outlook sort d'abord.
-          // Pour l'ouvrir à tous : MAIL_OUTLOOK = true.
-          ...(MAIL_OUTLOOK && { requestOutlook: body => window.renzviOutlook.appel(body), returnedOutlook: window.renzviOutlook?.retour('mail') ?? undefined }),
+          ...(MAIL_OUTLOOK && mailOutlook()),
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: fermerCourrier,
           onReadRevoked: () => lectureGmailActive?.abort(),
@@ -5247,6 +5246,30 @@ if (!sb) {
       courrierButton.disabled = false;
     }
   };
+  // Mail avec Outlook (tests/courrier-outlook.check.cjs) : sans compte relié, la fenêtre commune des intégrations prend la place de Mail.
+  function mailOutlook() {
+    const retour = window.renzviOutlook.retour('mail') ?? undefined;
+    let bloque = retour?.bloque;
+    // L'accord vient d'être donné en entier : un ancien « Plus tard » ne doit pas masquer les mails.
+    if (retour?.code) try { localStorage.removeItem(`flowzvi:mail-permissions:${userId}`); } catch {}
+    return {
+      returnedOutlook: retour,
+      requestOutlook: async body => {
+        if (body.action === 'retirer') return window.renzviOutlook.retirer(body.droit);
+        const j = await window.renzviOutlook.appel(body);
+        if (body.action === 'finish') {
+          bloque = !j.mails;
+          if (j.agenda) { if (!screen.widgets.includes('agenda')) qAjouterWidget('agenda'); window.renzviOutlook.agenda(true); }
+        }
+        return j;
+      },
+      onConnect: etat => setTimeout(() => {
+        viderCourrier();
+        if (etat.deconnecte) return; // vient de se déconnecter : Mail se ferme, rien d'autre
+        if (bloque) window.folvaInteg.ecoleBloque('mail'); else window.folvaInteg.relierMail(etat);
+      }),
+    };
+  }
   function viderCourrier() {
     lectureGmailActive?.abort();
     courrierGeneration++;
@@ -5478,6 +5501,8 @@ if (!sb) {
       if (!id || screen.widgets.includes(id)) continue;
       screen.widgets = [...screen.widgets, id];
       screen.where = { ...screen.where, [id]: currentPage };
+      const taille = definitionOf(id).tailleAjout;
+      if (taille && !screen.sizes[id]) screen.sizes = { ...screen.sizes, [id]: taille };
       mount(definitionOf(id), screenUser, true);
       ids.push(type);
     }
@@ -6238,7 +6263,7 @@ if (!sb) {
     picked = w?.id ?? null;
     // Un widget déjà utilisé revient à la taille qu'il avait.
     const instance = w && (instanceIn(w.id, currentPage) ?? availableInstance(w.id, currentPage));
-    pickedSize = screen.sizes[instance] ?? w?.size ?? DEFAULT_SIZE;
+    pickedSize = screen.sizes[instance] ?? w?.tailleAjout ?? w?.size ?? DEFAULT_SIZE; // tailleAjout : les cartes déjà posées gardent la leur
     for (const item of $('catalog').querySelectorAll('.cat-item')) item.setAttribute('aria-pressed', item.dataset.widget === picked);
     $('add-dialog').dataset.vue = w ? 'apercu' : 'liste';
     drawPreview(w, user);

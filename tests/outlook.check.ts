@@ -88,3 +88,15 @@ test('Relier Mail garde l’Agenda déjà connecté', async () => {
   const fini = (await m.req({ action: 'finish', code: 'c', state: u2.searchParams.get('state') })).j
   assert.deepEqual([fini.agenda, fini.mails], [true, true])
 })
+
+test('Retirer un usage garde l’autre ; le dernier délie le compte', async () => {
+  const m = monde()
+  const u = new URL((await m.req({ action: 'start', agenda: true, mails: true })).j.url)
+  await m.req({ action: 'finish', code: 'c', state: u.searchParams.get('state') })
+  assert.equal((await m.req({ action: 'retirer', droit: 'tout' })).code, 400)
+  assert.deepEqual((await m.req({ action: 'retirer', droit: 'agenda' })).j, { status: 'retire' })
+  const r = (await m.req({ action: 'restore' })).j
+  assert.deepEqual([r.agenda, r.mails], [false, true])
+  assert.deepEqual((await m.req({ action: 'retirer', droit: 'mails' })).j, { status: 'missing' })
+  assert.equal(m.liens.size, 0)
+})

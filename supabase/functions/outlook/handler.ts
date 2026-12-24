@@ -67,7 +67,7 @@ export function outlookSession(settings: Settings, store: Store, request: typeof
     if (!authorization?.startsWith('Bearer ')) return json({ status: 'error' }, 401)
     const body = await req.json().catch(() => null)
     const action = body?.action
-    if (!['start', 'finish', 'restore', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
+    if (!['start', 'finish', 'restore', 'retirer', 'disconnect'].includes(action)) return json({ status: 'error' }, 400)
     if (!settings.clientId || !settings.clientSecret || !settings.encryptionKey) return json({ status: 'error' }, 503)
     try {
       const auth = await request(`${settings.supabaseUrl}/auth/v1/user`, { headers: { authorization, apikey: settings.publishableKey }, signal: AbortSignal.timeout(8000) })
@@ -116,6 +116,16 @@ export function outlookSession(settings: Settings, store: Store, request: typeof
         if (!email.includes('@')) return json({ status: 'error' }, 502)
         await store.save(user, { email, credential: await seal(JSON.stringify({ refresh: acces.refresh, ...droits }), `refresh:${user}`) })
         return json({ status: 'ready', email, token: acces.token, expiresAt: acces.expiresAt, ...droits })
+      }
+
+      // retirer : couper Mail ou l'Agenda sans toucher à l'autre ; le dernier retiré délie le compte.
+      if (action === 'retirer') {
+        if (!['agenda', 'mails'].includes(body.droit)) return json({ status: 'error' }, 400)
+        const lien = await store.find(user)
+        const secret: Secret | null = lien?.credential ? JSON.parse(await unseal(lien.credential, `refresh:${user}`)) : null
+        if (!lien?.credential || !secret?.[body.droit === 'agenda' ? 'mails' : 'agenda']) { await store.remove(user); return json({ status: 'missing' }) }
+        const reste = await seal(JSON.stringify({ ...secret, [body.droit]: false }), `refresh:${user}`)
+        return await store.replace(user, lien.credential, reste) ? json({ status: 'retire' }) : json({ status: 'error' }, 409)
       }
 
       // restore : un jeton d'accès neuf pour les droits encore valables.

@@ -140,7 +140,7 @@ window.folvaInteg = (() => {
   }
 
   // Étape 1 : ce que le service partage, puis on part chez lui.
-  function fenetre({ service, titre, sous, peut = [], jamais = [], bouton, onContinue }) {
+  function fenetre({ service, titre, sous, peut = [], jamais = [], option, bouton, onContinue, bis, message }) {
     const box = el('div', 'integ-sheet');
     const duo = el('div', 'integ-duo');
     duo.append(logo('folva', true), el('span', 'integ-trait'), logo(service, true));
@@ -152,12 +152,22 @@ window.folvaInteg = (() => {
     const go = button('primary integ-go', bouton, async () => {
       go.disabled = true;
       go.textContent = `Connexion à ${NOMS[service]}…`;
-      try { await onContinue(); } catch { go.disabled = false; go.textContent = bouton; erreur.hidden = false; }
+      try { await onContinue(option ? { [option.nom]: coche.checked } : undefined); } catch { go.disabled = false; go.textContent = bouton; erreur.textContent = `${NOMS[service]} est indisponible pour le moment. Réessaie dans un instant.`; erreur.hidden = false; }
     });
-    const erreur = el('p', 'integ-err-msg', `${NOMS[service]} est indisponible pour le moment. Réessaie dans un instant.`);
+    const erreur = el('p', 'integ-err-msg');
     erreur.setAttribute('role', 'alert');
-    erreur.hidden = true;
-    box.append(duo, tete, liste, go, erreur, el('p', 'integ-note', 'Tu peux délier à tout moment.'));
+    erreur.hidden = !message;
+    if (message) erreur.textContent = message;
+    const coche = Object.assign(el('input', ''), { type: 'checkbox' });
+    const choix = el('label', 'integ-option');
+    if (option) {
+      const textes = el('span', 'integ-option-text');
+      textes.append(el('span', 'integ-option-nom', option.titre), el('span', 'integ-option-sous', option.sous));
+      choix.append(textes, coche);
+    }
+    box.append(duo, tete, ...(liste.childElementCount ? [liste] : []), ...(option ? [choix] : []), go,
+      ...(bis ? [button('ghost integ-go', bis[0], () => { d.close(); bis[1](); })] : []), erreur);
+    if (!bis) box.append(el('p', 'integ-note', 'Tu peux délier à tout moment.'));
     const d = qFiche(titre, box);
     d.classList.add('integ-fiche');
     go.focus();
@@ -224,6 +234,26 @@ window.folvaInteg = (() => {
     });
   }
 
+  // Activer Mail : Outlook seulement. L'agenda s'ajoute au même accord, si la personne le coche.
+  function relierMail({ expire, message } = {}) {
+    if (window.renzviVerrouWorker?.('Connecter Outlook')) return;
+    fenetre({
+      service: 'outlook', message, titre: expire ? 'Reconnecte Outlook' : 'Connecter Outlook à Folva',
+      sous: expire ? `Microsoft a coupé l’accès de ${expire}.` : 'Tes mails Outlook s’ouvrent dans Folva.',
+      ...(!expire && { peut: ['Lire tes mails', 'Envoyer ceux que tu valides'], jamais: ['Jamais supprimer un mail'] }),
+      ...(!expire && { option: { nom: 'agenda', titre: 'Relier aussi mon agenda', sous: 'Tes rendez-vous Outlook dans Agenda' } }),
+      bouton: 'Continuer vers Microsoft', onContinue: choix => window.renzviOutlook.relier('mail', { agenda: !!choix?.agenda, mails: true }),
+    });
+  }
+  // Compte d'école ou d'entreprise : seul son administrateur peut accepter Folva.
+  function ecoleBloque(pour) {
+    fenetre({
+      service: 'outlook', titre: 'Ton école bloque la connexion', sous: 'Son administrateur doit d’abord autoriser Folva.',
+      bouton: 'Utiliser un Outlook personnel', onContinue: () => window.renzviOutlook.relier(pour, { agenda: pour === 'agenda', mails: pour === 'mail' }),
+      bis: ['Ajouter mon agenda par lien', () => { if (!qOuvrir('agenda')) qAjouterWidget('agenda'); }],
+    });
+  }
+
   // Le centre « Intégrations » de Personnaliser : une carte par service, état honnête.
   function centre(slot, { userId, labo, fermer }) {
     let notion = null;
@@ -232,15 +262,13 @@ window.folvaInteg = (() => {
     const ouvrir = id => () => { fermer?.(); if (!qOuvrir(id)) qAjouterWidget(id); };
     // Relier part directement vers Notion. Le widget Tâches est ajouté s'il manque : c'est lui qui reçoit le retour de Notion.
     const relier = () => { fermer?.(); if (!qOuvrir('taches')) qAjouterWidget('taches'); relierNotion(); };
-    const relierO = () => { fermer?.(); if (!qOuvrir('agenda')) qAjouterWidget('agenda'); relierOutlook(); };
     const worker = document.documentElement.dataset.integrations !== 'non';
     const cartes = [
+      { s: 'outlook', texte: 'Colle le lien de ton calendrier, il s’affiche dans Agenda.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Coller un lien', ouvrir('agenda')] : null },
       { s: 'notion', texte: 'Tes tâches et ta note synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
       { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
       { s: 'drive', texte: 'Importer un PDF dans tes cours.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir mes cours', ouvrir('cahier')] : null },
-      { s: 'gmail', texte: 'Zvi rédige tes mails, tu valides avant l’envoi.', badge: ['Bêta', 'beta'], pied: 'Sur demande, pendant la bêta.' },
       { s: 'spotify', texte: 'Ta playlist de focus dans le widget Playlist.', badge: ['Par lien'], action: ['Ouvrir la Playlist', ouvrir('playlist')] },
-      { s: 'outlook', texte: 'Colle le lien de ton calendrier, il s’affiche dans Agenda.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Coller un lien', ouvrir('agenda')] : null },
     ];
     // Hors Worker, on ne relie plus rien. Un Notion déjà relié reste gérable ; la Playlist n'est qu'un lien, elle suit son widget.
     if (!worker) for (const c of cartes) {
@@ -265,13 +293,38 @@ window.folvaInteg = (() => {
     };
     grille.append(...cartes.map(dessinerCarte));
     slot.replaceChildren(grille);
-    // Outlook : le serveur dit si la connexion Microsoft est ouverte (sinon il répond en erreur, et la carte garde le lien .ics).
-    if (worker) window.renzviOutlook?.appel({ action: 'restore' }).then(j => {
-      const relie = j.status === 'ready' && j.agenda;
-      const c = { s: 'outlook', texte: 'Tes rendez-vous Outlook dans Agenda et Aujourd’hui.', badge: relie ? ['Relié', 'ok'] : ['Non relié'], pied: relie ? j.email : '', action: relie ? ['Gérer', ouvrir('agenda')] : ['Connecter', relierO, true] };
-      grille.children[cartes.findIndex(x => x.s === 'outlook')]?.replaceWith(dessinerCarte(c));
+    // Outlook : un compte, deux usages. Le serveur dit ce qui est relié (en erreur, la carte garde le lien .ics).
+    const dessinerOutlook = () => window.renzviOutlook?.appel({ action: 'restore' }).then(j => {
+      const usages = [['Mail', 'mails', !!j.mails], ['Agenda', 'agenda', !!j.agenda]], relie = j.status === 'ready' && usages.some(u => u[2]), expire = j.status === 'reconnect';
+      const refaire = () => { fermer?.(); relierMail({ expire: expire && j.email }); };
+      const delier = async () => {
+        if (!await qConfirmer('Délier Outlook', 'Tes mails et tes rendez-vous Outlook disparaissent de Folva. Rien n’est effacé dans Outlook.', 'Délier')) return;
+        try { await window.renzviOutlook.appel({ action: 'disconnect' }); window.renzviOutlook.agenda(false); } catch {}
+        dessinerOutlook();
+      };
+      const carte = dessinerCarte({ s: 'outlook', texte: 'Un seul compte pour tes mails et tes rendez-vous.', badge: relie ? ['Relié', 'ok'] : [expire ? 'Accès expiré' : 'Non relié'], pied: j.email ?? '',
+        action: relie ? ['Délier', delier] : [expire ? 'Reconnecter' : 'Connecter', refaire, true] });
+      if (relie) {
+        const ligne = el('div', 'integ-usages');
+        for (const [nom, droit, actif] of usages) {
+          const lab = el('label', 'integ-option'), c = Object.assign(el('input', ''), { type: 'checkbox', checked: actif });
+          c.onchange = async () => {
+            c.disabled = true;
+            try {
+              if (!c.checked) await window.renzviOutlook.retirer(droit);
+              else { fermer?.(); return await window.renzviOutlook.relier(droit === 'mails' ? 'mail' : 'agenda', { agenda: droit === 'agenda', mails: droit === 'mails' }); }
+            } catch {}
+            dessinerOutlook();
+          };
+          lab.append(el('span', 'integ-option-nom', nom), c);
+          ligne.append(lab);
+        }
+        carte.append(ligne);
+      }
+      grille.firstElementChild.replaceWith(carte);
     }).catch(() => {});
+    if (worker) dessinerOutlook();
   }
 
-  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, relierOutlook, etiquetteWorker, NOMS };
+  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, relierOutlook, relierMail, ecoleBloque, etiquetteWorker, NOMS };
 })();

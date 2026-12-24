@@ -18,6 +18,17 @@ window.renzviOutlook = (() => {
     if (j.status === 'missing' || j.status === 'reconnect') acces = null;
     return j;
   }
+  // L'Agenda ajoute ou retire Outlook : tout de suite s'il est affiché, sinon à sa prochaine ouverture.
+  function agenda(oui) {
+    sessionStorage.setItem('flowzvi:outlook-agenda', oui ? 'oui' : 'non');
+    dispatchEvent(new Event('folva:outlook-agenda'));
+  }
+  async function retirer(droit) {
+    const j = await appel({ action: 'retirer', droit });
+    acces = null;
+    if (droit === 'agenda') agenda(false);
+    return j;
+  }
   // pour : le widget qui reprend la connexion au retour ('agenda' ou 'mail').
   async function relier(pour, { agenda = true, mails = false } = {}) {
     const j = await appel({ action: 'start', agenda, mails });
@@ -73,5 +84,5 @@ window.renzviOutlook = (() => {
     }
     return { status: 'ok', rdv };
   }
-  return { appel, relier, retour, graph, rendezVous };
+  return { agenda, retirer, appel, relier, retour, graph, rendezVous };
 })();
