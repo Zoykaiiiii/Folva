@@ -1251,3 +1251,12 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Connexion, moteur Safari 16.6 : le petit logo se plaçait sur la vague (`container-type`), et « Langue » avait un triangle en trop. Corrigés.
 - `tests/safari.swift` : moteur WebKit de macOS 13, donc Safari 16.6, pas le Safari 18.6 installé (bloqué par le bac à sable).
 - **Tableau cassé sous le moteur Safari 16.6, déjà avant ces changements** : `dashboard.html` s'arrête sur « Can't find variable: planRequest » et reste sur la vague. Changer cette seule ligne ne suffit pas (`entree`, `courrierButton` suivent). Safari 17 et 18 : pas vérifiés. Les vitesses mesurées sur le serveur de développement ne valent rien : mesurer sur la version de production.
+
+## 93. Connexion en blanc, et nouvelle partie Zvi (24 déc. 2026, Claude ; mise en ligne à la demande de Damien)
+- Connexion (`site/login.html`) : toujours blanche, même si l'appareil est en sombre. La vague garde ses six palettes.
+- **Partie Zvi de la landing refaite, sur fond blanc** (sa vision : une vague de pixels). Maquette `maquette/zvi-vague/` validée avec enthousiasme, puis codée avec la suite qu'il a demandée. Remplace les sections 61 et 79 et les deux bandes noires (`PixelVif.tsx` supprimé). `ZviScene.tsx`, `zvi-mer.ts` (la mer), `zvi-scene.css`.
+  1. Le défilement commande, dans les deux sens : Zvi surfe, la vague recouvre tout, puis une seule phrase fait sortir six vrais widgets. Les six actions existent dans `outils-zvi.ts` (dix au plus par demande).
+  2. « Et ce n'est pas tout » : six autres phrases, chacune dans sa petite mer avec un personnage.
+  3. « Choisis ton Zvi » : les quatre sur la même mer ; en choisir un change sa couleur.
+- Page étudiante : même scène, textes d'études. Mouvement réduit : tout est affiché d'un coup, sans défilement bloqué.
+- Tests : `tests/landing-zvi.check.cjs` (remplace `landing-pixels.check`). `hero.check` échoue toujours en tablette, sur la place du titre de la deuxième partie, comme avant.

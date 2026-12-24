@@ -6,8 +6,7 @@
 <title>Connexion — Folva</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Folva">
@@ -16,8 +15,10 @@
 <style>
 /* Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
 :root{
-  --ink:#f4f4f2; --slate:#a1a1a6; --error:#ff8a80;
-  --ground:#0c0c0d; --soft:#232326; --field:#1a1a1c; --field-edge:#2e2e31;
+  /* Toujours en blanc, même si l'appareil est en sombre (Damien, 24 déc.). */
+  color-scheme:light;
+  --ink:#1d1d1f; --slate:#6e6e73; --error:#c62828;
+  --ground:#ffffff; --soft:#f2f2f0; --field:#f7f7f5; --field-edge:#d6d6d2;
   --sans:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
   --r-field:12px; --pill:9999px; --control:52px;
 }
@@ -56,7 +57,7 @@ h1{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.028em}
 .btn:active{transform:scale(.98)}
 .btn:disabled{cursor:progress}
 .fill{background:var(--ink);color:var(--ground)}
-.fill:hover{background:#fff}
+.fill:hover{background:#000}
 .google{background:var(--field);border-color:var(--field-edge)}
 .google:hover{background:var(--soft)}
 .google svg{width:18px;height:18px;flex:none}
@@ -84,11 +85,6 @@ form .btn{margin-top:12px}
   .enseigne{font-size:16vw}
   main{grid-area:2/1;place-items:start center;padding:24px 8px 40px}
   h1{font-size:30px}
-}
-/* Mode clair (réglage de l'appareil) : mêmes variables, en clair ; le panneau de droite garde ses couleurs. */
-@media (prefers-color-scheme:light){
-  :root{--ink:#1d1d1f;--slate:#6e6e73;--error:#c62828;--ground:#ffffff;--soft:#f2f2f0;--field:#f7f7f5;--field-edge:#d6d6d2}
-  .fill:hover{background:#000}
 }
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}.art *{animation:none!important;transition:none!important}}
 </style>

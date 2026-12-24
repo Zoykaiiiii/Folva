@@ -62,8 +62,6 @@
 .fz-s3-logos :is(img, svg) { width: 20px; height: 20px; }
 .fz-s3-logos img[src*="canva"] { margin-inline: 2px; } /* 8 px d'espace autour du logo Canva, comme l'exigent ses règles */
 .fz-s3-logos .lucide { color: var(--ink); }
-/* Dernière partie : la scène noire de Zvi, sur toute la largeur, quel que soit le thème. */
-.fz-s4 { --ink: #fff; --muted: #a1a1a6; --frame-line: #1c1c1e; background: #000; color: #fff; }
 
 @media (max-width: 899px) {
   /* Téléphone : plus de liste collante ; chaque élément, description ouverte, se place au-dessus de son image. */

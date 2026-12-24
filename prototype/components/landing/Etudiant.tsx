@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Logo } from "@/components/Bits";
 import { PrendreTableau, TableauEtudiant } from "@/components/landing/EtudiantTableau";
 import PiedDePage from "@/components/landing/PiedDePage";
-import PixelVif from "@/components/landing/PixelVif";
 import { PixelFleche, Point } from "@/components/landing/Pixels";
 import ZviScene from "@/components/landing/ZviScene";
 import { inter, mona } from "@/components/landing/polices";
@@ -116,9 +115,7 @@ export default function Etudiant({ lang }: { lang: Langue }) {
           })}
         </section>
 
-        <div className="et-zvi"><PixelVif sens="noir" /></div>
         <ZviScene lang={lang} etudes />
-        <PixelVif sens="retour" />
 
         <section className="et-bloc et-faq">
           <h2>{t.faq}</h2>

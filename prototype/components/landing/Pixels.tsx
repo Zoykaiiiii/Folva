@@ -1,5 +1,5 @@
 // Pixels de l'accueil, la signature de Folva, à trois endroits seulement (Damien, 23 déc. 2026 : « beaucoup trop de pixels ») :
-// la vidéo du haut, les deux bandes autour de la partie noire (PixelVif.tsx) et le « Folva » du pied de page (PixelFond.tsx).
+// la vidéo du haut, la mer de la partie Zvi (zvi-mer.ts) et le « Folva » du pied de page (PixelFond.tsx).
 // Ici, les deux petites touches qui restent : le point des titres et la flèche du bouton. Styles : pixels.css.
 
 const FLECHE = ["x...", ".x..", "..x.", ".x..", "x..."].join("").split("");

@@ -27,7 +27,6 @@
 .et-moment p { max-width: 32em; margin-top: 14px; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .et-coupe { position: relative; overflow: hidden; border-radius: 20px; background: var(--tile); }
 .et-coupe img { position: absolute; max-width: none; height: auto; }
-.et-zvi { margin-top: clamp(64px, 8vw, 120px); }
 .et-faq { padding-top: 88px; }
 
 .et-faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px clamp(32px, 6vw, 88px); align-items: start; }

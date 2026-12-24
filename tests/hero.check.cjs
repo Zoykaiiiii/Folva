@@ -51,9 +51,9 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.equal(s2.items.length, 4, 'quatre éléments'); assert.equal(s2.imgs.length, 4, 'quatre panneaux');
       assert.ok(s2.items[0].actif && s2.items.slice(1).every((i) => !i.actif), `${name} : le premier élément est allumé au départ`);
       assert.ok(Math.abs(s2.items[0].left - s2.mark.left) <= 1, `${name} : liste alignée sur le logo`);
-      // Dernière partie : Zvi en scène, puis la démo (cadre dans l'écran) et les 6 capacités.
+      // Dernière partie : Zvi en scène, la phrase et ses widgets (cadre dans l'écran), puis les 6 cartes.
       const zs = await page.evaluate(() => {
-        const s4 = document.querySelector('.fz-s4'), zvi = s4.querySelector('.zs-zvi > .zvi').getBoundingClientRect(), cadre = s4.querySelector('.zs-keynote').getBoundingClientRect();
+        const s4 = document.querySelector('.fz-s4'), zvi = s4.querySelector('.zs-zvi > .zvi').getBoundingClientRect(), cadre = s4.querySelector('.zs-cadre').getBoundingClientRect();
         return { last: [...document.querySelectorAll('.fz-s4, .fz-faq, .fz-cta')].map((e) => e.classList[0]).join() === 'fz-s4,fz-faq,fz-cta', zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
       });
       assert.ok(zs.last, `${name} : après Zvi, la FAQ puis l'appel final, en dernier`);
@@ -63,10 +63,10 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.ok(await page.locator('.fz-faq details').first().evaluate((d) => d.open), `${name} : la question s'ouvre`);
       await q.click();
       assert.equal(await page.locator('.fz-cta [data-invite]').getAttribute('href'), '/login.html', `${name} : appel final vers l'inscription`);
-      assert.equal(zs.fond, 'rgb(0, 0, 0)', `${name} : partie Zvi sur fond noir`);
-      assert.ok(zs.zvi >= 33 && zs.zvi <= 77, `${name} : Zvi petit, posé sur le titre (${zs.zvi}px)`);
-      assert.ok(zs.right <= viewport.width + 1, `${name} : démo dans l'écran`);
-      assert.equal(zs.cartes, 6, `${name} : six capacités de Zvi`);
+      assert.equal(zs.fond, 'rgba(0, 0, 0, 0)', `${name} : partie Zvi sur le fond blanc de la page`);
+      assert.ok(zs.zvi >= 33 && zs.zvi <= 77, `${name} : Zvi petit, posé sur la vague (${zs.zvi}px)`);
+      assert.ok(zs.right <= viewport.width + 1, `${name} : phrase et widgets dans l'écran`);
+      assert.equal(zs.cartes, 6, `${name} : six autres phrases`);
       if (viewport.width >= 900) {
         assert.ok(s2.imgs[0].left > s2.items[0].right + 40, `${name} : images à droite de la liste`);
         assert.ok(s2.imgs[0].right <= viewport.width, `${name} : panneau dans l'écran`);

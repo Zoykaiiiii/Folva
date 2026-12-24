@@ -11,7 +11,6 @@ import { inter, mona } from "@/components/landing/polices";
 import { SITE, langueDe, metaPage, type Langue } from "@/lib/langue";
 import HeroVideo from "@/components/landing/HeroVideo";
 import { PixelFleche, Point } from "@/components/landing/Pixels";
-import PixelVif from "@/components/landing/PixelVif";
 import "./accueil.css";
 import "./pixels.css";
 
@@ -144,10 +143,8 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      {/* Dernière partie : Zvi en scène, sa démo et ce qu'il sait faire (components/landing/ZviScene.tsx). */}
-      <PixelVif sens="noir" />
+      {/* Dernière partie : Zvi sur sa vague de pixels, puis les quatre Zvi (components/landing/ZviScene.tsx). */}
       <ZviScene lang={lang} />
-      <PixelVif sens="retour" />
       {/* FAQ et appel final (components/landing/Fin.tsx). */}
       <Fin lang={lang} />
       </main>

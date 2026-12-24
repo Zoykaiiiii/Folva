@@ -1,113 +1,72 @@
-/* Partie Zvi de l'accueil : toujours noire, quel que soit le thème (décision de Damien, 11 déc.). */
-.fz-s4 { --zs-gris: #a8a8ae; --zs-carte: #111113; --zs-ligne: #222226; overflow-x: clip; } /* clip : la tâche et le chat arrivent de la droite */
+/* Partie Zvi de l'accueil : fond blanc et mer de pixels (Damien, 24 déc. 2026 ; elle était noire avant). */
+.fz-s4 { overflow-x: clip; }
+.zs-mer { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; pointer-events: none; }
 
-/* 1. Intro « Ton assistant IA. », puis Zvi saute dessus : scène collée en haut pendant le défilement (titre rempli lentement, demande de Damien). */
-.zs-intro { position: relative; height: 260vh; }
-.zs-scene { --titre: clamp(36px, 10vw, 150px); position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-.zs-groupe { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
-.zs-intro.vu .zs-groupe { opacity: 1; }
-.zs-titre { position: absolute; top: 50%; left: 50%; margin: 0; padding-block: .15em; white-space: nowrap; transform: translate(-50%, -50%);
-  font-size: var(--titre) !important; line-height: 1 !important; }
-.zs-zvi { position: absolute; left: 0; top: 0; width: 0; height: 0; } /* un point : les pieds de Zvi */
+/* 1. La scène reste collée pendant que la piste défile. */
+.zs-piste { position: relative; height: 720vh; }
+.zs-scene { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.zs-scene > .zs-mer { z-index: 3; }
+.fz .zs-titre { position: absolute; left: 0; right: 0; top: 34%; margin: 0; text-align: center; font-size: clamp(40px, 10vw, 150px); line-height: 1; white-space: nowrap; }
+.zs-travail { position: absolute; inset: 0; z-index: 2; visibility: hidden; }
+/* --u : la largeur d'une case du petit tableau, réduite pour tenir en largeur et en hauteur. */
+.zs-cadre { --u: min(244px, (100vw - 480px) / 4 - 12px, (100vh - 250px) / 2.13); position: absolute; left: 50%; top: calc(50% + 14px); width: min(1340px, 100vw - 64px); transform: translate(-50%, -50%);
+  display: grid; grid-template-columns: minmax(0, 1fr) calc(4 * var(--u) + 48px); gap: 56px; align-items: start; }
+.zs-phrase { margin: 0; font-family: var(--font-mona), sans-serif; font-size: clamp(24px, 2.5vw, 36px); font-weight: 500; line-height: 1.16; letter-spacing: -.035em; color: #6e6e73; }
+.zs-phrase span { color: #a6a6ac; } .zs-phrase span[data-dit] { color: #0a0a0a; }
+.zs-bilan { margin: 26px 0 0; font-size: 18px; font-weight: 500; color: #5c5c62; opacity: 0; }
+.zs-bilan[data-visible] { opacity: 1; }
+.zs-bento { display: grid; grid-template-columns: repeat(4, var(--u)); grid-auto-rows: calc(var(--u) * .662); gap: 16px; }
+.zs-bento div { border-radius: calc(var(--u) * .115); overflow: hidden; box-shadow: 0 14px 36px rgb(8 8 12 / .16); visibility: hidden; }
+.zs-bento img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.012); }
+.zs-w-cahier { grid-area: 1 / 1 / 3 / 3; } .zs-w-notes { grid-area: 1 / 3 / 3 / 4; } .zs-w-compte { grid-area: 1 / 4; } .zs-w-revisions { grid-area: 2 / 4; } .zs-w-taches { grid-area: 3 / 1 / 4 / 3; } .zs-w-vol { grid-area: 3 / 3 / 4 / 5; }
+.zs-zvi { position: absolute; left: 0; top: 0; z-index: 4; width: 0; height: 0; } /* un point : les pieds de Zvi */
 .zs-zvi > .zvi { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
-.zs-poussiere i { position: absolute; left: 0; bottom: 0; width: var(--px); height: var(--px); background: #3fb765; opacity: 0; animation: zs-poussiere .3s ease-out; }
-.zs-poussiere i:first-child { --vers: -9; } .zs-poussiere i:last-child { --vers: 8; }
-@keyframes zs-poussiere { from { opacity: 1; transform: translateX(calc(var(--px) * var(--vers) * .6)); } to { opacity: 0; transform: translate(calc(var(--px) * var(--vers)), calc(var(--px) * -1.5)); } }
-.zs-legende { position: absolute; left: 0; right: 0; top: calc(50% + var(--titre) / 2 + 32px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; text-align: center; opacity: 0; transition: opacity .4s ease; }
-.zs-legende[data-visible] { opacity: 1; }
-.zs-legende p { margin: 0; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -.03em; }
-.zs-legende span { font-size: 18px; color: #a8a8ae; }
+.zs-bulle { position: absolute; left: 44px; bottom: 36px; margin: 0; padding: 11px 16px; border-radius: 16px 16px 16px 4px; background: #0a0a0a; color: #fff; font-size: 17px; font-weight: 500; line-height: 1.25; white-space: nowrap; opacity: 0; }
+.zs-bulle[data-visible] { opacity: 1; }
 
-/* 2. Démo façon keynote : barres de progression, demande géante à gauche, un widget en grand à droite. */
-.zs-demo { max-width: 1240px; margin: 0 auto; padding: 40px 24px 120px; display: flex; flex-direction: column; gap: 48px; }
-.zs-barres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.zs-barres span { height: 4px; border-radius: 2px; background: #2a2a2e; overflow: hidden; }
-.zs-barres i { display: block; height: 100%; background: #fff; }
-.zs-keynote { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 28px; }
-.zs-gauche { display: flex; flex-direction: column; gap: 28px; }
-.zs-numero { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .04em; color: #8e8e94; }
-.zs-demande { margin: 0; min-height: 3.2em; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: clamp(32px, 4.2vw, 60px); line-height: 1.06; letter-spacing: -.045em; }
-.zs-curseur { display: inline-block; width: .07em; height: .85em; margin-left: .1em; vertical-align: -.05em; background: #fff; animation: zs-point 1s steps(1) infinite; }
-.zs-reponse { display: flex; align-items: center; gap: 16px; min-height: 64px; }
-.zs-reponse p { margin: 0; font-size: clamp(20px, 2vw, 28px); font-weight: 500; letter-spacing: -.02em; color: #d6d6da; }
-.zs-points i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #8a8a8f; animation: zs-point 1s infinite; }
-.zs-points i:nth-child(2) { animation-delay: .15s; } .zs-points i:nth-child(3) { animation-delay: .3s; }
-.zs-pop, .zs-neuf { animation: zs-pop .35s cubic-bezier(.2, .9, .25, 1) both; }
+/* 2. Six autres phrases, chacune avec sa petite mer. */
+.zs-suite { max-width: 1248px; margin: 0 auto; padding: 120px 24px 0; }
+.zs-suite > p { margin: 18px 0 0; max-width: 34em; font-size: 20px; line-height: 1.45; color: var(--muted); }
+.zs-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 56px 0 0; padding: 0; list-style: none; }
+.zs-cartes li { position: relative; display: flex; flex-direction: column; min-height: 380px; border-radius: 24px; overflow: hidden; background: #f5f5f7; }
+.zs-cartes h3 { padding: 28px 28px 0; font-family: var(--font-mona), sans-serif; font-size: 27px; font-weight: 500; line-height: 1.14; letter-spacing: -.035em; text-wrap: balance; }
+.zs-cartes li > p { margin: 12px 0 0; padding: 0 28px; font-size: 16px; line-height: 1.45; color: #5c5c62; }
+.zs-petite { position: relative; flex: 1; min-height: 190px; margin-top: auto; overflow: hidden; }
+.zs-petite > span { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.zs-petite .zvi { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
 
-.zs-carte { position: relative; min-height: 560px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 32px; background: #fff; color: #0a0a0a; transition: box-shadow .35s ease; }
-.zs-hl { box-shadow: 0 0 0 4px #000, 0 0 0 6px #fff, 0 40px 120px rgb(255 255 255 / .2); }
-.zs-carte-tete { display: flex; justify-content: space-between; align-items: baseline; }
-.zs-carte-tete b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
-.zs-carte-tete span, .zs-quand { font-size: 14px; color: #6b6b70; }
-.zs-ligne { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; background: #f5f5f7; font-size: 18px; }
-.zs-hl .zs-ligne.zs-neuf { background: #ececf0; }
-.zs-l-texte { flex: 1; min-width: 0; }
-.zs-case { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 6px; border: 2px solid #b8b8be; }
-.zs-fait .zs-case { border-color: #0a0a0a; background: #0a0a0a; }
-.zs-fait .zs-l-texte { color: #8e8e94; text-decoration: line-through; }
-.zs-heure { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; }
-.zs-heure small { font-size: 13px; color: #6b6b70; }
-.zs-heure b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.zs-trait { width: 4px; align-self: stretch; border-radius: 2px; background: #0a0a0a; }
-.zs-minuteur { position: relative; flex: 1; display: grid; place-items: center; }
-.zs-minuteur svg { width: min(300px, 70%); aspect-ratio: 1; transform: rotate(-90deg); fill: none; stroke-width: 5; }
-.zs-minuteur circle:first-child { stroke: #ececee; }
-.zs-minuteur circle:last-child { stroke: #0a0a0a; stroke-linecap: round; stroke-dasharray: 276.5; transition: stroke-dashoffset .6s linear; }
-.zs-minuteur span { position: absolute; font-size: clamp(40px, 4.4vw, 64px); font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.zs-note { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; background: #f2f2f5; }
-.zs-note b { font-size: 20px; font-weight: 600; }
-.zs-trace { position: relative; display: block; height: 10px; margin-top: 46px; } /* la place de Zvi debout sur la ligne */
-.zs-trace > i { display: block; height: 100%; border-radius: 3px; background: #cfcfd6; transform-origin: 0 0; }
-/* Les personnages dans la démo : pieds en bas de leur boîte, dessinés par-dessus le widget. */
-.zs-acteur { position: absolute; z-index: 1; pointer-events: none; }
-.zs-chien { left: calc(100% - 2px); bottom: 0; }
-.zs-chat { bottom: 100%; }
-.zs-plume { bottom: 100%; }
-.zs-bassin { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.zs-vagues { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; }
-.zs-vagues i { flex: 1; background: #a5dcff; } .zs-vagues i:nth-child(even) { background: #8fd0ff; }
-.zs-goutte { position: absolute; bottom: 20px; background: #6fb7ff; }
-.zs-vide { margin: auto 0; font-size: 18px; color: #8e8e94; text-align: center; }
+/* 3. Les quatre Zvi sur la même mer. */
+.zs-equipe { padding-top: 160px; text-align: center; }
+.zs-bonjour { min-height: 1.45em; margin: 18px 0 0; font-size: 20px; line-height: 1.45; color: var(--muted); }
+.zs-large { position: relative; height: 460px; overflow: hidden; }
+.zs-choix { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: inherit; font: 500 17px/1 var(--font-inter), system-ui, sans-serif; }
+.zs-choix .zvi { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
+/* Toute la zone autour du personnage se touche, pas seulement ses pixels. */
+.zs-choix::before { content: ""; position: absolute; left: -75px; bottom: -64px; width: 150px; height: 210px; border-radius: 20px; cursor: pointer; }
+.zs-choix > span:last-child { position: absolute; left: 0; top: 20px; translate: -50% 0; padding: 10px 16px; border-radius: 99px; background: #fff; color: #0a0a0a; pointer-events: none; }
+.zs-choix[aria-pressed="true"] > span:last-child { background: #0a0a0a; color: #fff; }
+.fz .zs-choix:focus-visible { outline: none; } .zs-choix:focus-visible::before { outline: 2px solid #0a0a0a; outline-offset: 2px; }
+.zs-offre { margin: 28px 0 0; padding: 0 24px; font-size: 15px; line-height: 1.5; color: #6e6e73; }
 
-.zs-commandes { display: flex; align-items: center; gap: 4px; }
-.zs-chap { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.zs-chap span { width: 6px; height: 6px; border-radius: 3px; background: #4a4a50; transition: width .3s ease, background .3s ease; }
-.zs-chap[aria-current] span { width: 28px; background: #fff; }
-.zs-lecture { min-height: 44px; margin-right: 4px; padding: 0 18px; border: 1px solid #333; border-radius: 999px; background: #111; color: #fff; font: 500 14px var(--font-inter), system-ui, sans-serif; cursor: pointer; }
-.zs-chap:focus-visible, .zs-lecture:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@keyframes zs-pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-@keyframes zs-point { 50% { opacity: .25; } }
-
-/* 3. Ce que Zvi fait. */
-.zs-capacites { max-width: 1200px; margin: 0 auto; padding: 40px 24px 160px; display: flex; flex-direction: column; gap: 40px; }
-.zs-cap-tete { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
-.zs-cap-tete p { margin: 0; font-size: 18px; line-height: 1.5; color: var(--zs-gris); }
-.zs-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 76px 14px; margin: 0; padding: 60px 0 0; list-style: none; }
-.zs-cartes li { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px; border-radius: 22px; background: var(--zs-carte); border: 1px solid var(--zs-ligne); transition: border-color .3s ease, background .3s ease; }
-.zs-cartes li[data-actif] { border-color: #fff; background: #1a1a1d; }
-.zs-surgit { position: absolute; right: 44px; bottom: 100%; clip-path: inset(-60px -60px 0); pointer-events: none; } /* coupé au bord de la carte : il sort de derrière */
-.zs-surgit > span { display: block; transform: translateY(125%); transition: transform .45s cubic-bezier(.2, .9, .25, 1); }
-.zs-surgit.vu > span { transform: none; }
-.zs-cartes h3 { margin: 6px 0 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
-.zs-cartes p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--zs-gris); }
-.zs-mails { margin: 0; font-size: 14px; color: #8e8e94; }
-
-@media (max-width: 1439px) { .zs-keynote { padding-right: 44px; } } /* la place du chien, à droite du widget */
-@media (max-width: 899px) { .zs-keynote { grid-template-columns: 1fr; gap: 48px; } }
-@media (max-width: 599px) {
-  .zs-demo { padding: 24px 16px 80px; gap: 32px; }
-  .zs-demande { min-height: 4.3em; }
-  .zs-keynote { margin-top: 0; padding-right: 0; }
-  .zs-carte { min-height: 380px; padding: 22px; border-radius: 24px; }
-  .zs-carte-0 { padding-right: 46px; }
-  .zs-trace { height: 8px; margin-top: 22px; }
-  .zs-ligne { padding: 13px 14px; font-size: 16px; }
-  .zs-capacites { padding: 24px 16px 96px; }
-  .zs-cartes { grid-template-columns: 1fr; row-gap: 58px; padding-top: 44px; }
+@media (max-width: 899px) {
+  .zs-cadre { --u: calc((100vw - 56px) / 4); display: block; top: 84px; width: calc(100vw - 32px); transform: translateX(-50%); }
+  .zs-phrase { font-size: 25px; } .zs-bilan { margin-top: 14px; font-size: 16px; }
+  .zs-bento { gap: 8px; margin-top: 20px; } .zs-bento div { box-shadow: 0 4px 12px rgb(8 8 12 / .16); }
+  .zs-bulle { left: 30px; font-size: 15px; }
+  .zs-suite { padding: 72px 16px 0; }
+  .zs-suite > p, .zs-bonjour { font-size: 18px; }
+  .zs-cartes { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); margin-top: 36px; }
+  .zs-cartes li { min-height: 320px; } .zs-cartes h3 { padding: 24px 22px 0; font-size: 24px; } .zs-cartes li > p { padding: 0 22px; }
+  .zs-equipe { padding-top: 96px; } .zs-large { height: 340px; }
+  .zs-choix { font-size: 14px; } .zs-choix::before { left: -44px; bottom: -50px; width: 88px; height: 140px; } .zs-choix > span:last-child { top: 14px; padding: 9px 12px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .zs-intro { height: auto; }
-  .zs-scene { position: relative; }
-  .zs-pop, .zs-neuf, .zs-poussiere i { animation: none; }
-  .zs-groupe, .zs-surgit > span { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .zs-phrase span { transition: color .3s; } .zs-bilan { transition: opacity .4s; } .zs-bulle { transition: opacity .2s; }
+  .zs-choix > span:last-child { transition: background .3s, color .3s; }
+}
+@media (prefers-reduced-motion: reduce) { /* pas de défilement bloqué : le titre, la phrase et les six widgets d'un coup */
+  .zs-piste, .zs-scene { height: auto; } .zs-scene { position: relative; min-height: 900px; }
+  .fz .zs-titre { top: 40px; font-size: clamp(36px, 5vw, 62px); } .zs-cadre { top: 50%; }
+  .zs-zvi { display: none; }
+  @media (max-width: 899px) { .zs-cadre { top: 120px; } .zs-scene { min-height: 720px; } }
 }
