@@ -41,7 +41,10 @@
   // Ma note. Une fiche Notion passe avant elle (FACES.notes, vraie).
   const texteNotes = ctx => String(ctx.peer('notes')?.text ?? '');
   const OR = '#e2a22e', GRIS = ['#c4c4c1', '#a9a9a6', '#8a8a87', '#6c6c69'];
-  const B = '#5b9cf5', V = '#6ee07a';
+  // L'accent choisi dans Personnaliser (--ev, posé par dashboard.html), et deux teintes plus douces quand un dessin en demande plusieurs.
+  const V = 'var(--ev)', B = V, TEINTES = [V, 'color-mix(in srgb,var(--ev) 72%,transparent)', 'color-mix(in srgb,var(--ev) 48%,transparent)'];
+  // Pixel : l'ambre et ses nuances suivent l'accent.
+  const AMBRES = { '#e2a22e': V, '#f0b440': 'color-mix(in srgb,var(--ev) 82%,white)', '#efb949': 'color-mix(in srgb,var(--ev) 80%,white)', '#efc77a': 'color-mix(in srgb,var(--ev) 60%,white)' };
   const div = (cls, text) => Object.assign(document.createElement('div'), { className: cls, textContent: text ?? '' });
   const svg = (w, h, markup) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('aria-hidden', 'true'); s.innerHTML = markup; return s; };
   // Pixel : une grille de cases de 5 px (4 px pleins), calée sur la taille réelle de la face.
@@ -52,7 +55,7 @@
     const cases = new Map(), groupes = new Map(), t0 = Date.now() % 3200;
     draw((x, y, f) => { x = Math.round(x); y = Math.round(y); const c = `${x},${y}`; cases.delete(c); cases.set(c, [x, y, f]); }, Math.floor(w / 5), Math.floor(h / 5));
     for (const [x, y, f] of cases.values()) { const g = f === OR ? Math.floor(((x * 90 + y * 40) % 3200 + 3200) % 3200 / 200) : f; groupes.set(g, `${groupes.get(g) ?? ''}M${x * 5} ${y * 5}h4v4h-4z`); }
-    return svg(w, h, [...groupes].map(([g, d]) => (typeof g === 'number' ? `<path class="t-or" fill="${OR}" style="animation-delay:${-(t0 + 3200 - g * 200) % 3200}ms" d="${d}"/>` : `<path fill="${g}" d="${d}"/>`)).join(''));
+    return svg(w, h, [...groupes].map(([g, d]) => (typeof g === 'number' ? `<path class="t-or" fill="${V}" style="animation-delay:${-(t0 + 3200 - g * 200) % 3200}ms" d="${d}"/>` : `<path fill="${AMBRES[g] ?? g}" d="${d}"/>`)).join(''));
   };
   const anneauPx = (put, cx, cy, r, part, on, off) => { for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const d = Math.hypot(x - cx, y - cy); if (d > r - 1.6 && d <= r) { const a = (Math.atan2(x - cx, -(y - cy)) + 2 * Math.PI) % (2 * Math.PI); put(x, y, a < 2 * Math.PI * part ? on : off); } } };
   let fid = 0;
@@ -106,7 +109,12 @@
         },
         pixel: s => [px(...S, put => { anneauPx(put, 16, 12, 8.5, s.part, OR, GRIS[0]); for (let i = -1; i <= 1; i++) put(16 + i, 12, GRIS[3]); put(16, 11, GRIS[3]); put(16, 10, GRIS[3]); }), big(s.temps), tag('Focus', `/${s.dur}`)],
         glow: (s, w, h) => { const r = Math.min(w, h) * .3, cx = w / 2, cy = h / 2 - 6; return [svg(w, h, anneau(cx, cy, r, 10, s.part, '#c8ff4c', '#d8ff7a')), div('t-lab', 'Focus'), div('t-mid', s.temps), bouton(s.label, () => s.go?.click())]; },
-        minimal: (s, w, h) => { const r = Math.min(w, h) * .3, cx = w / 2, cy = h / 2 - 6; return [div('t-ttl', 'Focus'), svg(w, h, rond(cx, cy, r, s.part, V)), Object.assign(div('t-bubble', s.temps), { style: `left:${cx - 34}px;top:${cy - 34}px` }), bouton(s.label, () => s.go?.click())]; },
+        // Carte basse : l'anneau se range en haut à droite et le bouton en bas à gauche, pour ne pas se toucher.
+        minimal: (s, w, h) => {
+          const bas = h < 230, r = bas ? 43 : Math.min(w, h) * .3, cx = bas ? w - 60 : w / 2, cy = bas ? 62 : h / 2 - 6, go = bouton(s.label, () => s.go?.click());
+          if (bas) go.style.cssText = 'left:18px;transform:none';
+          return [div('t-ttl', 'Focus'), svg(w, h, rond(cx, cy, r, s.part, V)), Object.assign(div('t-bubble', s.temps), { style: `left:${cx - 34}px;top:${cy - 34}px` }), go];
+        },
       };
     },
     compte(ctx) {
@@ -159,7 +167,7 @@
             b.ariaLabel = `Cocher « ${t.text} »`;
             liste.append(b);
           }
-          return [px(...L, put => anneauPx(put, 12, 12, 8.5, s.total ? s.faites / s.total : 0, OR, GRIS[0])), big(`${s.faites}/${s.total}`, 'left:34px;bottom:62px;font-size:22px'), liste, tag('Tâches', `${s.total - s.faites} à faire`)];
+          return [px(...L, put => anneauPx(put, 12, 12, 8.5, s.total ? s.faites / s.total : 0, OR, GRIS[0])), big(`${s.faites}/${s.total}`, 'left:20px;width:80px;text-align:center;bottom:auto;top:50px;font-size:20px'), liste, tag('Tâches', `${s.total - s.faites} à faire`)];
         },
       };
     },
@@ -249,7 +257,7 @@
         etat: () => ({ sons: SONS.map(([n]) => { const i = [...(pastilles()?.querySelectorAll('button') ?? [])].find(b => b.ariaLabel === NOMS[n]); return { n, i, on: i?.getAttribute('aria-pressed') === 'true' }; }) }),
         pixel: s => {
           const nb = s.sons.filter(x => x.on).length;
-          const tuiles = s.sons.map((x, k) => { const b = bouton('', () => x.i?.click(), 't-son'); b.style.left = `${20 + k * 65}px`; b.setAttribute('aria-pressed', String(x.on)); b.ariaLabel = x.n; b.append(icone(x.n, x.on ? OR : GRIS[2]), div('', x.n.toUpperCase())); return b; });
+          const tuiles = s.sons.map((x, k) => { const b = bouton('', () => x.i?.click(), 't-son'); b.style.left = `${20 + k * 65}px`; b.setAttribute('aria-pressed', String(x.on)); b.ariaLabel = x.n; b.append(icone(x.n, x.on ? V : GRIS[2]), div('', x.n.toUpperCase())); return b; });
           return [px(...L, put => s.sons.forEach((x, k) => { const X = 4 + k * 13; cadre(put, X, 3, 10, 10, x.on ? OR : GRIS[1]); if (x.on) for (let c = 0; c < 3; c++) for (let j = 0; j < 2 + ((c * 7 + k) % 3); j++) put(X + 3 + c * 2, 18 - j, OR); })),
             ...tuiles, tag('Ambiance', nb ? `${nb} son${nb > 1 ? 's' : ''}` : 'silence')];
         },
@@ -272,7 +280,7 @@
           const pct = s && s.pages ? Math.round((s.page / s.pages) * 100) : 0;
           return [px(...L, put => { for (let i = 0; i < 16; i++) for (let j = 0; j < 24; j++) put(4 + i, 3 + j, !s ? (i === 0 || i === 15 || j === 0 || j === 23 ? GRIS[1] : null) : i < 2 ? GRIS[3] : i === 15 || j === 0 || j === 23 ? GRIS[2] : '#f2f2f0'); if (s) for (let i = 5; i < 17; i++) { put(i, 7, GRIS[3]); if (i < 14) put(i, 9, GRIS[3]); } for (let x = 26; x < 66; x++) put(x, 14, x < 26 + 40 * pct / 100 ? OR : GRIS[0]); }),
             ...(s ? [mono(court(s.titre.replace(/^(Le|La|Les|L’|L')\s*/i, ''), 22), 'left:130px;top:20px;font-size:13px'), mono(`${court(s.auteur.split(' ').at(-1).toUpperCase(), 12)} · P. ${s.page}/${s.pages}`, 'left:130px;top:40px;font-size:9px;color:#555'),
-              ...(s.q ? [mono(`« ${court(s.q, 26)} »`, 'left:130px;top:92px;font-size:10px;font-style:italic')] : []), big(`${pct}%`, 'left:130px'), tag('Lecture', 'en cours')]
+              ...(s.q ? [mono(`« ${court(s.q, 26)} »`, 'left:130px;top:92px;font-size:10px;font-style:italic')] : []), big(`${pct}%`, 'left:130px;bottom:auto;top:112px;font-size:26px'), tag('Lecture', 'en cours')]
               : [mono('Aucun livre', 'left:130px;top:20px;font-size:13px'), bouton('Ajouter ▸', () => ctx.open()), tag('Lecture', 'à choisir')])];
         },
       };
@@ -363,7 +371,7 @@
       return [svg(w, h, `${h > 260 ? livres : ''}<line x1="16" y1="${base + 4}" x2="${w - 16}" y2="${base + 4}" stroke="rgb(255 255 255/.4)" stroke-width="2" stroke-linecap="round"/>`),
         g('t-labl', s.vide ? 'Cours' : `Cours · ${court(s.meta || 'en cours', 20)}`, 'color:#8ff5e4'),
         g('', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;bottom:70px;font:700 22px var(--sans);letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
-        g('', s.vide ? 'PDF, Word, Excel ou photo' : 'Reprends où tu t’es arrêté', 'left:20px;bottom:50px;font:400 13px var(--sans);opacity:.75'), go];
+        g('', s.vide ? 'PDF, Word, Excel ou photo' : 'Reprends où tu t’es arrêté', 'left:20px;right:130px;bottom:50px;font:400 13px var(--sans);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'), go];
     },
     taches: (s, w, h, ctx) => {
       const r = Math.min(44, h * .27), cx = 20 + r + 12, cy = h / 2;
@@ -506,7 +514,7 @@
     },
   };
   // Minimal Dark (maquette study.html) : carte noire, une couleur par face (vert = focus, bleu = tâches, rose = échéances), bulle blanche pour le chiffre.
-  const R = '#f0647e', NOIR = '#0d0d0e';
+  const R = V, NOIR = '#0d0d0e';
   const bulle = (txt, sous, style) => { const b = g('t-bubble', txt, style); if (sous) b.append(el('span', 'font:700 9px var(--sans);letter-spacing:.08em', sous)); return b; };
   const ttl = t => div('t-ttl', t);
   const k = (t, style) => g('t-k', t, style);
@@ -514,8 +522,8 @@
     compte: (s, w, h, ctx) => {
       if (!s) return [ttl('Compte à rebours'), k('aucune date', 'left:22px;top:46px'), ajouter(ctx)];
       const p = 1 - Math.min(60, s.jours) / 60, cx = w - 18, cy = h + 2, r = h * .55, a = (180 + 90 * Math.max(.06, p)) * Math.PI / 180;
-      return [ttl(court(s.titre, 14)), k(s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:22px;top:46px'),
-        svg(w, h, `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="rgb(255 255 255/.06)" stroke-width="16" stroke-linecap="round"/><path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}" fill="none" stroke="${R}" stroke-width="16" stroke-linecap="round"/><circle cx="${cx + Math.cos(a) * r}" cy="${cy + Math.sin(a) * r}" r="8" fill="#ffa3b4"/>`),
+      return [ttl(court(s.titre, w > 300 ? 32 : 14)), k(s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:22px;top:46px'),
+        svg(w, h, `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx} ${cy - r}" fill="none" stroke="rgb(255 255 255/.06)" stroke-width="16" stroke-linecap="round"/><path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}" fill="none" stroke="${R}" stroke-width="16" stroke-linecap="round"/><circle cx="${cx + Math.cos(a) * r}" cy="${cy + Math.sin(a) * r}" r="8" fill="color-mix(in srgb,var(--ev) 70%,white)"/>`),
         bulle(String(s.jours), s.jours > 1 ? 'JOURS' : 'JOUR', 'right:16px;bottom:16px;width:70px;height:70px;flex-direction:column;font-size:24px')];
     },
     cahier: (s, w, h, ctx) => {
@@ -548,7 +556,7 @@
     habitudes: (s, w, h, ctx) => {
       if (!s.l.length) return [ttl('Habitudes'), k('Une habitude par jour', 'left:22px;top:48px'), ajouter(ctx)];
       const grille = g('', '', 'left:22px;top:62px;display:grid;grid-template-columns:76px repeat(7,22px) 30px;column-gap:7px;row-gap:14px;align-items:center;font:400 14px var(--sans)');
-      s.l.forEach((x, n) => { grille.append(el('span', 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.nom)); x.faits.forEach((f, d) => grille.append(el('i', `width:22px;height:22px;border-radius:11px;background:${f ? [V, B][n] : '#232326'}${d === 6 ? ';box-shadow:0 0 0 2px #0d0d0e,0 0 0 4px #fff' : ''}`))); grille.append(el('span', 'text-align:right;font-weight:700', x.serie ? `${x.serie} j` : '—')); });
+      s.l.forEach((x, n) => { grille.append(el('span', 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.nom)); x.faits.forEach((f, d) => grille.append(el('i', `width:22px;height:22px;border-radius:11px;background:${f ? TEINTES[n * 2] : '#232326'}${d === 6 ? ';box-shadow:0 0 0 2px #0d0d0e,0 0 0 4px #fff' : ''}`))); grille.append(el('span', 'text-align:right;font-weight:700', x.serie ? `${x.serie} j` : '—')); });
       return [ttl('Habitudes'), grille];
     },
     notes: (s, w, h, ctx) => {
@@ -575,7 +583,7 @@
     guide: s => {
       const rang = g('', '', 'left:22px;right:22px;top:62px;display:flex;align-items:center');
       for (let i = 1; i <= s.n; i++) {
-        const fait = i < s.k, ici = i === s.k, o = el('span', `flex:none;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;${fait ? 'background:#fff' : ici ? `background:${V};box-shadow:0 0 0 4px rgb(110 224 122/.25)` : 'box-shadow:inset 0 0 0 2px #3a3a3e'}`);
+        const fait = i < s.k, ici = i === s.k, o = el('span', `flex:none;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;${fait ? 'background:#fff' : ici ? `background:${V};box-shadow:0 0 0 4px color-mix(in srgb,var(--ev) 25%,transparent)` : 'box-shadow:inset 0 0 0 2px #3a3a3e'}`);
         if (fait) o.append(Object.assign(svg(14, 14, `<path d="M3 7.5l3 3 5.5-6.5" fill="none" stroke="${NOIR}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`), { style: 'width:13px;height:13px' }));
         rang.append(o);
         if (i < s.n) rang.append(el('span', `flex:1;height:3px;background:${fait ? '#fff' : '#232326'}`));
@@ -594,10 +602,9 @@
     },
     ambiance: s => {
       const rang = g('', '', 'left:22px;right:22px;top:62px;display:flex;justify-content:space-between');
-      let n = 0;
       for (const x of s.sons) {
         const b = bouton('', () => x.i?.click(), 't-gson t-mson'); b.ariaLabel = x.n; b.setAttribute('aria-pressed', String(x.on));
-        const rond = el('span', x.on ? `background:${[B, V, R][n++ % 3]}` : ''); rond.append(icone(x.n, x.on ? NOIR : '#8e8e93'));
+        const rond = el('span', x.on ? `background:${TEINTES[0]}` : ''); rond.append(icone(x.n, x.on ? 'var(--sur-ev)' : '#8e8e93'));
         b.append(rond, el('span', '', x.n)); rang.append(b);
       }
       return [ttl('Ambiance sonore'), rang];
@@ -693,11 +700,11 @@
   // Reprend le dessin de la V1 avec le titre façon EV.
   const v1 = (type, i, t) => (s, w, h, ctx) => MINI[type](s, w, h, ctx).map(n => (n.classList?.contains('t-ttl') ? lab(i, t) : n));
   const EV = {
-    minuteur: (s, w, h) => [lab('timer', 'Focus'), gros(s.temps, '', w < 200 ? 'font-size:40px' : ''), caps(remplir(5, s.part), '', 'left:18px;right:18px;bottom:18px;height:44px'), (b => { b.dataset.etat = /Pause/.test(s.label) ? 'pause' : 'go'; return b; })(bouton(s.label, () => s.go?.click(), 't-go e-go'))],
+    minuteur: (s, w, h) => [lab('timer', 'Focus'), gros(s.temps, '', w < 200 ? 'font-size:34px' : ''), caps(remplir(5, s.part), '', 'left:18px;right:18px;bottom:18px;height:44px'), (b => { b.dataset.etat = /Pause/.test(s.label) ? 'pause' : 'go'; return b; })(bouton(s.label, () => s.go?.click(), 't-go e-go'))],
     compte: (s, w, h, ctx) => {
       if (!s) return [lab('flag', 'Compte à rebours'), g('t-k', 'aucune date', 'left:20px;top:52px'), ajouter(ctx)];
       const p = Math.min(60, s.jours) / 60;
-      return [lab('flag', court(s.titre, 14)), gros(s.jours, 'j'), g('t-k', s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:20px;top:94px'), caps(remplir(6, 1 - p), ton(p), 'left:18px;right:18px;bottom:18px;height:30px')];
+      return [lab('flag', court(s.titre, w > 300 ? 32 : 14)), gros(s.jours, 'j'), g('t-k', s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:20px;top:94px'), caps(remplir(6, 1 - p), ton(p), 'left:18px;right:18px;bottom:18px;height:30px')];
     },
     vol: (s, w, h) => [svg(w, h, `<g stroke="#232428" stroke-width="10" stroke-linecap="round" fill="none"><path d="M${w * .54} -10V${h + 10}M${w * .71} -10V${h + 10}M${w * .88} -10V${h + 10}M${w * .43} ${h * .24}H${w + 10}M${w * .43} ${h * .6}H${w + 10}M${w * .43} ${h * .9}H${w + 10}"/></g><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:var(--ev)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="blur(3px)"/><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:color-mix(in srgb,var(--ev) 55%,#fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M${w * .71} ${h * .7}l-9 16 9-5 9 5z" fill="#fff"/>`),
       lab('plane', 'Vol de focus'), gros(s.route.code, '', 'font-size:40px'), g('t-k', `depuis Paris · RZ ${100 + s.dur}`, 'left:20px;top:100px'), g('e-pied', `${s.dur} min`, 'left:20px;bottom:16px')],
@@ -823,6 +830,20 @@
     return { etat, clic: () => ctx.open?.(), pixel: dessin, glow: dessin, minimal: dessin };
   };
 
+  // Une carte plus petite que le dessin prévu : on dessine à la taille minimale, puis on réduit le tout d'un bloc.
+  // Textes, boutons et formes gardent leurs places : rien ne se chevauche, quelle que soit la taille (Damien, 24 déc. 2026).
+  const cadrer = (node, [mw, mh]) => {
+    node.style.cssText = '';
+    const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
+    if (!w || !h) return null;
+    const k = Math.min(1, w / mw, h / mh);
+    if (k === 1) return [w, h];
+    const W = Math.round(w / k), H = Math.round(h / k);
+    node.style.cssText = `inset:0 auto auto 0;width:${W}px;height:${H}px;transform:scale(${w / W},${h / H});transform-origin:0 0;border-radius:${parseFloat(getComputedStyle(node).borderTopLeftRadius) / k}px`;
+    return [W, H];
+  };
+  const MIN_BONJOUR = [300, 170], MIN_CARTE = [165, 165];
+
   // Bonjour n'est pas un widget monté : le dashboard le passe en carte de la grille en Pixel, et cette face le dessine.
   // Tout vient de la bannière elle-même (prénom, date, bilan) ; l'heure suit l'horloge.
   let bonjourStop;
@@ -839,10 +860,11 @@
       const taches = /(\d+) tâches? à faire/.exec(bilan)?.[1];
       const date = now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase();
       germe = 7;
+      const place = cadrer(node, MIN_BONJOUR);
+      if (!place) return;
+      const [w, h] = place;
       if (theme() === 'glow') {
         // Glow : le soleil suit l'heure sur un arc (6 h à gauche, 22 h à droite).
-        const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
-        if (!w || !h) return;
         const t = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16)), u = 1 - t;
         const [x0, y0, x1, y1, x2, y2] = [14, h * .67, w / 2, h * .24, w - 14, h * .67];
         const sx = u * u * x0 + 2 * u * t * x1 + t * t * x2, sy = u * u * y0 + 2 * u * t * y1 + t * t * y2;
@@ -854,8 +876,6 @@
       }
       if (theme() === 'minimal') {
         // Minimal Dark V2 : l'heure en grand, les tâches du jour, et une capsule par heure de la journée (6 h à 22 h) qui se remplit.
-        const { offsetWidth: w, offsetHeight: h } = node;
-        if (!w || !h) return;
         const part = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16));
         return node.replaceChildren(lab('sun', date.charAt(0) + date.slice(1).toLowerCase()), gros(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })),
           stat(taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : 'Rien', "à faire aujourd'hui"),
@@ -863,8 +883,6 @@
       }
       if (dessinDe(theme()) === 'minimal') {
         // Minimal Dark : la date, les tâches (bleu) et le focus du jour (vert) ; les arcs suivent la journée écoulée et le focus (2 h = arc plein).
-        const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
-        if (!w || !h) return;
         const focus = /· ([^·]+) de focus/.exec(bilan)?.[1];
         const fm = focus ? (+(/(\d+) h/.exec(focus)?.[1] ?? 0) * 60 + +(/(\d+) min/.exec(focus)?.[1] ?? 0)) : 0;
         const jourPart = Math.max(.04, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16)), focusPart = Math.max(.04, Math.min(1, fm / 120));
@@ -876,7 +894,7 @@
         const heure = div('t-bubble', now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
         heure.style.cssText = 'right:-4px;bottom:-8px;width:84px;height:84px;flex-direction:column;font-size:20px';
         heure.append(Object.assign(document.createElement('span'), { textContent: 'HEURE', style: 'font:700 9px var(--sans);letter-spacing:.08em' }));
-        node.replaceChildren(svg(w, h, arcM(112, jourPart, B, '#9cc2ff') + arcM(84, focusPart, V, '#a8f0b0')), Object.assign(div('t-ttl', date.charAt(0) + date.slice(1).toLowerCase()), {}), lignes, heure);
+        node.replaceChildren(svg(w, h, arcM(112, jourPart, V, 'color-mix(in srgb,var(--ev) 70%,white)') + arcM(84, focusPart, TEINTES[2], TEINTES[1])), Object.assign(div('t-ttl', date.charAt(0) + date.slice(1).toLowerCase()), {}), lignes, heure);
         return vitrer(node);
       }
       node.replaceChildren(px(...L, (put, Wc, H) => {
@@ -893,6 +911,7 @@
     obs.observe(document.getElementById('bonjour-bilan'), { childList: true, characterData: true, subtree: true });
     const taille = new ResizeObserver(() => dessiner());
     taille.observe(node);
+    taille.observe(banner);
     bonjourStop = () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); };
   };
 
@@ -926,7 +945,7 @@
     const tramer = (cle, source, x, y, L, H, lireCase) => {
       const c = Object.assign(document.createElement('canvas'), { width: L * 5, height: H * 5, className: 'q-brut q-trame' });
       c.style.cssText = `left:${x * 5}px;top:${y * 5}px;width:${L * 5}px;height:${H * 5}px`;
-      const poser = cases => { const g2 = c.getContext('2d'); cases.forEach((f, i) => { if (f) { g2.fillStyle = f; g2.fillRect(i % L * 5, Math.floor(i / L) * 5, 4, 4); } }); };
+      const poser = cases => { const g2 = c.getContext('2d'), ev = getComputedStyle(document.documentElement).getPropertyValue('--ev').trim() || OR; cases.forEach((f, i) => { if (f) { g2.fillStyle = f === OR ? ev : f; g2.fillRect(i % L * 5, Math.floor(i / L) * 5, 4, 4); } }); };
       const id = `${cle}|${L}|${H}`;
       if (cle && trames.has(id)) { poser(trames.get(id)); return c; }
       const lireImage = im => {
@@ -990,7 +1009,7 @@
           etat: () => {
             if (!ctx.body.querySelector('.q-auj')) return null;
             const demain = /^Demain/.test(ctx.body.querySelector('.choices [aria-pressed=true]')?.textContent ?? ''), now = new Date(), m = now.getHours() * 60 + now.getMinutes();
-            const l = [...liste('retard').map(x => ({ ...coche(x, R), type: 't' })), ...liste('taches').map(x => ({ ...coche(x, B), type: 't' })),
+            const l = [...liste('retard').map(x => ({ ...coche(x, '#f0647e'), type: 't' })), ...liste('taches').map(x => ({ ...coche(x, B), type: 't' })),
               ...liste('agenda').map(x => { const h = x.querySelector('.q-when')?.textContent ?? '', [d, f] = h.split(' – '), fin = minutes(f ?? d); return { t: x.querySelector('.q-titre')?.textContent ?? '', h: d.replace(/ h 00$/, ' h').replace('Toute la journée', ''), ok: !demain && fin !== null && !/^Dès/.test(d) && fin < m, c: R, type: 'r' }; }),
               ...liste('habitudes').map(x => ({ ...coche(x, V), type: 'h' }))];
             const d = new Date(now); d.setDate(d.getDate() + demain);
@@ -1091,7 +1110,7 @@
           vide: v,
           pixel: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(s.nom, s.prix)],
           glow: (s, w, h) => { const y = h * .54, f = glowF(s, w, y, 34, w - 48, Math.max(20, Math.ceil(s.j * 1.15)), 68); return [svg(w, h, trait(`M20 ${y}H${w - 20}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 68, '#4a1a94'), ...f.dates.map(q => g('q-centre', String(q.n), `left:${q.x - 20}px;width:40px;top:${y + 32}px;font-size:12px;line-height:16px;color:#e6ccff`)), piedG(`${s.nom} · ${s.prix}`, '#e6ccff')]; },
-          pv: (s, w, h) => { const y = h * .53, { X, p } = frise(s, 24, w - 24, Math.max(12, Math.ceil(s.j * 1.6))), x = Math.max(44, X(s.j)); return [svg(w, h, trait(`M14 ${y}H${w - 14}`, 'rgba(255,255,255,.14)', 12) + p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${9 + 10 * q.q}" fill="${[B, V, R][i % 3]}" opacity=".85"/>`).join('')), ttl('Abonnements'), bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${x - 29}px;top:${y - 29}px;width:58px;height:58px;flex-direction:column;font-size:18px`), Object.assign(bas(court(s.nom, 16), s.prix), { className: 'q-bas q-mini' })]; },
+          pv: (s, w, h) => { const y = h * .53, { X, p } = frise(s, 24, w - 24, Math.max(12, Math.ceil(s.j * 1.6))), x = Math.max(44, X(s.j)); return [svg(w, h, trait(`M14 ${y}H${w - 14}`, 'rgba(255,255,255,.14)', 12) + p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${9 + 10 * q.q}" fill="${TEINTES[i % 3]}" opacity=".85"/>`).join('')), ttl('Abonnements'), bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${x - 29}px;top:${y - 29}px;width:58px;height:58px;flex-direction:column;font-size:18px`), Object.assign(bas(court(s.nom, 16), s.prix), { className: 'q-bas q-mini' })]; },
           pm: s => { const st = g('e-stat', '', ''), cal = g('q-cal', ''); st.append(el('span', '', court(s.nom, 9)), el('span', '', s.prix)); for (const d of cinqSemaines(s).slice(0, 21)) { const c = el('i', ''); c.className = `${d.un ? 'plein' : d.du ? 'du' : ''}${d.auj ? ' auj' : ''}`; cal.append(c); } return [lab('loop', 'Abonnements'), gros(s.j, 'j'), st, cal]; },
           pp: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(court(s.nom, 9), s.prix)],
           pg: (s, w, h) => { const y = h * .52, f = glowF(s, w, y, 14, w - 14, Math.max(12, Math.ceil(s.j * 1.6)), 64); return [svg(w, h, trait(`M0 ${y}H${w}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 64, '#4a1a94'), piedG(s.nom, '#e6ccff')]; },
@@ -1106,7 +1125,7 @@
             if (!s.un) return v.verre();
             const H = Math.max(20, Math.ceil(s.j * 1.15)), X = d => 40 + d / H * (w - 80), y = h * .66, p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1);
             let libre = X(s.j) + 44;
-            const dates = [], ronds = p.map((x, i) => { const cx = X(Q.ecart(s.auj, x.date)); if (cx >= libre) { dates.push(k(String(+x.date.slice(8)), `left:${cx - 20}px;width:40px;top:${y + 38}px;text-align:center`)); libre = cx + 20; } return `<circle cx="${cx}" cy="${y}" r="${12 + 16 * Math.sqrt(x.cents / max)}" fill="${[B, V, R][i % 3]}" opacity=".85"/>`; }).join('');
+            const dates = [], ronds = p.map((x, i) => { const cx = X(Q.ecart(s.auj, x.date)); if (cx >= libre) { dates.push(k(String(+x.date.slice(8)), `left:${cx - 20}px;width:40px;top:${y + 38}px;text-align:center`)); libre = cx + 20; } return `<circle cx="${cx}" cy="${y}" r="${12 + 16 * Math.sqrt(x.cents / max)}" fill="${TEINTES[i % 3]}" opacity=".85"/>`; }).join('');
             const b = bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${X(s.j) - 31}px;top:${y - 31}px;width:62px;height:62px;flex-direction:column;font-size:19px`);
             return [svg(w, h, trait(`M22 ${y}H${w - 22}`, 'rgba(255,255,255,.14)', 14) + (X(s.j) > 60 ? trait(`M22 ${y}H${X(s.j)}`, 'rgba(255,255,255,.3)', 14) : '') + ronds), ...titre('Abonnements', `${s.nom}, ${s.prix}`), b,
               k(s.j ? Q.dateCourte(s.un.next) : 'à confirmer', `left:${Math.max(4, X(s.j) - 50)}px;width:${X(s.j) < 54 ? 'auto' : '100px'};top:${y + 38}px;text-align:center;font-weight:700;color:#fff`), ...dates];
@@ -1124,7 +1143,7 @@
       repas: ctx => {
         let noms = null;
         const tirer = () => { let b = ctx.body.querySelector('.repas-roulette .primary'); if (!b) { vrai(ctx, /^Surprends-moi$/)?.click(); b = ctx.body.querySelector('.repas-roulette .primary'); } b?.click(); };
-        const rouleau = (s, h, serre) => { const d = g(`q-rouleau${serre ? ' serre' : ''}`, '', `top:${h > 300 ? h * .3 : serre ? 40 : 46}px`); d.append(el('span', '', s.avant), el('b', '', s.ici), el('span', '', s.apres)); return d; };
+        const rouleau = (s, h, serre) => { const d = g(`q-rouleau${serre ? ' serre' : ''}`, '', `top:${h > 300 ? h * .3 : serre ? 40 : 46}px`); d.append(el('span', '', s.avant), el('b', '', s.ici), ...(serre ? [] : [el('span', '', s.apres)])); return d; };
         const lancer = (s, t, cls) => { const b = bouton(s.tourne ? '…' : t, tirer, cls); b.disabled = s.tourne || !s.n; b.ariaLabel = 'Tirer une recette au sort'; return b; };
         const tirP = (s, w, h, petit) => { const o = h > 300 ? 90 : 0; return [px(w, h, (put, W) => { const y = 7 + o / 5; cadre(put, 2, y, W - 4, 10, GRIS[3]); bloc(put, 3, y + 4, 1, 2, OR); bloc(put, W - 4, y + 4, 1, 2, OR); }), g('t-mono q-ligne', s.avant, `top:${o + 13}px`), g('t-mono q-ligne q-ici', s.ici, `top:${o + 45}px;font-size:${petit ? '12px;left:25px;right:22px' : '19px'}`), ...(petit ? [] : [g('t-mono q-ligne', s.apres, `top:${o + 90}px`)])]; };
         const recettes = s => `${s.n.toLocaleString('fr-FR')} recettes`;
@@ -1397,18 +1416,101 @@
       FACES[type] = ctx => {
         const base = avant?.(ctx) ?? {}, neuf = fabrique(ctx);
         const mettre = (nom, moyen, petit) => (_, w, h) => {
-          const cle = w < 140 || h < 150 ? null : w < 250 ? petit : moyen, s = cle && (neuf.etat ?? base.etat)();
+          const cle = w < 250 ? petit : moyen, s = (neuf.etat ?? base.etat)();
           if (s && (neuf.si?.(s) ?? true)) {
             const l = neuf.vide && !(s.l ?? s).length ? neuf.vide[cle](w, h) : neuf[cle](s, w, h);
             if (cle === petit) for (const n of l) n.classList.add('q-p');
             return l;
           }
-          // Trop petite pour un dessin : celui d'avant. Widget pas encore chargé : son titre seul.
+          // Widget pas encore chargé : celui d'avant, sinon son titre seul.
           const ancien = base[nom] ?? (nom === 'ev' ? base.minimal : undefined);
-          return ancien && !(cle && neuf.etat) ? ancien(base.etat(), w, h) : [ttl(ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent ?? '')];
+          return ancien && !neuf.etat ? ancien(base.etat(), w, h) : [ttl(ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent ?? '')];
         };
-        return { ...base, etat: base.etat ?? (() => null), clic: neuf.clic ?? base.clic ?? (() => ctx.open?.()), minimal: mettre('minimal', 'verre', 'pv'), ev: mettre('ev', 'ev', 'pm'), pixel: mettre('pixel', 'pixel', 'pp'), glow: mettre('glow', 'glow', 'pg'), sansPetit: !avant };
+        return { ...base, etat: base.etat ?? (() => null), clic: neuf.clic ?? base.clic ?? (() => ctx.open?.()), minimal: mettre('minimal', 'verre', 'pv'), ev: mettre('ev', 'ev', 'pm'), pixel: mettre('pixel', 'pixel', 'pp'), glow: mettre('glow', 'glow', 'pg') };
       };
+    }
+  }
+
+  // Petites cartes des widgets dessinés en large (Damien, 24 déc. 2026) : un seul dessin compact, dans la matière de chaque thème.
+  // `[largeur, dessin]` : le dessin sert en dessous de cette largeur ; `sauf` : les thèmes dont le dessin tient déjà en petit.
+  {
+    const STYLE = {
+      minimal: { police: 'var(--sans)', gris: '#8e8e93', vide: '#232326', plein: V, rayon: 99, titre: t => Object.assign(ttl(t), { className: 't-ttl q-p' }) },
+      ev: { police: 'var(--sans)', gris: '#8d8e93', vide: '#26272b', plein: V, rayon: 99, titre: (t, i) => { const n = lab(i, t); n.classList.add('q-p'); return n; } },
+      pixel: { police: 'ui-monospace,Menlo,monospace', gris: '#555', vide: GRIS[0], plein: V, rayon: 0, titre: t => mono(t, 'left:16px;top:16px;font-size:13px') },
+      glow: { police: 'var(--sans)', gris: 'rgb(255 255 255/.8)', vide: 'rgb(255 255 255/.2)', plein: '#fff', rayon: 99, titre: t => g('t-labl q-p', t, 'opacity:.9') },
+    };
+    const coupe = ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    const gros = (T, t, px = 26) => g('', t, `left:18px;right:14px;top:42px;font:800 ${px}px/1.15 ${T.police};letter-spacing:-.03em${coupe}`);
+    const sous = (T, t, haut) => g('', t, `left:18px;right:14px;top:${haut}px;font:400 12px/16px ${T.police};color:${T.gris}${coupe}`);
+    const pied = (t, fn) => { const b = bouton(t, fn); b.style.cssText = 'left:auto;right:14px;top:auto;bottom:14px;transform:none'; return b; };
+    const COMPACT = {
+      compte: [200, (s, w, h, ctx, T) => [T.titre('Compte à rebours', 'flag'), sous(T, 'Aucune date', 44), pied('Ajouter', () => ctx.open())], { si: s => !s, sauf: ['ev', 'pixel'] }],
+      vol: [250, (s, w, h, ctx, T) => [T.titre('Vol de focus', 'plane'), gros(T, `PAR → ${s.route.code}`, 22), sous(T, `${s.dur} min · RZ ${100 + s.dur}`, 72), pied('Décoller', () => s.go?.click())], { sauf: ['ev'] }],
+      cahier: [300, (s, w, h, ctx, T) => [T.titre('Cours', 'book'), g('', s.vide ? 'Importe ton premier cours' : s.titre, `left:18px;right:14px;top:42px;font:700 15px/19px ${T.police};letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden`),
+        pied(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click())], { sauf: ['ev'] }],
+      semaine: [250, (s, w, h, ctx, T) => {
+        const max = Math.max(30, ...s.j), haut = h - 118, barres = g('', '', `left:18px;right:18px;bottom:18px;height:${haut}px;display:flex;gap:6px;align-items:flex-end`);
+        s.j.forEach((m, i) => barres.append(el('i', `flex:1;height:${Math.max(7, m / max * haut)}px;border-radius:${T.rayon}px;background:${i === s.auj && m ? T.plein : m ? `color-mix(in srgb,${T.plein} 45%,transparent)` : T.vide}`)));
+        return [T.titre('Temps de focus', 'bolt'), gros(T, hm(s.total)), sous(T, 'cette semaine', 74), barres];
+      }, { sauf: ['pixel'] }],
+      taches: [300, (s, w, h, ctx, T) => {
+        const liste = g(T === STYLE.pixel ? '' : 't-gliste', '', 'left:18px;right:12px;top:46px;display:flex;flex-direction:column;gap:4px');
+        for (const x of s.reste.slice(0, Math.floor((h - 50) / 30))) {
+          const b = bouton('', () => [...ctx.body.querySelectorAll('label')].find(l => l.textContent.trim() === x.text.trim())?.querySelector('input')?.click(), 't-tache');
+          b.append(document.createElement('i'), el('span', '', x.text)); b.ariaLabel = `Cocher « ${x.text} »`; liste.append(b);
+        }
+        if (!s.reste.length) liste.append(el('span', `font:400 12px/18px ${T.police};color:${T.gris}`, s.total ? 'Tout est fait' : 'Rien à faire pour l’instant'));
+        return [T.titre('Tâches', 'check'), ...(s.total ? [g('', `${s.faites}/${s.total}`, `right:16px;top:16px;font:700 14px/20px ${T.police}`)] : []), liste];
+      }],
+      habitudes: [360, (s, w, h, ctx, T) => {
+        const n = Math.max(3, Math.min(7, Math.floor((w - 112) / 28))), grille = g('', '', `left:18px;right:18px;top:58px;display:grid;grid-template-columns:minmax(0,1fr) repeat(${n},20px);gap:16px 8px;align-items:center;font:600 13px/20px ${T.police}`);
+        for (const x of s.l) { grille.append(el('span', coupe.slice(1), x.nom)); x.faits.slice(-n).forEach((f, d) => grille.append(el('i', `width:20px;height:20px;border-radius:${T.rayon}px;background:${f ? T.plein : T.vide}${d === n - 1 ? `;outline:1.5px solid ${T.gris};outline-offset:2px` : ''}`))); }
+        return [T.titre('Habitudes', 'check'), ...(s.l[0].serie ? [g('', `${s.l[0].serie} j`, `right:16px;top:16px;font:700 14px/20px ${T.police}`)] : []), grille];
+      }, { si: s => s.l.length }],
+      raccourcis: [270, (s, w, h, ctx, T) => {
+        const place = Math.floor((w - 36 + 12) / 64), rang = g('', '', `left:18px;top:52px;display:flex;gap:12px;font:500 11px ${T.police};color:${T.gris}`);
+        const tuile = (n, lettre, nom, fort) => { n.style.cssText = `width:52px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer`; n.append(el('span', `width:52px;height:52px;border-radius:${Math.min(T.rayon, 16)}px;display:flex;align-items:center;justify-content:center;font:800 20px ${T.police};${fort ? 'background:var(--ink);color:var(--paper)' : `background:${T.vide};color:var(--ink)`}`, lettre), el('span', `max-width:58px${coupe}`, nom)); return n; };
+        const liens = s.l.slice(0, Math.max(1, place - (s.l.length < place ? 1 : 0)));
+        liens.forEach((l, i) => { const a = Object.assign(document.createElement('a'), { href: l.url, target: '_blank', rel: 'noopener noreferrer' }); a.ariaLabel = l.label || l.url; rang.append(tuile(a, (l.label || l.url).trim()[0]?.toUpperCase() || '?', l.label || '', !i)); });
+        if (liens.length < place) { const b = bouton('', () => ctx.open(), ''); b.ariaLabel = 'Ajouter un raccourci'; rang.append(tuile(b, '+', 'Ajouter')); }
+        return [T.titre('Raccourcis', 'grid'), rang];
+      }],
+      respiration: [300, (s, w, h, ctx, T) => {
+        const cx = w - 62, cy = h - 60, c = T === STYLE.pixel
+          ? px(w, h, put => { const x0 = Math.round(cx / 5), y0 = Math.round(cy / 5); for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x, y); if (d <= 4.5) put(x0 + x, y0 + y, OR); else if (d > 7.6 && d <= 9) put(x0 + x, y0 + y, s.on ? OR : GRIS[1]); } })
+          : svg(w, h, [[44, .14], [33, .3], [21, 1]].map(([r, o]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${T.plein}" opacity="${o}"/>`).join(''));
+        return [c, T.titre('Respiration', 'wind'), gros(T, s.on ? s.mot || 'Respire' : 'Prêt ?', 24), g('', s.duree, `left:18px;bottom:16px;font:600 13px/18px ${T.police};color:${T.gris}`)];
+      }, { bas: 260 }],
+      ambiance: [346, (s, w, h, ctx, T) => {
+        const t = Math.min(52, Math.floor((w - 36 - 16) / 3), Math.floor((h - 72) / 2)), rang = g('', '', `left:18px;top:50px;display:grid;grid-template-columns:repeat(3,${t}px);gap:8px`);
+        for (const x of s.sons) { const b = bouton('', () => x.i?.click(), ''); b.ariaLabel = x.n; b.setAttribute('aria-pressed', String(x.on)); b.style.cssText = `width:${t}px;height:${t}px;padding:0;border:0;cursor:pointer;border-radius:${T.rayon}px;display:flex;align-items:center;justify-content:center;background:${x.on ? T.plein : T.vide}`; b.append(Object.assign(icone(x.n, x.on ? (T === STYLE.glow ? '#5b21b6' : 'var(--sur-ev)') : 'var(--ink)'), { style: 'width:20px;height:20px' })); rang.append(b); }
+        return [T.titre('Ambiance', 'sound'), rang];
+      }, { sauf: ['ev'] }],
+      lecture: [300, (s, w, h, ctx, T) => {
+        if (!s) return [T.titre('Lecture', 'book'), sous(T, 'Aucun livre', 44), pied('Ajouter', () => ctx.open())];
+        const pct = s.pages ? Math.round(s.page / s.pages * 100) : 0, b = g('', '', `left:18px;right:18px;bottom:20px;height:8px;border-radius:${T.rayon}px;overflow:hidden;background:${T.vide}`);
+        b.append(el('i', `display:block;width:${pct}%;height:8px;border-radius:${T.rayon}px;background:${T.plein}`));
+        return [T.titre('Lecture', 'book'), gros(T, s.pages ? `${pct} %` : `p. ${s.page}`, 30), sous(T, s.titre, 82), sous(T, s.pages ? `p. ${s.page} sur ${s.pages}` : s.auteur, 99), b];
+      }, { sauf: ['ev'] }],
+    };
+    for (const [type, [largeur, dessin, { si, sauf = [], bas = 0 } = {}]] of Object.entries(COMPACT)) {
+      const base = FACES[type];
+      FACES[type] = ctx => {
+        const d = base(ctx);
+        for (const [nom, T] of Object.entries(STYLE)) {
+          const grand = d[nom] ?? (nom === 'ev' ? d.minimal : undefined);
+          // En Pixel, les dessins larges sont calés sur 346 px : le compact prend le relais en dessous.
+          const seuil = nom === 'pixel' && ['ambiance', 'lecture', 'habitudes'].includes(type) ? 346 : largeur;
+          if (grand && !sauf.includes(nom)) d[nom] = (s, w, h) => ((w < seuil || h < bas) && (si?.(s) ?? true) ? dessin(s, w, h, ctx, T) : grand(s, w, h));
+        }
+        return d;
+      };
+    }
+    // Pixel : ces dessins portent des textes et des boutons calés case par case. Ils gardent leur taille, en haut à gauche, au lieu de s'étirer dessous.
+    for (const type of ['taches', 'habitudes', 'raccourcis', 'ambiance', 'lecture']) {
+      const base = FACES[type];
+      FACES[type] = ctx => { const d = base(ctx), dessin = d.pixel; d.pixel = (s, w, h) => dessin(s, w, h).map(n => { if (n.matches('svg[viewBox="0 0 346 162"]')) n.style.cssText = 'inset:0 auto auto 0;width:346px;height:162px'; return n; }); return d; };
     }
   }
 
@@ -1424,14 +1526,12 @@
       prevu = 0;
       const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
-      const carte = node.parentElement;
-      node.hidden = !THEMES.includes(t) || !dessin || (def.sansPetit && (carte?.clientWidth < 140 || carte?.clientHeight < 150));
+      node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) return node.replaceChildren();
-      const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
-      if (!w || !h) return;
-      const vraie = def.vraie?.();
+      const vraie = def.vraie?.(), place = cadrer(node, vraie ? [1, 1] : MIN_CARTE);
+      if (!place) return;
       if (vraie) { if (node.firstChild !== vraie) node.replaceChildren(vraie); return; }
-      node.replaceChildren(...dessin(def.etat(), Math.round(w), Math.round(h)));
+      node.replaceChildren(...dessin(def.etat(), ...place));
       vitrer(node);
     };
     const plus_tard = () => { if (!prevu) prevu = requestAnimationFrame(dessiner); };
@@ -1443,7 +1543,7 @@
     obs.observe(ctx.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
     const taille = new ResizeObserver(plus_tard);
     taille.observe(node);
-    if (def.sansPetit && node.parentElement) taille.observe(node.parentElement); // cachée, la face n'a plus de taille : la carte dit quand la remontrer
+    if (node.parentElement) taille.observe(node.parentElement); // une face réduite a une taille fixe : c'est la carte qui dit quand redessiner
     if (def.evenement) document.addEventListener(def.evenement, plus_tard);
     for (const n of def.voir?.() ?? []) obs.observe(n, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
     vivantes.add(plus_tard);
@@ -1451,6 +1551,6 @@
     return () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); if (def.evenement) document.removeEventListener(def.evenement, plus_tard); vivantes.delete(plus_tard); cancelAnimationFrame(prevu); };
   };
   // Changer de thème redessine toutes les faces.
-  new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme'] });
+  new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme', 'data-accent'] });
   window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['glass', 'Glass']];
 })();

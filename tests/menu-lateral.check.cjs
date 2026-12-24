@@ -238,7 +238,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     assert.equal(db.rows.ecran.look.theme, 'dark');
     // Réinitialiser : la conséquence est dite, Annuler ne touche à rien.
     await page.click('#layout-reset');
-    assert.match(await page.textContent('#page-dialog'), /ne changent pas/);
+    assert.match(await page.textContent('#page-dialog'), /Tes cours, notes, tâches et cartes sont gardés/);
     await page.locator('#page-dialog').getByRole('button', { name: 'Annuler' }).click();
     assert.equal(await page.locator('#settings').evaluate(n => n.open), true, 'on reste dans Personnaliser');
     await closeCustom(page);

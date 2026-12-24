@@ -149,7 +149,7 @@ async function photo(browser, kind) {
     const box = await page.locator('[data-widget=taches]').boundingBox();
     assert.ok(Math.abs(box.width - expected) < 1, `largeur d'un widget à ${width} px : ${box.width}`);
     assert.equal(await page.locator('[data-widget=taches]').getAttribute('data-size'), 'm');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#board .primary')).backgroundColor), 'rgb(27, 110, 102)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#board .primary')).backgroundColor), 'rgb(23, 25, 28)');
     assert.equal(await page.locator('.grip:visible').count(), 0, 'pas de poignée en utilisation normale');
     assert.equal(await page.isVisible('#custom'), false);
     assert.deepEqual(errors, []);
@@ -159,7 +159,7 @@ async function photo(browser, kind) {
   // Configuration abîmée : on retombe sur les valeurs par défaut, sans rien casser.
   {
     const { page, errors, context } = await openBoard(browser, base, desk, few({ accent: 'fuchsia<script>', sizes: { taches: 'xl', notes: 's', inconnu: 'l', heure: null } }));
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'vert');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.accent), 'blanc');
     assert.equal(await page.locator('[data-widget=taches]').getAttribute('data-size'), 'm');
     assert.equal(await page.locator('[data-widget=notes]').getAttribute('data-size'), 's');
     assert.equal(await page.locator('[data-widget=heure]').getAttribute('data-size'), 'm');
@@ -447,8 +447,8 @@ async function photo(browser, kind) {
     const rows = { ...everything(), ecran: { wallpaper: 'blanc', widgets: ['taches', 'habitudes', 'minuteur', 'ambiance'], done: true } };
     const { page, db, context } = await openBoard(browser, base, desk, rows);
     await custom(page);
-    assert.equal(await page.textContent('#accent-name'), 'Vert');
-    assert.equal(await page.locator('#swatches button.swatch').count(), 21);
+    assert.equal(await page.textContent('#accent-name'), 'Blanc');
+    assert.equal(await page.locator('#swatches button.swatch').count(), 22);
     const logo = () => page.locator('.mark svg').evaluate(svg => getComputedStyle(svg).fill);
     const logoFill = await logo();
     const error = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--error').trim());
@@ -566,7 +566,7 @@ async function photo(browser, kind) {
     await page.getByRole('button', { name: "Revenir à l'apparence d'origine" }).click();
     d = await data();
     assert.equal(d.theme, 'light');
-    assert.equal(d.accent, 'vert');
+    assert.equal(d.accent, 'blanc');
     await saved(page, 'Enregistré');
     assert.equal(db.rows.ecran.look.theme, 'light');
     await context.close();

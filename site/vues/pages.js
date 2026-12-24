@@ -413,13 +413,6 @@ window.vuePages = function vuePages(ctx) {
     opening.addEventListener('abort', cancel, { once: true });
     return Promise.allSettled(animations.map(a => a.finished)).then(() => opening.removeEventListener('abort', cancel));
   }
-  function reset() {
-    state = { n: 1, t: [''], d: {} };
-    page = 0;
-    relayout();
-    save();
-  }
-
   // ---------- Édition ----------
   const bar = node('div', 'pg-bar');
   bar.setAttribute('role', 'region');
@@ -916,7 +909,7 @@ window.vuePages = function vuePages(ctx) {
     return fits(state.d, id, place) ? { ok: true, place } : { ok: false, message: 'La place demandée est occupée ou dépasse la grille.' };
   }
   return {
-    relayout, leave, edit, reveal, reset, placeAgain, bounds: gridRect,
+    relayout, leave, edit, reveal, placeAgain, bounds: gridRect,
     prevoirPlace, poser: (id, q) => commit(id, q, 'est placé'),
     place: id => state.d[id] ? { ...state.d[id] } : null,
     // Pour le panneau Personnaliser : les pages du mode, celle affichée, et leur gestion.

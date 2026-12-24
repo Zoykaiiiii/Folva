@@ -9,7 +9,7 @@
 .fini-carte[data-apercu-modele=pixel] {
   color-scheme:light;
   --ink:#1a1a1a; --slate:#555; --rule:#c4c4c1; --edge:#a9a9a6; --field:#dcdcd9; --tint:#d6d6d3; --press:#c4c4c1; --field-hover:#d0d0cd;
-  --paper:#e8e8e6; --ground:#dcdcd9; --glass-solid:#e8e8e6; --accent:#e2a22e; --on-accent:#1a1a1a;
+  --paper:#e8e8e6; --ground:#dcdcd9; --glass-solid:#e8e8e6; --accent:var(--ev); --on-accent:var(--sur-ev);
   background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;
   border:3px solid #fff; box-shadow:none; color:var(--ink); font-family:ui-monospace,Menlo,monospace;
 }
@@ -25,7 +25,7 @@
 .fini-carte[data-apercu-modele=minimal] {
   color-scheme:dark;
   --ink:#fff; --slate:#8e8e93; --rule:#232326; --edge:#3a3a3e; --field:#1c1c1f; --tint:#1c1c1f; --press:#2a2a2d; --field-hover:#232326;
-  --paper:#161618; --ground:#0d0d0e; --glass-solid:#0d0d0e; --accent:#6ee07a; --on-accent:#0d0d0e;
+  --paper:#161618; --ground:#0d0d0e; --glass-solid:#0d0d0e; --accent:var(--ev); --on-accent:var(--sur-ev);
   background:#0d0d0e; border:0; color:var(--ink);
 }
 :root[data-modele=pixel] :is(.hello,.widget.glass:not(.zoomed,.etude-sheet,[data-widget=cahier],[data-widget=etude])) {border-radius:14px}
@@ -67,7 +67,7 @@
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-gliste {display:flex;flex-direction:column;gap:4px}
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache {gap:10px;font:400 14px var(--sans);color:#fff}
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache i {width:16px;height:16px;border:0;border-radius:8px;box-shadow:inset 0 0 0 2px #48484d}
-:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache:hover i {box-shadow:inset 0 0 0 2px #5b9cf5}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-tache:hover i {box-shadow:inset 0 0 0 2px var(--ev)}
 .t-face .t-bubble span {position:static}
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-gseg {display:flex;gap:4px;padding:4px;border-radius:99px;background:#1c1c1f}
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face .t-pill {flex:1;height:40px;border:0;border-radius:99px;background:none;color:#8e8e93;font:600 14px var(--sans)}
@@ -134,7 +134,7 @@
 .t-face .t-tache {max-width:100%}
 .t-face .t-tache span {min-width:0;overflow:hidden;text-overflow:ellipsis}
 .t-face .t-tache i {flex:none;width:9px;height:9px;border:2px solid #6c6c69}
-.t-face .t-tache:hover i {border-color:#e2a22e}
+.t-face .t-tache:hover i {border-color:var(--ev)}
 .t-face .t-tuile {position:absolute;top:15px;width:56px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;color:#1a1a1a;text-decoration:none;font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.04em}
 .t-face .t-tuile div {position:static}
 .t-face .t-tuile .t-lettre {width:55px;height:55px;display:grid;place-items:center;background:#6c6c69;color:#f2f2f0;font:800 26px ui-monospace,Menlo,monospace;box-shadow:inset 0 0 0 3px #8a8a87}
@@ -255,10 +255,10 @@
 :root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass])) dialog.cat .cat-item .cat-where {position:absolute;top:14px;right:14px;margin:0;padding:3px 10px;border-radius:999px;background:rgb(0 0 0/.35);font-size:11px;font-weight:600;color:#fff}
 :root[data-modele=pixel] #add-dialog .cat-item {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:3px solid #fff;border-radius:14px;color:#1a1a1a;font-family:ui-monospace,Menlo,monospace}
 :root[data-modele=pixel] #add-dialog .cat-item :is(.w-ic,.desc) {color:#555}
-:root[data-modele=pixel] #add-dialog .cat-item > .w-ic {color:#e2a22e}
+:root[data-modele=pixel] #add-dialog .cat-item > .w-ic {color:var(--ev)}
 :root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item {background:#0d0d0e;box-shadow:inset 0 0 0 1px #232326}
 :root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
-:root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item > .w-ic {color:#6ee07a}
+:root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item > .w-ic {color:var(--ev)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=minuteur] {background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=semaine] {background:linear-gradient(160deg,#3c8af5,#1f55d8)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=vol] {background:linear-gradient(180deg,#26223a 0%,#3a3157 55%,#6b5b95 100%)}
@@ -314,14 +314,14 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 .t-face > .t-ico {position:absolute;left:20px;top:20px;width:30px;height:30px;color:#fff}
 .t-face > .t-simple-titre {position:absolute;left:20px;right:20px;bottom:38px;font:700 22px/1.15 var(--sans);letter-spacing:-.01em}
 .t-face > .t-simple-meta {position:absolute;left:20px;right:20px;bottom:16px;font:500 13px var(--sans);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:root[data-modele=pixel] .t-face > .t-ico {color:#e2a22e}
+:root[data-modele=pixel] .t-face > .t-ico {color:var(--ev)}
 :root[data-modele=pixel] .t-face > :is(.t-simple-titre,.t-simple-meta) {font-family:ui-monospace,Menlo,monospace}
 :root[data-modele=pixel] .t-face > .t-simple-meta {color:#555;opacity:1;text-transform:uppercase;font-size:10px;letter-spacing:.06em}
-:root:is([data-modele=minimal],[data-modele=glass]) .t-face > .t-ico {color:#6ee07a}
+:root:is([data-modele=minimal],[data-modele=glass]) .t-face > .t-ico {color:var(--ev)}
 :root:is([data-modele=minimal],[data-modele=glass]) .t-face > .t-simple-meta {color:#8e8e93;opacity:1}
 /* Agenda : le grand agenda en réduit et la journée dessinée (planches validées le 24 déc. 2026). */
-.t-face > .t-agenda {--ta:#6ee07a;--ta-sl:rgb(255 255 255/.72);--ta-col:rgb(255 255 255/.09);--ta-chip:#10141f;--ta-arc:rgb(255 255 255/.26);--ta-soleil:#ffcf5c;--ta-lune:#eef2ff;--ta-r:14px;inset:0;display:flex;flex-direction:column;font-family:var(--sans)}
-:root[data-modele=glass]:not([data-theme=dark]) .t-agenda {--ta:#15803d;--ta-sl:#4a4f58;--ta-col:rgb(255 255 255/.5);--ta-chip:#fff;--ta-arc:rgb(20 22 26/.2);--ta-soleil:#f5a623;--ta-lune:#5b6785}
+.t-face > .t-agenda {--ta:var(--ev);--ta-sl:rgb(255 255 255/.72);--ta-col:rgb(255 255 255/.09);--ta-chip:#10141f;--ta-arc:rgb(255 255 255/.26);--ta-soleil:#ffcf5c;--ta-lune:#eef2ff;--ta-r:14px;inset:0;display:flex;flex-direction:column;font-family:var(--sans)}
+:root[data-modele=glass]:not([data-theme=dark]) .t-agenda {--ta:var(--accent);--ta-sl:#4a4f58;--ta-col:rgb(255 255 255/.5);--ta-chip:#fff;--ta-arc:rgb(20 22 26/.2);--ta-soleil:#f5a623;--ta-lune:#5b6785}
 :root[data-modele=minimal] .t-agenda {--ta-sl:#a6a6ad;--ta-col:#1e1e22;--ta-chip:#26262b;--ta-arc:#3a3a40;--ta-soleil:#fff;--ta-lune:#fff}
 :root[data-modele=glow] .t-agenda {--ta:#fff;--ta-sl:rgb(255 255 255/.85);--ta-col:rgb(0 0 0/.18);--ta-chip:#5e1414;--ta-arc:rgb(255 255 255/.3);--ta-soleil:#ffe2a0;--ta-lune:#fff}
 :root[data-modele=pixel] .t-agenda {--ta:#a86a00;--ta-sl:#555;--ta-col:#dadad7;--ta-chip:#fff;--ta-arc:#bdbdb8;--ta-soleil:#e2a22e;--ta-lune:#4a5266;--ta-r:0px;font-family:ui-monospace,Menlo,monospace}
@@ -428,14 +428,14 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 .fini-carte[data-apercu-modele=glass] {
   color-scheme:dark;
   --ink:#fff; --slate:rgb(255 255 255/.72); --rule:rgb(255 255 255/.14); --edge:rgb(255 255 255/.28); --field:rgb(255 255 255/.12); --tint:rgb(255 255 255/.12);
-  --press:rgb(255 255 255/.2); --field-hover:rgb(255 255 255/.16); --paper:#1d2026; --ground:#121418; --glass-solid:#1d2026; --accent:#6ee07a; --on-accent:#0d0d0e;
+  --press:rgb(255 255 255/.2); --field-hover:rgb(255 255 255/.16); --paper:#1d2026; --ground:#121418; --glass-solid:#1d2026; --accent:var(--ev); --on-accent:var(--sur-ev);
   background:linear-gradient(180deg,rgb(18 20 24/.42),rgb(10 12 14/.58)); color:#fff;
   box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 22px 48px -20px rgb(0 0 0/.6);
 }
 :root[data-modele=glass]:not([data-theme=dark]) :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))) {
   color-scheme:light;
   --ink:#17191c; --slate:rgb(23 25 28/.62); --rule:rgb(23 25 28/.12); --edge:rgb(23 25 28/.22); --field:rgb(255 255 255/.5); --tint:rgb(23 25 28/.07);
-  --press:rgb(23 25 28/.12); --field-hover:rgb(255 255 255/.65); --paper:#fff; --ground:#f2f3f5; --glass-solid:#f7f8fa; --accent:#1f9d4a; --on-accent:#fff;
+  --press:rgb(23 25 28/.12); --field-hover:rgb(255 255 255/.65); --paper:#fff; --ground:#f2f3f5; --glass-solid:#f7f8fa; --accent:inherit; --on-accent:inherit;
   background:linear-gradient(180deg,rgb(255 255 255/.62),rgb(255 255 255/.42)); color:#17191c;
   box-shadow:inset 0 1px 0 rgb(255 255 255/.7),0 20px 44px -22px rgb(0 0 0/.35);
 }
@@ -474,10 +474,11 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 
 /* ——— Minimal Dark V2, façon EV Drive (20 déc. 2026). Maquette validée : maquette/themes-widgets/ev.html.
    Carte en verre sombre avec un liseré clair en haut ; capsules et barres prennent l'accent choisi (--ev). Glass garde la V1. ——— */
-:root[data-modele=minimal] {--ev:#7be495}
+:root {--ev:#fff;--sur-ev:#0d0d0e}
+:root[data-modele=pixel] {--ev:#e2a22e;--sur-ev:#1a1a1a}
 :root[data-modele=minimal] :is(.hello,#bonjour-banner.widget,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.widget[data-widget=cahier]:not(.cahier-open):not(:has(dialog[open])):has(> .t-face:not([hidden]))),
 .fini-carte[data-apercu-modele=minimal] {
-  --slate:#8d8e93; --accent:var(--ev); --on-accent:#0d0d0e;
+  --slate:#8d8e93;
   background:linear-gradient(180deg,#1c1d20,#141517); border-radius:30px;
   box-shadow:inset 0 1px 0 rgb(255 255 255/.09),inset 0 0 0 1px rgb(255 255 255/.05),0 24px 44px -20px rgb(0 0 0/.55);
 }
@@ -518,8 +519,8 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 .t-face .t-go.e-go[data-etat=pause]::before {--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E")}
 .t-face .t-go.e-pill {left:16px;right:16px;bottom:14px;min-height:44px;background:#202124;color:#fff;font:500 13px var(--sans);text-align:left;padding:0 16px;box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
 :root[data-modele=minimal] .widget[data-widget=minuteur] .t-go.e-go {left:auto;right:16px;transform:none;top:14px;bottom:auto;background:#26272b}
-/* La couleur d'accent se choisit dans Personnaliser pour Minimal Dark : elle colore capsules et barres. */
-:root[data-modele=minimal] .settings section:has(> #accent-label) {display:block}
+/* La couleur d'accent se choisit dans Personnaliser (Damien, 24 déc. 2026), sauf en Glow où chaque carte a sa couleur. */
+:root:is([data-modele=minimal],[data-modele=glass],[data-modele=pixel]) .settings section:has(> #accent-label) {display:block}
 
 /* ——— Chill et Quotidien (canvas validé le 24 déc. 2026, dessins dans themes.js) ——— */
 .t-face .t-tache small {margin-left:auto;padding-left:10px;font:400 12px var(--sans);opacity:.72}
@@ -551,7 +552,7 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 .t-face :is(.q-rond,.q-lien,.t-go):disabled {opacity:.55;cursor:default}
 .t-face .q-onde {display:flex;align-items:center;justify-content:space-between}
 .t-face .q-onde i {width:5px;border-radius:3px;background:color-mix(in srgb,currentColor 30%,transparent)}
-.t-face .q-onde i.on {background:#5b9cf5}
+.t-face .q-onde i.on {background:var(--ev)}
 :root[data-modele=minimal] .t-face .q-onde i {width:9px;border-radius:5px;background:#26272b}
 :root[data-modele=minimal] .t-face .q-onde i.on {background:radial-gradient(circle,rgb(255 255 255/.22) .8px,transparent 1.1px) 0 0/4px 4px,linear-gradient(180deg,color-mix(in srgb,var(--ev) 60%,#fff),color-mix(in srgb,var(--ev) 75%,#000))}
 .t-face .q-onde.vit i {animation:q-onde .9s ease-in-out infinite alternate}
@@ -570,7 +571,7 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 .t-face .q-tan polygon {fill:var(--ink);fill-opacity:.34}
 .t-face .q-tan :is(.p0,.p2) {fill-opacity:.62}
 .t-face .q-tan :is(.p3,.p6) {fill-opacity:.2}
-.t-face .q-tan .p4 {fill:#5b9cf5;fill-opacity:1}
+.t-face .q-tan .p4 {fill:var(--ev);fill-opacity:1}
 .t-face .q-tan .libre {fill:none;stroke:color-mix(in srgb,var(--ink) 50%,transparent);stroke-width:1.5;stroke-dasharray:4 4}
 .t-face .q-tan.vert polygon:not(.libre) {fill:var(--ev);fill-opacity:.55}
 .t-face .q-tan.vert :is(.p0,.p4) {fill-opacity:1}
@@ -593,7 +594,7 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 .t-face .q-ligne {left:26px;right:26px;overflow:hidden;text-overflow:ellipsis;font-weight:500;font-size:12px;line-height:18px;color:#5c5c59}
 .t-face .q-ligne.q-ici {font-weight:700;line-height:30px;color:#1a1a1a}
 :root[data-modele=pixel] .t-face .q-rond {border-radius:0;background:#1a1a1a;color:#e8e8e6}
-:root[data-modele=pixel] .t-face .q-rond[aria-pressed=true] {background:#e2a22e;color:#1a1a1a}
+:root[data-modele=pixel] .t-face .q-rond[aria-pressed=true] {background:var(--ev);color:var(--sur-ev)}
 :root[data-modele=pixel] .t-face .t-tache small {font:400 10px ui-monospace,Menlo,monospace}
 /* Glow : une couleur par widget, un seul point de lumière. */
 .t-face .q-lueur {filter:drop-shadow(0 0 6px var(--l))}

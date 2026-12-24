@@ -1317,6 +1317,13 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Le tableau qui s'ouvre après reste en français (traduit seulement par le navigateur quand il sait le faire).
 - Tests : `NODE_PATH=~/pw/node_modules node --test tests/funnel-anglais.check.cjs` ; `funnel.check.cjs` force maintenant `fr-FR`.
 
+## Accent blanc, réinitialisation et tailles des widgets (24 déc. 2026, Claude ; mis en ligne à la demande de Damien)
+- Accent de départ : blanc (`DEFAULT_ACCENT` dans `site/dashboard.html`). Un ancien « vert » enregistré sans `accentV: 2` était la valeur de départ : il passe au blanc. L'accent se choisit dans Glass, Minimal Dark et Pixel (en Pixel, « Blanc » devient « Ambre ») ; Glow garde une couleur par carte.
+- Les cartes dessinées prennent leur couleur dans `--ev` et `--sur-ev`, posées par `applyAccent()`. Ne plus écrire de couleur d'accent en dur dans `themes.js` ou `themes.css`.
+- « Réinitialiser le tableau » relance le funnel. Cours, notes, tâches et cartes sont gardés ; rien n'est enregistré avant la fin, recharger au milieu rend l'ancien tableau.
+- Tailles : sous 165 px, `cadrer()` réduit toute la carte ; les cartes trop étroites pour leur dessin large prennent un dessin compact (`COMPACT` dans `themes.js`).
+- Tests : `tests/tailles-widgets.check.cjs` (14 tailles, 4 styles, cartes remplies et vides) et `tests/accent-reinit.check.cjs`. `personnalisation`, `interactions` et `menu-lateral` échouent aux mêmes lignes avant et après ce travail.
+
 ## Vente ouverte (24 déc. 2026, Claude)
 - Ouverte à la demande de Damien pendant qu'il crée sa micro-entreprise, prévenu des risques. **Urgent : remplir `site/legal.html` (« À remplir ») dès qu'il a ses informations.**
 - **Pour fermer ou rouvrir : `WHOP_ON` dans `site/dashboard.html` et `VENTE.ouverte` dans `prototype/components/landing/achat.ts`, ensemble.** Cartes, FAQ et comparaison suivent. Reste à faire : un vrai achat test remboursé, avant d'annoncer.

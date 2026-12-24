@@ -585,7 +585,7 @@ input[type=range]:disabled{opacity:.5;cursor:default}
 .custom-text .desc{margin-top:2px;font-size:13px}
 .swatches{display:flex;flex-wrap:wrap;margin:4px 0 0 -10px}
 .swatch{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--pill);background:none}
-.swatch i{display:block;width:24px;height:24px;border-radius:var(--pill);background:var(--c);transition:transform .15s}
+.swatch i{display:block;width:24px;height:24px;border-radius:var(--pill);background:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent);transition:transform .15s}
 .swatch:active i{transform:scale(.9)}
 .swatch[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
 /* Couleur libre : le cercle du nuancier ouvre le sélecteur du système. */
@@ -1278,7 +1278,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
       <p class="desc set-lead">Déplace, redimensionne, replie ou retire les widgets de « <span class="page-name"></span> ». Sur téléphone, ils prennent toute la largeur.</p>
       <div class="page-tools">
         <button class="primary" id="layout-edit" type="button">Disposer les widgets</button>
-        <button class="ghost" id="layout-reset" type="button">Réinitialiser la disposition</button>
+        <button class="ghost" id="layout-reset" type="button">Réinitialiser le tableau</button>
       </div>
     </section>
     <section class="set-group" aria-labelledby="g-space">
@@ -1492,6 +1492,8 @@ const MODES = [
 ];
 // Accents : hex en clair ; dark, une teinte réglée à la main pour le sombre. Les autres sont ajustés par legible().
 const ACCENTS = [
+  // Blanc : la couleur de départ (Damien, 24 déc. 2026). Blanc sur les cartes ; dans les panneaux clairs, où il serait invisible, l'encre le remplace.
+  { id: 'blanc', name: 'Blanc', hex: '#17191c', dark: '#ffffff' },
   { id: 'encre', name: 'Encre', hex: '#17191c', dark: '#ededeb' }, { id: 'graphite', name: 'Graphite', hex: '#4a4f57' },
   { id: 'vert', name: 'Vert', hex: '#1b6e66', dark: '#5cc0b2' }, { id: 'emeraude', name: 'Émeraude', hex: '#0f7a52' },
   { id: 'sauge', name: 'Sauge', hex: '#5b7a5e' }, { id: 'olive', name: 'Olive', hex: '#6b7320' },
@@ -1505,7 +1507,7 @@ const ACCENTS = [
   { id: 'sable', name: 'Sable', hex: '#87683a' },
 ];
 const HEX = /^#[0-9a-f]{6}$/;
-const DEFAULT_ACCENT = 'vert', DEFAULT_SIZE = 'm';
+const DEFAULT_ACCENT = 'blanc', DEFAULT_SIZE = 'm';
 const MODE_ICONS = window.renzviModes?.icons ?? []; // icônes possibles d'un mode (dash/modes.js)
 // Apparence (Réglages). Seules ces valeurs sont acceptées au chargement.
 // Polices : [valeur, nom, famille CSS, graisse des titres]. Toutes auto-hébergées (site/fonts), listées sur fontesk.com.
@@ -3482,7 +3484,7 @@ if (!sb) {
   const fontFaces = new Map(), fontFailed = new Set();
   // done reste faux tant que le premier lancement n'est pas terminé : on le reprend au retour.
   // widgets garde l'ordre de tous les widgets ; where dit sur quelle page chacun se trouve (sans entrée : la première).
-  const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
+  const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, accentV: 2, look: { ...LOOK_DEFAULT }, sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
   let currentPage = FIRST_PAGE.id;
   const pageOf = id => screen.where[id] ?? screen.pages[0].id;
   const modeGratuit = () => (screen.pages.find(p => p.id === MODES[0].id) ?? screen.pages[0]).id;
@@ -4608,6 +4610,14 @@ if (!sb) {
     const preset = ACCENTS.find(a => a.id === id);
     return dark && preset?.dark ? preset.dark : legible(preset ? preset.hex : id, dark);
   };
+  // L'accent des cartes dessinées (--ev) et l'encre posée dessus : claire sur carte sombre, foncée sur carte claire (Glass clair, Pixel).
+  const accentCarte = id => {
+    const { modele, theme } = screen.look, pixel = modele === 'pixel', claire = pixel || modele === 'glass' && theme !== 'dark';
+    if (id === 'blanc') return pixel ? ['#e2a22e', '#1a1a1a'] : ['#ffffff', '#0d0d0e']; // blanc sur gris clair ne se verrait pas : Pixel garde son ambre
+    if (id === 'vert' && !claire) return ['#7be495', '#0d0d0e'];
+    return [accentColor(id, !claire), claire ? '#ffffff' : '#0d0d0e'];
+  };
+  const pastille = id => (window.FOLVA_THEMES || []).some(([m]) => m === screen.look.modele) ? accentCarte(id)[0] : accentColor(id);
   // Un mode peut avoir sa propre couleur ; sinon, celle de l'écran.
   const accentNow = () => pageNow()?.accent ?? screen.accent;
   // Dans les Réglages, la couleur choisie va au mode affiché s'il a la sienne, sinon à tout l'écran.
@@ -4623,12 +4633,14 @@ if (!sb) {
     root.dataset.accent = preset ? preset.id : 'perso';
     root.style.setProperty('--accent', accentColor(accent));
     root.style.setProperty('--on-accent', dark ? '#141414' : '#ffffff');
-    // Minimal Dark (cartes toujours sombres) : l'accent en version claire colore capsules et barres. Vert = le vert de la maquette.
-    root.style.setProperty('--ev', accent === 'vert' ? '#7be495' : accentColor(accent, true));
-    $('accent-name').textContent = (preset ? preset.name : `Perso ${accent}`) + (pageNow()?.accent ? ` (mode ${pageNow().name})` : '');
+    const [ev, surEv] = accentCarte(accent);
+    root.style.setProperty('--ev', ev);
+    root.style.setProperty('--sur-ev', surEv);
+    $('accent-name').textContent = (preset ? preset.id === 'blanc' && screen.look.modele === 'pixel' ? 'Ambre' : preset.name : `Perso ${accent}`) + (pageNow()?.accent ? ` (mode ${pageNow().name})` : '');
     for (const b of $('swatches').querySelectorAll('.swatch')) {
       b.setAttribute('aria-pressed', preset ? b.dataset.accent === preset.id : b.classList.contains('swatch-pick'));
-      b.style.setProperty('--c', accentColor(b.dataset.accent ?? accent));
+      b.style.setProperty('--c', pastille(b.dataset.accent ?? accent));
+      if (b.dataset.accent === 'blanc') b.ariaLabel = screen.look.modele === 'pixel' ? 'Ambre' : 'Blanc';
     }
     if (!preset) $('accent-pick').value = accent;
     rememberLook();
@@ -6124,7 +6136,7 @@ if (!sb) {
           saveScreen();
           return page;
         },
-        accents: () => ['vert', 'bleu', 'prune', 'terre', 'ambre', 'rose', 'sauge', 'encre'].map(id => ({ id, name: ACCENTS.find(a => a.id === id).name, hex: accentColor(id) })),
+        accents: () => ['blanc', 'vert', 'bleu', 'prune', 'terre', 'ambre', 'rose', 'sauge', 'encre'].map(id => ({ id, name: ACCENTS.find(a => a.id === id).name, hex: pastille(id) })),
         wallName: () => { const w = wallNow(); return w === 'blanc' ? 'blanc' : w === 'perso' ? 'ta photo' : w === 'video' ? 'ta vidéo' : (WALLPAPERS.find(x => x.id === w)?.name ?? w).toLowerCase(); },
         // En mode Disposer, l'appui long laisse la main au glisser et aux poignées de taille.
         blocked: () => !!lock?.isLocked() || !!zoomed || document.documentElement.classList.contains('zoom-lock') || $('screen').hidden || document.body.classList.contains('dragging') || document.body.classList.contains('customizing') || document.body.classList.contains('pages-editing') || !!document.querySelector('dialog[open]'),
@@ -6138,26 +6150,18 @@ if (!sb) {
     // Une seule fenêtre de création, partagée avec la roue : nom, icône, couleur, fond de départ.
     $('page-new').onclick = () => modes.openCreate();
     $('layout-reset').onclick = () => confirmReset();
-    function resetLayout() {
-      flip(() => {
-        for (const id of onPage()) {
-          const { [id]: _, ...sizes } = screen.sizes;
-          screen.sizes = sizes;
-          layoutSet(id, { span: null, h: null, collapsed: false }, false);
-          const m = mounted.get(id);
-          if (m) { m.box.dataset.size = definitionOf(id).size ?? DEFAULT_SIZE; layout.apply(m.box, id); m.layout.markFold(); }
-        }
-      });
-      vue.reset?.();
-      saveScreen();
-      $('page-note').textContent = 'Disposition remise à zéro. Le contenu des widgets n’a pas changé.';
-    }
     function confirmReset() {
-      const n = onPage().length;
-      const actions = el('div', 'actions');
-      actions.append(button('ghost', 'Annuler', () => $('page-dialog').close()), button('primary', 'Réinitialiser', () => { $('page-dialog').close(); resetLayout(); }));
-      $('page-title').textContent = `Réinitialiser la disposition de « ${pageNow().name} » ?`;
-      $('page-slot').replaceChildren(el('p', 'desc', n ? `Les tailles choisies et les replis de ${plural(n, 'widget')} reviennent à l'origine. L'ordre, le fond et le contenu des widgets ne changent pas.` : 'Ce mode est vide : il n’y a rien à remettre en place.'), actions);
+      const actions = el('div', 'actions'), note = el('p', 'desc'), go = button('primary', 'Réinitialiser', async () => {
+        go.disabled = true;
+        // Le dernier texte tapé doit être enregistré avant de recharger.
+        if (!await flush()) { note.textContent = "Tes derniers changements ne sont pas encore enregistrés. Vérifie ta connexion et réessaie."; go.disabled = false; return; }
+        try { sessionStorage.setItem(REFAIRE_CLE, '1'); } catch { note.textContent = 'Ton navigateur bloque cette action.'; go.disabled = false; return; }
+        location.reload();
+      });
+      note.setAttribute('role', 'status');
+      actions.append(button('ghost', 'Annuler', () => $('page-dialog').close()), go);
+      $('page-title').textContent = 'Réinitialiser le tableau ?';
+      $('page-slot').replaceChildren(el('p', 'desc', "Tu refais les questions du début, et un nouveau tableau remplace celui-ci : widgets affichés, places, fond, style et modes que tu as créés. Tes cours, notes, tâches et cartes sont gardés. Rien ne change avant la fin des questions."), note, actions);
       $('page-dialog').showModal();
     }
     $('page-rename').onclick = () => {
@@ -6800,6 +6804,17 @@ if (!sb) {
     photoUrl = URL.createObjectURL(blob);
     return { url: photoUrl };
   }
+  // « Réinitialiser le tableau » : la page se recharge et le funnel repart. Rien n'est enregistré avant sa fin :
+  // fermer ou recharger en route rend le tableau d'avant.
+  const REFAIRE_CLE = 'renzvi:refaire';
+  const aRefaire = () => { try { const oui = sessionStorage.getItem(REFAIRE_CLE) === '1'; sessionStorage.removeItem(REFAIRE_CLE); return oui; } catch { return false; } };
+  function viderTableau() {
+    // where est gardé : un widget remis plus tard retrouve son contenu. Ceux des modes créés reviennent à Study.
+    const gardes = new Set(MODES.map(m => m.id));
+    Object.assign(screen, { widgets: [], pages: [FIRST_PAGE], sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], bonjour: true, accent: DEFAULT_ACCENT,
+      where: Object.fromEntries(Object.entries(screen.where).map(([id, p]) => [id, gardes.has(p) ? p : MODES[0].id])), vues: { v: VUES_VERSION, page: {}, places: {} } });
+    currentPage = FIRST_PAGE.id;
+  }
   function lancerFunnel(user) {
     window.folvaEntree?.(false);
     const peints = ['lagune', 'aube', 'jardin', 'braise', 'lavande', 'fumee'].map(id => WALLPAPERS.find(w => w.id === id)).filter(Boolean);
@@ -6835,7 +6850,7 @@ if (!sb) {
         currentPage = study.id;
         if (rep?.examen && dateCompteValide(rep.examen.date)) {
           const compte = instanceIn('compte', study.id);
-          if (compte) queueSave(compte, { items: [{ id: crypto.randomUUID(), title: rep.examen.titre.slice(0, MAX_COUNTDOWN_TITLE), date: rep.examen.date }] });
+          if (compte) queueSave(compte, { items: [{ id: crypto.randomUUID(), title: rep.examen.titre.slice(0, MAX_COUNTDOWN_TITLE), date: rep.examen.date }, ...listOf(stored[compte]?.items)].slice(0, MAX_COUNTDOWNS) });
         }
         // La disposition (vue Pages) : chaque type du gabarit vers son widget installé ; Bonjour garde son nom.
         const grille = [];
@@ -6894,7 +6909,8 @@ if (!sb) {
     screen.widgets = [...new Set(listOf(saved.widgets))].filter(known);
     screen.bonjour = saved.bonjour !== false;
     screen.done = saved.done === true;
-    if (ACCENTS.some(a => a.id === saved.accent) || HEX.test(saved.accent)) screen.accent = saved.accent;
+    // Avant le 24 déc. 2026, « vert » était la couleur de départ, enregistrée sans avoir été choisie : elle devient le blanc.
+    if (!(saved.accentV !== 2 && saved.accent === 'vert') && (ACCENTS.some(a => a.id === saved.accent) || HEX.test(saved.accent))) screen.accent = saved.accent;
     screen.polices = cleanFonts(saved.polices);
     screen.look = Object.fromEntries(Object.entries(LOOK).map(([k, list]) => [k, list.some(o => o[0] === saved.look?.[k]) || ['titre', 'texte'].includes(k) && savedFont(saved.look?.[k]) ? saved.look[k] : LOOK_DEFAULT[k]]));
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
@@ -6934,7 +6950,8 @@ if (!sb) {
     if (photoInUse()) loadPhoto();
     if (videoInUse()) loadVideo();
     // Nouveau compte : le funnel (dash/funnel.js) ; l'ancien parcours fond → modes reste en secours.
-    if (screen.done) { oublierTableau(); showScreen(user); } else if (window.folvaFunnel) lancerFunnel(user); else setupWallpaper(user);
+    if (screen.done && window.folvaFunnel && aRefaire()) { oublierTableau(); viderTableau(); lancerFunnel(user); }
+    else if (screen.done) { oublierTableau(); showScreen(user); } else if (window.folvaFunnel) lancerFunnel(user); else setupWallpaper(user);
   }
 
   // Une disposition abîmée ou d'une autre version est ignorée : la page revient simplement à la grille.

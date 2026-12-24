@@ -13,7 +13,7 @@
 }
 :root[data-modele=pixel] .widget[data-widget=objectif]{
   --o-doux:#555;--o-police:ui-monospace,Menlo,Consolas,monospace;--o-gras:800;
-  --o-on0:#e2a22e;--o-on1:#a86d0d;--o-on2:#f8d993;--o-of0:#bbbbb8;--o-of1:#93938f;--o-of2:#d0d0cd;--o-re0:#8a8a87;--o-re1:#5f5f5c;--o-re2:#b0b0ad;
+  --o-on0:var(--ev);--o-on1:color-mix(in srgb,var(--ev) 70%,black);--o-on2:color-mix(in srgb,var(--ev) 50%,white);--o-of0:#bbbbb8;--o-of1:#93938f;--o-of2:#d0d0cd;--o-re0:#8a8a87;--o-re1:#5f5f5c;--o-re2:#b0b0ad;
   --o-jour:#cdcdca;--o-peu:#eec678;--o-auj:#1a1a1a;--o-fixe:#6c6c69;
   --o-plus:#1a1a1a;--o-plus-encre:#e8e8e6;--o-second:#d3d3d0;--o-champ:#f2f2f0;--o-rayon:0;--o-rayon-champ:0;
 }
@@ -34,13 +34,13 @@
 }
 :root[data-modele=glass] .widget[data-widget=objectif]{
   --o-doux:rgb(23 25 28/.72);
-  --o-on0:#1f9d4a;--o-on1:#0e6429;--o-on2:#86d6a0;--o-of0:rgb(23 25 28/.24);--o-of1:rgb(23 25 28/.4);--o-of2:rgb(23 25 28/.14);--o-re0:rgb(23 25 28/.55);--o-re1:rgb(23 25 28/.8);--o-re2:rgb(23 25 28/.36);
+  --o-on0:var(--accent);--o-on1:color-mix(in srgb,var(--accent) 70%,black);--o-on2:color-mix(in srgb,var(--accent) 50%,white);--o-of0:rgb(23 25 28/.24);--o-of1:rgb(23 25 28/.4);--o-of2:rgb(23 25 28/.14);--o-re0:rgb(23 25 28/.55);--o-re1:rgb(23 25 28/.8);--o-re2:rgb(23 25 28/.36);
   --o-jour:rgb(23 25 28/.15);--o-fixe:rgb(23 25 28/.5);
   --o-plus:#17191c;--o-plus-encre:#fff;--o-second:rgb(23 25 28/.1);--o-champ:rgb(23 25 28/.08);
 }
 :root[data-modele=glass][data-theme=dark] .widget[data-widget=objectif]{
   --o-doux:rgb(255 255 255/.74);
-  --o-on0:#6ee07a;--o-on1:#339a43;--o-on2:#d6f8da;--o-of0:rgb(255 255 255/.27);--o-of1:rgb(255 255 255/.16);--o-of2:rgb(255 255 255/.44);--o-re0:rgb(255 255 255/.6);--o-re1:rgb(255 255 255/.34);--o-re2:rgb(255 255 255/.86);
+  --o-on0:var(--ev);--o-on1:color-mix(in srgb,var(--ev) 65%,black);--o-on2:color-mix(in srgb,var(--ev) 50%,white);--o-of0:rgb(255 255 255/.27);--o-of1:rgb(255 255 255/.16);--o-of2:rgb(255 255 255/.44);--o-re0:rgb(255 255 255/.6);--o-re1:rgb(255 255 255/.34);--o-re2:rgb(255 255 255/.86);
   --o-jour:rgb(255 255 255/.18);--o-fixe:rgb(255 255 255/.5);
   --o-plus:#fff;--o-plus-encre:#0d0d0e;--o-second:rgb(255 255 255/.14);--o-champ:rgb(255 255 255/.12);
 }

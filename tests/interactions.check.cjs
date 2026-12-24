@@ -295,16 +295,12 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
     await page.reload();
     await page.waitForSelector('#board .widget:not([hidden])');
     assert.equal(await timer(page).getAttribute('data-collapsed'), '', 'replié après rechargement');
-    // Remise à zéro de la disposition : contenu intact.
+    // Réinitialiser le tableau : la suite (funnel, contenu gardé) est dans accent-reinit.check.cjs.
     await custom(page);
     await page.locator('#layout-reset').click();
-    assert.match(await page.textContent('#page-dialog'), /contenu des widgets ne changent pas/, 'la conséquence est dite avant');
+    assert.match(await page.textContent('#page-dialog'), /Tes cours, notes, tâches et cartes sont gardés/, 'la conséquence est dite avant');
     await page.locator('#page-dialog').getByRole('button', { name: 'Annuler' }).click();
     assert.equal(await timer(page).getAttribute('data-collapsed'), '', 'annuler ne touche à rien');
-    await page.locator('#layout-reset').click();
-    await page.locator('#page-dialog .primary').click();
-    await saved(page);
-    assert.deepEqual(db.rows.ecran.collapsed, []);
     assert.match(await page.locator('.widget[data-widget=notes] .notes').inputValue(), /Idées pour le mémoire/);
     await context.close();
   }
