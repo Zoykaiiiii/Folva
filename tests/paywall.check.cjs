@@ -107,20 +107,25 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     await openMe(page);
     await page.locator('#plan-plans').click();
     assert.match(await page.textContent('#pw-note'), /conditions de vente/);
-    assert.ok(await page.locator('#pw-rythme').isHidden(), 'Whop n’a que le mensuel : pas de choix annuel');
-    assert.match(await cards(page).nth(1).locator('.pw-prix').textContent(), /^7,99/);
+    assert.ok(await page.locator('#pw-rythme').isVisible(), 'annuel ou mensuel au choix');
+    assert.match(await cards(page).nth(1).locator('.pw-prix').textContent(), /^6,39/);
     assert.equal(await page.locator('#pw-note a').getAttribute('href'), 'legal.html#cgv');
     const url = 'https://whop.com/checkout/ch_fixture/';
+    const envois = [];
     await page.route('**/functions/v1/whop/checkout', async route => {
       assert.match(route.request().headers().authorization, /^Bearer /);
       assert.equal(route.request().method(), 'POST');
-      assert.deepEqual(route.request().postDataJSON(), { plan: 'worker' });
-      await route.fulfill({ json: { url } });
+      envois.push(route.request().postDataJSON());
+      await route.fulfill(envois.length === 1 ? { status: 503, json: { error: 'offer_unavailable' } } : { json: { url } });
     });
     await page.route(url, route => route.fulfill({ body: 'Checkout de test' }));
     assert.equal(await page.getByRole('button', { name: 'Choisir Pro' }).count(), 1);
+    await page.getByRole('button', { name: 'Choisir Pro' }).click();
+    await page.waitForFunction(() => document.getElementById('pw-note').textContent.includes('indisponible'));
+    await page.click('#pw-rythme [data-rythme=mois]');
     await page.getByRole('button', { name: 'Choisir Worker' }).click();
     await page.waitForURL(url);
+    assert.deepEqual(envois, [{ plan: 'pro', rythme: 'an' }, { plan: 'worker', rythme: 'mois' }]);
     await context.close();
   }
 

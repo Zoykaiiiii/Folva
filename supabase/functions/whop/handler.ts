@@ -13,6 +13,7 @@ type Config = {
   supabaseUrl: string; publishableKey: string; serviceKey: string;
   apiKey: string; webhookSecret: string; account: string; dashboardUrl: string;
   variants: Record<Paid, string>;
+  annual: Record<Paid, string>; // vides tant que les offres annuelles ne sont pas créées dans Whop
 };
 
 type Membership = {
@@ -37,8 +38,10 @@ function dashboard(config: Config) {
 
 export function whop(config: Config, request = fetch) {
   const configured = Object.values(config).every(Boolean) &&
-    PAID.every(plan => id(config.variants[plan], 'plan_')) && config.variants.pro !== config.variants.worker;
-  const planOf = (variant: unknown) => PAID.find(plan => config.variants[plan] === variant);
+    PAID.every(plan => id(config.variants[plan], 'plan_') && (!config.annual[plan] || id(config.annual[plan], 'plan_'))) &&
+    new Set([...Object.values(config.variants), ...Object.values(config.annual)].filter(Boolean)).size ===
+      PAID.length + Object.values(config.annual).filter(Boolean).length;
+  const planOf = (variant: unknown) => variant ? PAID.find(plan => [config.variants[plan], config.annual[plan]].includes(variant as string)) : undefined;
   const origin = configured ? dashboard(config).origin : '';
   const authHeaders = (token: string) => ({ apikey: config.publishableKey, Authorization: `Bearer ${token}` });
   const serviceHeaders = {
@@ -83,17 +86,21 @@ export function whop(config: Config, request = fetch) {
         const user = await read<{ id?: string; is_anonymous?: boolean }>(auth, 'auth');
         if (!user.id || user.is_anonymous) return json(401, { error: 'session' });
 
-        // Le navigateur choisit seulement le plan ; la variante, le compte et le prix viennent du serveur.
-        let wanted: unknown;
-        try { wanted = (await req.json())?.plan; } catch { wanted = undefined; }
-        if (!PAID.includes(wanted as Paid)) return json(400, { error: 'plan' });
-        const chosen = wanted as Paid, variantId = config.variants[chosen];
+        // Le navigateur choisit seulement le plan et la durée ; la variante, le compte et le prix viennent du serveur.
+        let wanted: { plan?: unknown; rythme?: unknown } | null;
+        try { wanted = await req.json(); } catch { wanted = null; }
+        const rythme = wanted?.rythme ?? 'mois';
+        if (!PAID.includes(wanted?.plan as Paid) || !['mois', 'an'].includes(rythme as string)) return json(400, { error: 'plan' });
+        const chosen = wanted!.plan as Paid, yearly = rythme === 'an', variantId = (yearly ? config.annual : config.variants)[chosen];
+        if (!variantId) return json(503, { error: 'offer_unavailable' });
         const [plan, prices] = await Promise.all([
           request(`${config.supabaseUrl}/rest/v1/rpc/renzvi_plan`, { method: 'POST', headers: authHeaders(token) }),
           request(`${config.supabaseUrl}/rest/v1/plans?id=eq.${chosen}&select=prix_mensuel_ttc_centimes`, { headers: authHeaders(token) }),
         ]);
         if (await read<string>(plan, 'current_plan') !== 'gratuit') return json(409, { error: 'already_subscribed' });
         const [price] = await read<{ prix_mensuel_ttc_centimes: number }[]>(prices, 'plan_price');
+        const monthly = price?.prix_mensuel_ttc_centimes ?? 0;
+        const due = yearly ? Math.round(monthly * .96) * 10 : monthly; // 12 mois à -20 %, au dixième d'euro : comme dashboard.html
 
         const [account, variant] = await Promise.all([
           api('/accounts/me').then(r => read<{ id: string; status: string; capabilities?: { accept_card_payments?: string } }>(r, 'whop_account')),
@@ -104,9 +111,9 @@ export function whop(config: Config, request = fetch) {
         ]);
         if (account.id !== config.account || account.status !== 'active' || account.capabilities?.accept_card_payments !== 'active' ||
             variant.id !== variantId || variant.account?.id !== config.account || variant.billing_type !== 'renewal' ||
-            variant.billing_period !== 30 || variant.currency !== 'eur' || variant.tax_type !== 'inclusive' ||
+            variant.billing_period !== (yearly ? 365 : 30) || variant.currency !== 'eur' || variant.tax_type !== 'inclusive' ||
             (variant.trial_period_days ?? 0) !== 0 || variant.initial_price !== 0 ||
-            !price || price.prix_mensuel_ttc_centimes <= 0 || variant.renewal_price !== price.prix_mensuel_ttc_centimes / 100) {
+            due <= 0 || variant.renewal_price !== due / 100) {
           return json(503, { error: 'offer_unavailable' });
         }
         const returnUrl = new URL(config.dashboardUrl);

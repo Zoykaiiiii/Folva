@@ -445,7 +445,6 @@ dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
 .pw-head > div{flex:1}
 .pw-head p{margin-top:4px;color:var(--slate);font-size:14px;line-height:20px}
 .pw-rythme{display:flex;gap:4px;width:fit-content;margin:0 auto 20px;padding:4px;border-radius:99px;background:var(--tint)}
-.pw-rythme[hidden]{display:none}
 .pw-rythme button{min-height:40px;padding:0 18px;border:0;border-radius:99px;background:none;color:var(--slate);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .pw-rythme button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .pw-facture{min-height:18px;margin-top:4px;color:var(--slate);font-size:13px;line-height:18px}
@@ -6977,10 +6976,10 @@ if (!sb) {
       $('plan-info').textContent = 'Passe à Pro pour l’IA sur tes cours et 4 pages par mode.';
       return plan.id;
     }
-    const prix = (plan.prix_mensuel_ttc_centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+    // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.
     const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-    const quand = !fin ? '' : ab.statut === 'annule' ? ` · résilié, actif jusqu'au ${fin}` : ab.statut === 'essai' ? ` · essai jusqu'au ${fin}` : ` · renouvellement le ${fin}`;
-    $('plan-info').textContent = `${prix} TTC par mois${quand}`;
+    const quand = !fin ? '' : ab.statut === 'annule' ? `Résilié, actif jusqu'au ${fin}.` : ab.statut === 'essai' ? `Essai jusqu'au ${fin}.` : `Renouvellement le ${fin}.`;
+    $('plan-info').textContent = quand || 'Ton plan est actif.';
     if ((WHOP_ON || plan.id === 'worker') && ab?.fin) {
       const delay = Date.parse(ab.fin) - Date.now();
       if (delay > 0) planDeadline = setTimeout(loadPlan, Math.min(delay + 500, 2 ** 31 - 1));
@@ -7015,7 +7014,7 @@ if (!sb) {
       const { data } = await sb.auth.getSession();
       if (!data.session) throw new Error();
       const response = await fetch(`${SUPABASE_URL}/functions/v1/whop/checkout`, {
-        method: 'POST', body: JSON.stringify({ plan }),
+        method: 'POST', body: JSON.stringify({ plan, rythme: pwAnnuel ? 'an' : 'mois' }),
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
       });
       if (!response.ok) throw new Error();
@@ -7031,16 +7030,14 @@ if (!sb) {
   $('plan-plans').onclick = () => openPaywall();
   let pixels = [];
   // Annuel d'abord, et repris à chaque ouverture (Damien, 24 déc. 2026) : 20 % de moins, comme sur /tarifs.
-  // shortcut: une fois le paiement ouvert, mensuel seul tant que Whop n'a pas les offres annuelles ; à brancher dans openWhop et functions/whop.
   let pwAnnuel = true;
   const euros = (centimes, decimales = 2) => (centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: decimales });
   function openPaywall(raison, offre = 'Pro') {
-    pwAnnuel = !WHOP_ON;
+    pwAnnuel = true;
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
     $('add-dialog').close();
     $('settings').close();
     $('pw-why').textContent = raison ? `${raison} fait partie de ${offre}.` : 'Prix TTC. Tu résilies quand tu veux et tu gardes ton offre jusqu’à la fin de la période payée.';
-    $('pw-rythme').hidden = WHOP_ON;
     $('pw-note').replaceChildren();
     if (WHOP_ON && planActuel === 'gratuit') {
       const cgv = el('a', '', renzviT('whopTerms'));

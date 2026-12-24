@@ -10,5 +10,6 @@ Deno.serve(whop({
   webhookSecret: env('WHOP_WEBHOOK_SECRET'),
   account: env('WHOP_ACCOUNT_ID'),
   variants: { pro: env('WHOP_PRO_VARIANT_ID'), worker: env('WHOP_WORKER_VARIANT_ID') },
+  annual: { pro: env('WHOP_PRO_ANNUAL_VARIANT_ID'), worker: env('WHOP_WORKER_ANNUAL_VARIANT_ID') },
   dashboardUrl: env('WHOP_DASHBOARD_URL'),
 }));

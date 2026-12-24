@@ -267,13 +267,13 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     await page.keyboard.press('Escape');
     await context.close();
   }
-  // 5 bis. Plan payant : le nom, le prix TTC et l'échéance, tels que la base les donne.
+  // 5 bis. Plan payant : le nom et l'échéance, tels que la base les donne.
   {
     srv.bac('plein', 'comptepro').abonnement = { plan: 'pro', statut: 'annule', fin: '2099-12-15T12:00:00Z' };
     const { page, context } = await open({ width: 1440, height: 900 }, 'comptepro');
     await openMe(page);
     await page.waitForFunction(() => document.getElementById('plan-nom').textContent === 'Pro');
-    assert.equal((await page.textContent('#plan-info')).replace(/\s/g, ' '), "7,99 € TTC par mois · résilié, actif jusqu'au 15 décembre 2099.");
+    assert.equal((await page.textContent('#plan-info')).replace(/\s/g, ' '), "Résilié, actif jusqu'au 15 décembre 2099.");
     await shot(page, 'compte-pro');
     await context.close();
   }

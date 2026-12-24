@@ -11,6 +11,7 @@ assert.ok(publishableKey && serviceKey);
 Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin des droits', async () => {
   const runId = crypto.randomUUID().replaceAll('-', '');
   const account = 'biz_fixture', variant = 'plan_fixture', workerVariant = 'plan_worker_fixture',
+    annual = { pro: 'plan_pro_an_fixture', worker: 'plan_worker_an_fixture' },
     workerCheckout = `ch_w${runId}`, workerMembership = `mem_w${runId}`, checkout = `ch_${runId}`, membershipId = `mem_${runId}`;
   const webhookSecret = `ws_${crypto.randomUUID()}`;
   const dashboardUrl = 'http://localhost:3000/espace';
@@ -46,10 +47,12 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
     id: membershipId, account: { id: account }, variant_id: variant, status: 'active', cancel_at_period_end: false,
     expires_at: null, current_period_end: periodEnd, updated_at: new Date(now).toISOString(),
   };
+  const yearlyEnd = new Date(Date.now() + 365 * 86400_000).toISOString();
+  const yearlyState = { ...state, id: `mem_a${runId}`, variant_id: annual.pro, current_period_end: yearlyEnd };
   const workerState = { ...state, id: workerMembership, variant_id: workerVariant };
-  let whopCalls = 0, wrongPrice = false;
+  let whopCalls = 0, wrongPrice = false, yearlyDays = 365, yearlyPro = 76.7;
   const run = whop({ supabaseUrl, publishableKey, serviceKey, apiKey: 'fixture', webhookSecret, account, dashboardUrl,
-    variants: { pro: variant, worker: workerVariant } },
+    variants: { pro: variant, worker: workerVariant }, annual },
     (address, options) => {
       const url = new URL(String(address));
       if (url.origin === new URL(supabaseUrl).origin) return fetch(address, options);
@@ -66,25 +69,35 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
             tax_type: 'inclusive', initial_price: 0, renewal_price: wrongPrice ? 1 : worker ? 14.99 : 7.99,
             billing_type: 'renewal', billing_period: 30, trial_period_days: 0 }));
         }
+        case `/api/v1/variants/${annual.pro}`:
+        case `/api/v1/variants/${annual.worker}`: {
+          const worker = url.pathname.endsWith(annual.worker);
+          return Promise.resolve(Response.json({ id: worker ? annual.worker : annual.pro, account: { id: account }, currency: 'eur',
+            tax_type: 'inclusive', initial_price: 0, renewal_price: worker ? 143.9 : yearlyPro,
+            billing_type: 'renewal', billing_period: yearlyDays, trial_period_days: 0 }));
+        }
         case '/api/v1/checkout_configurations': {
           const body = JSON.parse(String(options?.body));
           assert.deepEqual(body, { account_id: account, variant_id: body.variant_id, redirect_url: `${dashboardUrl}?whop=retour` });
-          const created = body.variant_id === workerVariant ? workerCheckout : checkout;
-          assert.equal(body.variant_id, created === checkout ? variant : workerVariant);
+          const created = Object.values(annual).includes(body.variant_id) ? `ch_${body.variant_id === annual.pro ? 'ap' : 'aw'}${runId}` :
+            body.variant_id === workerVariant ? workerCheckout : checkout;
+          if ([checkout, workerCheckout].includes(created)) assert.equal(body.variant_id, created === checkout ? variant : workerVariant);
           return Promise.resolve(Response.json({ id: created, purchase_url: `https://whop.com/checkout/${created}/` }));
         }
         case `/api/v1/memberships/${membershipId}`:
           return Promise.resolve(Response.json(state));
+        case `/api/v1/memberships/mem_a${runId}`:
+          return Promise.resolve(Response.json(yearlyState));
         case `/api/v1/memberships/${workerMembership}`:
           return Promise.resolve(Response.json(workerState));
         default:
           throw new Error('Unexpected Whop request');
       }
     });
-  const startCheckout = (token: string, origin = 'http://localhost:3000', chosen = 'pro') =>
+  const startCheckout = (token: string, origin = 'http://localhost:3000', chosen = 'pro', rythme?: string) =>
     run(new Request(`${supabaseUrl}/functions/v1/whop/checkout`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: origin },
-      body: JSON.stringify({ plan: chosen, user_id: other.id, variant_id: 'plan_from_browser' }),
+      body: JSON.stringify({ plan: chosen, rythme, user_id: other.id, variant_id: 'plan_from_browser' }),
     }));
   const sigKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(webhookSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const delivery = async (message: string, type: string, data: object, options: { stale?: boolean; tamper?: boolean } = {}) => {
@@ -167,6 +180,27 @@ Deno.test('checkout lié à un seul compte, webhook signé, répétitions et fin
     assert.equal(await plan(buyer.token), 'gratuit');
     assert.equal((await delivery('msg_worker', 'payment.succeeded', workerPayment)).status, 200);
     assert.deepEqual(await Promise.all([plan(buyer.token), plan(other.token)]), ['worker', 'gratuit']);
+
+    // Annuel : 12 mois à -20 %, période de 365 jours. Mauvais prix ou mauvaise durée : aucun paiement.
+    const yearly = (chosen: string, rythme = 'an') => startCheckout(other.token, 'http://localhost:3000', chosen, rythme);
+    assert.equal((await yearly('pro', 'semaine')).status, 400);
+    yearlyDays = 30;
+    assert.equal((await yearly('pro')).status, 503);
+    yearlyDays = 365; yearlyPro = 7.99;
+    assert.equal((await yearly('pro')).status, 503);
+    yearlyPro = 76.7;
+    assert.deepEqual(await read(await yearly('worker')), { url: `https://whop.com/checkout/ch_aw${runId}/` });
+    assert.deepEqual(await read(await yearly('pro')), { url: `https://whop.com/checkout/ch_ap${runId}/` });
+    assert.equal((await delivery('msg_yearly', 'payment.succeeded', { ...payment, membership_id: yearlyState.id,
+      checkout_configuration_id: `ch_ap${runId}`, variant_id: annual.pro })).status, 200);
+    assert.equal(await plan(other.token), 'pro');
+    assert.equal(Date.parse((await subscription(other.token))[0].fin), Date.parse(yearlyEnd));
+    // Sans offre annuelle dans Whop, l'annuel est refusé et le mensuel reste ouvert.
+    const monthlyOnly = whop({ supabaseUrl, publishableKey, serviceKey, apiKey: 'fixture', webhookSecret, account, dashboardUrl,
+      variants: { pro: variant, worker: workerVariant }, annual: { pro: '', worker: '' } });
+    assert.equal((await monthlyOnly(new Request(`${supabaseUrl}/functions/v1/whop/checkout`, {
+      method: 'POST', headers: { Authorization: `Bearer ${buyer.token}` }, body: JSON.stringify({ plan: 'pro', rythme: 'an' }),
+    }))).status, 503);
   } finally {
     for (const user of [buyer, other]) await local(`/auth/v1/admin/users/${user.id}`, serviceKey, 'DELETE');
   }
