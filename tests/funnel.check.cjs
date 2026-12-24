@@ -12,7 +12,7 @@ const { start } = require('./demo.cjs');
   const shots = process.argv[2];
   const errors = [];
   const open = async (bac, viewport = { width: 390, height: 844 }) => {
-    const page = await (await browser.newContext({ viewport })).newPage();
+    const page = await (await browser.newContext({ locale: 'fr-FR', viewport })).newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=${bac}`);
     await page.waitForSelector('.funnel h1');
@@ -115,7 +115,7 @@ const { start } = require('./demo.cjs');
 
   // « Prendre ce tableau » sur la page étudiante : pas de questions, le tableau de la photo dans le style choisi. Un style inconnu est ignoré.
   for (const [style, fond, theme] of [['pixel', 'aube', 'light'], ['glow', 'lavande', 'dark'], ['constructor', null]]) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
+    const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(s => { if (!sessionStorage.vu) { sessionStorage.vu = 1; localStorage.setItem('renzvi:tableau', `etudiant:${s}`); } }, style);
     await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=pris${style}&pages`);
@@ -235,7 +235,7 @@ const { start } = require('./demo.cjs');
   };
   const net = t => t.replace(/\s+/g, ' ').trim();
   const essayer = async (nom, viewport, ouvert) => {
-    const context = await browser.newContext({ viewport }), page = await context.newPage(), envois = [];
+    const context = await browser.newContext({ locale: 'fr-FR', viewport }), page = await context.newPage(), envois = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/functions/v1/whop/checkout', r => { envois.push(r.request().postDataJSON()); return r.fulfill({ status: 503, body: '{}' }); });
     await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=${nom}${ouvert ? '&whop-test' : ''}`);
@@ -316,7 +316,7 @@ const { start } = require('./demo.cjs');
   },
     async () => {
     // Retour de Whop avant la confirmation : on attend, puis l'offre s'affiche toute seule.
-    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const page = await (await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 } })).newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=attente&whop-test&whop=retour`);
     await page.waitForSelector('.funnel h1');

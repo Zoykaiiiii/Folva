@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VENTE } from "./achat";
 import { AccountLink } from "@/components/landing/AccountLink";
 import type { Langue } from "@/lib/langue";
 
@@ -11,10 +12,12 @@ export const TXT: Record<Langue, { surtitre: string; titre: string; intro: strin
     questions: [
       ["C’est quoi, Folva ?", "Un tableau personnel qui réunit tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, sous forme de widgets, sur un seul écran. Zvi, l’assistant IA, agit dedans pour toi."],
       ["C’est gratuit ?", "L’offre Gratuit ne coûte rien et ne demande pas de carte bancaire : 9 widgets de base sur une page, 1 cours importé et 3 flashcards écrites par l’IA. Pro et Worker ajoutent tous les widgets, les modes, plus de cours et plus d’IA."],
-      ["Les abonnements payants sont ouverts ?", "Pas encore : ils ouvriront bientôt, aux prix de lancement affichés sur la page Tarifs. Aujourd’hui, rien n’est débité."],
+      VENTE.ouverte
+        ? ["Comment marchent les abonnements ?", "Pro et Worker se paient au mois ou à l’année, avec Whop, aux prix de lancement affichés sur la page Tarifs. L’abonnement se renouvelle jusqu’à ce que tu résilies, quand tu veux."]
+        : ["Les abonnements payants sont ouverts ?", "Pas encore : ils ouvriront bientôt, aux prix de lancement affichés sur la page Tarifs. Aujourd’hui, rien n’est débité."],
       ["Que fait Zvi, exactement ?", "Tu lui écris une phrase, il agit sur tes widgets : il ajoute une tâche, lance ton minuteur, note un examen dans l’agenda, complète tes notes ou ouvre le bon cours. Il te dit toujours ce qu’il a fait. Zvi est inclus dans l’offre Worker."],
       ["Comment j’importe mes cours ?", "En PDF, Word, PowerPoint ou photo, depuis ton appareil, ou depuis Google Drive avec Worker, dans le Cahier. Tu les lis, tu en fais des flashcards et tu révises au bon moment."],
-      ["Mes données sont privées ?", "Oui. Personne d’autre que toi ne voit ton tableau. Pas de publicité, pas de revente, aucun pistage. Tes données sont stockées dans l’Union européenne, et tu peux tout récupérer ou tout effacer."],
+      ["Mes données sont privées ?", "Oui. Personne d’autre que toi ne voit ton tableau. Pas de publicité, pas de revente, aucun pistage publicitaire. Tes données sont stockées dans l’Union européenne, et tu peux tout récupérer ou tout effacer."],
       ["Ça marche sur téléphone ?", "Oui, dans le navigateur. Tu peux aussi installer Folva sur ton écran d’accueil, comme une app."],
       ["Quelles applis se branchent à Folva ?", "Les intégrations sont incluses dans l’offre Worker : aujourd’hui Google Drive, et Gmail en bêta pour quelques testeurs. Un lien de playlist Spotify marche avec Pro et Worker. Google Agenda, Outlook, ton emploi du temps et Notion sont en préparation : tout est sur la page À venir."],
     ],
@@ -26,10 +29,12 @@ export const TXT: Record<Langue, { surtitre: string; titre: string; intro: strin
     questions: [
       ["What is Folva?", "A personal board that brings your classes, study sessions, timer, tasks, notes and music together as widgets on one screen. Zvi, the AI assistant, works inside it for you."],
       ["Is it free?", "The Free plan costs nothing and needs no credit card: 9 core widgets on one page, 1 imported class and 3 flashcards written by AI. Pro and Worker add every widget, modes, more classes and more AI."],
-      ["Are paid plans open?", "Not yet: they open soon, at the launch prices shown on the Pricing page. Nothing is charged today."],
+      VENTE.ouverte
+        ? ["How do paid plans work?", "Pro and Worker are billed monthly or yearly through Whop, at the launch prices shown on the Pricing page. Your subscription renews until you cancel, whenever you want."]
+        : ["Are paid plans open?", "Not yet: they open soon, at the launch prices shown on the Pricing page. Nothing is charged today."],
       ["What does Zvi actually do?", "You write one sentence and he works on your widgets: he adds a task, starts your timer, puts an exam in your calendar, expands your notes or opens the right class. He always tells you what he did. Zvi comes with the Worker plan."],
       ["How do I import my classes?", "As PDF, Word, PowerPoint or photos, from your device, or from Google Drive with Worker, into the Notebook. Read them, turn them into flashcards and review at the right time."],
-      ["Is my data private?", "Yes. Nobody but you sees your board. No ads, no data selling, no tracking. Your data is stored in the European Union, and you can export or delete all of it."],
+      ["Is my data private?", "Yes. Nobody but you sees your board. No ads, no data selling, no ad tracking. Your data is stored in the European Union, and you can export or delete all of it."],
       ["Does it work on my phone?", "Yes, in the browser. You can also add Folva to your home screen, like an app."],
       ["Which apps connect to Folva?", "Integrations come with the Worker plan: today Google Drive, plus Gmail in beta for a few testers. A Spotify playlist link works with Pro and Worker. Google Calendar, Outlook, your class schedule and Notion are in progress: see the Coming soon page."],
     ],

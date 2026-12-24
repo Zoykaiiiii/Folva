@@ -232,7 +232,8 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
         if (!html.includes(REAL_URL)) throw new Error('SUPABASE_URL introuvable dans dashboard.html : le serveur de démo doit être mis à jour');
         res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
         const dashboard = html.replace(REAL_URL, 'const SUPABASE_URL = location.origin;').replace('<head>', `<head>${SESSION}`);
-        return res.end(url.searchParams.has('whop-test') ? dashboard.replace('const WHOP_ON = false;', 'const WHOP_ON = true;') : dashboard);
+        // Vente ouverte seulement avec ?whop-test, quel que soit le réglage du site : les deux états restent testés.
+        return res.end(dashboard.replace(/const WHOP_ON = (?:true|false);/, `const WHOP_ON = ${url.searchParams.has('whop-test')};`));
       }
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
       fs.createReadStream(file).pipe(res);

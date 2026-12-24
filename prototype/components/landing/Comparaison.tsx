@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { VENTE } from "./achat";
 import type { Langue } from "@/lib/langue";
 
 // Tableau « Comparer les offres » sous les cartes de /tarifs. Uniquement ce que les offres annoncent déjà
@@ -36,7 +37,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Zvi, l’assistant de ton tableau", false, "10 messages", "1 crédit par message"],
       ] },
     ],
-    note: "Prix de lancement, TTC. Les abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
+    note: VENTE.ouverte ? "Prix de lancement, TTC." : "Prix de lancement, TTC. Les abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui.",
   },
   en: {
     titre: "Compare plans", offre: "Plan", offres: ["Free", "Pro", "Worker"], mois: "/ month",
@@ -66,7 +67,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Zvi, your board's assistant", false, "10 messages", "1 credit per message"],
       ] },
     ],
-    note: "Launch prices, tax included. Paid plans open soon: nothing is charged today.",
+    note: VENTE.ouverte ? "Launch prices, tax included." : "Launch prices, tax included. Paid plans open soon: nothing is charged today.",
   },
 };
 

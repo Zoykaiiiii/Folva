@@ -3,6 +3,9 @@ import type { Langue } from "@/lib/langue";
 // L'achat depuis /tarifs. Sans connexion : login.html, qui ramène ici avec le même choix. Connecté : la page de paiement Whop,
 // ouverte par la même fonction Supabase que le tableau (openWhop dans site/dashboard.html).
 export type Payante = "pro" | "worker";
+// Vente ouverte ou fermée : cartes, FAQ et comparaison suivent. À changer en même temps que WHOP_ON dans site/dashboard.html :
+// tests/tarifs.check.cjs refuse qu’ils diffèrent.
+export const VENTE = { ouverte: true };
 type Client = { auth: { getSession(): Promise<{ data: { session: { access_token: string } | null } }> } };
 declare global { interface Window { supabase?: { createClient(url: string, cle: string, options: object): Client } } }
 
@@ -20,11 +23,19 @@ const charger = () => new Promise<void>((ok, non) => {
   document.head.append(s);
 });
 
+// Lu dans le stockage, pas dans l'attribut data-session : dash/session-landing.js peut le poser après cette page.
+export function connecte(): boolean {
+  try {
+    const s = JSON.parse(localStorage.getItem("sb-xjkmztfsyyccveaeyzov-auth-token") ?? "null");
+    return Boolean(s?.access_token && s?.refresh_token);
+  } catch { return false; }
+}
+
 // Rend "abonne" si le compte a déjà une offre ; sinon la page change. Une panne lève une erreur.
 export async function acheter(offre: Payante, annuel: boolean, lang: Langue): Promise<"abonne" | "parti"> {
   const rythme = annuel ? "an" : "mois";
   const connecter = () => { location.assign(`/login.html?${new URLSearchParams({ offre, rythme, langue: lang })}`); return "parti" as const; };
-  if (!document.documentElement.hasAttribute("data-session")) return connecter();
+  if (!connecte()) return connecter();
   await charger();
   client ??= window.supabase!.createClient(URL_SB, CLE, { auth: { flowType: "pkce", detectSessionInUrl: false } });
   const { data: { session } } = await client.auth.getSession();

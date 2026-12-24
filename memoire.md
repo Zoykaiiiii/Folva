@@ -1305,3 +1305,21 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - `site/mesure.js` : Vercel Web Analytics, sans cookie, chargé par `layout.tsx`, `login.html`, `legal.html` et `dashboard.html`. Actif seulement sur `folva.app`. Paramètres `?` et `#` retirés des adresses. Refus par le bouton de `legal.html#audience` (`flowzvi:mesure` dans le navigateur).
 - Analytics activé dans Vercel par Damien le 24 déc. Aucun inscrit à prévenir ce jour-là.
 - Test : `NODE_PATH=~/pw/node_modules node --test tests/mesure.check.cjs`. `cookies` et `login` échouaient déjà avant ce travail.
+
+## Connexion en anglais (24 déc. 2026, Claude)
+- `site/login.html` : vrai anglais, sans le traducteur du navigateur. Langue : `?langue=` venu de `/tarifs`, puis choix enregistré, puis navigateur ; ni français ni anglais = anglais, comme la landing. Tout nouveau texte s'ajoute à la liste `ANGLAIS` de la page.
+- `site/dash/language.js` : le choix de langue a ses textes anglais quand la page est en anglais. Bandeau cookies : « Always on ».
+- Restent en français : tableau, page légale, et l'email du code (modèle réglé dans Supabase, à vérifier).
+- Test : `NODE_PATH=~/pw/node_modules node --test tests/login-anglais.check.cjs`.
+
+## Funnel en anglais (24 déc. 2026, Claude)
+- `site/dash/funnel-langue.js` : le funnel et ses offres en vrai anglais, avec « English / Français » en bas à gauche (demande de Damien). Départ : choix enregistré (`renzvi:language`), puis langue du navigateur, sinon anglais. `funnel.js` et `offres.js` restent écrits en français : tout nouveau texte s'ajoute à la liste `EN`.
+- Le tableau qui s'ouvre après reste en français (traduit seulement par le navigateur quand il sait le faire).
+- Tests : `NODE_PATH=~/pw/node_modules node --test tests/funnel-anglais.check.cjs` ; `funnel.check.cjs` force maintenant `fr-FR`.
+
+## Vente ouverte (24 déc. 2026, Claude)
+- Ouverte à la demande de Damien pendant qu'il crée sa micro-entreprise, prévenu des risques. **Urgent : remplir `site/legal.html` (« À remplir ») dès qu'il a ses informations.**
+- **Pour fermer ou rouvrir : `WHOP_ON` dans `site/dashboard.html` et `VENTE.ouverte` dans `prototype/components/landing/achat.ts`, ensemble.** Cartes, FAQ et comparaison suivent. Reste à faire : un vrai achat test remboursé, avant d'annoncer.
+- Bouton d'achat de `/tarifs` : un formulaire, qui marche même avant la fin du chargement ; session lue dans le stockage (`connecte()`).
+- Prix des quatre offres Whop relus le 24 déc. : corrects, taxes incluses. Aucun vrai paiement essayé ; infos fiscales, identité et RIB Whop pas vérifiés.
+- `tests/demo.cjs` : vente ouverte seulement avec `?whop-test`. `achat.check.cjs` : vente ouverte obligatoire, à lancer sur une vraie construction (`LANDING=…`).

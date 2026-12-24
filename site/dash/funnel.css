@@ -167,6 +167,15 @@ body.funnel-ouvert{overflow:hidden}
   .fv-tache{gap:7px;font-size:12px}.fv-tache::before{width:13px;height:13px;border-radius:4px}.fv-carte small{font-size:12px}
 }
 @media (min-width:700px) and (max-width:1023px){.fn-ecran{padding-top:6vh}}
+
+/* Langue (dash/funnel-langue.js) : en bas à gauche, dans la page : posé par-dessus, il couvrirait le bouton des petits écrans. */
+.fn-langue{position:relative;z-index:1;align-self:flex-start;display:flex;margin:0 12px max(8px,env(safe-area-inset-bottom));border-radius:99px;background:#fff}
+.fn-langue button{height:44px;padding:0 10px;border:0;background:none;font-size:14px;font-weight:500;color:#6e6e73}
+.fn-langue [aria-pressed=true]{color:#111;font-weight:650}
+.fn-sombre .fn-langue{background:#0d0d0e}.fn-sombre .fn-langue button{color:#a1a1a6}.fn-sombre .fn-langue [aria-pressed=true]{color:#fff}
+.fn-page{flex-direction:column}
+.fn-ecran:not(.fn-accueil){padding-bottom:8px}
+@media (min-width:1024px){.fn-page{align-items:center}.fn-ecran{width:100%;box-sizing:border-box}.fn-langue{margin:0 0 14px 22px}}
 @media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li,.fv-carte.neuve{animation:none;opacity:1}.fn-pix i,.fn-vue,.fv-tableau,.fv-carte{transition:none}}
 
 /* Les offres, juste avant l'ouverture du tableau (dash/offres.js). */

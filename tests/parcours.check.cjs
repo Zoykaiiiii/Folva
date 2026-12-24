@@ -13,7 +13,7 @@ const { start } = require('./demo.cjs');
   let n = 0;
   const open = async (profil, viewport = { width: 1440, height: 900 }) => {
     const bac = `t${++n}`;
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ locale: 'fr-FR', viewport });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${srv.url}/dashboard.html?profil=${profil}&bac=${bac}`);

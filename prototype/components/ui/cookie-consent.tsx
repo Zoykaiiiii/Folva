@@ -35,11 +35,11 @@ const EN = typeof document !== "undefined" && document.documentElement.lang.star
 const C = EN
   ? { dialog: "Cookie preferences", reduire: "Collapse", gerer: "Manage cookies", accepter: "Accept all", refuser: "Decline all", enregistrer: "Save",
       titre: "Cookies and privacy", texte: "Folva keeps your session on this device. You can also allow Spotify and YouTube covers.", plus: "Privacy",
-      essentiels: "Essential", descEssentiels: "Sign-in and remembering your choices.",
+      essentiels: "Essential", descEssentiels: "Sign-in and remembering your choices.", toujours: "Always on",
       pochettes: "Playlist covers", descPochettes: "Showing Spotify and YouTube images sends them your IP address." }
   : { dialog: "Préférences de cookies", reduire: "Réduire", gerer: "Gérer les cookies", accepter: "Tout accepter", refuser: "Tout refuser", enregistrer: "Enregistrer",
       titre: "Cookies et confidentialité", texte: "Folva garde ta session sur cet appareil. Tu peux aussi autoriser l’affichage des pochettes Spotify et YouTube.", plus: "Confidentialité",
-      essentiels: "Essentiels", descEssentiels: "Connexion et mémorisation de tes choix.",
+      essentiels: "Essentiels", descEssentiels: "Connexion et mémorisation de tes choix.", toujours: "Toujours actifs",
       pochettes: "Pochettes de playlists", descPochettes: "Afficher les images de Spotify et YouTube leur transmet ton adresse IP." };
 
 interface CookieConsentProps extends Omit<React.ComponentProps<"div">, "onChange"> {
@@ -153,7 +153,7 @@ export function CookieConsentCategory({ id, name, description, required = false,
   return <Field orientation="horizontal" data-slot="cookie-consent-category" data-required={required ? "" : undefined}
     className={cn("justify-between gap-3 p-3", className)} {...props}>
     <FieldContent className="min-w-0 gap-1">
-      <FieldLabel htmlFor={switchId}>{name}{required && <span className="text-xs text-muted-foreground">Toujours actifs</span>}</FieldLabel>
+      <FieldLabel htmlFor={switchId}>{name}{required && <span className="text-xs text-muted-foreground">{C.toujours}</span>}</FieldLabel>
       {description && <FieldDescription id={switchId + "-help"} className="text-xs">{description}</FieldDescription>}
     </FieldContent>
     <Switch id={switchId} size="sm" checked={required || Boolean(prefs[id])} disabled={required}

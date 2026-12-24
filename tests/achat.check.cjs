@@ -1,4 +1,4 @@
-// Acheter depuis /tarifs : pas connecté → connexion → retour aux tarifs avec son choix → paiement. Supabase et Whop simulés, vente ouverte pour le test.
+// Acheter depuis /tarifs : pas connecté → connexion → retour aux tarifs avec son choix → paiement. Supabase et Whop simulés. La vente doit être ouverte (VENTE dans achat.ts).
 // Il faut la landing lancée : npm --prefix prototype run dev -- -p 3210 (ou LANDING=adresse).
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -13,12 +13,6 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const nav = await chromium.launch();
   const ouvrir = async (width, locale) => {
     const ctx = await nav.newContext({ viewport: { width, height: 900 }, locale }), envois = [], etat = { statut: 200 };
-    let ouverte = false;
-    await ctx.route(/\/_next\/static\/.*\.js/, async r => {
-      const rep = await r.fetch(), corps = await rep.text(), neuf = corps.replace(/(VENTE = \{\s*ouverte: )false/g, '$1true');
-      if (neuf !== corps) ouverte = true;
-      await r.fulfill({ response: rep, body: neuf });
-    });
     await ctx.route(`${SB}/**`, r => {
       const q = r.request(), url = q.url(), json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
@@ -29,7 +23,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     await ctx.route('https://whop.com/**', r => r.fulfill({ contentType: 'text/html', body: 'Whop' }));
     await ctx.route('**/dashboard.html*', r => r.fulfill({ contentType: 'text/html', body: 'Tableau' }));
     const page = await ctx.newPage();
-    return { ctx, page, envois, etat, ouverte: () => ouverte };
+    return { ctx, page, envois, etat };
   };
   const connexion = async page => {
     await page.fill('#email', 'lea@exemple.fr'); await page.click('#send');
@@ -41,10 +35,9 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
   await Promise.all([
     (async () => {
-      const { ctx, page, envois, etat, ouverte } = await ouvrir(1280, 'fr-FR');
+      const { ctx, page, envois, etat } = await ouvrir(1280, 'fr-FR');
       await page.goto(`${SITE}/tarifs`);
       await page.getByRole('button', { name: 'Prendre Worker' }).waitFor();
-      assert.ok(ouverte(), 'vente ouverte pour le test');
       assert.match(await page.locator('.offres-conditions').innerText(), /renouvelé.*Conditions de vente/);
       await page.locator('.offres-rythme button').last().click();
       await bouton(page, 'worker').click();

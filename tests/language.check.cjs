@@ -8,8 +8,9 @@ const { openMe } = require('./menu.cjs');
   const server = await start();
   const browser = await chromium.launch({ args: ['--disable-gpu'] });
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 850 } });
+    const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 850 } });
     await context.addInitScript(() => {
+      localStorage.setItem('flowzvi:cookies', '{"necessary":true,"playlistCovers":false}'); // le bandeau couvrirait le choix de langue
       window.Translator = {
         availability: async () => 'available',
         create: async ({ sourceLanguage, targetLanguage }) => {
@@ -71,7 +72,7 @@ const { openMe } = require('./menu.cjs');
     await context.close();
 
     const fallback = await browser.newPage();
-    await fallback.addInitScript(() => { Object.defineProperty(window, 'Translator', { value: undefined }); });
+    await fallback.addInitScript(() => { localStorage.setItem('flowzvi:cookies', '{"necessary":true,"playlistCovers":false}'); Object.defineProperty(window, 'Translator', { value: undefined }); });
     await fallback.goto(server.url + '/legal.html');
     await fallback.locator('[data-language-picker] summary').click();
     assert.match(await fallback.locator('[data-language-picker] [role=status]').textContent(), /traduction de page/);

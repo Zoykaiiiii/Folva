@@ -149,12 +149,11 @@
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
   window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, offres, preparer, fini }) => {
     const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
-    let photo = null, photoNote = '';
+    let photo = null, photoNote = '', saisie = null, pret = null; // saisie : l'exam en cours de frappe ; pret : le tableau rangé, une seule fois
     const prenom = nom;
     const root = el('div', 'funnel');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'Bienvenue sur Folva');
     const page = el('div', 'fn-page');
     const pix = el('div', 'fn-pix');
     const ranger = pixels(pix);
@@ -163,6 +162,7 @@
     const dessinerVue = apercu && vue(boiteVue, apercu);
     const image = () => rep.fond === 'perso' ? photo : fonds.find(([id]) => id === rep.fond)?.[2];
     const majVue = () => dessinerVue?.(rep, nom, image());
+    const langue = window.folvaFunnelLangue(root, () => aller(ici));
     root.append(page, ...(apercu ? [boiteVue] : []), pix);
     document.body.append(root);
     document.body.classList.add('funnel-ouvert');
@@ -242,7 +242,7 @@
         const g = el('div', 'fn-cartes');
         g.setAttribute('role', 'group');
         for (const [id, nom, sous] of ROLES) g.append(carte(id, nom, sous, rep.role === id, () => {
-          if (rep.role !== id) Object.assign(rep, { role: id, buts: [], detail: null, examen: null });
+          if (rep.role !== id) { Object.assign(rep, { role: id, buts: [], detail: null, examen: null }); saisie = null; }
           aller('role');
         }));
         g.lastChild.classList.add('large');
@@ -271,14 +271,15 @@
       }
       else if (etape === 'examen') {
         v.append(haut(sur, k), titre(`Question ${num} · parce que tu veux réussir tes exams`, 'Ton prochain exam, c’est quand ?', 'On lance le compte à rebours pour toi.'));
-        const nom = Object.assign(el('input', 'fn-champ'), { type: 'text', placeholder: 'Partiel de droit civil', maxLength: 60, autocomplete: 'off', value: rep.examen?.titre ?? '' });
+        const nom = Object.assign(el('input', 'fn-champ'), { type: 'text', placeholder: 'Partiel de droit civil', maxLength: 60, autocomplete: 'off', value: saisie?.titre ?? rep.examen?.titre ?? '' });
         nom.ariaLabel = 'Nom de l’exam';
-        const date = Object.assign(el('input', 'fn-champ'), { type: 'date', value: rep.examen?.date ?? '' });
+        const date = Object.assign(el('input', 'fn-champ'), { type: 'date', value: saisie?.date ?? rep.examen?.date ?? '' });
         date.ariaLabel = 'Date de l’exam';
         const auj = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         date.min = iso(auj);
-        const go = continuer('Continuer', false, () => { rep.examen = { titre: nom.value.trim() || 'Mon exam', date: date.value }; suivante(); });
+        const go = continuer('Continuer', false, () => { rep.examen = { titre: nom.value.trim() || langue.t('Mon exam'), date: date.value }; suivante(); });
         const verifier = () => {
+          saisie = { titre: nom.value, date: date.value };
           go.disabled = !(date.value && date.value >= date.min);
           dessinerVue?.({ ...rep, examen: { titre: nom.value.trim(), date: go.disabled ? '' : date.value } }, prenom, image());
         };
@@ -289,7 +290,7 @@
         ligneDate.append(date);
         v.append(ligneNom, ligneDate);
         verifier();
-        bas.append(go, bouton('fn-lien', 'Pas d’exam prévu', () => { rep.examen = null; suivante(); }));
+        bas.append(go, bouton('fn-lien', 'Pas d’exam prévu', () => { rep.examen = saisie = null; suivante(); }));
       }
       else if (etape === 'style') {
         v.append(haut(sur, k), titre(`Question ${num}`, 'Ton style ?', 'Tu pourras changer quand tu veux.'));
@@ -355,7 +356,7 @@
         bas.append(continuer('Voir mon Folva', true, suivante));
       }
       else if (etape === 'fin') {
-        const { grille = [], raisons = [] } = preparer?.(rep) ?? {};
+        const { grille = [], raisons = [] } = pret ??= preparer?.(rep) ?? {};
         v.append(el('p', 'fn-etape fn-pret', 'Ton Folva est prêt'));
         const h = el('h1', 'fn-q', 'Voilà ton tableau.');
         h.tabIndex = -1;
@@ -392,7 +393,7 @@
         setTimeout(ouvrir, 1600);
       }
       if (etape !== 'offres') v.append(bas);
-      page.replaceChildren(v);
+      page.replaceChildren(v, ...(etape === 'accueil' ? [] : [langue.choix]));
       if (etape === 'offres') root.scrollTop = 0;
       if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });

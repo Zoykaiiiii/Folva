@@ -60,7 +60,7 @@ const AUDIO_SPY = () => {
 };
 
 async function openBoard(browser, base, { options = {}, rows = {}, query = '?chill=1', clock = false, plan = 'pro' } = {}) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ locale: 'fr-FR', ...options });
   await context.addInitScript(session => (localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', session), localStorage.setItem('renzvi:vue-defaut', 'grille')), JSON.stringify({ access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: USER }));
   await context.addInitScript(AUDIO_SPY);
   const db = { rows: structuredClone(rows), failSave: false, saves: 0, files: new Map(), failUpload: false, failDownload: false, uploads: 0 };

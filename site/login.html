@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion — Folva</title>
+<script>
+// Langue : lien de /tarifs, puis choix enregistré, puis navigateur (même règle que la landing : sinon anglais). Avant language.js.
+{
+  let choix = new URLSearchParams(location.search).get('langue');
+  try { choix ||= localStorage.getItem('renzvi:language'); } catch {}
+  const connue = l => l === 'fr' || l === 'en';
+  document.documentElement.lang = connue(choix) ? choix : (navigator.languages ?? [navigator.language]).map(l => l.slice(0, 2).toLowerCase()).find(connue) ?? 'en';
+}
+</script>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
@@ -148,6 +157,53 @@ form .btn{margin-top:12px}
     <noscript><p class="msg">Active JavaScript pour te connecter.</p></noscript>
   </div>
 </main>
+<script>
+// Le français est écrit dans la page ; en anglais, chaque texte est remplacé ici. Un nouveau texte s'ajoute aussi à cette liste.
+const ANGLAIS = document.documentElement.lang === 'en' && {
+  'Connexion — Folva': 'Log in — Folva',
+  'Folva, accueil': 'Folva, home',
+  'Tes outils, au': 'Your tools, all in',
+  'même endroit': 'one place',
+  'Connexion à Folva': 'Log in to Folva',
+  'Pas de mot de passe : Google ou un code par email.': 'No password: use Google or a code sent by email.',
+  'Pas de mot de passe : un code par email suffit.': 'No password: all you need is a code sent by email.',
+  'Google ne marche pas dans TikTok ou Instagram. Ouvre cette page dans Safari ou Chrome, ou reçois un code par email ci-dessous.': 'Google sign-in doesn’t work inside TikTok or Instagram. Open this page in Safari or Chrome, or get a code by email below.',
+  'Continuer avec Google': 'Continue with Google',
+  'ou': 'or',
+  'Ton adresse email': 'Your email address',
+  'Recevoir mon code': 'Email me a code',
+  'Ton adresse sert uniquement à te connecter.': 'We only use your email to log you in.',
+  'Confidentialité': 'Privacy',
+  'Entre ton code': 'Enter your code',
+  'Envoyé à': 'Sent to',
+  '. Regarde aussi dans tes spams.': '. Check your spam folder too.',
+  'Code reçu par email': 'Code from your email',
+  'Valider': 'Continue',
+  'Renvoyer le code': 'Resend code',
+  'Changer d\'adresse': 'Use another email',
+  'Trop de demandes. Réessaie dans une minute.': 'Too many requests. Try again in a minute.',
+  'Impossible de joindre Folva. Vérifie ta connexion et réessaie.': 'Can’t reach Folva. Check your connection and try again.',
+  'Ça n\'a pas marché. Réessaie dans un instant.': 'That didn’t work. Try again in a moment.',
+  'La connexion avec Google n\'a pas abouti. Réessaie, ou reçois un code par email.': 'Google sign-in didn’t go through. Try again, or get a code by email.',
+  'Impossible de charger la connexion. Recharge la page.': 'Couldn’t load the login. Refresh the page.',
+  'Ouverture de Google…': 'Opening Google…',
+  'Il manque une adresse email valide.': 'Enter a valid email address.',
+  'Envoi…': 'Sending…',
+  'Entre le code à chiffres reçu par email.': 'Enter the numeric code from your email.',
+  'Vérification…': 'Checking…',
+  'Ce code est faux ou a expiré.': 'This code is wrong or has expired.',
+};
+const t = texte => ANGLAIS && ANGLAIS[texte] || texte;
+if (ANGLAIS) {
+  document.title = t(document.title);
+  const textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (textes.nextNode()) {
+    const noeud = textes.currentNode, texte = noeud.data.trim();
+    if (Object.hasOwn(ANGLAIS, texte)) noeud.data = noeud.data.replace(texte, () => ANGLAIS[texte]);
+  }
+  for (const el of document.querySelectorAll('[aria-label]')) el.ariaLabel = t(el.ariaLabel);
+}
+</script>
 
 <script src="dash/vague.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
@@ -199,15 +255,15 @@ function busy(button, label) {
   button.textContent = label || button.dataset.label;
 }
 function explain(error) {
-  if (error.status === 429) return 'Trop de demandes. Réessaie dans une minute.';
-  if (error.name === 'AuthRetryableFetchError' || !error.status) return "Impossible de joindre Folva. Vérifie ta connexion et réessaie.";
-  return "Ça n'a pas marché. Réessaie dans un instant.";
+  if (error.status === 429) return t('Trop de demandes. Réessaie dans une minute.');
+  if (error.name === 'AuthRetryableFetchError' || !error.status) return t('Impossible de joindre Folva. Vérifie ta connexion et réessaie.');
+  return t("Ça n'a pas marché. Réessaie dans un instant.");
 }
 function countdown() {
   let left = RESEND_WAIT;
   const tick = () => {
     $('resend').disabled = left > 0;
-    $('resend').textContent = left > 0 ? `Renvoyer dans ${left} s` : 'Renvoyer le code';
+    $('resend').textContent = left > 0 ? (ANGLAIS ? `Resend in ${left}s` : `Renvoyer dans ${left} s`) : t('Renvoyer le code');
     if (left-- <= 0) clearInterval(timer);
   };
   clearInterval(timer);
@@ -218,19 +274,22 @@ function countdown() {
 if (IN_APP.test(navigator.userAgent)) {
   $('google-block').hidden = true;
   $('inapp').hidden = false;
-  $('intro').textContent = 'Pas de mot de passe : un code par email suffit.';
+  $('intro').textContent = t('Pas de mot de passe : un code par email suffit.');
   $('email-form').style.marginTop = '16px';
 }
 
-if (achat) $('intro').textContent = `Connecte-toi pour prendre ${achat.offre === 'pro' ? 'Pro' : 'Worker'}. On te ramène ensuite aux tarifs.`;
+if (achat) {
+  const offre = achat.offre === 'pro' ? 'Pro' : 'Worker';
+  $('intro').textContent = ANGLAIS ? `Log in to get ${offre}. We’ll take you back to pricing right after.` : `Connecte-toi pour prendre ${offre}. On te ramène ensuite aux tarifs.`;
+}
 
 // Google revient ici avec une erreur dans l'adresse si la connexion a échoué ou a été annulée.
 if (/[?&#]error/.test(location.search + location.hash)) {
-  $('email-msg').textContent = "La connexion avec Google n'a pas abouti. Réessaie, ou reçois un code par email.";
+  $('email-msg').textContent = t("La connexion avec Google n'a pas abouti. Réessaie, ou reçois un code par email.");
 }
 
 if (!window.supabase) {
-  $('email-msg').textContent = 'Impossible de charger la connexion. Recharge la page.';
+  $('email-msg').textContent = t('Impossible de charger la connexion. Recharge la page.');
   $('send').disabled = $('google').disabled = true;
 } else {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
@@ -246,7 +305,7 @@ if (!window.supabase) {
   sb.auth.onAuthStateChange((event, session) => { if (session) toDashboard(); });
 
   $('google').onclick = async () => {
-    busy($('google'), 'Ouverture de Google…');
+    busy($('google'), t('Ouverture de Google…'));
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
     if (error) { busy($('google')); fail(null, 'email-msg', explain(error)); }
   };
@@ -260,9 +319,9 @@ if (!window.supabase) {
     const field = $('email');
     clear(field, 'email-msg');
     field.value = field.value.trim();
-    if (!field.value || !field.checkValidity()) return fail(field, 'email-msg', 'Il manque une adresse email valide.');
+    if (!field.value || !field.checkValidity()) return fail(field, 'email-msg', t('Il manque une adresse email valide.'));
     userEmail = field.value;
-    busy($('send'), 'Envoi…');
+    busy($('send'), t('Envoi…'));
     const { error } = await sendCode();
     busy($('send'));
     if (error) return fail(field, 'email-msg', explain(error));
@@ -279,13 +338,13 @@ if (!window.supabase) {
     const field = $('code');
     clear(field, 'code-msg');
     const token = field.value.replace(/\s/g, '');
-    if (!/^\d{6,10}$/.test(token)) return fail(field, 'code-msg', 'Entre le code à chiffres reçu par email.');
-    busy($('verify'), 'Vérification…');
+    if (!/^\d{6,10}$/.test(token)) return fail(field, 'code-msg', t('Entre le code à chiffres reçu par email.'));
+    busy($('verify'), t('Vérification…'));
     const { error } = await sb.auth.verifyOtp({ email: userEmail, token, type: 'email' });
     busy($('verify'));
     if (!error) return;
     const wrong = error.status && error.status !== 429 && error.name !== 'AuthRetryableFetchError';
-    fail(field, 'code-msg', wrong ? 'Ce code est faux ou a expiré.' : explain(error));
+    fail(field, 'code-msg', wrong ? t('Ce code est faux ou a expiré.') : explain(error));
   };
 
   $('resend').onclick = async () => {

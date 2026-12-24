@@ -28,7 +28,15 @@
     preferred = language;
     try { localStorage.setItem(storageKey, language); } catch {}
   };
-  const words = {
+  const words = source === 'en' ? {
+    section: 'Language',
+    choose: 'Site language',
+    apply: 'Apply',
+    loading: 'Preparing the translation…',
+    unavailable: 'Use your browser’s page translation.',
+    pair: 'This language isn’t available on this device.',
+    resume: 'Apply your language to resume the translation.',
+  } : {
     section: 'Langue',
     choose: 'Langue du site',
     apply: 'Appliquer',

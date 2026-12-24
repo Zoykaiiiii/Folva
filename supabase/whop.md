@@ -19,7 +19,7 @@ Le navigateur envoie seulement le plan (`pro` ou `worker`) et la durée (`an` ou
    }
    ```
 5. **Secrets** : renseigner les huit variables de [whop.env.example](whop.env.example) dans Supabase > Edge Functions > Secrets. `WHOP_DASHBOARD_URL` reçoit l'adresse complète du tableau jusqu'à `/espace`, sans paramètres.
-6. **Ouvrir la vente** : passer `const WHOP_ON = false;` à `true` dans `site/dashboard.html`, **seulement quand `site/legal.html` n'a plus aucun champ « À remplir »**. Tant que c'est `false`, les boutons disent « Le paiement n'est pas encore ouvert » et rien n'est débité.
+6. **Ouvrir la vente** : passer `const WHOP_ON = false;` à `true` dans `site/dashboard.html` et `VENTE.ouverte` dans `prototype/components/landing/achat.ts`, ensemble. Ouverte le 24 déc. 2026 par décision de Damien, alors que `site/legal.html` a encore des champs « À remplir » : à compléter en premier. Tant que c'est `false`, les boutons disent « Le paiement n'est pas encore ouvert » et rien n'est débité.
 
 ## Test réel avant d'annoncer
 

@@ -1417,6 +1417,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/objectif.js"></script>
 <script src="dash/mer.js"></script>
 <script src="dash/offres.js"></script>
+<script src="dash/funnel-langue.js"></script>
 <script src="dash/funnel.js"></script>
 <script src="dash/pixel-mode.js"></script>
 <script src="dash/focus-history.js"></script>
@@ -1444,7 +1445,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 const SUPABASE_URL = 'https://xjkmztfsyyccveaeyzov.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_-RJvqWleUNCM9vu5TumV6w_r2SUd8mQ';
 // Paiement Whop : à passer à true seulement quand les mentions légales et les CGV (legal.html) sont remplies.
-const WHOP_ON = false;
+const WHOP_ON = true;
 // Limites choisies pour rester sous les 64 Ko par widget imposés par la base, même en caractères spéciaux.
 const MAX_TASKS = 100, MAX_TASK_LENGTH = 140, MAX_HABITS = 12, MAX_HABIT_LENGTH = 60, MAX_NOTES_LENGTH = 15000;
 const gmailSource = url => typeof url === 'string' && /^https:\/\/mail\.google\.com\/mail\/u\/[\w.%+@-]+\/#all\/[\w-]+$/.test(url);

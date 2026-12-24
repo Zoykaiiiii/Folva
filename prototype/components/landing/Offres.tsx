@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { COULEUR_DE, Zvi } from "@/chat/zvi";
 import type { Langue } from "@/lib/langue";
-import { acheter, type Payante } from "./achat";
+import { VENTE, acheter, connecte, type Payante } from "./achat";
 import Comparaison from "./Comparaison";
 import { INTEGRATIONS, LogoIntegration } from "./integrations";
 import { animer, creerMer, freine, houle } from "./zvi-mer";
@@ -19,10 +19,6 @@ type Textes = {
   titre: string; description: string; paiement: string; annuel: string; mensuel: string; recommande: string; applis: string;
   creer: string; gratuit: string; prendre: string; bientot: string; ouverture: string; connecte: string; abonne: string; tableau: string; panne: string; conditions: string; cgv: string; parMois: string; toujours: string; totalMois: string; totalAn: (total: string) => string; plans: [Plan, Plan, Plan];
 };
-
-// À passer à true en même temps que WHOP_ON dans site/dashboard.html : tests/tarifs.check.cjs refuse qu’ils diffèrent.
-// Un objet, pas une constante : la compilation effacerait le parcours d'achat, et tests/achat.check.cjs ne pourrait pas l'ouvrir.
-const VENTE = { ouverte: false };
 
 const TXT: Record<Langue, Textes> = {
   fr: {
@@ -109,7 +105,7 @@ export default function Offres({ lang }: { lang: Langue }) {
   // Retour de login.html : on retrouve son offre et son rythme, et on ne paie que si on clique encore.
   useEffect(() => {
     const p = new URLSearchParams(location.search), offre = p.get("offre");
-    if (!VENTE.ouverte || (offre !== "pro" && offre !== "worker") || !document.documentElement.hasAttribute("data-session")) return;
+    if (!VENTE.ouverte || (offre !== "pro" && offre !== "worker") || !connecte()) return;
     history.replaceState(history.state, "", location.pathname);
     const image = requestAnimationFrame(() => {
       setAnnuel(p.get("rythme") !== "mois");
@@ -166,7 +162,11 @@ export default function Offres({ lang }: { lang: Langue }) {
               {!i
                 ? <Link className={`fz-btn ${VENTE.ouverte ? "offre-clair" : ""}`} href="/login.html">{reprise ? t.gratuit : t.creer}</Link>
                 : VENTE.ouverte
-                  ? <button type="button" className={`fz-btn ${IDS[i] === (reprise ?? "pro") ? "" : "offre-clair"}`} disabled={occupe} onClick={() => prendre(IDS[i] as Payante)}>{t.prendre} {p.nom}</button>
+                  ? /* Un formulaire : un clic avant la fin du chargement mène quand même à la connexion, avec le choix. */
+                    <form action="/login.html" style={{ display: "contents" }} onSubmit={(e) => { e.preventDefault(); prendre(IDS[i] as Payante); }}>
+                      <input type="hidden" name="offre" value={IDS[i]} /><input type="hidden" name="rythme" value={annuel ? "an" : "mois"} /><input type="hidden" name="langue" value={lang} />
+                      <button type="submit" className={`fz-btn ${IDS[i] === (reprise ?? "pro") ? "" : "offre-clair"}`} disabled={occupe}>{t.prendre} {p.nom}</button>
+                    </form>
                   : <button type="button" className="fz-btn offre-ferme" disabled>{t.bientot}</button>}
               {VENTE.ouverte && i > 0 && <p className="offre-message" role="status">{message?.offre === IDS[i] && <>{message.texte}{message.abonne && <> <a href="/dashboard.html">{t.tableau}</a></>}</>}</p>}
               <ul>{p.inclus.map((f) => <li key={f}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5 9-11" /></svg>{f}</li>)}</ul>

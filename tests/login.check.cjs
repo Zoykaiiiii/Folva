@@ -82,7 +82,7 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
 }
 
 async function open(browser, base, options = {}, query = '') {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ locale: 'fr-FR', ...options });
   const db = await mockDb(context);
   const page = await context.newPage();
   const errors = [];
@@ -93,7 +93,7 @@ async function open(browser, base, options = {}, query = '') {
 
 // Ouvre le dashboard déjà connecté, avec des données de départ.
 async function openDashboard(browser, base, options, rows, prepare) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ locale: 'fr-FR', ...options });
   await context.addInitScript(() => {
     if (!localStorage.getItem('flowzvi:cookies')) localStorage.setItem('flowzvi:cookies', JSON.stringify({ necessary: true, playlistCovers: true }));
   });
@@ -1471,7 +1471,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
 
   // Dashboard : bibliothèque Supabase indisponible, on le dit au lieu d'afficher un écran vide.
   {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ locale: 'fr-FR' });
     const page = await context.newPage();
     await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
     await page.goto(`${base}/dashboard.html`);
@@ -1512,7 +1512,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
 
   // Bibliothèque Supabase indisponible : on le dit, les boutons sont bloqués.
   {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ locale: 'fr-FR' });
     const page = await context.newPage();
     await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
     await page.goto(`${base}/login.html`);
