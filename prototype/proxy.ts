@@ -19,4 +19,4 @@ export function langue(entete: string): "fr" | "en" {
   return choix[0]?.code === "fr" ? "fr" : "en";
 }
 
-export const config = { matcher: ["/", "/tarifs", "/bientot"] };
+export const config = { matcher: ["/", "/tarifs", "/bientot", "/paiement"] };

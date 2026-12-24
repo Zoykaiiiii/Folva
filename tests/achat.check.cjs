@@ -1,4 +1,4 @@
-// Acheter depuis /tarifs : pas connecté → connexion → retour aux tarifs avec son choix → paiement. Supabase et Whop simulés. La vente doit être ouverte (VENTE dans achat.ts).
+// Acheter depuis /tarifs : pas connecté → connexion → retour aux tarifs avec son choix → page de paiement (tests/paiement.check.cjs). Supabase et Whop simulés. La vente doit être ouverte (VENTE dans achat.ts).
 // Il faut la landing lancée : npm --prefix prototype run dev -- -p 3210 (ou LANDING=adresse).
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -12,18 +12,18 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 (async () => {
   const nav = await chromium.launch();
   const ouvrir = async (width, locale) => {
-    const ctx = await nav.newContext({ viewport: { width, height: 900 }, locale }), envois = [], etat = { statut: 200 };
+    const ctx = await nav.newContext({ viewport: { width, height: 900 }, locale }), envois = [];
     await ctx.route(`${SB}/**`, r => {
       const q = r.request(), url = q.url(), json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-      if (url.includes('/whop/checkout')) { envois.push([q.postDataJSON(), q.headers().authorization]); return json(etat.statut, etat.statut === 200 ? { url: 'https://whop.com/checkout/essai' } : {}); }
+      if (url.includes('/whop/checkout')) { envois.push([q.postDataJSON(), q.headers().authorization]); return json(200, { url: 'https://whop.com/checkout/ch_essai/' }); }
       if (url.includes('/auth/v1/verify')) return json(200, { access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: USER });
       return json(200, url.includes('/auth/v1/user') ? USER : {});
     });
     await ctx.route('https://whop.com/**', r => r.fulfill({ contentType: 'text/html', body: 'Whop' }));
     await ctx.route('**/dashboard.html*', r => r.fulfill({ contentType: 'text/html', body: 'Tableau' }));
     const page = await ctx.newPage();
-    return { ctx, page, envois, etat };
+    return { ctx, page, envois };
   };
   const connexion = async page => {
     await page.fill('#email', 'lea@exemple.fr'); await page.click('#send');
@@ -35,7 +35,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
   await Promise.all([
     (async () => {
-      const { ctx, page, envois, etat } = await ouvrir(1280, 'fr-FR');
+      const { ctx, page, envois } = await ouvrir(1280, 'fr-FR');
       await page.goto(`${SITE}/tarifs`);
       await page.getByRole('button', { name: 'Prendre Worker' }).waitFor();
       assert.match(await page.locator('.offres-conditions').innerText(), /renouvelé.*Conditions de vente/);
@@ -54,14 +54,8 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
       assert.equal(await bouton(page, 'gratuit').innerText(), 'Continuer en gratuit');
       if (PHOTOS) { await page.waitForTimeout(1800); await page.screenshot({ path: `${PHOTOS}/achat-retour.png` }); }
       assert.equal(envois.length, 0, 'on ne paie que si on clique encore');
-      etat.statut = 503; await bouton(page, 'worker').click();
-      await page.getByText('Paiement indisponible').waitFor();
-      assert.equal(await bouton(page, 'worker').isEnabled(), true, 'on peut réessayer');
-      etat.statut = 409; await bouton(page, 'worker').click();
-      await page.getByText('Tu as déjà une offre payante').waitFor();
-      etat.statut = 200; await bouton(page, 'worker').click();
-      await page.waitForURL('https://whop.com/checkout/essai');
-      assert.deepEqual(envois.at(-1), [{ plan: 'worker', rythme: 'mois' }, `Bearer ${JWT}`]);
+      await bouton(page, 'worker').click();
+      await page.waitForURL('**/fr/paiement?offre=worker&rythme=mois');
       // Le choix est oublié : une connexion normale mène au tableau.
       await page.goto(`${SITE}/login.html`);
       await page.waitForURL('**/dashboard.html');

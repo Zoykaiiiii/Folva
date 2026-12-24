@@ -1323,3 +1323,13 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Bouton d'achat de `/tarifs` : un formulaire, qui marche même avant la fin du chargement ; session lue dans le stockage (`connecte()`).
 - Prix des quatre offres Whop relus le 24 déc. : corrects, taxes incluses. Aucun vrai paiement essayé ; infos fiscales, identité et RIB Whop pas vérifiés.
 - `tests/demo.cjs` : vente ouverte seulement avec `?whop-test`. `achat.check.cjs` : vente ouverte obligatoire, à lancer sur une vraie construction (`LANDING=…`).
+
+## Page de paiement Folva (25 déc. 2026, Claude)
+
+- `/fr/paiement` et `/en/paiement` (`?offre=pro|worker&rythme=an|mois`, `promo=CODE` facultatif) : `prototype/app/[lang]/paiement/` et `components/landing/Paiement.tsx`. D'après le canvas de Damien. Sur téléphone, la vague (et Zvi pour Worker) est juste sous le prix, visible dès l'arrivée.
+- Le formulaire est l'élément « checkout » de Whop : carte, Apple Pay / Google Pay et code promo (lien « Détails ») sont dedans. Folva ne voit jamais la carte. S'il ne se charge pas, un bouton mène à la même commande sur whop.com.
+- La page crée elle-même la commande du compte connecté. Elle n'accepte jamais un identifiant de commande venu de l'adresse. `status=succeeded` choisit l'écran, mais seul `renzvi_plan` (rempli par le webhook) fait annoncer l'offre active.
+- Les tarifs, le funnel et le paywall du tableau mènent tous à cette page.
+- Apple Pay et Google Pay : le fichier de vérification est servi par une règle de `next.config.ts`. Une fois en ligne, Damien doit valider folva.app dans Whop (Websites > folva.app > Fix Apple Pay > Check now).
+- Pas encore vérifié : un vrai paiement, et l'activation du compte avec un code promo à -100 %.
+- Test : `tests/paiement.check.cjs` (Supabase et Whop simulés).

@@ -17,16 +17,16 @@ import "@/chat/zvi.css";
 type Plan = { nom: string; tag: string; inclus: string[]; lancement?: string };
 type Textes = {
   titre: string; description: string; paiement: string; annuel: string; mensuel: string; recommande: string; applis: string;
-  creer: string; gratuit: string; prendre: string; bientot: string; ouverture: string; connecte: string; abonne: string; tableau: string; panne: string; conditions: string; cgv: string; parMois: string; toujours: string; totalMois: string; totalAn: (total: string) => string; plans: [Plan, Plan, Plan];
+  creer: string; gratuit: string; prendre: string; bientot: string; ouverture: string; connecte: string; conditions: string; cgv: string; parMois: string; toujours: string; totalMois: string; totalAn: (total: string) => string; plans: [Plan, Plan, Plan];
 };
 
-const TXT: Record<Langue, Textes> = {
+export const TXT: Record<Langue, Textes> = {
   fr: {
     titre: "Choisis ton offre",
     description: VENTE.ouverte ? "Prix de lancement, TTC." : "Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt\u00a0: rien n’est débité aujourd’hui.",
     paiement: "Paiement", annuel: "Annuel", mensuel: "Mensuel", recommande: "Recommandé", applis: "Branché à tes applis",
     creer: "Créer mon espace", gratuit: "Continuer en gratuit", prendre: "Prendre", bientot: "Bientôt disponible", ouverture: "Ouverture du paiement…",
-    connecte: "Tu es connecté. Il ne reste que le paiement.", abonne: "Tu as déjà une offre payante.", tableau: "Ouvrir mon tableau", panne: "Paiement indisponible. Réessaie dans un instant.",
+    connecte: "Tu es connecté. Il ne reste que le paiement.",
     conditions: "Pro et Worker : abonnement renouvelé chaque mois ou chaque année, jusqu’à ce que tu résilies. Paiement par Whop.", cgv: "Conditions de vente",
     parMois: "/ mois", toujours: "pour toujours", totalMois: "TTC, chaque mois", totalAn: (total) => `${total} TTC, une fois par an`,
     plans: [
@@ -40,7 +40,7 @@ const TXT: Record<Langue, Textes> = {
     description: VENTE.ouverte ? "Launch prices, tax included." : "Launch prices, tax included.\nPaid plans open soon: nothing is charged today.",
     paiement: "Billing", annuel: "Annual", mensuel: "Monthly", recommande: "Recommended", applis: "Connected to your apps",
     creer: "Create my space", gratuit: "Continue for free", prendre: "Get", bientot: "Coming soon", ouverture: "Opening checkout…",
-    connecte: "You’re signed in. Only the payment is left.", abonne: "You already have a paid plan.", tableau: "Open my board", panne: "Checkout is unavailable. Try again shortly.",
+    connecte: "You’re signed in. Only the payment is left.",
     conditions: "Pro and Worker: subscription renewed every month or every year until you cancel. Payment by Whop.", cgv: "Terms of sale",
     parMois: "/ month", toujours: "forever", totalMois: "Tax included, every month", totalAn: (total) => `${total} tax included, once a year`,
     plans: [
@@ -52,22 +52,23 @@ const TXT: Record<Langue, Textes> = {
 };
 
 const IDS = ["gratuit", "pro", "worker"] as const;
-const PRIX = [0, 799, 1499]; // centimes TTC par mois, comme la table plans
+export const PRIX = [0, 799, 1499]; // centimes TTC par mois, comme la table plans
+export const parAn = (prix: number) => Math.round(prix * 0.96) * 10; // 12 mois à -20 %, au dixième d'euro
 const MERS = [{ palette: 3, eau: 0.36 }, { palette: 0, eau: 0.5 }, { palette: 2, eau: 0.62 }]; // Menthe, Lagune, Crépuscule
 const RELIES: [string, string, string][] = [["Notion", "Notion", "Notion"], ["Google Agenda", "Google Agenda", "Google Calendar"], ["Outlook", "Outlook", "Outlook"], ["Google Drive", "Drive", "Drive"]];
 
-function Mer({ rang }: { rang: number }) {
+export function Mer({ rang }: { rang: number }) {
   const boite = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null), zvi = useRef<HTMLSpanElement>(null);
   const surfe = rang === 2;
 
   useEffect(() => {
-    const b = boite.current!, carte = b.closest(".offre")!, mer = creerMer(toile.current!), { palette, eau } = MERS[rang];
+    const b = boite.current!, carte = b.closest(".offre"), mer = creerMer(toile.current!), { palette, eau } = MERS[rang];
     const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let l = 0, h = 0, cs = 11, monte = -0.15 * rang, leve = 0;
     const image = (t: number, dt: number) => {
       if (!l) return;
       monte = calme ? 1 : Math.min(1, monte + dt / 1.2);
-      leve += ((carte.matches(":hover") ? 1 : 0) - leve) * Math.min(1, dt * 6); // l'eau monte avec la carte
+      leve += ((carte?.matches(":hover") ? 1 : 0) - leve) * Math.min(1, dt * 6); // l'eau monte avec la carte
       const e = freine(Math.max(0, monte)), T = t + rang * 7;
       const crete = (x: number) => e * Math.min(h * eau, h - (surfe ? 56 : 0)) + houle(x / cs + rang * 9, T) * cs * 0.5 - (1 - e) * 50 + leve * 16;
       mer.peindre(T, dt, crete, palette);
@@ -78,6 +79,7 @@ function Mer({ rang }: { rang: number }) {
     };
     const taille = new ResizeObserver(() => {
       l = b.clientWidth; h = b.clientHeight; cs = l < 340 ? 8 : 11;
+      if (!l || !h) return;
       mer.taille(l, h, cs);
       if (calme) image(1, 1);
     });
@@ -99,7 +101,7 @@ export default function Offres({ lang }: { lang: Langue }) {
   const [annuel, setAnnuel] = useState(true); // annuel d'abord (Damien, 24 déc. 2026)
   const [reprise, setReprise] = useState<Payante | null>(null); // l'offre choisie avant la connexion
   const [occupe, setOccupe] = useState(false);
-  const [message, setMessage] = useState<{ offre: Payante; texte: string; abonne?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ offre: Payante; texte: string } | null>(null);
   const cartes = useRef<HTMLDivElement>(null);
 
   // Retour de login.html : on retrouve son offre et son rythme, et on ne paie que si on clique encore.
@@ -124,20 +126,15 @@ export default function Offres({ lang }: { lang: Langue }) {
     return () => removeEventListener("pageshow", retour);
   }, []);
 
-  async function prendre(offre: Payante) {
+  function prendre(offre: Payante) {
     setOccupe(true);
     setMessage({ offre, texte: t.ouverture });
-    try {
-      if (await acheter(offre, annuel, lang) === "parti") return;
-      setMessage({ offre, texte: t.abonne, abonne: true });
-    } catch { setMessage({ offre, texte: t.panne }); }
-    setOccupe(false);
+    acheter(offre, annuel, lang);
   }
 
   const locale = lang === "en" ? "en-US" : "fr-FR";
   const format = (centimes: number) => ({ style: "currency", currency: "EUR", minimumFractionDigits: centimes ? 2 : 0 }) as const;
   const euros = (centimes: number) => new Intl.NumberFormat(locale, format(centimes)).format(centimes / 100);
-  const parAn = (prix: number) => Math.round(prix * 0.96) * 10; // 12 mois à -20 %, au dixième d'euro
   // Les chiffres roulent quand on change de rythme ; le prix lu à voix haute reste un texte simple.
   const mois = PRIX.map((prix) => annuel ? Math.round(parAn(prix) / 12) : prix).map((prix, i) => (
     <Fragment key={i}><span className="fz-masque">{euros(prix)}</span><NumberFlow aria-hidden="true" value={prix / 100} locales={locale} format={format(prix)} /></Fragment>
@@ -168,7 +165,7 @@ export default function Offres({ lang }: { lang: Langue }) {
                       <button type="submit" className={`fz-btn ${IDS[i] === (reprise ?? "pro") ? "" : "offre-clair"}`} disabled={occupe}>{t.prendre} {p.nom}</button>
                     </form>
                   : <button type="button" className="fz-btn offre-ferme" disabled>{t.bientot}</button>}
-              {VENTE.ouverte && i > 0 && <p className="offre-message" role="status">{message?.offre === IDS[i] && <>{message.texte}{message.abonne && <> <a href="/dashboard.html">{t.tableau}</a></>}</>}</p>}
+              {VENTE.ouverte && i > 0 && <p className="offre-message" role="status">{message?.offre === IDS[i] && message.texte}</p>}
               <ul>{p.inclus.map((f) => <li key={f}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5 9-11" /></svg>{f}</li>)}</ul>
               {i === 2 && (
                 <div className="offre-applis">

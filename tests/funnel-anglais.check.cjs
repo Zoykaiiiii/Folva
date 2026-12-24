@@ -113,12 +113,12 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
       await clic(page, 'See my Folva'); await clic(page, 'Continue', true);
     };
     const vente = await ouvrir('envente', { viewport: { width: 390, height: 844 }, query: '&whop-test' });
-    await vente.route('**/functions/v1/whop/checkout', r => r.fulfill({ status: 503, body: '{}' }));
+    await vente.route('**/paiement?*', r => r.fulfill({ contentType: 'text/html', body: 'Checkout' }));
     await jusquaOffres(vente);
     await vente.waitForTimeout(450);
     await controle(vente, 'vente ouverte');
     await clic(vente, 'Get Pro · €76.70 / year');
-    await vente.getByText('Checkout is unavailable').waitFor();
+    await vente.waitForURL('**/paiement?offre=pro&rythme=an');
     srv.bac('nouveau', 'enabonne').abonnement = { plan: 'pro', statut: 'actif', fin: null };
     const abonne = await ouvrir('enabonne');
     await abonne.waitForFunction(() => planActuel === 'pro');

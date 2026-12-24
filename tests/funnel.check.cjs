@@ -237,7 +237,7 @@ const { start } = require('./demo.cjs');
   const essayer = async (nom, viewport, ouvert) => {
     const context = await browser.newContext({ locale: 'fr-FR', viewport }), page = await context.newPage(), envois = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route('**/functions/v1/whop/checkout', r => { envois.push(r.request().postDataJSON()); return r.fulfill({ status: 503, body: '{}' }); });
+    await page.route('**/paiement?*', r => { envois.push(new URL(r.request().url()).search); return r.fulfill({ contentType: 'text/html', body: 'Page de paiement' }); });
     await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=${nom}${ouvert ? '&whop-test' : ''}`);
     await page.waitForSelector('.funnel h1');
     await jusquaFin(page);
@@ -277,11 +277,11 @@ const { start } = require('./demo.cjs');
     if (!grand) await carte('pro').click();
     if (ouvert) {
       await page.getByRole('button', { name: /^Prendre Pro/ }).click();
-      await page.waitForFunction(() => /indisponible/.test(document.querySelector('.of-note').textContent));
-      assert.deepEqual(envois, [{ plan: 'pro', rythme: 'mois' }]);
+      await page.waitForURL('**/paiement?*');
+      assert.deepEqual(envois, ['?offre=pro&rythme=mois']);
       const b = srv.bac('nouveau', nom);
       assert.equal((b.ecran ?? b.rows?.ecran).done, true, 'tableau enregistré avant le paiement');
-      assert.equal(await page.getByRole('button', { name: /^Prendre Pro/ }).isEnabled(), true, 'on peut réessayer');
+      return context.close(); // la page de paiement a remplacé le tableau
     } else {
       if (grand) assert.equal(await page.getByRole('button', { name: 'Bientôt disponible' }).first().isDisabled(), true);
       assert.equal(await page.getByRole('button', { name: /^Prendre/ }).count(), 0);
