@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Bits";
 import PixelFond from "@/components/landing/PixelFond";
-import { ETUDIANT, type Langue } from "@/lib/langue";
+import { ETUDIANT, cheminDe, type Chemin, type Langue } from "@/lib/langue";
 
 // Pied de page commun (accueil, tarifs, à venir) : liens produit, compte et légal, puis « Folva » en pixels (PixelFond).
 // Liens légaux vers les sections de site/legal.html (en français pour l'instant).
@@ -24,7 +24,8 @@ const TXT: Record<Langue, { phrase: string; colonnes: { titre: string; liens: [s
   },
 };
 
-export default function PiedDePage({ lang }: { lang: Langue }) {
+// chemin : la page en cours, pour que « English / Français » y reste. L'adresse /fr ou /en vaut choix (site/dash/ouvrir-espace.js).
+export default function PiedDePage({ lang, chemin = "" }: { lang: Langue; chemin?: Chemin }) {
   const t = TXT[lang];
   return (
     <footer className="pied">
@@ -44,7 +45,14 @@ export default function PiedDePage({ lang }: { lang: Langue }) {
           ))}
         </nav>
       </div>
-      <p className="pied-droits">© 2026 {t.droits}</p>
+      <div className="pied-droits">
+        <p>© 2026 {t.droits}</p>
+        <nav className="pied-langues" aria-label="Language / Langue">
+          {([["en", "English"], ["fr", "Français"]] as const).map(([l, nom]) => (
+            <a key={l} href={`/${l}${cheminDe(chemin, l)}`} lang={l} hrefLang={l} aria-current={l === lang ? "true" : undefined}>{nom}</a>
+          ))}
+        </nav>
+      </div>
       <PixelFond />
     </footer>
   );

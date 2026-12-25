@@ -445,7 +445,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
           ) : (
             <ol className="flex flex-col gap-3">
               {messages.map(m => m.role === "moi" ? (
-                <li key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--chat-bubble)] px-3.5 py-2 text-[15px] leading-normal">{m.texte}</li>
+                <li key={m.id} translate="no" className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--chat-bubble)] px-3.5 py-2 text-[15px] leading-normal">{m.texte}</li>
               ) : m.role === "zvi" || m.role === "attente" ? (
                 <li key={m.id} className="chat-ia-reply flex items-start gap-2.5 self-start" data-reveal={m.id === revealId || undefined}>
                   <div aria-hidden="true" className="w-[42px] shrink-0">

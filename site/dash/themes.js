@@ -173,7 +173,7 @@
     },
     revisions(ctx) {
       return {
-        etat: () => ({ n: /Crée des cartes/.test(ctx.body.innerText) ? 0 : nombre(ctx.meta.textContent) }),
+        etat: () => ({ n: /Crée des cartes/.test(ctx.body.textContent) ? 0 : nombre(ctx.meta.textContent) }),
         pixel: s => [px(...S, put => { cadre(put, 11, 3, 16, 11, GRIS[0]); cadre(put, 8, 5, 16, 11, GRIS[1]); for (let i = 0; i < 16; i++) for (let j = 0; j < 11; j++) put(5 + i, 7 + j, i === 0 || j === 0 || i === 15 || j === 10 ? GRIS[3] : '#f2f2f0'); glyphe(put, '?', 10, 9, s.n ? OR : GRIS[1]); }), big(String(s.n)), tag('À revoir', 'cartes')],
       };
     },
@@ -235,7 +235,7 @@
     respiration(ctx) {
       return {
         etat: () => {
-          const go = vrai(ctx, /Commencer|Arrêter/), mot = /\b(Inspire|Expire|Bloque|Retiens)\b/.exec(ctx.body.innerText)?.[1];
+          const go = vrai(ctx, /Commencer|Arrêter/), mot = /\b(Inspire|Expire|Bloque|Retiens)\b/.exec(ctx.body.textContent)?.[1];
           return { on: !!go && /Arrêter/.test(go.ariaLabel || go.textContent), mot, duree: presse(ctx, /min/) ?? '3 min' };
         },
         // Toute la carte est la respiration : un clic lance ou arrête la vraie séance.
@@ -339,7 +339,7 @@
     heure() {
       return {
         tick: 1000,
-        etat: () => { const d = new Date(); return { h: d.getHours(), m: d.getMinutes(), t: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }; },
+        etat: () => { const d = new Date(); return { h: d.getHours(), m: d.getMinutes(), t: d.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' }) }; },
         pixel: s => [px(...S, put => { const cx = 16, cy = 14; for (let a = 0; a < 360; a += 6) put(cx + Math.sin(a * Math.PI / 180) * 12, cy - Math.cos(a * Math.PI / 180) * 12, a % 90 === 0 ? GRIS[3] : GRIS[0]); const main = (deg, l, f) => ligne(put, cx, cy, cx + Math.sin(deg * Math.PI / 180) * l, cy - Math.cos(deg * Math.PI / 180) * l, f); main((s.h % 12) * 30 + s.m / 2, 6, GRIS[3]); main(s.m * 6, 10, OR); put(cx, cy, '#1a1a1a'); }), tag('Heure', s.t)],
       };
     },
@@ -399,7 +399,7 @@
       if (!s.l.length) return [g('t-labl', 'Habitudes', 'color:#a5f3fc'), g('', 'Une habitude par jour', 'left:20px;top:46px;font:700 18px var(--sans)'), ajouter(ctx)];
       const grille = g('', '', 'left:20px;top:44px;display:grid;grid-template-columns:80px repeat(7,22px);column-gap:8px;row-gap:12px;align-items:center;font:600 13px var(--sans)');
       grille.append(el('span', ''));
-      for (let i = 0; i < 7; i++) grille.append(el('span', `text-align:center;font-size:10px;opacity:${i === 6 ? 1 : .6}`, new Date(`${jour(i - 6)}T12:00`).toLocaleDateString('fr-FR', { weekday: 'narrow' }).toUpperCase()));
+      for (let i = 0; i < 7; i++) grille.append(el('span', `text-align:center;font-size:10px;opacity:${i === 6 ? 1 : .6}`, new Date(`${jour(i - 6)}T12:00`).toLocaleDateString(folvaLocale, { weekday: 'narrow' }).toUpperCase()));
       for (const x of s.l) { grille.append(el('span', 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', x.nom)); x.faits.forEach((f, d) => grille.append(el('i', `width:22px;height:22px;border-radius:11px;${f ? 'background:#fff;box-shadow:0 0 12px #67e8f9' : 'background:rgb(255 255 255/.16)'}${d === 6 ? ';outline:2px solid #fff;outline-offset:3px' : ''}`))); }
       const top = s.l[0];
       return [g('t-labl', 'Habitudes', 'color:#a5f3fc'), grille, g('t-foot', top.serie ? `${court(top.nom, 14)} · ${top.serie} jour${top.serie > 1 ? 's' : ''} de suite` : `${court(top.nom, 14)} · à commencer`, 'color:#a5f3fc')];
@@ -716,7 +716,7 @@
     semaine: (s, w, h) => {
       const max = Math.max(30, ...s.j);
       return [lab('bolt', 'Temps de focus'), gros(hm(s.total), '', 'font-size:44px'), g('t-k', 'cette semaine', 'left:20px;bottom:18px'),
-        caps(s.j.map(m => Math.max(m ? .1 : 0, m / max)), '', `left:${Math.round(w * .55)}px;right:20px;bottom:30px;height:${Math.max(40, h - 100)}px`), echelle(['L', 'M', 'M', 'J', 'V', 'S', 'D'], `left:${Math.round(w * .55) + 4}px;right:24px;bottom:12px`)];
+        caps(s.j.map(m => Math.max(m ? .1 : 0, m / max)), '', `left:${Math.round(w * .55)}px;right:20px;bottom:30px;height:${Math.max(40, h - 100)}px`), echelle([...(folvaLocale === 'fr-FR' ? 'LMMJVSD' : 'MTWTFSS')], `left:${Math.round(w * .55) + 4}px;right:24px;bottom:12px`)];
     },
     taches: (s, w, h, ctx) => {
       const liste = g('t-gliste', '', `left:${Math.round(w * .45)}px;top:50px;right:14px`);
@@ -746,7 +746,7 @@
     },
     quiz: s => [lab('help', 'Quiz'), s ? gros(s.ok, `/${s.tot}`) : gros('—'), ...(s ? [caps(remplir(Math.min(10, Math.max(4, s.tot)), s.ok / Math.max(1, s.tot)), ton(s.ok / Math.max(1, s.tot)), 'left:18px;right:18px;bottom:20px;height:30px')] : [g('t-k', 'à créer', 'left:20px;top:94px')])],
     raccourcis: v1('raccourcis', 'grid', 'Raccourcis'),
-    heure: s => [lab('clock', 'Heure'), gros(s.t), g('t-k', new Date().toLocaleDateString('fr-FR', { weekday: 'long' }), 'left:20px;top:94px'), barre((s.h * 60 + s.m) / 1440, '', 'left:20px;right:20px;bottom:24px')],
+    heure: s => [lab('clock', 'Heure'), gros(s.t), g('t-k', new Date().toLocaleDateString(folvaLocale, { weekday: 'long' }), 'left:20px;top:94px'), barre((s.h * 60 + s.m) / 1440, '', 'left:20px;right:20px;bottom:24px')],
     guide: s => [lab('steps', 'Guide'), gros(s.k, `/${s.n}`), g('t-k', court(s.titre.replace(/^\d+\s*/, ''), 22), 'left:20px;top:94px'), caps(Array.from({ length: s.n }, (_, i) => (i + 1 < s.k ? 1 : i + 1 === s.k ? .5 : 0)), '', 'left:18px;right:18px;bottom:20px;height:26px')],
     // Chill.
     respiration: (s, w, h, ctx) => {
@@ -858,7 +858,8 @@
     const dessiner = () => {
       const now = new Date(), bilan = document.getElementById('bonjour-bilan')?.textContent ?? '';
       const taches = /(\d+) tâches? à faire/.exec(bilan)?.[1];
-      const date = now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase();
+      const enTitre = d => folvaLocale === 'fr-FR' ? d.charAt(0) + d.slice(1).toLowerCase() : d.toLowerCase().replace(/\b[a-z]/g, l => l.toUpperCase()); // Ven 25 déc / Fri, Dec 25
+      const date = now.toLocaleDateString(folvaLocale, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase();
       germe = 7;
       const place = cadrer(node, MIN_BONJOUR);
       if (!place) return;
@@ -870,14 +871,14 @@
         const sx = u * u * x0 + 2 * u * t * x1 + t * t * x2, sy = u * u * y0 + 2 * u * t * y1 + t * t * y2;
         const moment = now.getHours() < 12 ? 'Matin' : now.getHours() < 18 ? 'Après-midi' : 'Soir';
         return node.replaceChildren(svg(w, h, `<defs><linearGradient id="arcor" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".62" stop-color="#ffe95a"/><stop offset="1" stop-color="#ffd23a"/></linearGradient></defs><path d="M${x0} ${y0} Q${x1} ${y1} ${x2} ${y2}" fill="none" stroke="url(#arcor)" stroke-width="9" stroke-linecap="round"/><circle cx="${sx}" cy="${sy}" r="16" fill="#fff6a8" style="filter:blur(5px)"/><circle cx="${sx}" cy="${sy}" r="8" fill="#fff"/>`),
-          Object.assign(div('t-big2', now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })), { style: 'top:16px;font-size:30px' }),
+          Object.assign(div('t-big2', now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' })), { style: 'top:16px;font-size:30px' }),
           Object.assign(div('t-lab', moment), { style: 'color:#e9d43a' }),
           Object.assign(div('t-foot', taches ? `${taches} tâche${taches > 1 ? 's' : ''} à faire` : date), { style: 'color:#e9d43a' }));
       }
       if (theme() === 'minimal') {
         // Minimal Dark V2 : l'heure en grand, les tâches du jour, et une capsule par heure de la journée (6 h à 22 h) qui se remplit.
         const part = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16));
-        return node.replaceChildren(lab('sun', date.charAt(0) + date.slice(1).toLowerCase()), gros(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })),
+        return node.replaceChildren(lab('sun', enTitre(date)), gros(now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' })),
           stat(taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : 'Rien', "à faire aujourd'hui"),
           ...(h > 150 ? [caps(remplir(16, part), '', 'left:20px;right:20px;bottom:30px;height:34px;gap:5px'), echelle(['6 h', '10 h', '14 h', '18 h', '22 h'], 'left:20px;right:20px;bottom:12px')] : []));
       }
@@ -891,10 +892,10 @@
         const lignes = div(''); lignes.style.cssText = 'left:22px;top:60px;display:flex;flex-direction:column;gap:14px';
         lignes.append(ligne('<path d="M4 7l2 2 4-4M4 17l2 2 4-4M14 7h6M14 17h6"/>', B, taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : 'Aucune tâche', "à faire aujourd'hui"));
         if (h > 150) lignes.append(ligne('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', V, focus ?? '0 min', 'de focus'));
-        const heure = div('t-bubble', now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+        const heure = div('t-bubble', now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' }));
         heure.style.cssText = 'right:-4px;bottom:-8px;width:84px;height:84px;flex-direction:column;font-size:20px';
         heure.append(Object.assign(document.createElement('span'), { textContent: 'HEURE', style: 'font:700 9px var(--sans);letter-spacing:.08em' }));
-        node.replaceChildren(svg(w, h, arcM(112, jourPart, V, 'color-mix(in srgb,var(--ev) 70%,white)') + arcM(84, focusPart, TEINTES[2], TEINTES[1])), Object.assign(div('t-ttl', date.charAt(0) + date.slice(1).toLowerCase()), {}), lignes, heure);
+        node.replaceChildren(svg(w, h, arcM(112, jourPart, V, 'color-mix(in srgb,var(--ev) 70%,white)') + arcM(84, focusPart, TEINTES[2], TEINTES[1])), Object.assign(div('t-ttl', enTitre(date)), {}), lignes, heure);
         return vitrer(node);
       }
       node.replaceChildren(px(...L, (put, Wc, H) => {
@@ -903,7 +904,7 @@
         [[0, -7], [0, 7], [-7, 0], [7, 0], [-5, -5], [5, -5], [-5, 5], [5, 5]].forEach(([x, y]) => { put(cx + x, cy + y, OR); put(cx + x * 1.2 | 0, cy + y * 1.2 | 0, '#efc77a'); });
         for (let x = 30; x < Wc - 24; x++) { const h = 2 + Math.floor(alea() * 6); for (let y = 0; y < h; y++) if (alea() > .12) put(x, H - 2 - y, GRIS[Math.min(3, (y / 2) | 0)]); }
         [[8, 4], [16, 3], [22, 6]].forEach(([x, y]) => { for (let i = 0; i < 5; i++) put(x + i, y, GRIS[0]); for (let i = 1; i < 4; i++) put(x + i, y - 1, GRIS[0]); });
-      }), big(now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })), tag(date, taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : document.getElementById('title-bonjour')?.textContent.replace(/\.$/, '') ?? ''));
+      }), big(now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' })), tag(date, taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : document.getElementById('title-bonjour')?.textContent.replace(/\.$/, '') ?? ''));
     };
     dessiner();
     const horloge = setInterval(dessiner, 20000);
@@ -933,7 +934,7 @@
     const bas = (gros, sous) => { const d = g('q-bas', ''); d.append(el('b', '', gros), el('span', '', sous)); return d; };
     const titre = (t, s) => [ttl(t), ...(s ? [k(s, 'left:22px;top:43px;right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis')] : [])];
     const pluriel = (n, un, des = `${un}s`) => (n > 1 ? des : un);
-    const euros = c => (c / 100).toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+    const euros = c => (c / 100).toLocaleString(folvaLocale, { maximumFractionDigits: 0 });
     const ouvrir = (ctx, t = 'Ajouter') => bouton(t, () => ctx.open?.());
     const ENC = '#1a1a1a', PALETTE = [OR, '#efb949', ...GRIS, ENC, '#f7f7f5'];
     const bloc = (put, x, y, l, h, f) => { for (let i = 0; i < l; i++) for (let j = 0; j < h; j++) put(x + i, y + j, f); };
@@ -994,7 +995,7 @@
       aujourdhui: ctx => {
         const liste = s => [...ctx.body.querySelectorAll(`.q-sec-${s} li`)];
         const coche = (li, c) => { const i = li.querySelector('input'); return { t: li.querySelector('.q-titre')?.textContent ?? '', i, ok: !!i?.checked, c }; };
-        const minutes = t => { const m = /(\d+) h (\d+)/.exec(t); return m ? +m[1] * 60 + +m[2] : null; };
+        const minutes = t => { const m = /(\d+)(?: h |:)(\d+)/.exec(t); return m ? +m[1] * 60 + +m[2] : null; };
         const rangs = (s, n) => {
           const [un, ...reste] = [...s.faire.filter(x => x.type === 't')];
           const l = [un, ...s.faire.filter(x => x.type === 'r'), ...reste, ...s.faire.filter(x => x.type === 'h')].filter(Boolean).slice(0, n);
@@ -1146,7 +1147,7 @@
         const rouleau = (s, h, serre) => { const d = g(`q-rouleau${serre ? ' serre' : ''}`, '', `top:${h > 300 ? h * .3 : serre ? 40 : 46}px`); d.append(el('span', '', s.avant), el('b', '', s.ici), ...(serre ? [] : [el('span', '', s.apres)])); return d; };
         const lancer = (s, t, cls) => { const b = bouton(s.tourne ? '…' : t, tirer, cls); b.disabled = s.tourne || !s.n; b.ariaLabel = 'Tirer une recette au sort'; return b; };
         const tirP = (s, w, h, petit) => { const o = h > 300 ? 90 : 0; return [px(w, h, (put, W) => { const y = 7 + o / 5; cadre(put, 2, y, W - 4, 10, GRIS[3]); bloc(put, 3, y + 4, 1, 2, OR); bloc(put, W - 4, y + 4, 1, 2, OR); }), g('t-mono q-ligne', s.avant, `top:${o + 13}px`), g('t-mono q-ligne q-ici', s.ici, `top:${o + 45}px;font-size:${petit ? '12px;left:25px;right:22px' : '19px'}`), ...(petit ? [] : [g('t-mono q-ligne', s.apres, `top:${o + 90}px`)])]; };
-        const recettes = s => `${s.n.toLocaleString('fr-FR')} recettes`;
+        const recettes = s => `${s.n.toLocaleString(folvaLocale)} recettes`;
         const petitR = (s, blanc) => { const d = g(`q-rouleau petit${blanc ? ' blanc' : ''}`, '', 'top:39px'); d.append(el('span', '', s.avant), el('b', '', s.ici)); return d; };
         return {
           pixel: (s, w, h) => { const b = lancer(s, 'Tirer ▸'); b.style.cssText = 'left:14px;right:auto;bottom:12px'; return [...tirP(s, w, h), b, tagP('Repas', recettes(s))]; },
@@ -1163,7 +1164,7 @@
             return { ici: t || 'On mange quoi ?', avant: noms?.[t ? i - 1 : Math.floor(l * .3)] ?? '', apres: noms?.[t ? (i + 1) % l : Math.floor(l * .7)] ?? '', n: l, tourne };
           },
           verre: (s, w, h) => { const b = bouton(s.tourne ? '…' : 'Tirer', tirer); b.disabled = s.tourne || !s.n; b.ariaLabel = 'Tirer une recette au sort'; return [ttl('Repas'), rouleau(s, h), b]; },
-          ev: (s, w, h) => { const b = bouton('Tirer au sort', tirer, 'q-lien'); b.disabled = s.tourne || !s.n; return [lab('fork', 'Repas'), rouleau(s, h, h < 190), b, ...(s.n ? [k(`${s.n.toLocaleString('fr-FR')} recettes`, 'right:20px;bottom:18px')] : [])]; },
+          ev: (s, w, h) => { const b = bouton('Tirer au sort', tirer, 'q-lien'); b.disabled = s.tourne || !s.n; return [lab('fork', 'Repas'), rouleau(s, h, h < 190), b, ...(s.n ? [k(`${s.n.toLocaleString(folvaLocale)} recettes`, 'right:20px;bottom:18px')] : [])]; },
         };
       },
 

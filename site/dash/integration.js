@@ -60,7 +60,7 @@ window.folvaInteg = (() => {
     if (min < 60) return `il y a ${min} min`;
     const h = Math.round(min / 60);
     if (h < 24) return `il y a ${h} h`;
-    return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    return new Date(t).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'short' });
   }
 
   // Petit menu « ⋯ » : se ferme au clic à côté, sur Échap ou après un choix.

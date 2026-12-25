@@ -96,6 +96,8 @@ function repasChercher(recettes, q) {
 }
 
 const repasSource = r => `https://fr.wikibooks.org/w/index.php?oldid=${encodeURIComponent(r.rev)}`;
+// Les recettes viennent du Wikibooks français : leur texte garde sa langue, même quand le tableau est en anglais.
+const enFrancais = n => Object.assign(n, { lang: 'fr', translate: folvaLocale === 'fr-FR' });
 const repasPage = r => `https://fr.wikibooks.org/wiki/${encodeURIComponent(`Livre de cuisine/${r.t}`.replace(/ /g, '_'))}`;
 const REPAS_TYPE_NOM = Object.fromEntries(REPAS.TYPES.filter(t => t[0]));
 
@@ -226,7 +228,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     tick();
   }
   function montrer(r, reel, actions) {
-    reel.replaceChildren(el('p', 'book-title', r.t), el('p', 'zone', resume(r)));
+    reel.replaceChildren(enFrancais(el('p', 'book-title', r.t)), el('p', 'zone', resume(r)));
     actions.replaceChildren(button('ghost', 'Voir la recette', () => fiche(r)), garder(r));
   }
   const resume = r => [REPAS_TYPE_NOM[r.ty], r.veg === 2 ? 'végétalien' : r.veg === 1 ? 'végétarien' : '', r.o?.length ? `cuisine ${r.o.join(', ')}` : '', r.p ? `pour ${r.p}` : '']
@@ -312,7 +314,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
         const li = el('li', 'row');
         const r = recetteDe(x);
         const open = button('repas-ouvrir', '', () => fiche(r));
-        open.append(el('span', 'repas-titre', r.t), el('span', 'zone', sousTitre(x)));
+        open.append(enFrancais(el('span', 'repas-titre', r.t)), el('span', 'zone', sousTitre(x)));
         li.append(open);
         ul.append(li);
       }
@@ -360,7 +362,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     for (const r of list) {
       const li = el('li', 'row');
       const open = button('repas-ouvrir', '', () => fiche(r));
-      open.append(el('span', 'repas-titre', r.t), el('span', 'zone', resume(r)));
+      open.append(enFrancais(el('span', 'repas-titre', r.t)), el('span', 'zone', resume(r)));
       const x = button('x', '×', () => { state.fav = state.fav.filter(id => id !== r.id); persist(); draw(); root.querySelector('.repas-tabs button:last-child')?.focus(); });
       x.ariaLabel = `Retirer ${r.t} des recettes gardées`;
       li.append(open, x);
@@ -381,10 +383,10 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     doc.append(actions, el('h3', '', 'Ingrédients'));
     const ul = el('ul', 'repas-ing');
     for (const i of r.ing) {
-      if (i.g) { ul.append(el('li', 'repas-sous', i.g)); continue; }
+      if (i.g) { ul.append(enFrancais(el('li', 'repas-sous', i.g))); continue; }
       const keys = (i.k ?? []).map(repasSans);
       const ok = state.frigo.length && keys.length && keys.every(k => have.has(k) || (state.base && staples.has(k)));
-      const li = el('li', ok ? 'repas-ok' : '', i.x);
+      const li = enFrancais(el('li', ok ? 'repas-ok' : '', i.x));
       if (ok) li.append(el('span', 'sr', ' (tu en as)'));
       ul.append(li);
     }
@@ -409,9 +411,9 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     }
     doc.append(el('h3', '', 'Préparation'));
     const ol = el('ol', 'repas-etapes');
-    for (const e of r.et) ol.append(typeof e === 'string' ? el('li', '', e) : el('li', 'repas-sous', e.g));
+    for (const e of r.et) ol.append(enFrancais(typeof e === 'string' ? el('li', '', e) : el('li', 'repas-sous', e.g)));
     const src = el('p', 'repas-credit');
-    src.append('Recette « ', Object.assign(el('a', '', r.t), { href: repasPage(r), target: '_blank', rel: 'noopener' }), ' », Livre de cuisine de Wikibooks, par ses ',
+    src.append('Recette « ', Object.assign(enFrancais(el('a', '', r.t)), { href: repasPage(r), target: '_blank', rel: 'noopener' }), ' », Livre de cuisine de Wikibooks, par ses ',
       Object.assign(el('a', '', 'contributeurs'), { href: `${repasPage(r)}?action=history`, target: '_blank', rel: 'noopener' }), '. ',
       Object.assign(el('a', '', 'Version utilisée'), { href: repasSource(r), target: '_blank', rel: 'noopener' }), ', mise en forme par Folva. Licence ',
       Object.assign(el('a', '', 'CC BY-SA 4.0'), { href: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr', target: '_blank', rel: 'noopener' }), '.');

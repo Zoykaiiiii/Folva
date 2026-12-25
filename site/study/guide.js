@@ -8,6 +8,11 @@ const GUIDE_EXEMPLE = {
   title: "Cours d'exemple : la cellule",
   text: "# La membrane\nLa membrane plasmique entoure la cellule. Elle contrôle les échanges avec l'extérieur.\n\n# Le noyau\nLe noyau contient l'ADN, rangé en chromosomes. Il est entouré d'une double membrane.\n\n# La mitochondrie\nLa mitochondrie produit l'énergie de la cellule grâce à la respiration cellulaire.",
 };
+const GUIDE_EXAMPLE = {
+  subject: 'Example',
+  title: 'Sample class: the cell',
+  text: "# The membrane\nThe plasma membrane surrounds the cell. It controls exchanges with the outside.\n\n# The nucleus\nThe nucleus holds the DNA, organized into chromosomes. It is surrounded by a double membrane.\n\n# The mitochondrion\nThe mitochondrion produces the cell's energy through cellular respiration.",
+};
 const GUIDE_WIDGETS = [['cahier', 'Cours'], ['cartes', 'Flashcards'], ['revisions', 'Révisions du jour']];
 
 function guideWidget({ body, meta, data, save, sb }) {
@@ -71,7 +76,7 @@ function guideWidget({ body, meta, data, save, sb }) {
       step(1, 'Ajoute un cours', done.cours, now === 0, [
         el('p', 'zone', 'PDF, Word, Excel, PowerPoint, photos ou texte collé. Tu l’importes une fois.'),
         button('primary', renzviT('importMyCourse'), () => { if (!open({})) say('Ajoute d’abord le widget Cours à cette page.', true); }),
-        button('ghost', "Essayer avec un cours d'exemple", () => { if (!open(GUIDE_EXEMPLE)) say('Ajoute d’abord le widget Cours à cette page.', true); }),
+        button('ghost', "Essayer avec un cours d'exemple", () => { if (!open(folvaLocale === 'fr-FR' ? GUIDE_EXEMPLE : GUIDE_EXAMPLE)) say('Ajoute d’abord le widget Cours à cette page.', true); }),
         el('p', 'zone', "Le cours d'exemple est nommé « Exemple » : supprime-le quand tu veux."),
       ]),
       step(2, 'Vérifie tes chapitres', done.cours && flags.chapitres, now === 1, [

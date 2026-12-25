@@ -62,7 +62,7 @@ export default async function BientotPage({ params }: PageProps<"/[lang]/bientot
         <Orbite fonctions={t.fonctions} t={t.orbite} />
         <p className="bt-note">{t.note}</p>
       </main>
-      <PiedDePage lang={lang} />
+      <PiedDePage lang={lang} chemin="/bientot" />
     </div>
   );
 }

@@ -25,7 +25,7 @@ export default async function TarifsPage({ params }: PageProps<"/[lang]/tarifs">
     <div className={`fz ${inter.variable} ${mona.variable}`}>
       <EnTete lang={lang} actif="tarifs" />
       <main className="pricing-reference"><Offres lang={lang} /></main>
-      <PiedDePage lang={lang} />
+      <PiedDePage lang={lang} chemin="/tarifs" />
     </div>
   );
 }

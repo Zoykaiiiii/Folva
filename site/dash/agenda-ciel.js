@@ -111,7 +111,7 @@ window.folvaCiel = (() => {
     return garde.map((e, i) => ({ e, u: Math.max(0, u[i]) }));
   }
 
-  const heure = t => `${Math.floor(t)} h ${String(Math.round(t % 1 * 60)).padStart(2, '0')}`;
+  const heure = t => `${Math.floor(t)}${globalThis.folvaLocale?.startsWith('en') ? ':' : ' h '}${String(Math.round(t % 1 * 60)).padStart(2, '0')}`;
   const dans = (h, t) => { const m = Math.max(1, Math.round((t - h) * 60)); return m < 60 ? `dans ${m} min` : `dans ${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`; };
   // Ce que dit la carte : le prochain du jour, sinon une journée entière, sinon la suite.
   function dire({ h, auj, journee, suite }) {
@@ -131,7 +131,7 @@ window.folvaCiel = (() => {
     s.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${contenu}</svg>`;
     return s;
   };
-  const LETTRES = 'LMMJVSD';
+  const LETTRES = globalThis.folvaLocale?.startsWith('en') ? 'MTWTFSS' : 'LMMJVSD';
 
   // Petite : le prochain rendez-vous en grand, la journée qui tourne autour.
   function petite(s, w, h) {

@@ -65,7 +65,7 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
   function start() {
     const s = { text: '', heard: '', cancelled: false, stopping: false, fatal: false, ended: false, added: false, timer: 0, rec: new SR() };
     session = s;
-    Object.assign(s.rec, { lang: 'fr-FR', continuous: CONTINU, interimResults: true, maxAlternatives: 1 });
+    Object.assign(s.rec, { lang: folvaLocale, continuous: CONTINU, interimResults: true, maxAlternatives: 1 });
     // Le texte de l'écoute en cours est reconstruit à chaque fois depuis tous les résultats : rien n'est compté deux fois.
     s.rec.onresult = e => {
       const all = Array.from(e.results);

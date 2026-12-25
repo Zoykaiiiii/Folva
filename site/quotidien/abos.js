@@ -213,7 +213,7 @@ function abosWidget({ body, meta, data, save, sb, peer, apercu }) {
     if (!a && items.length >= ABOS_MAX) return qConfirmer('Liste pleine', `Tu suis déjà ${ABOS_MAX} abonnements. Supprimes-en un pour continuer.`, 'Compris');
     const f = el('form', 'q-form');
     const nom = qInput('text', { value: a?.nom ?? '', maxLength: 40, placeholder: 'Musique, stockage, salle de sport…' });
-    const m = qInput('text', { inputMode: 'decimal', value: a ? Q.saisie(a.cents) : '', maxLength: 12, placeholder: '0,00' });
+    const m = qInput('text', { inputMode: 'decimal', value: a ? Q.saisie(a.cents) : '', maxLength: 12, placeholder: Q.saisie(0) });
     const dv = qSelect(Object.entries(Q.DEVISES).map(([k, v]) => [k, `${v} (${k})`]), a?.devise ?? Q.DEVISE);
     const per = qSelect(Object.entries(Q.PERIODES), a?.periode ?? 'mois');
     const next = qInput('date', { value: a?.next ?? '', min: '2000-01-01', max: '2100-12-31' });

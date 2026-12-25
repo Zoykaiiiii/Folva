@@ -10,11 +10,13 @@ const { openMe } = require('./menu.cjs');
   try {
     const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 850 } });
     await context.addInitScript(() => {
+      if (!localStorage.getItem('renzvi:language')) localStorage.setItem('renzvi:language', 'fr');
       localStorage.setItem('flowzvi:cookies', '{"necessary":true,"playlistCovers":false}'); // le bandeau couvrirait le choix de langue
       window.Translator = {
         availability: async () => 'available',
         create: async ({ sourceLanguage, targetLanguage }) => {
-          if (sourceLanguage !== 'fr') throw Error('unexpected source');
+          // Le tableau et la connexion partent de leur vraie version anglaise pour les autres langues ; les autres pages, du français.
+          if (sourceLanguage !== (/(dashboard|login)\.html$/.test(location.pathname) ? 'en' : 'fr')) throw Error('unexpected source');
           return { translate: async text => `[${targetLanguage}] ${text}`, destroy() {} };
         },
       };

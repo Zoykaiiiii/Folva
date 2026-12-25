@@ -1,4 +1,4 @@
-// Langue du funnel : français ou vrai anglais, au choix en bas à gauche. Le reste du tableau n'est pas concerné.
+// Langue du funnel : français ou vrai anglais, au choix en bas à gauche. Le tableau suit (dash/anglais.js).
 // funnel.js et offres.js écrivent en français ; en anglais, chaque texte affiché est remplacé ici. Un nouveau texte s'ajoute aussi à cette liste.
 (() => {
   const CLE = 'renzvi:language'; // le même choix que la connexion et dash/language.js
@@ -85,17 +85,13 @@
   // « Compte à rebours (Partiel), Notes » : chaque widget, sans toucher au nom de l'exam.
   const liste = texte => texte.split(', ').map(x => x.replace(/^[^(]+?(?= \(|$)/, traduire)).join(', ');
 
-  function choixDepart() {
-    let choix = null;
-    try { choix = localStorage.getItem(CLE); } catch {}
-    // Une autre langue déjà choisie : le français reste, le traducteur du navigateur (dash/language.js) s'en occupe.
-    if (choix) return choix === 'en' ? 'en' : choix === 'fr' ? 'fr' : null;
-    return (navigator.languages ?? [navigator.language]).map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'fr' || l === 'en') ?? 'en';
-  }
+  // La langue du tableau, décidée par dash/anglais.js.
+  const choixDepart = () => folvaLocale === 'fr-FR' ? 'fr' : 'en';
 
   // root : le funnel ; redessiner() réaffiche l'étape en cours. Rend { choix, t } : le sélecteur à poser et la traduction d'un texte gardé en base.
   window.folvaFunnelLangue = (root, redessiner) => {
     let langue = choixDepart();
+    window.folvaLangueChangee = () => langue !== choixDepart();
     const passer = noeud => {
       if (noeud.nodeType === Node.TEXT_NODE) {
         const en = noeud.parentElement?.matches('.fn-ajouts span') ? liste(noeud.data) : traduire(noeud.data);
@@ -129,11 +125,11 @@
     });
     function appliquer() {
       guetteur.disconnect();
-      root.lang = langue ?? 'fr';
+      root.lang = langue;
       root.setAttribute('aria-label', langue === 'en' ? 'Welcome to Folva' : 'Bienvenue sur Folva');
-      if (langue) root.setAttribute('translate', 'no');
+      root.setAttribute('translate', 'no');
       if (langue === 'en') guetteur.observe(root, { childList: true, characterData: true, subtree: true });
-      for (const [id, b] of boutons) b.setAttribute('aria-pressed', String(id === (langue ?? 'fr')));
+      for (const [id, b] of boutons) b.setAttribute('aria-pressed', String(id === langue));
     }
     appliquer();
     return { choix, t: texte => langue === 'en' ? traduire(texte) : texte };

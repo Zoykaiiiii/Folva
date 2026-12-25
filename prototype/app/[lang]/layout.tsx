@@ -8,7 +8,7 @@ import "../globals.css";
 // Police de /tarifs et des pages annexes (SIL OFL), hébergée avec le site. La landing charge les siennes (app/[lang]/page.tsx).
 const sans = Instrument_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-instrument-sans" });
 
-// /fr et /en sont construites d'avance ; proxy.ts choisit selon la langue du navigateur.
+// /fr et /en sont construites d'avance ; proxy.ts sert l'anglais, sauf si la personne a choisi le français.
 export const generateStaticParams = () => LANGUES.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {

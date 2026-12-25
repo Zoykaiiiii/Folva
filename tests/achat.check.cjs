@@ -13,6 +13,10 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   const nav = await chromium.launch();
   const ouvrir = async (width, locale) => {
     const ctx = await nav.newContext({ viewport: { width, height: 900 }, locale }), envois = [];
+    if (locale === 'fr-FR') { // anglais par défaut, français choisi
+      await ctx.addCookies([{ name: 'folva-langue', value: 'fr', url: SITE }]);
+      await ctx.addInitScript(() => { localStorage.getItem('renzvi:language') || localStorage.setItem('renzvi:language', 'fr'); });
+    }
     await ctx.route(`${SB}/**`, r => {
       const q = r.request(), url = q.url(), json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });

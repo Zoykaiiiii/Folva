@@ -12,9 +12,9 @@ const nextConfig: NextConfig = {
       ...["dashboard", "login", "legal"].map((p) => ({ source: `/${p}`, destination: `/${p}.html` })),
     ];
   },
-  // « / », « /tarifs » et « /bientot » changent selon la langue du navigateur (proxy.ts) : les caches doivent le savoir.
+  // « / », « /tarifs » et « /bientot » changent selon le cookie de langue (proxy.ts) : les caches doivent le savoir.
   async headers() {
-    return ["/", "/tarifs", "/bientot", "/paiement"].map((source) => ({ source, headers: [{ key: "Vary", value: "Accept-Language" }] }));
+    return ["/", "/tarifs", "/bientot", "/paiement"].map((source) => ({ source, headers: [{ key: "Vary", value: "Cookie" }] }));
   },
   turbopack: {
     root: __dirname,

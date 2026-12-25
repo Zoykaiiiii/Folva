@@ -213,8 +213,8 @@ async function fichierExcel(blob) {
   const nombre = (v, genre) => {
     const n = Number(v);
     if (!Number.isFinite(n)) return v;
-    if (genre === 'date') return new Date(base + Math.round(n * 864e5)).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
-    if (genre === 'heure') return new Date(Math.round(n * 864e5)).toLocaleTimeString('fr-FR', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
+    if (genre === 'date') return new Date(base + Math.round(n * 864e5)).toLocaleDateString(folvaLocale, { timeZone: 'UTC' });
+    if (genre === 'heure') return new Date(Math.round(n * 864e5)).toLocaleTimeString(folvaLocale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
     return String(+(genre === 'pourcent' ? n * 100 : n).toPrecision(12)).replace('.', ',') + (genre === 'pourcent' ? ' %' : '');
   };
   let total = 0;

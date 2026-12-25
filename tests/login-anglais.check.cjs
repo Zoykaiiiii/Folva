@@ -82,12 +82,22 @@ test('Connexion en anglais et en français', async t => {
   await t.test('choix de la langue', async () => {
     assert.equal(await langue(await ouvrir({ locale: 'de-DE' })), 'en');
     assert.equal(await langue(await ouvrir({ locale: 'en-US', choix: 'fr' })), 'fr');
-    const fr = await ouvrir({ locale: 'fr-FR' });
+    assert.equal(await langue(await ouvrir({ locale: 'fr-FR' })), 'en', 'même un navigateur français');
+    const fr = await ouvrir({ locale: 'fr-FR', choix: 'fr' });
     assert.equal(await langue(fr), 'fr');
     assert.equal(await fr.title(), 'Connexion — Folva');
     assert.equal((await fr.textContent('#send')), 'Recevoir mon code');
     assert.equal((await fr.textContent('.tagline')), 'Tes outils, au même endroit');
     await fr.click('#send');
     assert.equal(await fr.textContent('#email-msg'), 'Il manque une adresse email valide.');
+    // Le menu de langue donne la vraie page française, même venu de /en/tarifs et sans traducteur du navigateur.
+    const p = await ouvrir({ locale: 'fr-FR', query: '?offre=pro&rythme=an&langue=en' });
+    await p.evaluate(() => localStorage.setItem('flowzvi:cookies', '{"necessary":true,"playlistCovers":false}')); // le bandeau couvrirait le menu
+    await p.reload();
+    await p.locator('[data-language-picker] summary').click();
+    await p.locator('[data-language-picker] select').selectOption('fr');
+    await Promise.all([p.waitForURL(/langue=fr/), p.locator('[data-language-picker] button').click()]);
+    assert.equal(await p.textContent('#send'), 'Recevoir mon code');
+    assert.equal(await p.evaluate(() => localStorage.getItem('renzvi:language')), 'fr');
   });
 });

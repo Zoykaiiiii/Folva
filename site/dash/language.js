@@ -1,9 +1,11 @@
 // La traduction utilise le modèle du navigateur. Les valeurs des champs et les données de l'application restent en place.
 (() => {
-  // Langue d'origine de la page : français pour le tableau, anglais ou français pour la landing (choisie par proxy.ts).
+  // Langue d'origine de la page : français pour le tableau, anglais ou français pour la landing (proxy.ts).
   const source = document.documentElement.lang.startsWith('en') ? 'en' : 'fr';
-  const languages = 'ar bg bn cs da de el en es fi fr he hi hr hu id it ja kn ko lt mr nl no pl pt ro ru sk sl sv ta te th tr uk vi zh zh-Hant'.split(' ');
+  const languages = 'en fr ar bg bn cs da de el es fi he hi hr hu id it ja kn ko lt mr nl no pl pt ro ru sk sl sv ta te th tr uk vi zh zh-Hant'.split(' ');
   const storageKey = 'renzvi:language';
+  // Le tableau (dash/anglais.js) et la connexion ont deux vraies langues : français, et anglais d'où partent toutes les autres.
+  const deuxLangues = Boolean(window.folvaLocale || window.folvaDeuxLangues);
   const attributes = ['aria-label', 'aria-description', 'placeholder', 'title', 'alt'];
   const untouched = [
     'script,style,noscript,template,svg,pre,code,iframe,canvas,[translate=no],[contenteditable]:not([contenteditable=false])',
@@ -15,9 +17,8 @@
   let translator, locale = source, generation = 0, changing = 0;
   let cache = new Map();
   let preferred = source;
-  // Sans choix enregistré : la langue du navigateur, si on sait la traduire.
-  const browser = (navigator.languages ?? [navigator.language]).map(l => l.toLowerCase().startsWith('zh-hant') ? 'zh-Hant' : l.slice(0, 2).toLowerCase()).find(l => languages.includes(l));
-  try { preferred = localStorage.getItem(storageKey) ?? browser ?? source; } catch {}
+  // Sans choix enregistré : anglais. Le français et les autres langues se choisissent.
+  try { preferred = localStorage.getItem(storageKey) ?? 'en'; } catch {}
   if (!languages.includes(preferred)) preferred = source;
 
   const optionName = language => {
@@ -141,6 +142,21 @@
 
   async function changeLanguage(language, userRequested) {
     const request = ++changing;
+    if (userRequested && deuxLangues && (language === 'fr') !== (source === 'fr')) {
+      if (!['fr', 'en'].includes(language)) {
+        if (!globalThis.Translator) { status('unavailable'); return; }
+        status('loading');
+        try { (await Translator.create({ sourceLanguage: 'en', targetLanguage: language })).destroy(); }
+        catch { if (request === changing) status('pair'); return; }
+        if (request !== changing) return;
+      }
+      keep(language);
+      const url = new URL(location.href);
+      if (!url.searchParams.has('langue')) { location.reload(); return; }
+      url.searchParams.set('langue', language === 'fr' ? 'fr' : 'en'); // lien de /tarifs : il passe avant le choix enregistré
+      location.replace(url);
+      return;
+    }
     if (language === locale) { keep(language); status(''); return; }
     let next;
     if (language !== source) {
@@ -201,8 +217,10 @@
     button.textContent = words.apply;
     const feedback = document.createElement('p');
     feedback.setAttribute('role', 'status');
-    if (globalThis.Translator) {
-      for (const lang of languages) select.add(new Option(optionName(lang), lang, false, lang === preferred));
+    // Sans le traducteur du navigateur, il reste les deux vraies langues.
+    const offered = globalThis.Translator ? languages : deuxLangues ? ['en', 'fr'] : [];
+    if (offered.length) {
+      for (const lang of offered) select.add(new Option(optionName(lang), lang, false, lang === preferred));
       form.append(select, button);
       form.addEventListener('submit', event => { event.preventDefault(); void changeLanguage(select.value, true); });
     } else {

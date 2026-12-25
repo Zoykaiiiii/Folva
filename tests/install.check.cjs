@@ -45,7 +45,7 @@ const fakeNative = () => {
 };
 
 async function visit(browser, options, { native = false, page: url = 'index.html', init } = {}) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ locale: 'fr-FR', ...options });
   if (native) await context.addInitScript(fakeNative);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();

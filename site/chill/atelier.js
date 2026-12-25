@@ -315,7 +315,7 @@ function dessinWidget({ body, meta, data, save, sb, user }) {
   function draw() {
     const n = items.length;
     meta.textContent = n ? `${n} / ${ATELIER.MAX_DRAWINGS}` : '';
-    pick.replaceChildren(...items.map((it, k) => Object.assign(el('option', '', `Dessin ${k + 1}${it.at ? ` · ${new Date(it.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}`), { value: it.slot })));
+    pick.replaceChildren(...items.map((it, k) => Object.assign(el('option', '', `Dessin ${k + 1}${it.at ? ` · ${new Date(it.at).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'short' })}` : ''}`), { value: it.slot })));
     if (current === null) pick.append(Object.assign(el('option', '', 'Nouveau dessin (pas encore enregistré)'), { value: '' }));
     pick.value = current ?? '';
     pick.hidden = !n;

@@ -29,6 +29,7 @@ const vagues = () => [...document.querySelectorAll('.offre-mer canvas')].map(c =
   await Promise.all([['pc', 1280, 'fr-FR'], ['tel', 375, 'fr-FR'], ['en', 1280, 'en-US']].map(async ([nom, width, locale]) => {
     const fr = locale === 'fr-FR';
     const page = await nav.newPage({ viewport: { width, height: 900 }, locale });
+    if (fr) await page.context().addCookies([{ name: 'folva-langue', value: 'fr', url: SITE }]); // anglais par défaut, français choisi
     const erreurs = [];
     page.on('pageerror', e => erreurs.push(e.message));
     const prix = async s => (await page.$$eval(s, e => e.map(x => x.firstChild.textContent))).map(propre);

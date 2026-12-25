@@ -18,6 +18,7 @@
 @media (min-width:728px){#dashboard-entrance .brand-lockup{font-size:104px}}
 @media (prefers-reduced-motion:reduce){#dashboard-entrance{display:none}}
 </style>
+<script src="dash/anglais.js"></script>
 <script src="dash/vague.js"></script>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2156,7 +2157,7 @@ const BONJOUR = {
       const now = new Date(), hour = now.getHours();
       const salut = hour < 5 || hour >= 18 ? 'Bonsoir' : hour >= 12 ? 'Bon après-midi' : 'Bonjour';
       title.textContent = [salut, firstName(user)].filter(Boolean).join(' ') + '.';
-      const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const date = now.toLocaleDateString(folvaLocale, { weekday: 'long', day: 'numeric', month: 'long' });
       const facts = [date[0].toUpperCase() + date.slice(1)];
       if (apercu || listOf(peer('ecran')?.widgets).some(id => widgetType(id) === 'taches')) {
         const left = listOf(peer('taches')?.items).filter(t => !t?.done).length;
@@ -2517,8 +2518,8 @@ const WIDGETS = [
       const date = el('p', 'zone');
       const tick = () => {
         const now = new Date();
-        time.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        const day = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        time.textContent = now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' });
+        const day = now.toLocaleDateString(folvaLocale, { weekday: 'long', day: 'numeric', month: 'long' });
         date.textContent = day[0].toUpperCase() + day.slice(1);
       };
       tick();
@@ -2600,7 +2601,7 @@ const WIDGETS = [
         const days = el('div', 'days');
         for (const date of week) {
           const key = dayKey(date);
-          const letter = date.toLocaleDateString('fr-FR', { weekday: 'narrow' });
+          const letter = date.toLocaleDateString(folvaLocale, { weekday: 'narrow' });
           const b = button(key === today ? 'today' : '', letter, () => {
             const on = !listOf(habit.days).includes(key);
             habit.days = on ? [...listOf(habit.days), key] : habit.days.filter(d => d !== key);
@@ -2608,7 +2609,7 @@ const WIDGETS = [
             refresh();
             persist();
           });
-          b.ariaLabel = `${habit.name}, ${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+          b.ariaLabel = `${habit.name}, ${date.toLocaleDateString(folvaLocale, { weekday: 'long', day: 'numeric', month: 'long' })}`;
           b.setAttribute('aria-pressed', listOf(habit.days).includes(key));
           days.append(b);
         }
@@ -3532,6 +3533,7 @@ if (!sb) {
     if (widget === 'vol' || widget === 'minuteur') document.dispatchEvent(new Event('renzvi:focus'));
   }
   function queueSave(widget, data, from = widget) {
+    window.folvaPerso?.({ widget, data }); // en anglais : ce qu'on vient d'écrire n'est pas traduit
     pending.set(widget, data);
     publierWidget(widget, data, from);
     showSaved('Enregistrement…');
@@ -6281,7 +6283,7 @@ if (!sb) {
   }
   function drawCatalog(user) {
     const query = plain($('cat-search').value.trim());
-    const found = [BONJOUR, ...WIDGETS].filter(w => !query || plain(`${w.title} ${w.desc}`).includes(query));
+    const found = [BONJOUR, ...WIDGETS].filter(w => !query || plain(`${folvaT(w.title)} ${folvaT(w.desc)}`).includes(query));
     const nodes = [];
     const modes = query ? [] : modesRow(user);
     if (modes.length) {
@@ -6878,7 +6880,8 @@ if (!sb) {
           .filter(x => x.titres.length);
         return { grille, raisons };
       },
-      fini: () => showScreen(user),
+      // Une autre langue choisie pendant les questions : le tableau s'ouvre directement dans cette langue.
+      fini: async () => { if (window.folvaLangueChangee?.() && await flush()) return location.reload(); showScreen(user); },
     });
   }
 
@@ -7032,14 +7035,14 @@ if (!sb) {
     $('plan-nom').textContent = plan.nom;
     $('acct-offre').dataset.plan = plan.id;
     $('plan-cta').textContent = plan.id === 'gratuit' ? 'Passer à Pro' : 'Voir les plans';
-    $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} / mois` : '';
+    $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
       $('plan-info').textContent = 'Passe à Pro pour les 37 widgets, tous les modes et l’IA sur tes cours.';
       return plan.id;
     }
     // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.
-    const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const quand = !fin ? '' : ab.statut === 'annule' ? `Résilié, actif jusqu'au ${fin}.` : ab.statut === 'essai' ? `Essai jusqu'au ${fin}.` : `Renouvellement le ${fin}.`;
     $('plan-info').textContent = quand || 'Ton plan est actif.';
     if ((WHOP_ON || plan.id === 'worker') && ab?.fin) {
@@ -7083,7 +7086,7 @@ if (!sb) {
   let pixels = [];
   // Annuel d'abord, et repris à chaque ouverture (Damien, 24 déc. 2026) : 20 % de moins, comme sur /tarifs.
   let pwAnnuel = true;
-  const euros = (centimes, decimales = 2) => (centimes / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: decimales });
+  const euros = (centimes, decimales = 2) => (centimes / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR', minimumFractionDigits: decimales });
   function openPaywall(raison, offre = 'Pro') {
     pwAnnuel = true;
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();

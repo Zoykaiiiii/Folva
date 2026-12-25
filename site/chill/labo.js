@@ -80,7 +80,7 @@ function chillLabo({ user, sb, stored, addHere }) {
   let current = null, cleanup = null, memory = {}, opts = { size: 'm', data: 'exemple', simu: 'normal' };
   const log = el('p', 'zone small system-message');
   log.setAttribute('aria-live', 'polite');
-  const say = text => { log.textContent = `${new Date().toLocaleTimeString('fr-FR')} · ${text}`; };
+  const say = text => { log.textContent = `${new Date().toLocaleTimeString(folvaLocale)} · ${text}`; };
   // Un faux stockage de fichiers, en mémoire, qui peut tomber en panne à la demande.
   const store = bucket => ({
     async upload(path, blob) { if (opts.simu === 'stockage') return { error: { message: 'panne simulée' } }; files.set(`${bucket}/${path}`, blob); say(`Fichier simulé : ${bucket}/${path.replace(user.id, 'moi')} (${blob.size} octets)`); return { data: { path }, error: null }; },

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion — Folva</title>
 <script>
-// Langue : lien de /tarifs, puis choix enregistré, puis navigateur (même règle que la landing : sinon anglais). Avant language.js.
+// Langue : lien de /tarifs, puis choix enregistré, sinon anglais (même règle que la landing). Avant language.js.
 {
   let choix = new URLSearchParams(location.search).get('langue');
   try { choix ||= localStorage.getItem('renzvi:language'); } catch {}
-  const connue = l => l === 'fr' || l === 'en';
-  document.documentElement.lang = connue(choix) ? choix : (navigator.languages ?? [navigator.language]).map(l => l.slice(0, 2).toLowerCase()).find(connue) ?? 'en';
+  document.documentElement.lang = choix === 'fr' ? 'fr' : 'en';
+  window.folvaDeuxLangues = true; // dash/language.js : le choix recharge la page dans la vraie langue
 }
 </script>
 <meta name="robots" content="noindex">

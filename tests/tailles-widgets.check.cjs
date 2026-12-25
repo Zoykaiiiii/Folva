@@ -1,5 +1,5 @@
 // Toutes les cartes dessinées, dans les quatre styles et à toutes les tailles de la grille : rien ne dépasse, rien ne se chevauche.
-// NODE_PATH=~/pw/node_modules node tests/tailles-widgets.check.cjs [dossier-captures]      Plus court : STYLE=glass
+// NODE_PATH=~/pw/node_modules node tests/tailles-widgets.check.cjs [dossier-captures]      Plus court : STYLE=glass   En anglais : LANGUE=en
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
@@ -9,7 +9,7 @@ const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisi
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
   'aujourdhui', 'agenda', 'courses', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
 // Tailles réelles d'une carte, du petit portable (rangées de 32 px) au grand écran : carrés, larges, hautes, géantes.
-const TAILLES = [[112, 128], [171, 128], [171, 195], [171, 400], [265, 128], [265, 270], [358, 128], [358, 195], [358, 400], [545, 128], [545, 270], [730, 195], [730, 560], [1110, 270]];
+const TAILLES = [[112, 128], [171, 128], [171, 195], [171, 400], [265, 128], [265, 270], [358, 128], [358, 195], [358, 400], [545, 128], [545, 270], [730, 195], [730, 560], [1110, 270]].filter((_, i) => !process.env.LOT || i % 7 === Number(process.env.LOT)); // LOT=0 à 6 : deux tailles à la fois
 const PLANCHES = [[171, 128], [265, 128], [358, 128], [358, 270]];
 const STYLES = [['glass', 'light'], ['glass', 'dark'], ['minimal', 'dark'], ['pixel', 'light'], ['glow', 'dark']].filter(([s]) => !process.env.STYLE || s === process.env.STYLE);
 
@@ -67,7 +67,7 @@ const planche = async (page, nom, w, h) => {
       const nom = `tailles${modele}${theme}${plein ? '' : 'vide'}`, page = await browser.newPage({ viewport: { width: 1440, height: 710 } }), b = server.bac('plein', nom);
       const erreurs = []; page.on('pageerror', e => erreurs.push(e.message));
       b.rows = { ...(plein ? b.rows : {}), ecran: { done: true, look: { modele, theme }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: IDS, where: Object.fromEntries(IDS.map(i => [i, 'study'])) } };
-      await page.goto(`${server.url}/dashboard.html?profil=plein&bac=${nom}&labo=1&pages=1`);
+      await page.goto(`${server.url}/dashboard.html?profil=plein&bac=${nom}&labo=1&pages=1${process.env.LANGUE === 'en' ? '&langue=auto' : ''}`);
       await page.waitForFunction(m => document.documentElement.dataset.modele === m, modele, { timeout: 60000 });
       await page.waitForFunction(ids => ids.every(id => document.querySelector(`[data-widget=${id}] .body`)?.childElementCount), IDS, { timeout: 60000 });
       await page.addStyleTag({ content: '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important}' });

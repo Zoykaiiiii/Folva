@@ -106,6 +106,11 @@ function dateZvi(texte, jour, repere, jourPartiel) {
     const delta = semaine[2] === ' de la semaine prochaine' ? brut + 7 : (brut + 7) % 7;
     return { date: Q.plus(jour, delta || (semaine[2] ? 7 : 0)), extrait: semaine[0] };
   }
+  const enSemaine = /\b(?:next )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.exec(t);
+  if (enSemaine) {
+    const brut = 'monday tuesday wednesday thursday friday saturday sunday'.split(' ').indexOf(enSemaine[1]) - Q.jourSemaine(jour);
+    return { date: Q.plus(jour, (brut + 7) % 7 || 7), extrait: enSemaine[0] };
+  }
   const relatif = /\b(apres-demain|demain|aujourd'hui|day after tomorrow|tomorrow|today)\b/.exec(t);
   if (relatif) return { date: Q.plus(jour, { 'apres-demain': 2, demain: 1, "aujourd'hui": 0, 'day after tomorrow':2,tomorrow:1,today:0 }[relatif[1]]), extrait: relatif[0] };
   const jourSeul = /^(?:(?:non|nan|plutot|finalement|no)[ ,]+)?(?:la date (?:c'est |est )?|(?:c'est|pour|avant) )?(?:(?:le|the) )?(\d{1,2})(?:er|st|nd|rd|th)?(?: (?:stp|svp|s'il te plait|please))?[.!?]*$/.exec(t);

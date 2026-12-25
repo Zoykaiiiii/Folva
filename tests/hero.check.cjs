@@ -11,7 +11,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
   const browser = await chromium.launch();
   for (const colorScheme of ['dark', 'light']) {
     for (const [name, viewport] of [['ordinateur', { width: 1440, height: 900 }], ['tablette', { width: 768, height: 1024 }], ['téléphone', { width: 390, height: 844 }], ['petit téléphone', { width: 320, height: 640 }]]) {
-      const page = await browser.newPage({ viewport, colorScheme, locale: 'fr-FR' }); // navigateur en français : accueil en français (proxy.ts)
+      const page = await browser.newPage({ viewport, colorScheme, storageState: { cookies: [{ name: 'folva-langue', value: 'fr', domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' }], origins: [] } }); // français choisi (cookie lu par proxy.ts)
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(URL, { waitUntil: 'networkidle' });
@@ -87,8 +87,8 @@ const URL = process.env.URL || 'http://localhost:3100/';
       await page.close();
     }
   }
-  // Navigateur en anglais (ou autre langue) : accueil, partie Zvi et tarifs en anglais.
-  for (const locale of ['en-US', 'de-DE']) {
+  // Sans choix, quel que soit le navigateur : accueil, partie Zvi et tarifs en anglais.
+  for (const locale of ['en-US', 'fr-FR']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

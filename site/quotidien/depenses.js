@@ -17,7 +17,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
 
   // ---------- Saisie rapide ----------
   const form = el('form', 'q-saisie');
-  const montant = qInput('text', { inputMode: 'decimal', placeholder: '0,00', maxLength: 12, className: 'q-montant' });
+  const montant = qInput('text', { inputMode: 'decimal', placeholder: Q.saisie(0), maxLength: 12, className: 'q-montant' });
   montant.ariaLabel = 'Montant en euros';
   const libelle = qInput('text', { placeholder: 'Quoi ? (facultatif)', maxLength: 80 });
   libelle.ariaLabel = 'Description';

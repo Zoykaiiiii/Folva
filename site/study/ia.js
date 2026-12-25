@@ -18,7 +18,7 @@ const IA_MESSAGES = {
   reseau: "La demande n'est pas partie. Vérifie ta connexion : rien n'a été débité.",
 };
 function iaMessage(r) {
-  if (r.raison === 'solde_insuffisant') return `Il te faut ${plural(r.credits, 'crédit')}, tu en as ${r.solde}.${r.recharge_le ? ` Tes crédits reviennent le ${new Date(r.recharge_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : ''}`;
+  if (r.raison === 'solde_insuffisant') return `Il te faut ${plural(r.credits, 'crédit')}, tu en as ${r.solde}.${r.recharge_le ? ` Tes crédits reviennent le ${new Date(r.recharge_le).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'long' })}.` : ''}`;
   if (r.raison === 'texte_trop_long') return `Ce passage est trop long pour l'IA (${r.max} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
   return IA_MESSAGES[r.raison] ?? "La demande n'a pas abouti.";
 }
@@ -89,7 +89,7 @@ function iaPanneau(ctx) {
     const { grille, solde } = await iaInfos(ctx.sb);
     if (!grille) { infos.textContent = "L'IA n'est pas encore disponible."; return; }
     const soldeTexte = solde == null ? '' : `Ton solde : ${plural(solde, 'crédit')}.`;
-    infos.textContent = `${texte.length.toLocaleString('fr-FR')} caractères. ${soldeTexte} Revoir un résultat déjà fait ne coûte rien.`;
+    infos.textContent = `${texte.length.toLocaleString(folvaLocale)} caractères. ${soldeTexte} Revoir un résultat déjà fait ne coûte rien.`;
     actions.replaceChildren();
     // Le quiz n'est proposé que si son widget est disponible (widget en préparation, ?labo=1).
     const types = [['cartes', 'Générer des cartes'], ['resume', 'Résumer'], ...(typeof quizWidget === 'function' && WIDGETS.some(w => w.id === 'quiz') ? [['quiz', 'Générer un quiz']] : [])];
@@ -101,7 +101,7 @@ function iaPanneau(ctx) {
       const b = button(deja ? 'link' : 'primary', `${deja ? 'Régénérer' : nom} · ${plural(cout.credits, 'crédit')}`, () => lancer(type, cout));
       b.disabled = cout.trop;
       actions.append(b);
-      if (cout.trop) status.textContent = `Ce chapitre est trop long pour l'IA (${cout.max.toLocaleString('fr-FR')} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
+      if (cout.trop) status.textContent = `Ce chapitre est trop long pour l'IA (${cout.max.toLocaleString(folvaLocale)} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
     }
   }
 

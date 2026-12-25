@@ -28,7 +28,7 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
 const preflight = route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
 
 async function openBoard(browser, base, { options = {}, rows = {}, query = '?labo=1', catalogueKo = false } = {}) {
-  const context = await browser.newContext(options);
+  const context = await browser.newContext({ locale: 'fr-FR', ...options });
   await context.addInitScript(session => (localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', session), localStorage.setItem('renzvi:vue-defaut', 'grille')), JSON.stringify({ access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: USER }));
   const db = { rows: structuredClone(rows), catalogueKo };
   await context.route(`${SUPABASE}/rest/v1/widget_state*`, route => {

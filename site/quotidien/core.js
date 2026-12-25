@@ -37,7 +37,7 @@ const Q = (() => {
   const aujourdhui = () => new Date().toLocaleDateString('sv');
   const maintenant = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
   // Libellés en français, calculés en UTC pour que la date affichée soit exactement la clé.
-  const fmt = (k, o) => utc(k).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o });
+  const fmt = (k, o) => utc(k).toLocaleDateString(globalThis.folvaLocale ?? 'fr-FR', { timeZone: 'UTC', ...o });
   const majuscule = s => s ? s[0].toUpperCase() + s.slice(1) : s;
   function jourLabel(k, ref = aujourdhui()) {
     const n = ecart(ref, k);
@@ -65,8 +65,8 @@ const Q = (() => {
     return c > 0 && c <= MAX_CENTIMES ? c : null;
   }
   const montantValide = c => Number.isInteger(c) && c > 0 && c <= MAX_CENTIMES;
-  const argent = (c, devise = DEVISE) => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: devise });
-  const saisie = c => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, useGrouping: false });
+  const argent = (c, devise = DEVISE) => (c / 100).toLocaleString(globalThis.folvaLocale ?? 'fr-FR', { style: 'currency', currency: devise });
+  const saisie = c => (c / 100).toLocaleString(globalThis.folvaLocale ?? 'fr-FR', { minimumFractionDigits: 2, useGrouping: false });
   // Totaux par devise : { EUR: 1234, USD: 500 }. Jamais d'addition entre devises.
   function totaux(lignes) {
     const t = {};
@@ -142,12 +142,15 @@ const Q = (() => {
     }
     return out.sort((x, y) => x.debut.localeCompare(y.debut) || (x.e.all === y.e.all ? (x.e.h1 ?? '').localeCompare(y.e.h1 ?? '') : x.e.all ? -1 : 1) || x.e.t.localeCompare(y.e.t));
   }
+  // « 17 h 30 » en français, « 17:30 » en anglais.
+  const heure = h => globalThis.folvaLocale?.startsWith('en') ? h : h.replace(':', ' h ');
   // Ce qu'affiche une occurrence pour un jour donné : « Toute la journée », « 14:00 – 15:30 », « jusqu'à 02:00 », « dès 23:00 ».
   function horaire(o, jour) {
     if (o.e.all) return o.debut === o.fin ? 'Toute la journée' : jour === o.debut ? `Jusqu'au ${dateCourte(o.fin)}` : 'Toute la journée';
-    if (o.debut === o.fin) return o.e.h1 === o.e.h2 ? o.e.h1.replace(':', ' h ') : `${o.e.h1.replace(':', ' h ')} – ${o.e.h2.replace(':', ' h ')}`;
-    if (jour === o.debut) return `Dès ${o.e.h1.replace(':', ' h ')}`;
-    if (jour === o.fin) return `Jusqu'à ${o.e.h2.replace(':', ' h ')}`;
+    const h1 = heure(o.e.h1), h2 = heure(o.e.h2);
+    if (o.debut === o.fin) return h1 === h2 ? h1 : `${h1} – ${h2}`;
+    if (jour === o.debut) return `Dès ${h1}`;
+    if (jour === o.fin) return `Jusqu'à ${h2}`;
     return 'Toute la journée';
   }
   // Modifier une série à partir d'une date : l'ancienne s'arrête la veille, une nouvelle reprend ce jour-là.

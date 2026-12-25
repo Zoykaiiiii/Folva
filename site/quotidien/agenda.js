@@ -132,6 +132,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     bSemaine.setAttribute('aria-pressed', vue === 'semaine');
     const debut = vue === 'jour' ? ref : Q.lundi(ref), fin = vue === 'jour' ? ref : Q.plus(debut, 6);
     titre.textContent = vue === 'jour' ? Q.dateLongue(ref)
+      : folvaLocale !== 'fr-FR' ? `Semaine du ${Q.fmt(debut, { month: 'short', day: 'numeric' })} au ${Q.fmt(fin, { month: 'short', day: 'numeric', year: 'numeric' })}`
       : debut.slice(0, 7) === fin.slice(0, 7) ? `Semaine du ${Number(debut.slice(8))} au ${Q.fmt(fin, { day: 'numeric', month: 'long', year: 'numeric' })}`
       : `Semaine du ${Q.fmt(debut, { day: 'numeric', month: 'long' })} au ${Q.fmt(fin, { day: 'numeric', month: 'long', year: 'numeric' })}`;
     prec.ariaLabel = vue === 'jour' ? 'Jour précédent' : 'Semaine précédente';
@@ -206,7 +207,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
         const li = el('li', 'q-item q-import');
         li.append(window.folvaInteg.logo(serviceDe(x.url)));
         const info = el('span', 'q-what');
-        const etat = x.err ?? (x.maj ? `Mis à jour le ${new Date(x.maj).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Mise à jour…');
+        const etat = x.err ?? (x.maj ? `Mis à jour le ${new Date(x.maj).toLocaleString(folvaLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Mise à jour…');
         info.append(el('span', 'q-titre', x.nom), el('span', 'q-sous', etat));
         const maj = button('ghost', 'Actualiser', () => actualiser(x.id, maj));
         maj.ariaLabel = `Actualiser ${x.nom}`;

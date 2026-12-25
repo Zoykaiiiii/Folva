@@ -19,7 +19,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
     const page = await context.newPage();
     page.erreurs = [];
     page.on('pageerror', e => page.erreurs.push(e.message));
-    await page.goto(`${srv.url}/dashboard.html?profil=nouveau&bac=${bac}${query}`);
+    await page.goto(`${srv.url}/dashboard.html?profil=nouveau&langue=auto&bac=${bac}${query}`);
     await page.waitForSelector('.funnel h1');
     return page;
   };
@@ -129,7 +129,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
 
   cas.push(t.test('choix de la langue', async () => {
     const langue = page => page.locator('.fn-langue [aria-pressed=true]').textContent();
-    assert.equal(await langue(await ouvrir('l1', { locale: 'fr-FR' })), 'Français');
+    assert.equal(await langue(await ouvrir('l1', { locale: 'fr-FR' })), 'English');
     assert.equal(await langue(await ouvrir('l2', { locale: 'de-DE' })), 'English');
     const page = await ouvrir('l3', { choix: 'fr' });
     assert.equal(await langue(page), 'Français');

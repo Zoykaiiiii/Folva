@@ -20,7 +20,7 @@
   const langue = () => {
     let l = '';
     try { l = localStorage.getItem('renzvi:language') || ''; } catch {}
-    return (l || (navigator.languages || [navigator.language])[0] || 'fr').slice(0, 2) === 'fr' ? 'fr' : 'en';
+    return l === 'fr' ? 'fr' : 'en';
   };
   let PHRASES = TEXTES[langue()];
   const CASE = 4, JEU = 1, FPS = 30;

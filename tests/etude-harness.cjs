@@ -67,6 +67,7 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
   const session = JSON.stringify({ access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: USER });
   await context.addInitScript(({ session, grid }) => {
     localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', session);
+    if (!localStorage.getItem('renzvi:language')) localStorage.setItem('renzvi:language', 'fr'); // tests écrits pour le tableau en français
     if (grid) localStorage.setItem('renzvi:vue-defaut', 'grille');
   }, { session, grid });
   const table = (name, handler) => context.route(`${SUPABASE}/rest/v1/${name}*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : handler(route, route.request()));

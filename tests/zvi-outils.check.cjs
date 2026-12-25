@@ -202,7 +202,7 @@ const planner = {
     await request('/rest/v1/study_notes',{method:'POST',body:{user_id:owner,course_id:course,chapter_id:chapitre,body:'Note de chapitre'}});
     const annotation = randomUUID();
     await request('/rest/v1/study_annotations',{method:'POST',body:{id:annotation,user_id:owner,course_id:course,kind:'passage',page:0,pos:0,length:3,quote:'abc',surligne:true,note:'Note de passage'}});
-    const context = await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce',timezoneId:'America/Toronto',serviceWorkers:'block'});
+    const context = await browser.newContext({locale:'fr-FR',viewport:{width:1440,height:900},reducedMotion:'reduce',timezoneId:'America/Toronto',serviceWorkers:'block'});
     const page = await context.newPage();
     let fixerDate = true;
     const html=readFileSync(require.resolve('../site/dashboard.html'),'utf8').replace(/const SUPABASE_URL = '[^']+';/,'const SUPABASE_URL = '+JSON.stringify(api.origin)+';').replace(/const SUPABASE_KEY = '[^']+';/,'const SUPABASE_KEY = '+JSON.stringify(anon)+';');

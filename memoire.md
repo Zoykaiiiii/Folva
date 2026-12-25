@@ -1342,3 +1342,14 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Retouches du 25 déc. (Damien) : carte de gauche réduite (vague visible sans défiler dès 700 px de haut), champ « Code promo » à nous au-dessus du formulaire (le formulaire est refait avec le code ; Whop ne dit pas à la page si le code est valable), et un compte sans tableau part tout seul au funnel après l'achat. Un compte qui a déjà son tableau le garde.
 - Vitesse : script Whop chargé en même temps que la commande, jeton lu sans attendre supabase-js. Environ 2 s gagnées ; le reste (3 à 4 s) se passe chez Whop.
 - Test : `tests/paiement.check.cjs` (Supabase et Whop simulés).
+
+## Tableau en vrai anglais (25 déc. 2026, Claude ; en ligne le 26 déc.)
+- Le code reste écrit en français. `site/dash/anglais.js` remplace chaque texte par son anglais juste avant qu'il s'affiche ; les textes sont dans `site/dash/anglais-textes.js`, chargé seulement en anglais. Un nouveau texte de widget = une ligne à ajouter dans ce fichier (`exacts`, ou `modeles` avec `{0}` pour les parties qui changent, `noms` pour les mots comptés, `contextes` quand un mot change de sens selon la carte).
+- **Anglais par défaut partout, français en deuxième choix (Damien, 26 déc. 2026).** Remplace la règle « langue du navigateur » des sections précédentes. Landing, connexion et tableau : choix enregistré (`renzvi:language`), sinon anglais.
+- Landing : « English / Français » en bas de page (`PiedDePage.tsx`). Une adresse `/fr` ou `/en` vaut choix : `site/dash/ouvrir-espace.js` le retient, et pose le cookie `folva-langue` lu par `prototype/proxy.ts` pour `/` et `/tarifs`. Test : `tests/langue-defaut.check.cjs`.
+- Compte > Langue et le menu de la connexion rechargent la page entre français et anglais. Les autres langues partent de l'anglais, par le traducteur du navigateur.
+- Dates, heures et montants : `folvaLocale` (`fr-FR`, ou anglais avec les heures sur 24 h). Ne plus écrire `'fr-FR'` en dur dans le tableau.
+- Ce que la personne écrit n'est jamais traduit : tout ce qui vient de sa base ou y part est noté par `folvaPerso()`. Le code qui relit la page (`textContent`, `ariaLabel`) reçoit toujours le français d'origine ; `innerText`, non : ne pas s'en servir.
+- Les 1 020 recettes viennent du Wikibooks français et restent en français (`lang="fr"`).
+- `supabase/functions/ia/fournisseur.ts` : cartes, résumés et quiz dans la langue du cours, plus toujours en français. Fonction à redéployer après chaque changement.
+- Tests : `tests/tableau-anglais.check.cjs` (`PARTIE=a|b|c|d|reglages|langue`), `LANGUE=en` pour `tests/tailles-widgets.check.cjs`. La démo est en français par défaut ; `?langue=auto` suit le navigateur.

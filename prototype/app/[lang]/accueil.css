@@ -113,7 +113,11 @@
 .pied-cols ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .pied-cols a { color: var(--muted); font-size: 14px; text-decoration: none; transition: color .15s; }
 .pied-cols a:hover { color: var(--ink); }
-.pied-droits { position: relative; z-index: 1; margin-top: 56px; color: var(--soft); font-size: 13px; }
+.pied-droits { position: relative; z-index: 1; margin-top: 56px; color: var(--soft); font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.pied-langues { display: flex; gap: 20px; }
+.pied-langues a { color: var(--muted); display: inline-flex; align-items: center; min-height: 44px; }
+.pied-langues a:hover, .pied-langues a[aria-current] { color: var(--ink); }
+.pied-langues a[aria-current] { font-weight: 600; }
 .pied-pixels { display: block; width: 100%; height: clamp(150px, 30vw, 440px); margin-top: 8px; font-family: var(--font-mona), sans-serif; }
 @media (max-width: 767px) {
   .pied { padding-top: 56px; }

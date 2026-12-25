@@ -133,7 +133,7 @@ export default function Etudiant({ lang }: { lang: Langue }) {
           </div>
         </section>
       </main>
-      <PiedDePage lang={lang} />
+      <PiedDePage lang={lang} chemin={ETUDIANT} />
     </div>
   );
 }

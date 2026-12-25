@@ -78,7 +78,7 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     meta.textContent = libre ? `Entraînement · ${plural(queue.length, 'carte')} restante${queue.length > 1 ? 's' : ''}` : `${queue.length} aujourd'hui`;
     const face = cartesFace(card, revealed);
     if (!card.fsrs) face.prepend(el('p', 'revisions-new', 'Nouvelle carte'));
-    else if (new Date(card.due) < new Date(new Date().setHours(0, 0, 0, 0))) face.prepend(el('p', 'revisions-new', `En retard depuis le ${new Date(card.due).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`));
+    else if (new Date(card.due) < new Date(new Date().setHours(0, 0, 0, 0))) face.prepend(el('p', 'revisions-new', `En retard depuis le ${new Date(card.due).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'long' })}`));
     const actions = el('div', 'cahier-actions cartes-rate');
     if (!revealed) {
       const show = button('primary', 'Voir la réponse', () => { revealed = true; draw(); view.querySelector('.cartes-rate button')?.focus(); });

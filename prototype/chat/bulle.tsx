@@ -29,13 +29,13 @@ export function Bulle({ texte, action, ferme, onParle, onFin }: {
     if (!("highlights" in CSS)) { setEtat("fini"); return; }
     let n = 0, t = 0;
     const ecrire = () => {
-      const noeud = phrase.current?.firstChild, long = noeud?.textContent?.length ?? 0;
+      const noeud = phrase.current?.firstChild as Text | null, long = noeud?.length ?? 0; // le texte affiché, traduit ou non
       if (!noeud || n >= long) { setEtat("fini"); return; }
       const reste = document.createRange();
       reste.setStart(noeud, n);
       reste.setEnd(noeud, long);
       CSS.highlights.set("zvi-a-venir", new Highlight(reste));
-      const pause = /[.,?!]/.test(noeud.textContent![n - 1] ?? "");
+      const pause = /[.,?!]/.test(noeud.data[n - 1] ?? "");
       n++;
       t = window.setTimeout(ecrire, pause ? SOUFFLE : LETTRE);
     };

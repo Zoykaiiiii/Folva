@@ -260,7 +260,8 @@ const OBJECTIF_DESSIN = (() => {
     TAS.set(r, l);
     return l;
   }
-  const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const MOIS = globalThis.folvaLocale?.startsWith('en') ? 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+    : ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   // L'année : une case par jour, une colonne par semaine, à partir de debut. auj : rang d'aujourd'hui.
   // plie : deux moitiés l'une sous l'autre, espacées de plie rangées. demi : seulement la moitié en cours. nuage : en désordre.
   function annee({ jours = [], peu = [] } = {}, { debut, auj }, p, rond, { plie = 0, demi = false, nuage } = {}) {
@@ -729,7 +730,7 @@ window.objectifWidget = function objectifWidget({ body, data, save, face, open, 
     }
   };
   // « 23 décembre », « 1er janvier », avec l'année si ce n'est pas celle d'aujourd'hui.
-  const dateEntiere = k => { const [a, m, j] = k.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(k.slice(0, 4) !== jour().slice(0, 4) && { year: 'numeric' }) }).replace(/^1 /, '1er '); };
+  const dateEntiere = k => { const [a, m, j] = k.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'long', ...(k.slice(0, 4) !== jour().slice(0, 4) && { year: 'numeric' }) }).replace(/^1 /, '1er '); };
   // Ce qu'on tape : des chiffres, avec un moins devant pour retirer.
   const nombre = texte => { const n = Math.min(O.MAX, Number(String(texte).replace(/\D/g, '')) || 0); return /^\s*[-−]/.test(texte) ? -n : n; };
 
