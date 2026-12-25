@@ -17,6 +17,10 @@ export default async function PaiementPage({ params }: PageProps<"/[lang]/paieme
   const lang = await langueDe(params);
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
+      {/* Le formulaire de Whop est long à venir : le navigateur commence à le charger dès l'ouverture de la page. */}
+      <link rel="preconnect" href="https://xjkmztfsyyccveaeyzov.supabase.co" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://api.whop.com" crossOrigin="anonymous" />
+      <link rel="preload" as="script" href="https://cdn.whop.com/elements/amber/elements.js" />
       <header className="pay-haut">
         <Link href="/" className="fz-mark" aria-label={lang === "en" ? "Folva, home" : "Folva, accueil"}><Logo className="fz-logo" /><span>Folva</span></Link>
         <Link href={`/${lang}/tarifs`}>{lang === "en" ? "Back to pricing" : "Retour aux tarifs"}</Link>

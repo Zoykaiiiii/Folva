@@ -7,7 +7,6 @@ export type Payante = "pro" | "worker";
 export const VENTE = { ouverte: true };
 type Client = {
   auth: { getSession(): Promise<{ data: { session: { access_token: string; user?: { email?: string } } | null } }> };
-  rpc(nom: string): PromiseLike<{ data: string | null }>;
 };
 declare global { interface Window { supabase?: { createClient(url: string, cle: string, options: object): Client } } }
 
@@ -26,12 +25,13 @@ const charger = () => new Promise<void>((ok, non) => {
 });
 
 // Lu dans le stockage, pas dans l'attribut data-session : dash/session-landing.js peut le poser après cette page.
-export function connecte(): boolean {
+function sessionLocale() {
   try {
     const s = JSON.parse(localStorage.getItem("sb-xjkmztfsyyccveaeyzov-auth-token") ?? "null");
-    return Boolean(s?.access_token && s?.refresh_token);
-  } catch { return false; }
+    return s?.access_token && s?.refresh_token ? s as { access_token: string; expires_at?: number; user?: { email?: string } } : null;
+  } catch { return null; }
 }
+export const connecte = () => Boolean(sessionLocale());
 
 /** Sans connexion : login.html, qui ramène aux tarifs avec le même choix. */
 export const connecter = (offre: Payante, annuel: boolean, lang: Langue) =>
@@ -44,6 +44,9 @@ export function acheter(offre: Payante, annuel: boolean, lang: Langue) {
 }
 
 async function lireSession() {
+  // Encore valable une minute au moins : inutile d'attendre supabase-js, le formulaire s'affiche plus tôt.
+  const locale = sessionLocale();
+  if (!locale || (locale.expires_at ?? 0) * 1000 > Date.now() + 60000) return locale;
   await charger();
   client ??= window.supabase!.createClient(URL_SB, CLE, { auth: { flowType: "pkce", detectSessionInUrl: false } });
   return (await client.auth.getSession()).data.session;
@@ -51,7 +54,7 @@ async function lireSession() {
 
 /** Prépare la commande Whop liée au compte. null : pas connecté. "abonne" : déjà une offre. Une panne lève une erreur. */
 export async function commander(offre: Payante, annuel: boolean) {
-  const session = connecte() ? await lireSession() : null;
+  const session = await lireSession();
   if (!session) return null;
   const r = await fetch(`${URL_SB}/functions/v1/whop/checkout`, {
     method: "POST", body: JSON.stringify({ plan: offre, rythme: annuel ? "an" : "mois" }),
@@ -66,6 +69,18 @@ export async function commander(offre: Payante, annuel: boolean) {
 
 /** L'offre du compte, lue dans la base : c'est elle qui fait foi, pas l'adresse de retour de Whop. */
 export async function offreDuCompte(): Promise<string | null> {
-  if (!connecte() || !(await lireSession())) return null;
-  return (await client!.rpc("renzvi_plan")).data;
+  return lire("rpc/renzvi_plan");
+}
+
+/** Le compte a-t-il déjà un tableau ? Sinon, dashboard.html ouvre les questions de départ (le funnel). */
+export async function aUnTableau(): Promise<boolean> {
+  return (await lire("widget_state?select=done:data->done&widget=eq.ecran"))?.[0]?.done === true;
+}
+
+async function lire(chemin: string) {
+  const session = await lireSession();
+  if (!session) return null;
+  const r = await fetch(`${URL_SB}/rest/v1/${chemin}`, { headers: { apikey: CLE, Authorization: `Bearer ${session.access_token}` } });
+  if (!r.ok) throw new Error(`lecture ${r.status}`);
+  return r.json();
 }

@@ -15,7 +15,7 @@ test('page de paiement', { concurrency: 3 }, async t => {
   const nav = await chromium.launch();
   const ouvrir = async ({ adresse = '/fr/paiement?offre=worker&rythme=an', connecte = true, largeur = 1280, hauteur = 900, locale = 'fr-FR', init } = {}) => {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, locale }), page = await ctx.newPage(), envois = [], erreurs = [];
-    const etat = { statut: 200, url: null, plan: 'gratuit', script: true };
+    const etat = { statut: 200, url: null, plan: 'gratuit', script: true, tableau: [{ done: true }] };
     page.on('pageerror', e => erreurs.push(e.message));
     await ctx.addInitScript(([jwt, user, oui]) => {
       localStorage.setItem('flowzvi:cookies', '{"necessary":true,"playlistCovers":false}');
@@ -26,7 +26,7 @@ test('page de paiement', { concurrency: 3 }, async t => {
       const q = r.request(), json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
       if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       if (q.url().includes('/whop/checkout')) { const d = q.postDataJSON(); assert.equal(q.headers().authorization, `Bearer ${JWT}`); envois.push(d); return json(etat.statut, etat.statut === 200 ? { url: etat.url ?? `https://whop.com/checkout/ch_${d.plan}${d.rythme}/?session=s` } : {}); }
-      return json(200, q.url().includes('renzvi_plan') ? etat.plan : USER);
+      return json(200, q.url().includes('renzvi_plan') ? etat.plan : q.url().includes('widget_state') ? etat.tableau : USER);
     });
     await ctx.route('https://cdn.whop.com/**', r => etat.script ? r.fulfill({ contentType: 'text/javascript', body: FAUX }) : r.abort());
     await ctx.route(/\/(dashboard|login)\.html/, r => r.fulfill({ contentType: 'text/html', body: 'Autre page' }));
@@ -45,6 +45,7 @@ test('page de paiement', { concurrency: 3 }, async t => {
       let c = await dernier(p.page);
       assert.deepEqual([c.checkoutConfiguration, c.promoCode, c.locale], ['ch_workeran', 'TEST90', 'fr']);
       assert.match(c.returnUrl, /\/fr\/paiement\?offre=worker&rythme=an$/);
+      const mer = await p.page.locator('.offre-mer').boundingBox(); assert.ok(mer.y + mer.height <= 700, `vague visible sans défiler : ${mer.y + mer.height}`);
       await p.page.getByRole('button', { name: 'Mensuel' }).click();
       await p.page.waitForFunction(() => cadres.at(-1).o.checkoutConfiguration === 'ch_workermois'); await p.pret();
       assert.equal(propre(await p.page.locator('.pay-prix dd').innerText()), '14,99 €');
@@ -65,6 +66,20 @@ test('page de paiement', { concurrency: 3 }, async t => {
       assert.equal(await titre.evaluate(e => e === document.activeElement), true);
       if (PHOTOS) { await p.page.waitForTimeout(1200); await p.page.screenshot({ path: `${PHOTOS}/paiement-fini-pc.png` }); }
       await p.ctx.close();
+    }),
+    cas('code promo : champ visible, formulaire refait avec le code, sans nouvelle commande', async () => {
+      const p = await ouvrir({ hauteur: 700 }); await p.aller(); await p.pret();
+      await p.page.getByLabel('Code promo').fill(' LANCEMENT '); await p.page.getByRole('button', { name: 'Appliquer' }).click();
+      await p.page.waitForFunction(() => cadres.length === 2); await p.pret();
+      const c = await dernier(p.page); assert.deepEqual([c.promoCode, c.checkoutConfiguration, c.vivants], ['LANCEMENT', 'ch_workeran', 1]);
+      assert.equal(p.envois.length, 1);
+      await p.page.getByLabel('Code promo').fill(''); await p.page.getByRole('button', { name: 'Appliquer' }).click();
+      await p.page.waitForFunction(() => cadres.length === 3 && !cadres[2].o.promoCode); await p.ctx.close();
+    }),
+    cas('compte sans tableau : le paiement mène au funnel', async () => {
+      const p = await ouvrir(); p.etat.tableau = []; p.etat.plan = 'worker'; await p.aller(); await p.pret(); await p.page.evaluate(() => payer());
+      assert.equal(await p.page.getByRole('link', { name: 'Créer mon tableau' }).getAttribute('href'), '/dashboard.html');
+      await p.page.waitForURL('**/dashboard.html'); await p.ctx.close();
     }),
     cas('retour de la banque : réussi, refusé, et adresse trafiquée', async () => {
       const p = await ouvrir();

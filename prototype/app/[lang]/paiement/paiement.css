@@ -1,31 +1,38 @@
 /* Page de paiement (components/landing/Paiement.tsx). La vague et le choix annuel/mensuel viennent de tarifs/pricing.css. */
-.pay-haut, .pay { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.pay-haut, .pay { width: min(1060px, calc(100% - 48px)); margin: 0 auto; }
 .pay-haut { display: flex; justify-content: space-between; align-items: center; height: 64px; }
 .pay-haut a:last-child { display: inline-flex; align-items: center; min-height: 44px; color: #5a5a60; font-size: 15px; font-weight: 500; text-decoration: none; }
-.pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px; align-items: start; padding: 12px 0 48px; font-size: 15px; line-height: 1.45; }
-.pay-offre { position: sticky; top: 24px; display: flex; flex-direction: column; min-height: min(730px, calc(100svh - 48px)); overflow: hidden; border-radius: 28px; background: #f5f5f7; }
-.pay-recap { padding: 40px 40px 0; }
+.pay { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 64px; align-items: start; padding: 12px 0 48px; font-size: 15px; line-height: 1.45; }
+.pay-offre { position: sticky; top: 24px; display: flex; flex-direction: column; min-height: min(560px, calc(100svh - 48px)); overflow: hidden; border-radius: 28px; background: #f5f5f7; }
+.pay-recap { padding: 26px 28px 0; }
 .pay h1, .pay h2 { margin: 0; font-family: var(--font-mona), sans-serif; font-weight: 500; letter-spacing: -0.04em; }
-.pay h1 { font-size: 48px; line-height: 1; }
+.pay h1 { font-size: 36px; line-height: 1; }
 .pay-droite h2 { font-size: 28px; line-height: 1.15; }
 .pay-droite h2:focus { outline: none; } /* reçoit le focus après paiement pour les lecteurs d'écran, ce n'est pas un bouton */
-.pay-doux { margin: 10px 0 0; color: #5a5a60; font-size: 17px; }
-.pay .offres-rythme { margin: 26px 0 0; background: #e8e8eb; }
-.pay dl { display: grid; gap: 8px; margin: 26px 0 0; }
+.pay-doux { margin: 8px 0 0; color: #5a5a60; font-size: 16px; }
+.pay .offres-rythme { margin: 16px 0 0; background: #e8e8eb; }
+.pay dl { display: grid; gap: 4px; margin: 16px 0 0; }
 .pay dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .pay dt { color: #5a5a60; }
 .pay dd { margin: 0; font-weight: 550; text-align: right; font-variant-numeric: tabular-nums; }
 .pay .pay-prix dt { color: var(--ink); font-size: 17px; font-weight: 600; }
-.pay .pay-prix dd { font-size: 40px; line-height: 1.1; font-weight: 650; letter-spacing: -0.04em; white-space: nowrap; }
-.pay-note { margin: 10px 0 0; color: #5a5a60; font-size: 14px; }
-.pay-inclus { padding: 28px 40px 0; }
+.pay .pay-prix dd { font-size: 32px; line-height: 1.1; font-weight: 650; letter-spacing: -0.04em; white-space: nowrap; }
+.pay-note { margin: 6px 0 0; color: #5a5a60; font-size: 14px; }
+.pay-inclus { padding: 16px 28px 0; }
 .pay .pay-inclus h2 { font-family: inherit; font-size: 16px; line-height: 1.4; font-weight: 650; letter-spacing: -0.01em; }
-.pay-inclus ul { display: grid; gap: 9px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pay-inclus ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .pay-inclus li, .pay-sur { display: flex; gap: 9px; }
 .pay-inclus svg, .pay-sur svg { flex: none; width: 17px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.pay .offre-mer { min-height: 150px; margin: 16px 0 0; }
+.pay .offre-mer { min-height: 112px; margin: 6px 0 0; }
 .pay-droite { min-width: 0; padding: 24px 0; }
-.pay-compte { margin: 8px 0 20px; color: #5a5a60; overflow-wrap: anywhere; }
+.pay-compte { margin: 8px 0 16px; min-height: 1.45em; color: #5a5a60; overflow-wrap: anywhere; }
+.pay-promo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.pay-promo label { width: 100%; font-size: 14px; font-weight: 550; }
+.pay-promo input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid #d9d9de; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.pay-promo button { height: 46px; padding: 0 18px; border: 0; border-radius: 99px; background: #ebebed; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.pay-promo button:hover { background: #dedee2; }
+.pay-promo input:focus-visible { border-radius: 12px; }
+.pay-promo-note { margin: 0 0 12px; color: #5a5a60; font-size: 14px; }
 .pay-attente { display: grid; gap: 12px; padding: 12px 0; }
 .pay-attente i { height: 50px; border-radius: 12px; background: #f0f0f2; animation: pay-souffle 1.4s ease-in-out infinite alternate; }
 .pay-attente i:last-child { height: 54px; border-radius: 99px; }

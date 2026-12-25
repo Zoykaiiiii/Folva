@@ -1339,4 +1339,6 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Les tarifs, le funnel et le paywall du tableau mènent tous à cette page.
 - Apple Pay et Google Pay : le fichier de vérification est servi par une règle de `next.config.ts`. Une fois en ligne, Damien doit valider folva.app dans Whop (Websites > folva.app > Fix Apple Pay > Check now).
 - Pas encore vérifié : un vrai paiement, et l'activation du compte avec un code promo à -100 %.
+- Retouches du 25 déc. (Damien) : carte de gauche réduite (vague visible sans défiler dès 700 px de haut), champ « Code promo » à nous au-dessus du formulaire (le formulaire est refait avec le code ; Whop ne dit pas à la page si le code est valable), et un compte sans tableau part tout seul au funnel après l'achat. Un compte qui a déjà son tableau le garde.
+- Vitesse : script Whop chargé en même temps que la commande, jeton lu sans attendre supabase-js. Environ 2 s gagnées ; le reste (3 à 4 s) se passe chez Whop.
 - Test : `tests/paiement.check.cjs` (Supabase et Whop simulés).
