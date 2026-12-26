@@ -177,7 +177,7 @@ const { start } = require('./demo.cjs');
     const { page, context, db } = await open('nouveau');
     await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
     await page.waitForSelector('#board .widget:not([hidden])');
-    assert.ok(await page.isVisible('#aide'));
+    assert.equal(await page.isVisible('#aide'), false, 'tout est déjà posé : pas de « Premiers pas »');
     await saved(page);
     assert.equal(db.rows.ecran.done, true);
     await context.close();

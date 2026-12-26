@@ -9,7 +9,7 @@ const { openMe } = require('./menu.cjs');
 const SHOTS = process.argv[2];
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
 // Les recettes viennent du Wikibooks français : leurs noms restent en français.
 const RECETTES = require('../site/nutrition/recettes.json').recettes.map(r => r.t);
 const LOTS = { a: IDS.slice(0, 9), b: IDS.slice(9, 18), c: IDS.slice(18, 27), d: IDS.slice(27) };

@@ -101,4 +101,21 @@ t('articles : quantité et unité lues, sinon le texte tel quel', () => {
   assert.equal(Q.quantite({ q: 3, u: 'paquet' }), '3 paquets');
   assert.equal(Q.quantite({ q: 1.5, u: 'L' }), '1,5 L');
 });
+t('une dépense dite : montant, nom et catégorie, en français et en anglais', () => {
+  const lu = t => Q.phrase(t).map(x => [x.nom, x.cat, x.cents, x.devise]);
+  assert.deepEqual(lu('Starbucks café 8 euros'), [['Starbucks', 'Cafés', 800, 'EUR']]);
+  assert.deepEqual(lu('un café à deux euros').map(x => x[2]), [200]);
+  assert.deepEqual(lu('Starbucks 8 euros Uber 14 courses 32').map(x => [x[0], x[2]]), [['Starbucks', 800], ['Uber', 1400], ['Courses', 3200]]);
+  assert.deepEqual(lu('Loyer 1 200 €').map(x => x[2]), [120000]);
+  assert.deepEqual(lu('huit euros cinquante au restaurant').map(x => x[2]), [850]);
+  assert.deepEqual(lu('I spent 8.50 euros at Starbucks').map(x => [x[0], x[2]]), [['Starbucks', 850]]);
+  assert.deepEqual(lu('taxi 20 dollars').map(x => x.slice(2)), [[2000, 'USD']]);
+  assert.deepEqual(lu('7-Eleven 5 euros').map(x => x[2]), [500], 'le 7 du nom n’est pas un prix');
+  for (const vide of ['', 'bonjour', 'Uber 0']) assert.deepEqual(lu(vide), []);
+});
+t('reste à vivre : ce qui reste, et par jour jusqu’à la fin du mois', () => {
+  assert.deepEqual(Q.reste(80000, 54800, '2026-12-26'), { reste: 25200, jours: 6, parJour: 4200 });
+  assert.equal(Q.reste(80000, 0, '2027-02-28').jours, 1);
+  assert.equal(Q.reste(80000, 90000, '2026-12-26').reste, -10000);
+});
 console.log(`quotidien.test : ${n} groupes OK`);

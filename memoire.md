@@ -1353,3 +1353,22 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Les 1 020 recettes viennent du Wikibooks français et restent en français (`lang="fr"`).
 - `supabase/functions/ia/fournisseur.ts` : cartes, résumés et quiz dans la langue du cours, plus toujours en français. Fonction à redéployer après chaque changement.
 - Tests : `tests/tableau-anglais.check.cjs` (`PARTIE=a|b|c|d|reglages|langue`), `LANGUE=en` pour `tests/tailles-widgets.check.cjs`. La démo est en français par défaut ; `?langue=auto` suit le navigateur.
+
+## Finance par la voix (26 déc. 2026, Claude ; en ligne le 27 déc.)
+- Damien a validé le canvas dans les quatre styles, puis demandé le code avec toutes les tailles soignées. Faits : l'écran de voix, le nouveau widget **Reste à vivre**, et **Dépenses** redessiné. Restent, sur son accord : Jour par jour, Cagnotte, Abonnements, On se doit.
+- `site/quotidien/voix.js` : écran plein cadre (budget, écoute, carte, écrire). Reconnaissance vocale du navigateur, gratuite ; micro ouvert seulement après un appui, coupé quand la page se cache. Sans voix : clavier. « Encore une », « Annuler », « Corriger » (la correction est enregistrée avant que l'ancienne dépense soit supprimée).
+- `Q.phrase()` dans `site/quotidien/core.js` lit la phrase (français et anglais, plusieurs dépenses d'un coup), sans IA. `Q.reste()` calcule le reste et le montant par jour. Nouvelle catégorie : Cafés.
+- Budget du mois : `budget` (en centimes) dans la ligne `depenses` de `widget_state`, à côté de `budgets`. Aucune migration. Seules les dépenses en euros comptent.
+- 38 widgets partout (site, tarifs, funnel). Reste à vivre est réservé à Pro et Worker, comme Dépenses.
+- `site/dash/anglais.js` : « 2 dépenses » donnait « 2expenses », corrigé ; à lettres égales, le modèle avec le plus de texte fixe passe devant.
+- Tests : `tests/voix-depenses.check.cjs` (fausse voix), `tests/quotidien.test.cjs`, `tests/tailles-widgets.check.cjs`. Pas testé : un vrai micro.
+
+## Funnel : « Tes widgets ? » (27 déc. 2026, Claude ; en ligne le 27 déc.)
+- Idée de Damien : dans le funnel, la personne coche ses widgets gratuits (9 cases) et voit son tableau se remplir, en haut sur téléphone, à droite sur PC. « Passer, choisis pour moi » coche ceux conseillés à son profil. L'étape vient après le fond et remplace la question « Tu es en… / Tu crées quoi… » (`profil.detail` reste vide pour les nouveaux).
+- L'aperçu montre **les vrais widgets** : `carteApercu()` dans `dashboard.html` monte le widget et son dessin sans rien enregistrer ; `vue()` dans `funnel.js` les pose en grand puis réduit le tout. La bannière Bonjour n'existe qu'une fois : elle est prêtée à l'aperçu, qui ne doit jamais quitter la page.
+- Dispositions : `PLACES` (une par nombre de cartes, page 12 × 12 toujours pleine), `rangerPage()`, `CONSEIL` par profil, `DEPART` (trois tâches et une note de départ, jamais par-dessus du contenu existant). `DISPO_ETUDIANT` reste celle de la page étudiante.
+- « Passer » en haut du funnel et « Passer, je découvre seul » ouvrent le tableau montré, au lieu de l'ancien tableau blanc sur deux pages. « Premiers pas » n'apparaît donc plus.
+- Changer de langue au milieu du funnel recharge la page et reprend à la même question (`folva:funnel` dans sessionStorage), pour que les vraies cartes changent aussi de langue. Pas après une photo envoyée ni sur l'écran final.
+- Téléphone (`phoneLayout` dans `site/vues/pages.js`) : les petites cartes dessinées vont deux par deux. **Ça change aussi l'affichage téléphone des comptes existants**, pas leurs places enregistrées.
+- Tests qui passent : `funnel` (dont les 511 choix possibles), `funnel-anglais`, `tableau-anglais`, `pages`, `pages-mode`, `offre-gratuite`, `accent-reinit`, `entrance`, `widgets-visuels`. `chill`, `repas`, `parcours` et `login` (ligne 288) échouent au même endroit qu'avant.
+- Point faible connu : en Minimal Dark, une carte seule en très grand paraît vide.

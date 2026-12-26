@@ -1,5 +1,5 @@
 // Funnel des nouveaux comptes (site/dash/funnel.js) sur le serveur de démo (Supabase simulé, profil « nouveau ») :
-// parcours étudiant avec date d'exam (widgets posés, compte à rebours rempli, thème, réponses gardées), branche Créatif
+// parcours étudiant avec date d'exam (widgets cochés et posés, compte à rebours rempli, thème, réponses gardées), branche Créatif
 // (autres questions, page « Travail »), « Passer » (tableau par défaut), et ça ne revient pas au rechargement.
 // Lancement : NODE_PATH=~/pw/node_modules node tests/funnel.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
@@ -31,12 +31,32 @@ const { start } = require('./demo.cjs');
     assert.match(await page.locator('.of-noyade h1').textContent(), /^Bienvenue/);
   };
   const enregistre = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
+  // Ses widgets : cocher, ce qui est coché, les cartes posées dans l'aperçu, et une page de 12 × 12 sans trou ni chevauchement.
+  const tuile = (page, type) => page.locator(`.fn-tuile[data-type=${type}]`).click();
+  const coches = async page => (await page.locator('.fn-tuile[aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.type))).sort();
+  const posees = async page => (await page.locator('.fv-tableau > .widget').evaluateAll(l => l.map(c => c.dataset.widget))).sort();
+  const pleine = d => {
+    const cases = Array(144).fill(0);
+    for (const { c, r, w, h } of Object.values(d)) for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) cases[y * 12 + x]++;
+    assert.ok(cases.every(n => n === 1), `page pleine : ${JSON.stringify(d)}`);
+  };
   const iso = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
+
+  // Les 511 choix possibles : toujours une page pleine, avec exactement ce qui est coché.
+  {
+    const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'dashboard.html'), 'utf8');
+    const { rangerPage, EN_LARGE } = new Function(`${html.slice(html.indexOf('  const PLACES = {'), html.indexOf('  const CONSEIL = {'))}; return { rangerPage, EN_LARGE };`)();
+    for (let m = 1; m < 512; m++) {
+      const choix = EN_LARGE.filter((_, i) => m >> i & 1), d = rangerPage(choix);
+      assert.deepEqual(Object.keys(d).sort(), [...choix].sort());
+      pleine(Object.fromEntries(Object.entries(d).map(([k, [c, r, w, h]]) => [k, { c, r, w, h }])));
+    }
+  }
 
   // PARTIE=parcours ou PARTIE=offres : une moitié seulement, pour les lancer côte à côte.
   const partie = process.env.PARTIE;
   if (partie !== 'offres') {
-  // Étudiant, objectifs exams + concentration, fac, exam dans 12 jours, Pixel, TikTok.
+  // Étudiant, objectifs exams + concentration, exam dans 12 jours, Pixel, TikTok.
   {
     const page = await open('etudiant');
     assert.match(await titre(page), /Bienvenue/);
@@ -54,9 +74,6 @@ const { start } = require('./demo.cjs');
     await choisir(page, 'Me concentrer');
     await shot(page, '3-buts');
     await suite(page);
-    assert.equal(await titre(page), 'Tu es en…');
-    await choisir(page, 'Fac');
-    await suite(page);
     assert.match(await titre(page), /prochain exam/);
     await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
     await page.getByLabel('Date de l’exam').fill(iso(12));
@@ -72,8 +89,26 @@ const { start } = require('./demo.cjs');
     assert.equal(await page.getByRole('button', { name: 'Lagune' }).getAttribute('aria-pressed'), 'true', 'Lagune proposé par défaut');
     await choisir(page, 'Noir');
     assert.equal(await page.getByRole('button', { name: 'Noir' }).getAttribute('aria-pressed'), 'true');
-    assert.match(await page.locator('.fn-apercu').evaluate(n => n.style.backgroundImage), /fond-noir/);
+    assert.match(await page.locator('.fn-vue').evaluate(n => n.style.backgroundImage), /fond-noir/);
     await shot(page, '5b-fond');
+    await suite(page);
+    // Ses widgets : l'exam donné a déjà sa carte, chaque case cochée pose une vraie carte en haut, « Passer » coche ceux du profil.
+    assert.match(await titre(page), /Tes widgets/);
+    assert.deepEqual(await coches(page), ['compte']);
+    assert.match(await page.locator('.fv-tableau [data-widget=compte]').textContent(), /12j.*Partiel de droit civil/s);
+    await tuile(page, 'compte');
+    assert.equal(await page.locator('.fv-vide').isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Continuer', exact: true }).isDisabled(), true, 'au moins un widget');
+    await tuile(page, 'notes');
+    assert.deepEqual(await posees(page), ['notes']);
+    assert.equal(await page.locator('.fv-vide').isVisible(), false);
+    await suite(page, 'Passer, choisis pour moi');
+    assert.deepEqual(await coches(page), ['bonjour', 'cahier', 'cartes', 'compte', 'minuteur', 'taches', 'vol']);
+    await tuile(page, 'heure');
+    await tuile(page, 'heure');
+    assert.deepEqual(await posees(page), await coches(page));
+    assert.ok(await page.locator('.fv-tableau').evaluate(t => t.closest('[inert]') && [...t.children].every(c => c.querySelector('.t-face')?.childElementCount)), 'de vraies cartes dessinées, qui ne répondent pas');
+    await shot(page, '5c-widgets');
     await suite(page);
     assert.match(await titre(page), /connu Folva/);
     await choisir(page, 'TikTok');
@@ -83,7 +118,7 @@ const { start } = require('./demo.cjs');
     const ajouts = await page.locator('.fn-ajouts li').allTextContents();
     assert.ok(ajouts.some(t => t.includes('Compte à rebours') && t.includes('Partiel de droit civil')), ajouts.join(' | '));
     assert.ok(ajouts.some(t => t.includes('Minuteur') && t.includes('me concentrer')), ajouts.join(' | '));
-    assert.equal(await page.locator('.fn-mini i').count(), 8, 'la mini grille montre les 7 widgets et Bonjour');
+    assert.equal((await posees(page)).length, 7, 'l’écran final montre le tableau choisi');
     await shot(page, '7-fin');
     await offresPuisGratuit(page);
     await page.waitForSelector('.funnel', { state: 'detached' });
@@ -92,7 +127,7 @@ const { start } = require('./demo.cjs');
     const db = srv.bac('nouveau', 'etudiant');
     const ecran = db.ecran ?? db.rows?.ecran;
     assert.equal(ecran.look.modele, 'pixel');
-    assert.deepEqual(ecran.profil, { role: 'etudiant', buts: ['exams', 'focus'], detail: 'fac', source: 'TikTok' });
+    assert.deepEqual(ecran.profil, { role: 'etudiant', buts: ['exams', 'focus'], detail: null, source: 'TikTok' });
     const study = ecran.widgets.filter(id => ecran.where[id] === 'study');
     assert.ok(study.length <= 8, `8 widgets au plus : ${study}`);
     for (const id of ['compte', 'cahier', 'cartes', 'minuteur', 'vol', 'taches']) assert.ok(study.includes(id), `${id} dans Study : ${study}`);
@@ -103,8 +138,10 @@ const { start } = require('./demo.cjs');
     assert.equal(ecran.wallpaper, 'noir');
     const places = ecran.vues.places.pages.study;
     assert.equal(places.g, 2);
-    assert.deepEqual(places.d.cahier, { p: 0, c: 0, r: 3, w: 4, h: 6 }, 'disposition « exams » du canvas');
-    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 0, w: 4, h: 3 });
+    assert.deepEqual(places.d.cahier, { p: 0, c: 4, r: 0, w: 8, h: 8 }, 'Cours en grand');
+    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 8, w: 2, h: 4 });
+    pleine(places.d);
+    assert.deepEqual((db.taches ?? db.rows?.taches).items.map(x => x.text), ['Importer un cours', 'Créer mes cartes', '25 min de focus']);
     await shot(page, '8-tableau');
     // Au rechargement, le funnel ne revient pas.
     await page.reload();
@@ -123,7 +160,7 @@ const { start } = require('./demo.cjs');
     if (!fond) { assert.match(await titre(page), /Bienvenue/); await context.close(); continue; }
     assert.equal(await titre(page), 'Voilà ton tableau.');
     assert.match(await page.locator('.fn-sous').textContent(), /que tu as pris/);
-    assert.equal(await page.locator('.fn-mini i').count(), 9, 'huit widgets et Bonjour');
+    assert.equal((await posees(page)).length, 9, 'huit widgets et Bonjour');
     await shot(page, `9-pris${style}`);
     await offresPuisGratuit(page);
     await page.waitForSelector('.funnel', { state: 'detached' });
@@ -148,23 +185,22 @@ const { start } = require('./demo.cjs');
     assert.equal(await page.getByRole('button', { name: /Réussir mes exams/ }).count(), 0);
     await choisir(page, 'Finir mes projets');
     await suite(page);
-    assert.match(await titre(page), /Tu crées quoi/);
-    await choisir(page, 'Vidéo');
-    await suite(page);
     assert.match(await titre(page), /Ton style/, 'pas de question d’exam pour un créatif');
     // Retour arrière : la réponse précédente est gardée.
     await page.getByRole('button', { name: 'Question précédente' }).click();
-    assert.equal(await page.getByRole('button', { name: /Vidéo/ }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: /Finir mes projets/ }).getAttribute('aria-pressed'), 'true');
     await suite(page);
     await suite(page);
     // Fond : sa propre photo, envoyée comme dans Personnaliser.
     assert.match(await titre(page), /Ton fond/);
     await page.locator('.funnel input[type=file]').setInputFiles(require('node:path').join(__dirname, '..', 'site', 'assets', 'peint-aube.jpg'));
     await page.waitForFunction(() => document.querySelector('.fn-vignette.perso')?.getAttribute('aria-pressed') === 'true');
-    assert.match(await page.locator('.fn-apercu').evaluate(n => n.style.backgroundImage), /blob:/);
+    assert.match(await page.locator('.fn-vue').evaluate(n => n.style.backgroundImage), /blob:/);
+    await suite(page);
+    for (const w of ['notes', 'taches', 'heure']) await tuile(page, w);
     await suite(page);
     await suite(page, 'Voir mon Folva');
-    assert.ok(await page.locator('.fn-mini i').count() >= 5);
+    assert.deepEqual(await posees(page), ['heure', 'notes', 'taches']);
     await offresPuisGratuit(page);
     await page.waitForSelector('#board .widget:not([hidden])');
     await enregistre(page);
@@ -175,19 +211,22 @@ const { start } = require('./demo.cjs');
     assert.equal(ecran.wallpaper, 'perso');
     assert.ok([...db.files.keys()].some(k => k.startsWith('fonds/')), 'photo envoyée dans le stockage');
     assert.ok(await page.evaluate(() => document.body.classList.contains('has-wall')));
-    assert.equal(ecran.vues.places.pages.study.d.notes.h, 6, 'disposition « créatif » : Notes en grand');
+    assert.deepEqual(ecran.widgets.filter(id => ecran.where[id] === 'study').sort(), ['heure', 'notes', 'taches'], 'seulement ce qui est coché');
+    assert.equal(ecran.bonjour, false, 'Bonjour pas coché');
+    pleine(ecran.vues.places.pages.study.d);
+    assert.equal((db.notes ?? db.rows?.notes).text, 'Idée\nÀ qui ça parle\nLa première version');
     await page.context().close();
   }
 
   // PC : le tableau de droite suit les réponses en direct (disposition, exam, thème, fond), sans rien enregistrer ni déborder.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
     const page = await open(`pc${viewport.width}`, viewport), nom = `${viewport.width}`;
-    const cartes = () => page.locator('.fv-carte em').allTextContents();
+    const cartes = () => posees(page);
     const tient = async etape => {
       await page.waitForTimeout(600);
       assert.deepEqual(await page.evaluate(() => {
         const f = document.querySelector('.funnel'), v = document.querySelector('.fn-vue').getBoundingClientRect(), bouton = document.querySelector('.fn-btn').getBoundingClientRect();
-        const pb = [...document.querySelectorAll('.fv-carte')].filter(c => { const r = c.getBoundingClientRect(); return r.left < v.left || r.right > v.right || r.top < v.top || r.bottom > v.bottom || c.scrollWidth > c.clientWidth + 1 || c.scrollHeight > c.clientHeight + 1; }).map(c => c.textContent);
+        const pb = [...document.querySelectorAll('.fv-tableau > .widget')].filter(c => { const r = c.getBoundingClientRect(); return r.left < v.left || r.right > v.right || r.top < v.top || r.bottom > v.bottom || !c.querySelector('.t-face')?.childElementCount; }).map(c => c.dataset.widget);
         if (f.scrollWidth > f.clientWidth) pb.push('déborde en largeur');
         if (bouton.right > v.left) pb.push('bouton sous le tableau');
         return pb;
@@ -197,17 +236,15 @@ const { start } = require('./demo.cjs');
     await tient('bienvenue');
     await suite(page, 'Commencer');
     await choisir(page, 'Étudiant');
-    assert.ok(!(await cartes()).includes('Flashcards'));
+    assert.ok(!(await cartes()).includes('cartes'));
     await suite(page);
     await choisir(page, 'Réussir mes exams');
-    assert.ok((await cartes()).includes('Flashcards'), 'le tableau change avec l’objectif');
+    assert.ok((await cartes()).includes('cartes'), 'le tableau change avec l’objectif');
     await tient('buts');
-    await suite(page);
-    await choisir(page, 'Fac');
     await suite(page);
     await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
     await page.getByLabel('Date de l’exam').fill(iso(20));
-    assert.match(await page.locator('.fn-vue').textContent(), /20 jPartiel de droit civil/, 'compte à rebours en direct');
+    assert.match(await page.locator('.fn-vue').textContent(), /Partiel de droit civil/, 'compte à rebours en direct');
     await suite(page);
     for (const theme of ['Pixel', 'Glow', 'Glass']) { await choisir(page, theme); await tient(theme); }
     await suite(page);
@@ -216,6 +253,9 @@ const { start } = require('./demo.cjs');
     await tient('fond');
     await shot(page, `pc-${nom}-fond`);
     assert.equal(srv.bac('nouveau', `pc${viewport.width}`).ecran?.profil, undefined, 'rien d’enregistré avant la fin');
+    await suite(page);
+    for (const w of ['taches', 'cahier', 'vol', 'notes', 'heure', 'minuteur', 'cartes', 'bonjour']) { await tuile(page, w); await tient(`+ ${w}`); }
+    assert.equal((await posees(page)).length, 9);
     await suite(page);
     await suite(page, 'Voir mon Folva');
     await tient('fin');
@@ -229,8 +269,8 @@ const { start } = require('./demo.cjs');
     await suite(page, 'Commencer');
     await choisir(page, 'Créatif'); await suite(page);
     await choisir(page, 'Finir mes projets'); await suite(page);
-    await choisir(page, 'Vidéo'); await suite(page);
     await suite(page); await suite(page);
+    await suite(page, 'Passer, choisis pour moi'); await suite(page);
     await suite(page, 'Voir mon Folva');
   };
   const net = t => t.replace(/\s+/g, ' ').trim();
@@ -268,7 +308,7 @@ const { start } = require('./demo.cjs');
     const plans = await page.evaluate(() => Object.fromEntries(Object.entries(PLANS).map(([id, p]) => [id, p.inclus.join(' | ')])));
     for (const [id, base, ecrit] of [
       ['gratuit', '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '3 cartes', '3 cartes écrites par l’IA'], ['gratuit', '9 widgets de base', '9 widgets de base'], ['gratuit', '1 mode', '1 mode'],
-      ['pro', '5 cours importés, PDF jusqu’à 60 pages', '5 cours'], ['pro', '37 widgets', '37 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
+      ['pro', '5 cours importés, PDF jusqu’à 60 pages', '5 cours'], ['pro', '38 widgets', '38 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
       ['worker', 'Cours illimités', 'Autant de cours que tu veux'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'PDF jusqu’à 300 pages'],
     ]) { assert.ok(plans[id].includes(base), base); assert.ok(textes[id].includes(ecrit), ecrit); }
     assert.ok(!textes.pro.includes('Zvi'), 'Pro n’annonce pas Zvi');
@@ -333,7 +373,7 @@ const { start } = require('./demo.cjs');
   ]);
   }
 
-  // « Passer » dès le début : le tableau par défaut (Study et Chill), sans profil.
+  // « Passer » dès le début : le tableau montré à côté, sans profil.
   {
     const page = await open('passer');
     await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
@@ -342,6 +382,8 @@ const { start } = require('./demo.cjs');
     const ecran = (b => b.ecran ?? b.rows?.ecran)(srv.bac('nouveau', 'passer'));
     assert.deepEqual(ecran.pages.map(p => p.name), ['Study'], 'Gratuit : un seul mode');
     assert.equal(ecran.profil, undefined);
+    assert.deepEqual([ecran.look.modele, ecran.wallpaper], ['minimal', 'lagune']);
+    pleine(ecran.vues.places.pages.study.d);
     assert.equal(await page.locator('.widget:visible').count() > 0, true);
     await page.context().close();
   }

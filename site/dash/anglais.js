@@ -71,7 +71,7 @@
     if (min !== undefined) return casse(min, t);
     const d = date(t);
     if (d !== null) return d;
-    const n = /^([\d][\d\s.,]*)(\s?)(\p{L}.*)$/u.exec(t), nom = n && noms.get(n[3].toLowerCase());
+    const n = /^([\d][\d\s.,]*?)(\s?)(\p{L}.*)$/u.exec(t), nom = n && noms.get(n[3].toLowerCase());
     if (nom) return `${n[1].trim().replace(/\s(?=\d{3})/g, ',')}${n[2] && ' '}${casse(nom[/^1$/.test(n[1].trim()) ? 0 : 1], n[3])}`;
     const seul = noms.get(t.toLowerCase());
     if (seul) return casse(seul[seul[2]], t);
@@ -132,7 +132,9 @@
     for (const a of ATTRIBUTS) if (noeud.hasAttribute(a)) poser(noeud, a);
     if (!noeud.matches(SAISIE)) for (let n = noeud.firstChild; n; n = n.nextSibling) parcourir(n);
   }
-  const dehors = noeud => (noeud.nodeType === Node.ELEMENT_NODE && noeud.closest(EXCLUS)) || noeud.parentElement?.closest(`${EXCLUS},${SAISIE}`);
+  // translate=yes, dans un parent exclu, se traduit quand même : les vraies cartes montrées dans le funnel.
+  const exclu = (el, liste) => { const e = el?.closest(`${liste},[translate=yes]`); return !!e && !e.matches('[translate=yes]'); };
+  const dehors = noeud => (noeud.nodeType === Node.ELEMENT_NODE && exclu(noeud, EXCLUS)) || exclu(noeud.parentElement, `${EXCLUS},${SAISIE}`);
 
   // Relire la page : le français d'origine tant que le texte affiché est notre anglais.
   const natif = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
@@ -162,8 +164,8 @@
       return [[pluriel, [un, des, 1]], [fr, [un, des, 0]]];
     }));
     // Le modèle le plus précis d'abord. « {0} recettes » n'accepte qu'un nombre au début.
-    const lettres = fr => fr.replace(/\{\d+\}/g, '').replace(/[^\p{L}]/gu, '').length;
-    modeles = Object.entries(textes.modeles).map(([fr, en]) => [net(fr), en]).sort(([a], [b]) => lettres(b) - lettres(a) || b.length - a.length).map(([fr, en]) => {
+    const nus = fr => fr.replace(/\{\d+\}/g, ''), lettres = fr => nus(fr).replace(/[^\p{L}]/gu, '').length;
+    modeles = Object.entries(textes.modeles).map(([fr, en]) => [net(fr), en]).sort(([a], [b]) => lettres(b) - lettres(a) || nus(b).length - nus(a).length || b.length - a.length).map(([fr, en]) => {
       const nombre = /^\{0\}(?: \p{L}+)+(?:\{\d+\})?$/u.test(fr) && lettres(fr) < 14 && !/vide$|calme$|options$/.test(fr);
       const source = fr.split(/(\{\d+\})/).map((b, i) => i % 2 ? (nombre && i === 1 ? '(\\D?\\d.*?)' : '(.*?)') : b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
       return [new RegExp(`^${source}$`, 's'), { fr, en }];

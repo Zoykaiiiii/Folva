@@ -1,9 +1,10 @@
 // Parcours des nouveaux comptes (funnel), validé par Damien le 20 déc. (maquette/funnel, variante pixels).
-// Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → une question du rôle → date d'exam si « exams » → style → fond → « comment tu as connu Folva ? » → fin → les offres (dash/offres.js).
-// Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { grille, raisons } pour l'écran final ;
-// preparer(null) (« Passer ») donne le tableau par défaut. fini() ouvre le tableau.
+// Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → date d'exam si « exams » → style → fond → ses widgets → « comment tu as connu Folva ? » → fin → les offres (dash/offres.js).
+// Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { raisons } pour l'écran final ;
+// « Passer » range le tableau tel qu'il est montré, avec les réponses déjà données. fini() ouvre le tableau.
 // Téléphone : une colonne, les pixels en bas de l'écran (épars au début, ils se rangent en blocs à chaque réponse).
 // PC (≥ 1024 px, funnel.css) : la question à gauche, et à droite le tableau qui se compose en direct avec les réponses (vue()).
+// Téléphone : ce même tableau est en haut des étapes « fond », « widgets » et « fin ». Ce sont les vrais widgets (Damien, 27 déc. 2026).
 (() => {
   const ICO = {
     etudiant: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',
@@ -17,6 +18,7 @@
     projets: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 13h5"/>',
     argent: '<rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>',
     habitudes: '<path d="M4 12a8 8 0 108-8M4 4v5h5"/>', equilibre: '<path d="M12 3v18M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z"/>',
+    bonjour: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     retour: '<path d="M15 5l-7 7 7 7"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   };
   const svg = (d, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -33,12 +35,9 @@
     salarie: [['orga', 'M’organiser', 'Tâches, rendez-vous'], ['focus', 'Me concentrer', 'Sessions de focus'], ['equilibre', 'Équilibre perso', 'Couper le soir'], ['souffler', 'Souffler', 'Pauses, respiration']],
     autre: [['orga', 'M’organiser', 'Tâches, notes'], ['focus', 'Me concentrer', 'Sessions de focus'], ['souffler', 'Souffler', 'Pauses, musique']],
   };
-  const DETAIL = {
-    etudiant: ['Tu es en…', [['lycee', 'Lycée'], ['fac', 'Fac'], ['prepa', 'Prépa ou concours'], ['ecole', 'École (commerce, ingé, art…)'], ['autre', 'Autre']]],
-    creatif: ['Tu crées quoi ?', [['design', 'Design'], ['video', 'Vidéo'], ['musique', 'Musique'], ['ecriture', 'Écriture'], ['autre', 'Autre']]],
-    entrepreneur: ['Ton projet en est où ?', [['idee', 'C’est encore une idée'], ['lance', 'C’est lancé'], ['equipe', 'On est une équipe'], ['autre', 'Autre']]],
-    salarie: ['Tu bosses où ?', [['bureau', 'Au bureau'], ['teletravail', 'En télétravail'], ['mixte', 'Les deux'], ['autre', 'Autre']]],
-  };
+  // Les widgets du Gratuit, à cocher.
+  const WIDGETS = [['bonjour', 'Bonjour'], ['taches', 'Tâches'], ['notes', 'Notes'], ['minuteur', 'Focus'], ['heure', 'Heure'], ['compte', 'Compte à rebours'], ['cahier', 'Cours'], ['cartes', 'Flashcards'], ['vol', 'Vol de focus']];
+  const REPRISE = 'folva:funnel'; // les réponses, le temps de recharger la page dans l'autre langue
   const SOURCES = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
   // Logos officiels : tracés Simple Icons (CC0, repris des chartes des marques) et « G » de Google, couleurs des marques.
   const TT = 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z';
@@ -108,49 +107,56 @@
     };
   }
 
-  // PC : le tableau en direct. apercu(réponses) donne sa disposition ; les cartes gardent leur élément et glissent à leur nouvelle place.
-  const coche = (texte, fait) => `<span class="fv-tache${fait ? ' fait' : ''}">${texte}</span>`;
-  const traits = (...l) => l.map(w => `<span class="fv-trait" style="width:${w}%"></span>`).join('');
-  const DEDANS = {
-    bonjour: r => `<b>Bonjour${r.nom ? ` ${esc(r.nom)}` : ''}.</b>`,
-    compte: r => `<b>${r.jours} j</b><small>${esc(r.examen)}</small>`,
-    minuteur: () => '<b>25:00</b>',
-    heure: () => `<b>${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b>`,
-    vol: () => '<b>LYS</b><small>Prêt</small>',
-    cahier: () => traits(92, 78, 86, 64, 90, 72),
-    revisions: () => '<b>12</b><small>à revoir</small>',
-    cartes: () => '<b>Recto</b><small>Appuie pour voir la réponse</small>',
-    taches: () => coche('Relire le cours', true) + coche('Faire la fiche') + coche('Préparer demain'),
-    notes: () => traits(88, 70, 80),
-  };
-  function vue(box, apercu) {
+  // Le tableau en direct : apercu(réponses) donne sa disposition, carte(type, réponses) une vraie carte { box, dessiner, retirer }.
+  // Il est dessiné en grand, puis réduit d'un bloc pour tenir dans son cadre : les cartes gardent leurs proportions.
+  const ECART = 14, calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function vue(box, { apercu, carte }, langue) {
     const tableau = el('div', 'fv-tableau'), cartes = new Map();
-    box.append(tableau);
-    return (rep, nom, src) => {
-      const grille = apercu(rep), rangs = Math.max(...grille.map(q => q.r + q.h));
-      const [, style, encre] = APERCU[rep.modele] ?? APERCU.minimal;
-      const jours = rep.examen?.date ? Math.max(0, Math.round((Date.parse(rep.examen.date) - Date.parse(new Date().toLocaleDateString('sv'))) / 864e5)) : 12;
-      box.style.backgroundImage = src ? `url("${src}")` : '';
-      tableau.style.setProperty('--rangs', rangs);
-      for (const [type, n] of cartes) if (!grille.some(q => q.type === type)) { n.remove(); cartes.delete(type); }
-      for (const q of grille) {
-        const neuve = !cartes.has(q.type), n = cartes.get(q.type) ?? el('div');
-        n.className = `fv-carte${neuve ? ' neuve' : ''}${q.w < 3 ? ' petite' : ''}`;
-        n.style.cssText = `${style};color:${encre};left:${q.c * 100 / 12}%;top:${q.r * 100 / rangs}%;width:calc(${q.w * 100 / 12}% - 12px);height:calc(${q.h * 100 / rangs}% - 12px)`;
-        n.innerHTML = `<em>${esc(q.titre)}</em>${DEDANS[q.type]?.({ nom, jours, examen: rep.examen?.titre || 'Prochaine échéance' }) ?? ''}`;
-        if (neuve) { cartes.set(q.type, n); tableau.append(n); }
-      }
+    tableau.setAttribute('translate', 'yes'); // les cartes sont traduites comme celles du tableau (dash/anglais.js)
+    const vide = el('p', 'fv-vide', 'Coche un widget,<br>il se pose ici.');
+    box.append(tableau, vide);
+    const taille = () => {
+      const { clientWidth: w, clientHeight: h } = box;
+      if (!w) return;
+      const petit = w < 500, bord = petit ? 12 : Math.min(48, w * .06), W = petit ? 644 : 880, k = (w - 2 * bord) / W, H = Math.min(petit ? Infinity : 740, (h - 2 * bord) / k);
+      tableau.style.cssText = `width:${W}px;height:${H}px;left:${bord}px;top:${(h - H * k) / 2}px;transform:scale(${k})`;
     };
+    new ResizeObserver(() => { taille(); cartes.get('bonjour')?.dessiner(); }).observe(box);
+    const vider = garder => { for (const [type, c] of cartes) if (!garder?.(type)) { c.retirer(); cartes.delete(type); } };
+    return { vider, dessiner(rep, src) {
+      const grille = apercu(rep), places = c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight];
+      box.style.backgroundImage = src ? `url("${src}")` : '';
+      vide.hidden = !!grille.length;
+      taille();
+      // Une carte est refaite quand ce qu'elle montre a changé.
+      const cle = type => JSON.stringify([langue.t('Continuer'), type === 'compte' ? rep.examen : ['taches', 'notes'].includes(type) && [rep.role, rep.buts.includes('exams')]]);
+      vider(type => grille.some(q => q.type === type) && cartes.get(type).cle === cle(type));
+      for (const { type, c, r, w, h } of grille) {
+        const deja = cartes.get(type), n = deja ?? { ...carte(type, rep, langue.t), cle: cle(type) }, avant = deja && places(n.box);
+        const part = x => `calc((100% + ${ECART}px) * ${x} / 12`;
+        n.box.style.cssText = `left:${part(c)});top:${part(r)});width:${part(w)} - ${ECART}px);height:${part(h)} - ${ECART}px)`;
+        if (!deja) { cartes.set(type, n); tableau.append(n.box); }
+        n.dessiner();
+        if (calme()) continue;
+        if (!deja) { n.box.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0)'] }, { duration: 500, easing: 'steps(9)' }); continue; }
+        const [x, y, l, m] = avant, [x1, y1, l1, m1] = places(n.box);
+        if (l && l1 && (x !== x1 || y !== y1 || l !== l1 || m !== m1)) n.box.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${x - x1}px,${y - y1}px) scale(${l / l1},${m / m1})`, 'none'] }, { duration: 500, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      }
+    } };
   }
 
   // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
-  // apercu(réponses) → [{ type, titre, c, r, w, h }] sans rien enregistrer (tableau de droite sur PC).
+  // apercu(réponses) → [{ type, c, r, w, h }] et carte(type, réponses, t) : le tableau en direct, sans rien enregistrer. style(réponses) : met le thème choisi.
+  // conseil(réponses) → les widgets que « Passer, choisis pour moi » coche.
   // offres() → les réglages de folvaOffres ; un compte déjà abonné y voit son offre au lieu des trois.
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, offres, preparer, fini }) => {
-    const rep = { role: null, buts: [], detail: null, examen: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, carte: vraieCarte, style, conseil, offres, preparer, fini }) => {
+    const rep = { role: null, buts: [], examen: null, widgets: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
     let photo = null, photoNote = '', saisie = null, pret = null; // saisie : l'exam en cours de frappe ; pret : le tableau rangé, une seule fois
-    const prenom = nom;
+    let repris = null;
+    try { repris = JSON.parse(sessionStorage.getItem(REPRISE)); sessionStorage.removeItem(REPRISE); } catch {}
+    if (choisi) repris = null;
+    if (repris) { Object.assign(rep, repris.rep); saisie = repris.saisie; }
     const root = el('div', 'funnel');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -159,21 +165,40 @@
     const ranger = pixels(pix);
     const boiteVue = el('div', 'fn-vue');
     boiteVue.setAttribute('aria-hidden', 'true');
-    const dessinerVue = apercu && vue(boiteVue, apercu);
+    boiteVue.inert = true;
     const image = () => rep.fond === 'perso' ? photo : fonds.find(([id]) => id === rep.fond)?.[2];
-    const majVue = () => dessinerVue?.(rep, nom, image());
-    const langue = window.folvaFunnelLangue(root, () => aller(ici));
-    root.append(page, ...(apercu ? [boiteVue] : []), pix);
+    // Les vraies cartes parlent la langue de la page : on la recharge, et on reprend à la même question. Pas après une photo
+    // envoyée ni sur l'écran final : le tableau s'ouvrira de toute façon dans la bonne langue.
+    const langue = window.folvaFunnelLangue(root, () => {
+      if (photo || ['fin', 'offres', 'accueil'].includes(ici) || !window.folvaLangueChangee?.()) return aller(ici);
+      try { sessionStorage.setItem(REPRISE, JSON.stringify({ rep, saisie, ici })); } catch { return aller(ici); }
+      location.reload();
+    });
+    const direct = vue(boiteVue, { apercu, carte: vraieCarte }, langue), large = matchMedia('(min-width:1024px)');
+    let styleMis = null;
+    // PC : à droite, à chaque étape. Téléphone : dans la place que l'étape lui garde (.fn-place).
+    const majVue = (r = rep) => {
+      if (styleMis !== r.modele) style?.(r), styleMis = r.modele;
+      const place = large.matches ? root : page.querySelector('.fn-place');
+      if (ici === 'offres' || ici === 'accueil') return direct.vider();
+      boiteVue.hidden = !place;
+      if (!place) return;
+      if (boiteVue.parentNode !== place) place === root ? page.after(boiteVue) : place.append(boiteVue);
+      direct.dessiner(ici === 'widgets' ? r : complet(r), image());
+    };
+    large.addEventListener('change', () => { if (root.isConnected) majVue(); });
+    root.append(page, boiteVue, pix);
     document.body.append(root);
     document.body.classList.add('funnel-ouvert');
 
     const vendre = () => window.folvaOffres && offres?.();
     let rangerOffres = null;
     // Les étapes dépendent des réponses : le rôle choisit les questions, « exams » ajoute la date.
-    const etapes = () => ['bienvenue', 'role', 'buts', ...(DETAIL[rep.role] ? ['detail'] : []), ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'source', 'fin', ...(vendre() ? ['offres'] : [])];
+    const etapes = () => ['bienvenue', 'role', 'buts', ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'widgets', 'source', 'fin', ...(vendre() ? ['offres'] : [])];
     let ici = 'bienvenue';
-    const fermer = () => { rangerOffres?.(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
-    const passer = () => { preparer?.(null); fermer(); };
+    const fermer = () => { rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
+    const complet = r => r.widgets?.length ? r : { ...r, widgets: null }; // rien de coché : les widgets conseillés
+    const passer = () => { preparer(complet(rep), langue.t); fermer(); };
     // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
     const ouvrir = () => {
       if (!window.folvaPixelMode) return fermer();
@@ -219,8 +244,11 @@
     };
     const suivante = () => aller(etapes()[etapes().indexOf(ici) + 1]);
 
+    const placeVue = () => el('div', 'fn-place');
     function aller(etape) {
+      const reste = ici === etape && page.firstChild; // une case cochée redessine l'étape : elle ne rejoue pas son arrivée
       ici = etape;
+      if (boiteVue.parentNode !== root) { boiteVue.hidden = true; page.after(boiteVue); } // jamais hors de la page : elle porte la bannière Bonjour du tableau
       rangerOffres?.();
       rangerOffres = null;
       const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin' && e !== 'offres'), k = questions.indexOf(etape);
@@ -228,6 +256,7 @@
       root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
       const v = el('div', `fn-ecran fn-${etape}`);
+      if (reste) v.style.animation = 'none';
       const bas = el('div', 'fn-bas');
       const num = k + 1, sur = questions.length;
       if (etape === 'bienvenue') {
@@ -242,7 +271,7 @@
         const g = el('div', 'fn-cartes');
         g.setAttribute('role', 'group');
         for (const [id, nom, sous] of ROLES) g.append(carte(id, nom, sous, rep.role === id, () => {
-          if (rep.role !== id) { Object.assign(rep, { role: id, buts: [], detail: null, examen: null }); saisie = null; }
+          if (rep.role !== id) { Object.assign(rep, { role: id, buts: [], examen: null, widgets: null }); saisie = null; }
           aller('role');
         }));
         g.lastChild.classList.add('large');
@@ -261,14 +290,6 @@
         v.append(g);
         bas.append(continuer('Continuer', rep.buts.length > 0, suivante));
       }
-      else if (etape === 'detail') {
-        const [q, choix] = DETAIL[rep.role];
-        v.append(haut(sur, k), titre(`Question ${num}`, q));
-        const l = el('div', 'fn-liste');
-        for (const [id, nom] of choix) l.append(ligne(`<span>${esc(nom)}</span>`, rep.detail === id, () => { rep.detail = id; aller('detail'); }));
-        v.append(l);
-        bas.append(continuer('Continuer', !!rep.detail, suivante));
-      }
       else if (etape === 'examen') {
         v.append(haut(sur, k), titre(`Question ${num} · parce que tu veux réussir tes exams`, 'Ton prochain exam, c’est quand ?', 'On lance le compte à rebours pour toi.'));
         const nom = Object.assign(el('input', 'fn-champ'), { type: 'text', placeholder: 'Partiel de droit civil', maxLength: 60, autocomplete: 'off', value: saisie?.titre ?? rep.examen?.titre ?? '' });
@@ -281,7 +302,7 @@
         const verifier = () => {
           saisie = { titre: nom.value, date: date.value };
           go.disabled = !(date.value && date.value >= date.min);
-          dessinerVue?.({ ...rep, examen: { titre: nom.value.trim(), date: go.disabled ? '' : date.value } }, prenom, image());
+          if (v.isConnected) majVue({ ...rep, examen: go.disabled ? null : { titre: nom.value.trim() || langue.t('Mon exam'), date: date.value } });
         };
         nom.oninput = date.oninput = date.onchange = verifier;
         const ligneNom = el('label', 'fn-champ-l', svg(ICO.exams));
@@ -309,12 +330,6 @@
       else if (etape === 'fond') {
         const nomTheme = themes.find(([id]) => id === rep.modele)?.[1] ?? '';
         v.append(haut(sur, k), titre(`Question ${num}`, 'Ton fond ?', `Avec ton style ${nomTheme}. Tu pourras le changer.`));
-        const src = image();
-        const [, card, txt] = APERCU[rep.modele] ?? APERCU.minimal;
-        const ap = el('div', 'fn-apercu');
-        ap.setAttribute('aria-hidden', 'true');
-        if (src) ap.style.backgroundImage = `url("${src}")`;
-        ap.innerHTML = [['Aujourd’hui', '18:30'], ['Focus', '25:00'], ['Vol', 'LYS'], ['Exam', '12 j'], ['Tâches', '1/4']].map(([a, b]) => `<i style="${card};color:${txt}">${a}<b>${b}</b></i>`).join('');
         const g = el('div', 'fn-fonds');
         g.setAttribute('role', 'group');
         g.ariaLabel = 'Fonds';
@@ -344,9 +359,31 @@
           };
           g.append(b, fichier);
         }
-        v.append(ap, g);
+        v.append(placeVue(), g);
         if (photoNote) { const n = el('p', 'fn-note', esc(photoNote)); n.setAttribute('role', 'alert'); v.append(n); }
         bas.append(continuer('Continuer', !!rep.fond, suivante));
+      }
+      else if (etape === 'widgets') {
+        // L'exam qu'on vient de donner garde sa carte ; le reste se coche.
+        rep.widgets ??= rep.examen ? ['compte'] : [];
+        v.append(haut(sur, k), titre(`Question ${num}`, 'Tes widgets ?', 'Coche ce que tu veux. Tu pourras changer.'));
+        const g = el('div', 'fn-tuiles');
+        g.setAttribute('role', 'group');
+        g.ariaLabel = 'Widgets';
+        const go = continuer('Continuer', true, suivante);
+        const maj = () => {
+          for (const b of g.children) b.setAttribute('aria-pressed', String(rep.widgets.includes(b.dataset.type)));
+          go.disabled = !rep.widgets.length;
+        };
+        for (const [type, nom] of WIDGETS) {
+          const b = bouton('fn-tuile', '', () => { rep.widgets = rep.widgets.includes(type) ? rep.widgets.filter(x => x !== type) : [...rep.widgets, type]; maj(); majVue(); });
+          b.dataset.type = type;
+          b.append(window.renzviIcone?.(type) ?? el('span', '', svg(ICO[type] ?? ICO.autre)), el('span', '', esc(nom)));
+          g.append(b);
+        }
+        maj();
+        v.append(placeVue(), g);
+        bas.append(go, bouton('fn-lien', 'Passer, choisis pour moi', () => { rep.widgets = conseil(rep); maj(); majVue(); }));
       }
       else if (etape === 'source') {
         v.append(haut(sur, k), titre(k === sur - 1 ? 'Dernière question' : `Question ${num}`, 'Comment tu as connu Folva ?'));
@@ -356,29 +393,19 @@
         bas.append(continuer('Voir mon Folva', true, suivante));
       }
       else if (etape === 'fin') {
-        const { grille = [], raisons = [] } = pret ??= preparer?.(rep) ?? {};
+        const { raisons = [] } = pret ??= preparer(rep, langue.t);
         v.append(el('p', 'fn-etape fn-pret', 'Ton Folva est prêt'));
         const h = el('h1', 'fn-q', 'Voilà ton tableau.');
         h.tabIndex = -1;
         v.append(h, el('p', 'fn-sous', choisi ? 'Celui que tu as pris. Tout se déplace et se change.' : 'Préparé avec tes réponses. Tout se déplace et se change.'));
-        // La vraie disposition du tableau, en petit : les cartes se posent une par une.
-        const mini = el('div', 'fn-mini');
-        mini.setAttribute('aria-hidden', 'true');
-        mini.style.gridTemplateRows = `repeat(${Math.max(1, ...grille.map(q => q.r + q.h))}, 1fr)`;
-        for (const [i, q] of [...grille].sort((a, b) => a.r - b.r || a.c - b.c).entries()) {
-          const c = el('i', '', `<em>${esc(q.titre)}</em>`);
-          c.style.gridArea = `${q.r + 1} / ${q.c + 1} / span ${q.h} / span ${q.w}`;
-          c.style.animationDelay = `${0.2 + i * 0.09}s`;
-          mini.append(c);
-        }
         const l = el('ul', 'fn-ajouts');
         l.ariaLabel = 'Ce qu’on a préparé';
         for (const [i, a] of raisons.entries()) {
           const li = el('li', '', `<b>${esc(a.raison)}</b><span>${esc(a.titres.join(', '))}</span>`);
-          li.style.animationDelay = `${0.4 + grille.length * 0.09 + i * 0.12}s`;
+          li.style.animationDelay = `${0.6 + i * 0.12}s`;
           l.append(li);
         }
-        v.append(mini, l);
+        v.append(placeVue(), l);
         bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
       }
       else if (etape === 'offres') {
@@ -395,7 +422,7 @@
       if (etape !== 'offres') v.append(bas);
       page.replaceChildren(v, ...(etape === 'accueil' ? [] : [langue.choix]));
       if (etape === 'offres') root.scrollTop = 0;
-      if (etape !== 'examen') majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
+      if (etape === 'examen') v.querySelector('.fn-champ').oninput(); else majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });
     }
     // L'offre payée se confirme pendant cet écran : il se met à jour tout seul.
@@ -403,6 +430,7 @@
       if (!root.isConnected) return document.removeEventListener('renzvi:plan', change);
       if (ici === 'offres' && !root.querySelector('.of-noyade')) aller('offres');
     });
-    aller(choisi ? 'fin' : 'bienvenue');
+    aller(choisi ? 'fin' : etapes().includes(repris?.ici) ? repris.ici : 'bienvenue');
+    if (repris) root.querySelector('.fn-langue [aria-pressed=true]')?.focus({ preventScroll: true });
   };
 })();

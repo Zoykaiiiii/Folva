@@ -20,11 +20,13 @@
     'Sessions de focus': 'Focus sessions', 'Prioriser': 'Prioritize', 'Ce qui compte d’abord': 'What matters first', 'Avancer mon projet': 'Move my project forward',
     'Échéances, notes': 'Deadlines, notes', 'Tenir mes habitudes': 'Keep my habits', 'Un rythme régulier': 'A steady rhythm', 'Tâches, rendez-vous': 'Tasks, meetings',
     'Équilibre perso': 'Work-life balance', 'Couper le soir': 'Switch off at night', 'Pauses, respiration': 'Breaks, breathing', 'Tâches, notes': 'Tasks, notes',
-    // Précision
-    'Tu es en…': 'You’re in…', 'Lycée': 'High school', 'Fac': 'College or university', 'Prépa ou concours': 'Exam prep program', 'École (commerce, ingé, art…)': 'Business, engineering or art school', 'Autre': 'Other',
-    'Tu crées quoi ?': 'What do you make?', 'Vidéo': 'Video', 'Musique': 'Music', 'Écriture': 'Writing',
-    'Ton projet en est où ?': 'Where’s your project at?', 'C’est encore une idée': 'Still an idea', 'C’est lancé': 'It’s launched', 'On est une équipe': 'We’re a team',
-    'Tu bosses où ?': 'Where do you work?', 'Au bureau': 'At the office', 'En télétravail': 'Remotely', 'Les deux': 'Both',
+    // Widgets et contenu de départ
+    'Tes widgets ?': 'Your widgets?', 'Coche ce que tu veux. Tu pourras changer.': 'Pick what you like. You can change it later.', 'Coche un widget,': 'Pick a widget,', 'il se pose ici.': 'it lands here.',
+    'Passer, choisis pour moi': 'Skip, choose for me', 'Autre': 'Other',
+    'Importer un cours': 'Import a class', 'Créer mes cartes': 'Make my flashcards', '25 min de focus': '25 min of focus', 'Exams': 'Exams', 'À demander au prof': 'To ask the teacher', 'Ce que je n’ai pas compris': 'What I didn’t get',
+    'Noter mes cours': 'Write down my classes', 'Ranger ma semaine': 'Plan my week', 'Idées': 'Ideas', 'Ce que je dois rendre': 'What I need to hand in', 'Ce que je dois demander': 'What I need to ask',
+    'Écrire mon idée': 'Write down my idea', 'Première étape': 'First step', 'Idée': 'Idea', 'À qui ça parle': 'Who it’s for', 'La première version': 'The first version',
+    'Mes 3 priorités': 'My 3 priorities', 'Prochaine réunion': 'Next meeting', 'Projet': 'Project', 'Points à aborder': 'Points to cover', 'Ce que j’attends des autres': 'What I need from others',
     // Examen
     'Ton prochain exam, c’est quand ?': 'When’s your next exam?', 'On lance le compte à rebours pour toi.': 'We’ll start the countdown for you.',
     'Partiel de droit civil': 'Biology midterm', 'Nom de l’exam': 'Exam name', 'Date de l’exam': 'Exam date', 'Pas d’exam prévu': 'No exam coming up', 'Mon exam': 'My exam',
@@ -43,10 +45,9 @@
     'Ouvrir mon Folva': 'Open my Folva', 'Ton tableau arrive.': 'Your board is on its way.',
     'réussir mes exams': 'ace my exams', 'me concentrer': 'focus', 'm’organiser': 'get organized', 'avancer mes projets': 'move my projects forward', 'tenir mes habitudes': 'keep my habits',
     'garder l’équilibre': 'keep my balance', 'trouver l’inspiration': 'find inspiration', 'souffler': 'unwind', 'la page Chill': 'the Chill page',
-    // Widgets de l'aperçu
+    // Noms des widgets
     'Aujourd’hui': 'Today', 'Bonjour': 'Hello', 'Compte à rebours': 'Countdown', 'Minuteur focus': 'Focus timer', 'Vol de focus': 'Focus flight', 'Vol': 'Flight', 'Cours': 'Classes',
-    'Tâches': 'Tasks', 'Heure': 'Clock', 'Prêt': 'Ready', 'Recto': 'Front', 'Appuie pour voir la réponse': 'Tap to see the answer', 'Prochaine échéance': 'Next deadline',
-    'Relire le cours': 'Review the class', 'Faire la fiche': 'Write the summary', 'Préparer demain': 'Plan tomorrow',
+    'Tâches': 'Tasks', 'Heure': 'Clock',
     // Offres : mêmes mots que /en/tarifs (prototype/components/landing/Offres.tsx)
     'Tu pars avec quelle offre ?': 'Which plan are you starting with?', 'Ton tableau est prêt dans les trois cas.': 'Your board is ready with all three.',
     'Ton tableau est prêt dans les trois cas. Pro et Worker ouvrent bientôt.': 'Your board is ready with all three. Pro and Worker open soon.',
@@ -55,7 +56,7 @@
     'Pour prendre le pli.': 'To get into the habit.', '9 widgets de base': '9 core widgets', '1 cours importé, 10 pages au plus': '1 imported class, up to 10 pages',
     '3 cartes écrites par l’IA': '3 flashcards written by AI', '1 mode, 1 page de widgets': '1 mode, 1 widget page',
     'Dépose ton cours, révise ce soir.': 'Drop in your class, study tonight.', 'L’IA fait tes cartes, quiz et résumés': 'AI makes your flashcards, quizzes and summaries',
-    'Les 37 widgets, Chill compris': 'All 37 widgets, Chill included', 'Ton objectif de l’année, pixel par pixel': 'Your yearly goal, pixel by pixel',
+    'Les 38 widgets, Chill compris': 'All 38 widgets, Chill included', 'Ton objectif de l’année, pixel par pixel': 'Your yearly goal, pixel by pixel',
     '5 cours, 6 modes, 4 pages par mode': '5 classes, 6 modes, 4 pages per mode', '9,99 € / mois à partir du 1er mars 2027.': '€9.99 / month from March 1, 2027.',
     'Zvi s’occupe de ton tableau.': 'Zvi takes care of your board.', 'Demande à Zvi, il agit pour toi': 'Ask Zvi, he does it for you', 'Autant de cours que tu veux': 'As many classes as you want',
     '4 fois plus d’IA que Pro': '4 times more AI than Pro', 'PDF jusqu’à 300 pages': 'PDFs up to 300 pages', 'Avant le 1er mars 2027 : ton prix à vie.': 'Before March 1, 2027: your price for life.',
@@ -98,11 +99,11 @@
         if (en !== noeud.data) noeud.data = en;
         return;
       }
-      if (noeud.nodeType !== Node.ELEMENT_NODE || noeud === choix) return;
+      if (noeud.nodeType !== Node.ELEMENT_NODE || noeud === choix || noeud.matches('.fv-tableau')) return; // les vraies cartes : traduites par dash/anglais.js
       for (const a of ['aria-label', 'placeholder']) if (noeud.hasAttribute(a)) noeud.setAttribute(a, traduire(noeud.getAttribute(a)));
       for (const enfant of [...noeud.childNodes]) passer(enfant);
     };
-    const guetteur = new MutationObserver(l => { for (const m of l) if (m.type === 'childList') m.addedNodes.forEach(passer); else passer(m.target); });
+    const guetteur = new MutationObserver(l => { for (const m of l) if ((m.target.closest ? m.target : m.target.parentElement)?.closest('.fv-tableau')) continue; else if (m.type === 'childList') m.addedNodes.forEach(passer); else passer(m.target); });
     const choix = document.createElement('div');
     choix.className = 'fn-langue';
     choix.setAttribute('role', 'group');

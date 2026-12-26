@@ -250,22 +250,22 @@ async function openDashboard(browser, base, options, rows, prepare) {
   {
     const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: null });
     await page.goto(`${base}/dashboard.html`);
-    // Le funnel (détaillé dans funnel.check.cjs) remplace le choix du fond ; « Passer » donne Study et Chill.
+    // Le funnel (détaillé dans funnel.check.cjs) remplace le choix du fond ; « Passer » donne le tableau montré à côté, et Chill en Pro.
     await page.waitForSelector('.funnel h1');
     assert.match(await page.locator('.funnel h1').textContent(), /Bienvenue/);
-    assert.equal(await page.locator('.widget').count(), 0);
-    assert.equal(await page.isVisible('#title-bonjour'), false);
+    assert.equal(await page.locator('#board .widget').count(), 0);
+    assert.equal(await page.isVisible('#screen'), false);
     await shot(page, 'setup-funnel');
     await page.getByRole('button', { name: 'Passer, je découvre seul' }).click();
     await page.waitForSelector('#board .widget:not([hidden])');
-    assert.equal(await page.locator('.widget:visible').count(), 9, 'Study en Pro : le cahier, les révisions, les flashcards, l’agenda et les widgets de travail');
+    assert.deepEqual((await page.locator('#board .widget:visible').evaluateAll(l => l.map(x => x.dataset.widget))).filter(x => x !== 'bonjour').sort(), ['cahier', 'heure', 'minuteur', 'notes', 'taches', 'vol']);
     assert.deepEqual(await modeNames(page), ['Study', 'Chill']);
     assert.equal(await modeNow(page), 'Study');
     assert.equal(await page.isVisible('#setup'), false);
     await saved(page);
     assert.deepEqual(db.rows.ecran.pages, [{ id: 'study', name: 'Study' }, { id: 'chill', name: 'Chill', wall: 'lac' }]);
-    assert.equal(db.rows.ecran.wallpaper, 'blanc');
-    assert.equal(db.rows.ecran.widgets.length, 15); // Study 9 + Chill 6
+    assert.equal(db.rows.ecran.wallpaper, 'lagune');
+    assert.equal(db.rows.ecran.widgets.length, 12); // Study 6 + Chill 6
     await shot(page, 'ecran-photo');
     await page.reload();
     await page.waitForSelector('.widget');

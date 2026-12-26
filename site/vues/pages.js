@@ -139,18 +139,23 @@ window.vuePages = function vuePages(ctx) {
   }
   const save = () => { const { n, t, d, k } = state; ctx.save(structuredClone({ g: 2, ...(k && { k }), n: temp >= 0 ? n - 1 : n, t: temp >= 0 ? t.slice(0, -1) : t, d })); };
 
-  // Téléphone : chaque page garde ses widgets, dans l'ordre de l'ordinateur, chacun sur toute la largeur.
+  // Téléphone : chaque page garde ses widgets, dans l'ordre de l'ordinateur, sur toute la largeur. Les petites cartes dessinées
+  // (3 colonnes ou moins sur l'ordinateur) se rangent deux par deux ; une petite qui reste seule prend toute la largeur (Damien, 27 déc. 2026).
   function phoneLayout() {
     const d = {};
     let rows = ROWS;
     for (let p = 0; p < state.n; p++) {
       const order = ctx.ids().filter(id => state.d[id]?.p === p).sort((a, b) => state.d[a].r - state.d[b].r || state.d[a].c - state.d[b].c);
-      let r = 0;
+      let r = 0, seule = null;
       for (const id of order) {
-        const h = clamp(state.d[id].h, 4, ROWS);
-        d[id] = { p, c: 0, r, w: PHONE_COLS, h };
-        r += h;
+        const q = state.d[id], carte = dessine(id);
+        if (carte && q.w <= 3 && q.h <= 5) {
+          if (seule) { d[id] = { ...seule, c: 2 }; seule = null; continue; }
+          d[id] = seule = { p, c: 0, r, w: 2, h: 3 };
+        } else d[id] = { p, c: 0, r, w: PHONE_COLS, h: carte ? (q.h <= 5 ? 3 : 6) : clamp(q.h, 4, ROWS) };
+        r += d[id].h;
       }
+      if (seule) seule.w = PHONE_COLS;
       rows = Math.max(rows, r);
     }
     return { n: state.n, d, rows };

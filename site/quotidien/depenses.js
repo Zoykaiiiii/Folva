@@ -1,14 +1,14 @@
 // Mes dépenses : un suivi saisi à la main. Table « depenses » (supabase/migrations/20261116000100_quotidien.sql),
 // montants en centimes entiers, devise du compte : l'euro. Une autre devise reste à part, jamais additionnée ni convertie.
-// Budgets (Pro) dans widget_state, ligne « depenses » : { budgets: { catégorie: centimes } } (en euros).
+// Budgets (Pro) dans widget_state, ligne « depenses » : { budgets: { catégorie: centimes }, budget: centimes } (en euros ;
+// « budget » est celui du mois, posé par Reste à vivre). Dire une dépense : quotidien/voix.js.
 // Gratuit : saisir, modifier, supprimer, le total du mois, toutes les dépenses mois par mois.
 // Pro : budgets par catégorie, comparaison avec le mois d'avant, répartition par catégorie.
-// Pas de connexion bancaire, pas de conseil, pas de classement automatique. Les totaux sont recalculés depuis les lignes.
+// Pas de connexion bancaire, pas de conseil. La saisie à la main n'est jamais classée toute seule. Les totaux sont recalculés depuis les lignes.
 
-const DEPENSES_CATS = ['Courses', 'Restaurant', 'Transport', 'Logement', 'Factures', 'Abonnements', 'Loisirs', 'Santé', 'Shopping', 'Études', 'Cadeaux', 'Autre'];
 const DEPENSES_COLS = 'id,montant_centimes,devise,jour,categorie,libelle,abonnement_id,echeance,created_at';
 
-function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
+function depensesWidget({ body, meta, data, save, sb, peer, savePeer, apercu }) {
   let budgets = Object.fromEntries(Object.entries(data?.budgets ?? {}).filter(([c, v]) => DEPENSES_CATS.includes(c) && Q.montantValide(v)));
   let mois = Q.aujourdhui().slice(0, 7) + '-01';
   let lignes = [], etat = 'charge', tour = 0;
@@ -37,6 +37,8 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
   msg.hidden = true;
   msg.setAttribute('role', 'status');
   form.append(l1, l2, msg);
+  body.dire = () => { if (!apercu) qDire({ sb, peer, savePeer }); }; // aussi appelé par la carte dessinée
+  const dire = button('ghost q-dire-btn', 'Dire une dépense', body.dire);
 
   // ---------- Le mois ----------
   const tete = el('div', 'q-mois');
@@ -56,7 +58,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
   let tout = false;
   // Agrandi : répartition et budgets.
   const analyse = el('section', 'q-big q-analyse');
-  body.append(form, tete, total, autres, comparer, etatBox, liste, plus, analyse);
+  body.append(dire, form, tete, total, autres, comparer, etatBox, liste, plus, analyse);
 
   // ---------- Chargement : le mois affiché et celui d'avant (pour comparer) ----------
   async function charger() {
@@ -76,7 +78,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
 
   function dessiner() {
     const auj = Q.aujourdhui(), duMois = lignes.filter(l => l.jour >= mois && l.jour <= dernier(mois));
-    body.releve = etat === 'ok' ? { mois, lignes: duMois } : null; // lu par la carte des thèmes (dash/themes.js)
+    body.releve = etat === 'ok' ? { mois, lignes: duMois, avant: lignes.filter(l => l.jour < mois) } : null; // lu par la carte des thèmes (dash/themes.js)
     const courant = mois === auj.slice(0, 7) + '-01';
     moisNom.textContent = Q.moisLabel(mois);
     suiv.disabled = mois >= auj.slice(0, 7) + '-01';
@@ -200,7 +202,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
         neufs[c] = v;
       }
       budgets = neufs;
-      save({ budgets });
+      save({ ...(peer('depenses') ?? {}), budgets });
       dessiner();
       d.close();
     };
@@ -281,6 +283,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
   const signaler = () => document.dispatchEvent(new CustomEvent('renzvi:depenses', { detail: { from: 'depenses' } }));
   charger();
   if (apercu) return null;
+  chillScript('quotidien/voix.js').catch(() => {}); // prêt avant l'appui : le micro doit s'ouvrir dans le geste
   const recharger = e => { if (e.detail?.from !== 'depenses') charger(); };
   document.addEventListener('renzvi:depenses', recharger);
   const stopPlan = qEcouterPlan(dessiner);

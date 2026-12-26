@@ -79,6 +79,83 @@ const Q = (() => {
     return parts.length ? parts.join(' et ') : vide;
   };
 
+  // ---------- Dépenses dites ou écrites d'une traite ----------
+  // « Starbucks café 8 euros, Uber 14 » → [{ nom: 'Starbucks', cat: 'Cafés', cents: 800, devise: 'EUR' }, { nom: 'Uber', … }].
+  // Français et anglais, tout se passe dans le navigateur. Une phrase sans montant ne donne rien.
+  const PETITS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, mille: 1000,
+    one: 1, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, thousand: 1000 };
+  function enChiffres(mots) {
+    let total = 0, n = 0;
+    for (const m of mots.toLowerCase().split(/[\s-]+/)) {
+      const v = PETITS[m];
+      if (!v) continue; // « et », « and »
+      if (v === 1000) { total += (n || 1) * 1000; n = 0; }
+      else if (v === 100) n = (n || 1) * 100;
+      else if (v === 20 && n % 100 === 4) n += 76; // quatre-vingt
+      else n += v;
+    }
+    return total + n;
+  }
+  const MONNAIE = '(?:€|\\$|£|(?:euros?|eur|balles|dollars?|bucks|usd|pounds?|quid|livres? sterling|gbp)(?![\\p{L}]))';
+  const deviseDe = t => (/\$|dollar|buck|usd/i.test(t) ? 'USD' : /£|pound|quid|sterling|gbp/i.test(t) ? 'GBP' : 'EUR');
+  const LETTRES = `(?:${Object.keys(PETITS).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}])`;
+  const SUITE = `${LETTRES}(?:[ -](?:(?:et|and)[ -])?${LETTRES})*`;
+  const AVANT_MONNAIE = new RegExp(`(^|[^\\p{L}])(${SUITE})(?=\\s*${MONNAIE})`, 'giu');
+  const APRES_MONNAIE = new RegExp(`(${MONNAIE}\\s*(?:(?:et|and)\\s+)?)(${SUITE})`, 'giu');
+  const MONTANT = new RegExp(`(^|[^\\p{L}\\d.,])([€$£]\\s*)?(\\d{1,3}(?:[ .,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?![\\d\\p{L}]|-\\p{L})(?:\\s*(${MONNAIE}))?`, 'giu');
+  const CENTIMES = new RegExp(`^\\s*(?:(?:et|and)\\s+)?(?:(\\d{1,2})\\s*(?:centimes?|cents?|cts?)(?![\\p{L}])|(\\d{2})(?![\\d.,]|\\s*${MONNAIE}))`, 'iu');
+  const DEBUT = /^(?:[\s,;.:!?«»"“”-]+|(?:et|puis|ensuite|aussi|plus|j['’]ai|je|dépensé|payé|acheté|pris|mis|ajoute|note|chez|au|aux|à|pour|de|du|des|un|une|and|then|also|plus|i|i['’]ve|spent|paid|bought|got|add|for|at|on|some|a|an)(?=[\s,]|$)|d['’])/iu;
+  const FIN = /(?:[\s,;.:!?«»"“”=-]+|(?:^|\s)(?:et|puis|pour|à|de|c['’]est|c['’]était|ça fait|coûte|coûté|a coûté|and|then|for|at|was|is|cost|costs))$/iu;
+  // L'ordre compte : « Uber Eats » est un repas, « Uber » un trajet.
+  const RANGER = [
+    ['Restaurant', /uber ?eats|deliveroo|resto|restaurant|mcdo|burger|kebab|pizz|sushi|tacos|kfc|brasserie|dejeuner|diner|lunch|dinner|brunch|sandwich|biere|beer|\bbar\b/],
+    ['Cafés', /starbucks|\bcafes?\b|coffee|cappuccino|latte|espresso|expresso/],
+    ['Abonnements', /netflix|spotify|disney|icloud|abonnement|subscription|deezer|chatgpt|youtube/],
+    ['Transport', /\buber\b|\bbolt\b|taxi|train|sncf|ratp|navigo|\bbus\b|metro|essence|\bgas\b|fuel|parking|peage|blablacar|velib|avion|flight|transport/],
+    ['Logement', /loyer|\brent\b|airbnb|hotel/],
+    ['Factures', /\bedf\b|electricit|internet|telephone|phone|facture|\bbills?\b|assurance|insurance/],
+    ['Santé', /pharmac|medecin|docteur|doctor|dentist|opticien/],
+    ['Cadeaux', /cadeau|\bgifts?\b|fleurs|flowers|anniversaire|birthday/],
+    ['Courses', /\bcourses\b|grocer|carrefour|lidl|\baldi\b|monoprix|franprix|auchan|leclerc|intermarche|supermarche|supermarket|boulangerie|bakery|\bpain\b|\bmarche\b|walmart|tesco/],
+    ['Shopping', /zara|h&m|amazon|vinted|shein|vetement|clothes|chaussure|shoes|nike|uniqlo|sephora|fnac|primark|shopping/],
+    ['Loisirs', /\bcine|movie|concert|\bjeux?\b|\bgames?\b|musee|museum|\bgym\b|salle de sport|piscine|bowling|loisir/],
+    ['Études', /\blivres?\b|\bbooks?\b|papeterie|fourniture|scolarite|tuition/],
+  ];
+  const RAYON = /^(cafe|coffee|courses|groceries|restaurant|resto|transport|cadeau|gift|shopping|loisirs)$/;
+  const nu = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const categorie = nom => RANGER.find(([, r]) => r.test(nu(nom)))?.[0] ?? 'Autre';
+  function nommer(brut) {
+    let nom = brut.trim();
+    for (let avant; avant !== nom;) { avant = nom; nom = nom.replace(DEBUT, '').replace(FIN, ''); }
+    const mots = nom.split(/[\s,]+/), dernier = nu(mots.at(-1) ?? ''); // « Starbucks café » : le dernier mot dit la catégorie
+    const cat = RAYON.test(dernier) ? categorie(dernier) : categorie(nom);
+    if (mots.length > 1 && RAYON.test(dernier)) nom = mots.slice(0, -1).join(' ');
+    return { nom: majuscule(nom).slice(0, 80), cat };
+  }
+  function phrase(texte) {
+    const t = String(texte ?? '').slice(0, 400).replace(/\s+/g, ' ')
+      .replace(AVANT_MONNAIE, (_, a, m) => a + enChiffres(m)).replace(APRES_MONNAIE, (_, a, m) => a + enChiffres(m));
+    const l = [];
+    MONTANT.lastIndex = 0;
+    for (let m; (m = MONTANT.exec(t));) {
+      let fin = MONTANT.lastIndex, n = m[3].replace(/ /g, '').replace(/[.,](?=\d{3}(?!\d))/g, '');
+      const signe = m[2] ?? m[4], c = m[4] && /^\d+$/.test(n) && CENTIMES.exec(t.slice(fin));
+      if (c) { n += `.${(c[1] ?? c[2]).padStart(2, '0')}`; fin += c[0].length; MONTANT.lastIndex = fin; }
+      l.push({ de: m.index + m[1].length, fin, signe: !!signe, cents: centimes(n), devise: deviseDe(signe ?? '') });
+    }
+    // « 3 cafés 8 euros » : un nombre sans monnaie, en tête, suivi d'un mot puis d'un vrai montant, est une quantité.
+    const vrais = l.filter((x, i) => { const de = i ? l[i - 1].fin : 0; return x.signe || nommer(t.slice(de, x.de)).nom || !(l[i + 1] && /^\s*\p{L}/u.test(t.slice(x.fin, l[i + 1].de))); });
+    // « 8 euros chez Starbucks » : le montant vient avant le nom.
+    const apres = vrais.length && !nommer(t.slice(0, vrais[0].de)).nom && nommer(t.slice(vrais.at(-1).fin)).nom;
+    return vrais.map((x, i) => ({ ...nommer(apres ? t.slice(x.fin, vrais[i + 1]?.de) : t.slice(i ? vrais[i - 1].fin : 0, x.de)), cents: x.cents, devise: x.devise }))
+      .filter(x => x.cents !== null).slice(0, 8);
+  }
+  // Ce qu'il reste du budget du mois, et par jour, aujourd'hui compris.
+  function reste(budget, depense, jour) {
+    const jours = dernierJour(...jour.split('-').map(Number)) - Number(jour.slice(8)) + 1, r = budget - depense;
+    return { reste: r, jours, parJour: Math.floor(Math.max(0, r) / jours / 100) * 100 };
+  }
+
   // ---------- Agenda ----------
   const FREQS = { jour: 'Tous les jours', semaine: 'Toutes les semaines', mois: 'Tous les mois', an: 'Tous les ans' };
   // Un rendez-vous : { id, t, d (début), f (fin, ≥ d), all (journée entière), h1, h2, lieu, notes, r: { freq, fin }, ex: [dates] }.
@@ -204,12 +281,14 @@ const Q = (() => {
   return {
     valide, heureValide, minutes, plus, ecart, jourSemaine, lundi, plusMois, aujourdhui, maintenant,
     jourLabel, dateLongue, dateCourte, moisLabel, majuscule, fmt,
-    DEVISES, DEVISE, MAX_CENTIMES, centimes, montantValide, argent, saisie, totaux, totauxTexte,
+    DEVISES, DEVISE, MAX_CENTIMES, centimes, montantValide, argent, saisie, totaux, totauxTexte, phrase, reste,
     FREQS, nettoyerEvenement, evenementsAgenda, debuts, occurrences, horaire, couperSerie,
     PERIODES, echeanceSuivante, echeances, equivalentMensuel, prevision,
     UNITES, article, quantite,
   };
 })();
+
+const DEPENSES_CATS = ['Courses', 'Restaurant', 'Cafés', 'Transport', 'Logement', 'Factures', 'Abonnements', 'Loisirs', 'Santé', 'Shopping', 'Études', 'Cadeaux', 'Autre'];
 
 // ---------- Interface partagée (navigateur seulement) ----------
 // Réservé à Pro : le plan est lu par le dashboard (debloque) ; renvoie true et ouvre les plans si le compte est en Gratuit.
@@ -288,6 +367,10 @@ function qSelect(options, value, props = {}) {
   s.value = value;
   return s;
 }
+// Un mot dans la ligne d'état du tableau, pour ce qui arrive hors d'un widget.
+const showSavedQ = (texte, bad = false) => { const s = document.getElementById('saved'); if (s) { s.textContent = texte; s.classList.toggle('bad', bad); } };
+// L'écran plein cadre pour dire ses dépenses ou poser son budget (quotidien/voix.js), chargé au premier widget qui s'en sert.
+const qDire = options => chillScript('quotidien/voix.js').then(() => depensesVoix(options)).catch(() => showSavedQ('L’écran de voix n’a pas pu se charger. Vérifie ta connexion.', true));
 // Pastille « Pro » sur une action réservée.
 function qProChip() {
   const chip = el('span', 'q-pro');

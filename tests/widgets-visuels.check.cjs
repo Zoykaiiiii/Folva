@@ -61,7 +61,7 @@ const DONNEES = {
       const lu = (g, m, p, w) => ({ glass: g, minimal: m, pixel: p, glow: w })[modele];
       await texte(face('aujourdhui'), lu(/3RESTENT/, /3\/5/, /3Aujourd'huirestent/, /32 déjà faits/), 'Aujourd’hui');
       await texte(face('courses'), lu(/4À PRENDRE/, /4\/7/, /4\/7Coursesà prendre/, /à prendre4/), 'Courses');
-      await texte(face('depenses'), /39 € ?aujourd'hui/, 'Dépenses');
+      await texte(face('depenses'), new RegExp(`(?<!\\d)${b.depenses.reduce((t, d) => t + d.montant_centimes, 0) / 100}\\s?€`), 'Dépenses, total du mois');
       await texte(face('abos'), lu(/Musique, 10,99.*4JOURS/, /4javant Musique/, /4jMusique10,99/, /4 j.*Musique · 10,99/), 'Abonnements');
       await texte(face('repas'), /On mange quoi \?/, 'Repas');
       await texte(face('ambiances'), /Soir de pluie/, 'Ambiances');

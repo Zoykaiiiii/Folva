@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
 
 const FRANCAIS = /[éèêàùçô]|\b(le|la|les|des|une|avec|pour|ton|tes|ta|tu|mon|mes|dans|sur|ou|par|et|cours|autre|mois|gratuit|heure|vol|passer|projet|musique)\b/i;
-const ETUDIANT = [['A student'], ['Ace my exams', 'Focus', 'Get organized', 'Unwind'], ['College or university'], 'examen', ['Pixel'], ['Lagoon'], ['A friend']];
+const ETUDIANT = [['A student'], ['Ace my exams', 'Focus', 'Get organized', 'Unwind'], 'examen', ['Pixel'], ['Lagoon'], ['Skip, choose for me'], ['A friend']];
 const ROLES = [['creatif', 'A creative', ['Find inspiration', 'Finish my projects']], ['entrepreneur', 'An entrepreneur', ['Prioritize', 'Keep my habits']], ['salarie', 'An employee', ['Work-life balance']], ['autre', 'Something else', ['Get organized']]];
 
 test('Funnel en anglais', { concurrency: 3 }, async t => {
@@ -40,7 +40,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
       f.scrollTop = 0;
       return { textes: tout.filter(Boolean), large: f.scrollWidth > f.clientWidth, dehors };
     });
-    assert.deepEqual(textes.filter(x => FRANCAIS.test(x.replace('Léa', ''))), [], `${ou} : français restant`);
+    assert.deepEqual(textes.filter(x => FRANCAIS.test(x.replace('Léa', '').replace(/PAR ?→/, ''))), [], `${ou} : français restant`);
     assert.equal(large, false, `${ou} : déborde`);
     assert.equal(dehors, false, `${ou} : choix de langue en bas à gauche, rien dessus`);
   };
@@ -85,7 +85,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
       await page.waitForSelector('.funnel', { state: 'detached' });
       await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
       const b = srv.bac('nouveau', `en${nom}`), lu = k => b[k] ?? b.rows?.[k];
-      assert.deepEqual(lu('ecran').profil, { role: 'etudiant', buts: ['exams', 'focus', 'orga', 'souffler'], detail: 'fac', source: 'Un ami' }, 'les réponses gardées ne dépendent pas de la langue');
+      assert.deepEqual(lu('ecran').profil, { role: 'etudiant', buts: ['exams', 'focus', 'orga', 'souffler'], detail: null, source: 'Un ami' }, 'les réponses gardées ne dépendent pas de la langue');
       assert.deepEqual(lu('compte').items.map(x => x.title), ['Chemistry, part 2']);
       assert.deepEqual(page.erreurs, []);
       await page.context().close();
@@ -101,7 +101,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
       for (const b of buts) await clic(page, b);
       await controle(page, `${id} buts`);
       await clic(page, 'Continue', true);
-      await controle(page, `${id} précision`);
+      await controle(page, `${id} suite`);
       await page.context().close();
     }));
   }));
@@ -109,7 +109,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
   cas.push(t.test('vente ouverte et offre déjà payée', async () => {
     const jusquaOffres = async page => {
       await clic(page, 'Get started'); await clic(page, 'Something else'); await clic(page, 'Continue', true);
-      await clic(page, 'Focus'); for (let i = 0; i < 3; i++) await clic(page, 'Continue', true);
+      await clic(page, 'Focus'); for (let i = 0; i < 3; i++) await clic(page, 'Continue', true); await clic(page, 'Skip, choose for me'); await clic(page, 'Continue', true);
       await clic(page, 'See my Folva'); await clic(page, 'Continue', true);
     };
     const vente = await ouvrir('envente', { viewport: { width: 390, height: 844 }, query: '&whop-test' });
@@ -135,9 +135,12 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
     assert.equal(await langue(page), 'Français');
     // L'exam en cours de frappe survit au changement de langue.
     await clic(page, 'Commencer'); await clic(page, 'Étudiant'); await clic(page, 'Continuer', true);
-    await clic(page, 'Réussir mes exams'); await clic(page, 'Continuer', true); await clic(page, 'Fac'); await clic(page, 'Continuer', true);
+    await clic(page, 'Réussir mes exams'); await clic(page, 'Continuer', true);
     await page.getByLabel('Nom de l’exam').fill('Droit');
-    await clic(page, 'English');
+    // La page se recharge en anglais et reprend à la même question, avec les vraies cartes traduites.
+    await Promise.all([page.waitForNavigation(), clic(page, 'English')]);
+    await page.waitForSelector('.funnel h1');
+    assert.match(await page.locator('.fv-tableau').textContent(), /Import your first class/);
     assert.equal(await page.getByLabel('Exam name').inputValue(), 'Droit');
     assert.equal(await titre(page), 'When’s your next exam?');
     assert.ok(await page.getByRole('button', { name: 'English' }).evaluate(b => b === document.activeElement));

@@ -225,3 +225,71 @@ dialog.glass.q-fiche{width:min(520px,100vw - 24px)}
 .q-import .q-what{flex:1;min-width:0}
 .q-imports>.ghost{margin-top:8px}
 .q-import-aide{display:grid;gap:4px;padding-left:16px;margin:0}
+
+/* Reste à vivre */
+.q-descente svg{display:block;width:100%;height:clamp(120px,24vh,220px);margin:16px 0;overflow:visible}
+.q-descente path{vector-effect:non-scaling-stroke;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6;stroke:var(--accent)}
+.q-descente .ideal{stroke-width:2;stroke:var(--slate);stroke-dasharray:.1 7}
+.q-descente .ici{stroke-width:18}
+.q-reste-actions{justify-content:flex-start;flex-wrap:wrap;margin:12px 0 20px}
+.q-dire-btn{align-self:flex-start;margin-bottom:10px}
+.widget.zoomed[data-widget=reste] .q-total{font-size:44px}
+
+/* Dire une dépense : plein écran, la vague de pixels derrière (quotidien/voix.js) */
+dialog.qv{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#071a3a;color:#fff;font-family:Inter,var(--sans)}
+dialog.qv::backdrop{background:#071a3a}
+.qv-fond{position:absolute;inset:0}
+.qv-fond canvas{display:block;max-width:none;image-rendering:pixelated}
+.qv-scene{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;padding:env(safe-area-inset-top) 24px calc(clamp(24px,6vh,56px) + env(safe-area-inset-bottom))}
+.qv button{font-family:inherit;cursor:pointer}
+.qv button:disabled{opacity:.6;cursor:default}
+.qv :is(button,input,textarea):focus-visible{outline:3px solid #fff;outline-offset:4px}
+.qv-fermer{position:absolute;right:20px;top:calc(20px + env(safe-area-inset-top));z-index:2;width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:24px;background:#071a3a;color:#fff}
+.qv-milieu,.qv-fait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;padding:72px 0 24px}
+.qv[data-etape=budget] .qv-milieu{flex:0 1 66%}
+.qv h1,.qv p{margin:0}
+.qv-sur{font-size:clamp(18px,1.7vw,24px);line-height:1.35;font-weight:600}
+.qv-titre{font-size:clamp(44px,6vw,84px);line-height:1.02;font-weight:650;letter-spacing:-.045em}
+.qv-titre + .qv-sur{margin-top:18px;font-weight:500}
+.qv-mots{max-width:1100px;font-size:clamp(56px,10vw,148px);line-height:1;font-weight:650;letter-spacing:-.05em;overflow-wrap:anywhere}
+.qv-mots[data-long="1"]{font-size:clamp(40px,6.4vw,92px)}
+.qv-mots[data-long="2"]{font-size:clamp(28px,4vw,58px);line-height:1.1}
+.qv .qv-prive{max-width:280px;margin-top:20px;text-align:center;font-size:14px;line-height:1.4}
+.qv-rang{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px);max-width:100%;margin:clamp(16px,3vh,28px) 0}
+.qv-prix{display:flex;align-items:baseline;font-size:clamp(60px,12vw,172px);line-height:1;font-weight:650;letter-spacing:-.05em}
+.qv-prix:has(input:focus-visible){outline:3px solid #fff;outline-offset:8px;border-radius:12px}
+.qv-prix span{margin-left:.14em}
+.qv .qv-geant{min-width:0;padding:0;border:0;outline:0;background:none;color:#fff;font:inherit;letter-spacing:inherit;text-align:right;font-variant-numeric:tabular-nums}
+.qv-rond{flex:none;width:56px;height:56px;padding:0;border:0;border-radius:28px;background:#24406f;color:#fff;font-size:30px;line-height:1}
+.qv-bas{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:auto}
+.qv-blanc,.qv-sombre{min-height:56px;padding:0 28px;border:0;border-radius:28px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:650}
+.qv-blanc{background:#fff;color:#071a3a}
+.qv-sombre{background:#24406f;color:#fff;font-weight:600}
+.qv-erreur{min-height:1.4em;max-width:520px;font-size:16px;line-height:1.4;font-weight:600}
+.qv-ecrire{gap:22px}
+.qv .qv-champ{width:100%;max-width:860px;max-height:46vh;padding:0;border:0;border-radius:8px;background:none;color:#fff;font:650 clamp(44px,7vw,96px)/1.15 Inter,var(--sans);letter-spacing:-.045em;text-align:center;resize:none;overflow:auto}
+.qv .qv-champ[data-long="1"]{font-size:clamp(32px,4.6vw,64px)}
+.qv .qv-champ[data-long="2"]{font-size:clamp(24px,3vw,40px)}
+.qv .qv-champ::placeholder{color:#a9dbf3;opacity:1}
+.qv-carte{width:100%;max-width:460px;max-height:52vh;overflow:auto;padding:22px 28px;border-radius:30px;background:#fff;color:#0d0d0e;text-align:left}
+.qv-ligne{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 0}
+.qv-ligne>div{min-width:0}
+.qv-ligne h1{font-size:20px;line-height:26px;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.qv-ligne p{font-size:15px;line-height:20px;color:#5a5a60}
+.qv-ligne .qv-montant{flex:none;font-size:24px;line-height:1.1;font-weight:650;letter-spacing:-.03em;color:#0d0d0e}
+.qv-une .qv-ligne{flex-direction:column;align-items:flex-start;gap:20px}
+.qv-une h1{font-size:26px;line-height:32px}
+.qv-une .qv-montant{font-size:76px;line-height:.95;letter-spacing:-.05em}
+.qv-reste{margin-top:56px}
+.qv-gros{font-size:clamp(24px,2.4vw,30px);line-height:1.25;font-weight:650;letter-spacing:-.02em}
+.qv-petit{margin-top:4px!important;font-size:17px;line-height:24px}
+@media (max-width:599px){
+  .qv[data-etape=carte] .qv-bas .qv-blanc{flex:1 1 100%}
+  .qv[data-etape=carte] .qv-bas .qv-sombre{flex:1}
+}
+@media (max-height:620px){
+  .qv-milieu,.qv-fait{padding-top:24px}
+  .qv-reste{margin-top:24px}
+  .qv-une .qv-ligne{flex-direction:row;align-items:center}
+  .qv-une .qv-montant{font-size:44px}
+}

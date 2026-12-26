@@ -682,6 +682,7 @@
     cards: '<rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 013 3v11"/>', loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>',
     pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', part: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.500A9 9 0 0 1 20.500 8H16z"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', steps: '<path d="M5 12h14M13 6l6 6-6 6"/>', star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
     wind: '<path d="M3 8h10a3 3 0 10-3-3M3 16h14a3 3 0 11-3 3M3 12h17"/>', sound: '<path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/>', music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', leaf: '<path d="M11 20A7 7 0 014 13c0-6 7-10 16-10 0 9-4 16-10 16zM4 21c3-5 6-8 10-10"/>',
@@ -786,7 +787,7 @@
   // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
   // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
   // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu quand la carte est trop petite pour un dessin.
-  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'abos', 'ambiances'];
+  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'reste', 'abos', 'ambiances'];
   const simple = ctx => {
     const etat = () => ({ titre: ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent.trim() ?? '', meta: ctx.meta?.textContent.trim() ?? '' });
     const ico = type => { const i = window.renzviIcone?.(type); if (i) i.classList.add('t-ico'); return i ?? div('t-ico'); };
@@ -1068,35 +1069,143 @@
         };
       },
 
-      depenses: ctx => {
-        const jours = s => { const n = new Date(+s.mois.slice(0, 4), +s.mois.slice(5, 7), 0).getDate(), j = Array(n).fill(0); for (const l of s.lignes) if (l.devise === Q.DEVISE) j[+l.jour.slice(8) - 1] += l.cents; return j; };
-        const lire = s => { const j = jours(s), auj = Q.aujourdhui(), ici = auj.slice(0, 7) === s.mois.slice(0, 7), fin = ici ? +auj.slice(8) : j.length; return { j, ici, fin, total: j.reduce((a, b) => a + b, 0), jour: ici ? j[fin - 1] : 0, n: s.lignes.length }; };
-        const sous = d => (d.ici ? `${euros(d.jour)} € aujourd'hui` : `${d.n} ${pluriel(d.n, 'dépense')}`);
-        // Le total qui monte depuis le 1er, adouci : un point tous les cinq jours environ.
-        const courbe = (s, x0, x1, y0, haut, n) => {
-          const pas = (x1 - x0) / n, max = Math.max(1, s.total);
-          let c = 0; const tous = s.j.slice(0, s.fin).map((v, i) => { c += v; return [x0 + (i + 1) * pas, y0 - c / max * (y0 - haut)]; });
-          const q = [[x0, y0], ...tous.filter((_, i) => i % 5 === 4 && i < tous.length - 3), tous.at(-1)], [x, y] = q.at(-1);
-          return { x, y, d: q.map(([a, b], i) => { if (!i) return `M${a} ${b}`; const [u, v] = q[i - 1], m = (a - u) / 2; return `C${u + m} ${v} ${a - m} ${b} ${a} ${b}`; }).join('') };
+      // Reste à vivre (canvas Finance validé le 26 déc. 2026) : le budget du mois qui descend, jour après jour, et ce qu'il reste par jour.
+      // Trois places : haute (tout, avec le bouton), moyenne (micro rond en haut à droite) et petite (par jour seulement).
+      reste: ctx => {
+        const dire = () => ctx.body.dire?.(), haute = h => h >= 300;
+        // Pas encore de budget : le même vide que les autres, sans faux zéro, et un bouton qui dit ce qu'il fait.
+        const v = Object.fromEntries(Object.entries(vide({ ...ctx, open: () => ctx.body.budget?.() }, 'Reste à vivre', 'euro', 'Pose ton budget du mois')).map(([nom, f]) => [nom, (w, h) => f(w, h).filter(n => !n.matches('.e-big,.t-big,.t-big2') && !(nom === 'ev' && n.matches('.t-k') && h < 180)).map(n => { if (n.matches('button')) n.textContent = 'Mon budget'; else if (n.matches('.t-k') && nom === 'ev') n.style.top = '48px'; else if (n.matches('.q-pied')) Object.assign(n.style, { top: '42px', bottom: 'auto', maxWidth: 'none', width: 'auto' }); return n; })]));
+        const lire = r => {
+          const N = +Q.plus(Q.plusMois(r.mois, 1), -1).slice(8), fin = +r.jour.slice(8), j = Array(N).fill(0);
+          for (const l of r.lignes) if (l.devise === Q.DEVISE) j[+l.jour.slice(8) - 1] += l.cents;
+          let c = r.budget; const restes = j.map(x => c -= x), q = Q.reste(r.budget, r.budget - restes[N - 1], r.jour), trop = q.reste < 0;
+          return { l: [1], N, fin, restes, budget: r.budget, trop, mois: Q.fmt(r.mois, { month: 'long' }), gros: `${trop ? '−' : ''}${euros(Math.abs(q.reste))}`, parJour: `${euros(q.parJour)} €`, sous: trop ? 'budget dépassé' : `${euros(q.parJour)} € par jour` };
         };
-        // Quatorze jours au plus, jusqu'à aujourd'hui : en petit, le mois entier serait illisible.
-        const derniers = s => s.j.slice(Math.max(0, s.fin - 14), Math.max(14, s.fin));
-        const batons = (w, h, l, auj) => px(w, h, (put, W, H) => { const pas = Math.max(2, Math.floor((W - 4) / l.length)), max = Math.max(1, ...l), x0 = Math.floor((W - pas * l.length) / 2) + 1, y0 = H - 10; l.forEach((v, i) => { const n = v ? Math.max(1, Math.round(v / max * (y0 - 3))) : 1; bloc(put, x0 + i * pas, y0 - n, Math.max(1, pas - 1), n, i === auj ? OR : v ? GRIS[2] : GRIS[0]); }); });
-        const glowC = (s, w, h, x0, x1, y0, haut) => { const { d, x, y } = courbe(s, x0, x1, y0, haut, s.fin); return svg(w, h, `<path d="${d}L${x} ${h}L${x0} ${h}z" fill="rgba(110,215,255,.13)"/>${lueur(trait(d, '#7fdcff', 5), '#4cc8ff')}${lueur(`<circle cx="${x}" cy="${y}" r="7.5" fill="#fff"/>`, '#fff')}`); };
+        // Du budget entier le 1er à aujourd'hui, un point tous les cinq jours : la courbe reste douce.
+        const trace = (s, x0, x1, y0, y1) => {
+          const X = i => x0 + i / s.N * (x1 - x0), Y = c => y1 - Math.max(0, Math.min(1, c / s.budget)) * (y1 - y0);
+          const p = [[x0, y0], ...s.restes.slice(0, s.fin).map((c, i) => [X(i + 1), Y(c)]).filter((_, i) => i % 5 === 4 && i < s.fin - 3), [X(s.fin), Y(s.restes[s.fin - 1])]], [x, y] = p.at(-1);
+          return { x, y, d: p.map(([a, b], i) => { if (!i) return `M${a} ${b}`; const [u, w] = p[i - 1], m = (a - u) / 2; return `C${u + m} ${w} ${a - m} ${b} ${a} ${b}`; }).join('') };
+        };
+        const courbe = (s, w, h, x0, x1, y0, y1, ep) => { const { d, x, y } = trace(s, x0, x1, y0, y1); return svg(w, h, `<path d="${d}L${x} ${y1}L${x0} ${y1}z" fill="${B}" opacity=".18"/><path d="M${x0} ${y0}L${x1} ${y1}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 7"/>${s.trop ? '' : trait(`M${x} ${y}L${x1} ${y1}`, TEINTES[2], ep)}${trait(d, B, ep)}<circle cx="${x}" cy="${y}" r="${ep * .95}" fill="#fff"/>`); };
+        const courbeG = (s, w, h, x0, x1, y0, y1, ep) => { const { d, x, y } = trace(s, x0, x1, y0, y1); return svg(w, h, `<path d="${d}L${x} ${h}L${x0} ${h}z" fill="rgba(110,215,255,.12)"/>${s.trop ? '' : trait(`M${x} ${y}L${x1} ${y1}`, 'rgba(127,220,255,.35)', ep)}${lueur(trait(d, '#7fdcff', ep), '#4cc8ff')}${lueur(`<circle cx="${x}" cy="${y}" r="${ep * 1.5}" fill="#fff"/>`, '#fff')}`); };
+        const jours = (s, style) => echelle(['1', String(Math.ceil(s.N / 2)), String(s.N)], style);
+        const large = (cls = 't-go q-large') => bouton('Dire une dépense', dire, cls);
+        const micro = style => rondBtn('Dire une dépense', 'mic', 44, `top:14px;right:14px;${style ?? ''}`, dire);
+        // Pixel : une marche par jour, la place des jours à venir en pointillé.
+        const marches = (s, w, h, bas, droite = 3) => px(w, h, (put, W, H) => {
+          const y1 = H - bas, place = W - 3 - droite, plein = j => Math.floor(place / Math.ceil(s.N / j)) * Math.ceil(s.N / j);
+          // Des marches toutes pareilles : une par jour, ou une pour deux ou trois jours quand la largeur est mieux remplie ainsi.
+          const saut = Math.floor(place / s.N) >= 2 && plein(1) >= place * .8 ? 1 : [2, 3].find(j => plein(j) >= place * .8) ?? 2, n = Math.ceil(s.N / saut), pas = Math.max(2, Math.floor(place / n));
+          for (let k = 0; k < n; k++) {
+            // La marche d'aujourd'hui passe toujours, même quand la carte ne montre qu'un jour sur deux.
+            const i = Math.min(s.N, k * saut + saut) - 1, auj = s.fin - 1 <= i && s.fin - 1 > i - saut, v = auj ? s.restes[s.fin - 1] : s.restes[i], x = 3 + k * pas, futur = !auj && i >= s.fin;
+            bloc(put, x, futur ? y1 - 1 : y1 - Math.max(1, Math.round(Math.max(0, v) / s.budget * (y1 - 3))), pas - 1, futur ? 1 : Math.max(1, Math.round(Math.max(0, v) / s.budget * (y1 - 3))), auj ? OR : futur ? GRIS[0] : GRIS[2]);
+          }
+        });
+        const capsules = (s, n) => Array.from({ length: n }, (_, k) => { const i = Math.min(s.N, Math.round((k + 1) * s.N / n)) - 1; return i < s.fin ? Math.max(s.restes[i] > 0 ? .08 : 0, s.restes[i] / s.budget) : 0; });
+        const taille = (s, px) => (s.gros.length > 5 ? `font-size:${px}px` : '');
         return {
-          pixel: (s, w, h) => [batons(w, h, s.j, s.ici ? s.fin - 1 : -1), big(`${euros(s.total)} €`), tagP(s.mois, sous(s))],
-          glow: (s, w, h) => [glowC(s, w, h, w * .48, w - 38, h - 38, 40), labG(s.mois, '#a5e4ff'), g('t-big2', `${euros(s.total)} €`), piedG(sous(s), '#a5e4ff')],
-          pv: (s, w, h) => { const { d, x, y } = courbe(s, 8, w - 16, h * .56, h * .27, s.fin); return [svg(w, h, `<path d="${d}L${x} ${h}L8 ${h}z" fill="${B}" opacity=".16"/>${trait(d, B, 8)}<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".6"/>`), ttl('Dépenses'), bas(`${euros(s.total)} €`, sous(s))]; },
-          pm: s => { const l = derniers(s), max = Math.max(1, ...l); return [lab('euro', 'Dépenses'), gros(euros(s.total), '€', s.total >= 1e6 ? 'font-size:34px' : ''), k(sous(s), 'left:16px;bottom:14px'), caps(l.map(v => (v ? Math.max(.16, v / max) : 0)), '', 'left:16px;right:16px;top:94px;height:42px;gap:4px')]; },
-          pp: (s, w, h) => [batons(w, h, derniers(s), s.ici ? Math.min(13, s.fin - 1) : -1), big(`${euros(s.total)}€`), tagP('Dépenses', s.mois.toLowerCase())],
-          pg: (s, w, h) => [glowC(s, w, h, 0, w - 24, h - 40, h * .43), labG(s.mois, '#a5e4ff'), g('t-big2', `${euros(s.total)} €`), piedG(s.ici ? `+${euros(s.jour)} €` : 'dépenses', '#a5e4ff')],
-          etat: () => { const s = ctx.body.releve; if (!s) return null; return { ...lire(s), mois: Q.fmt(s.mois, { month: 'long' }) }; },
-          verre: (s, w, h) => {
-            const x0 = w * .42, { d, x, y } = courbe(s, x0, w - 10, h - 37, h * .32, s.j.length);
-            return [svg(w, h, `<path d="${d}L${x} ${h}L${x0} ${h}z" fill="${B}" opacity=".16"/>${trait(d, B, 9)}<circle cx="${x}" cy="${y}" r="4.5" fill="#fff" opacity=".6"/>`), ...titre('Dépenses', s.mois), bas(`${euros(s.total)} €`, sous(s))];
-          },
-          ev: (s, w, h) => { const max = Math.max(1, ...s.j); return [lab('euro', 'Dépenses'), gros(euros(s.total), '€'), stat(`${euros(s.ici ? s.jour : Math.max(...s.j))} €`, s.ici ? "aujourd'hui" : 'le plus gros jour'),
-            caps(s.j.map(v => (v ? Math.max(.16, v / max) : 0)), '', `left:20px;right:20px;bottom:34px;height:${Math.max(34, h - 142)}px;gap:3px`), echelle(['1', '8', '15', '22', String(s.j.length)], 'left:20px;right:20px;bottom:14px')]; },
+          vide: v,
+          etat: () => { const r = ctx.body.releve; if (!r) return null; return r.budget ? lire(r) : { l: [] }; },
+          verre: (s, w, h) => (haute(h)
+            ? [courbe(s, w, h, 26, w - 26, Math.min(170, h * .4), h - 104, 9), ...titre('Reste à vivre', `budget de ${s.mois}`), g('q-somme', `${s.gros} €`, 'left:22px;top:66px;font:700 44px/54px var(--sans);letter-spacing:-.03em'), s.trop ? k('budget dépassé', 'right:22px;top:88px') : g('q-somme', s.sous, 'right:22px;top:82px;font:600 14px/20px var(--sans)'), jours(s, 'left:22px;right:22px;bottom:78px'), large()]
+            : h >= 230 ? [courbe(s, w, h, 22, w - 22, 76, h - 84, 8), ...titre('Reste à vivre', `budget de ${s.mois}`), bas(`${s.gros} €`, s.sous), micro()]
+              : [courbe(s, w, h, w * .46, w - 24, 72, h - 28, 8), ...titre('Reste à vivre', `budget de ${s.mois}`), bas(`${s.gros} €`, s.sous), micro()]),
+          pv: (s, w, h) => [courbe(s, w, h, 18, w - 18, 52, h - 72, 6), ttl('Reste à vivre'), bas(s.trop ? `${s.gros} €` : s.parJour, s.trop ? 'budget dépassé' : 'par jour')],
+          ev: (s, w, h) => { const grand = h >= 230, n = w < 330 || (!grand && w < 640) ? 16 : s.N, gauche = grand ? 20 : Math.round(w * .46);
+            return [lab('euro', 'Reste à vivre'), gros(s.gros, '€', taille(s, 40)), grand ? stat(s.trop ? '!' : s.parJour, s.trop ? 'budget dépassé' : 'par jour') : k(s.sous, 'left:20px;bottom:16px'),
+              caps(capsules(s, n), s.trop ? 'e-r' : '', `left:${gauche}px;right:20px;bottom:${grand ? 90 : 34}px;height:${h - (grand ? 208 : 100)}px;gap:3px`), jours(s, `left:${gauche}px;right:20px;bottom:${grand ? 70 : 14}px`), grand ? large() : micro('width:36px;height:36px;top:12px')]; },
+          pm: (s, w, h) => [lab('euro', 'Reste à vivre'), gros(s.trop ? s.gros : s.parJour.replace(/\s?€$/, ''), s.trop ? '€' : '€ / jour', 'font-size:34px'), caps(capsules(s, 16), s.trop ? 'e-r' : '', `left:16px;right:16px;bottom:16px;height:${h - 112}px;gap:3px`)],
+          pixel: (s, w, h) => (haute(h)
+            ? [marches(s, w, h, 32), jours(s, 'left:15px;right:15px;bottom:138px'), big(`${s.gros} €`, 'bottom:78px;font-size:34px'), Object.assign(tagP('Reste à vivre', s.sous), { style: 'top:auto;bottom:82px' }), large()]
+            : [marches(s, w, h, 12, 13), big(`${s.gros} €`), Object.assign(tagP('Reste à vivre', s.sous), { style: 'top:auto;bottom:14px' }), micro()]),
+          pp: (s, w, h) => [marches(s, w, h, 11), big(s.trop ? `${s.gros}€` : s.parJour.replace(/\s/, '')), tagP('Reste', s.trop ? 'dépassé' : 'par jour')],
+          glow: (s, w, h) => { const c = '#a5e4ff'; return haute(h)
+            ? [courbeG(s, w, h, 0, w - 26, Math.min(150, h * .38), h - 92, 7), labG('Reste à vivre', c), g('t-big2', `${s.gros} €`, 'font-size:42px'), g('q-somme', s.sous, `right:20px;top:19px;font:800 12px/18px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:${c}`), large()]
+            : [courbeG(s, w, h, h >= 230 ? 0 : w * .46, w - 22, h >= 230 ? 92 : 72, h >= 230 ? h - 58 : h - 30, 6), labG('Reste à vivre', c), g('t-big2', `${s.gros} €`), piedG(s.sous, c), micro('color:#0d2a4a')]; },
+          pg: (s, w, h) => [courbeG(s, w, h, 0, w - 14, h * .45, h - 40, 5), labG('Reste à vivre', '#a5e4ff'), g('t-big2', s.trop ? `${s.gros} €` : s.parJour), piedG(s.trop ? 'dépassé' : 'par jour', '#a5e4ff')],
+        };
+      },
+
+      // Dépenses (même canvas) : l'anneau des catégories, puis le mois qui monte à côté du précédent quand il y a la place.
+      depenses: ctx => {
+        const COUL = [V, '#f0647e', '#c3a6ff', '#6ee07a', '#ffd166'], TON = [OR, ENC, GRIS[3], GRIS[1], GRIS[0]], BL = [1, .72, .5, .34, .22];
+        const cumul = (l, n) => { const j = Array(n).fill(0); for (const x of l) if (x.devise === Q.DEVISE) j[+x.jour.slice(8) - 1] += x.cents; let c = 0; return j.map(x => (c += x)); };
+        const lire = s => {
+          const auj = Q.aujourdhui(), ici = auj.slice(0, 7) === s.mois.slice(0, 7), n = +Q.plus(Q.plusMois(s.mois, 1), -1).slice(8), prec = Q.plusMois(s.mois, -1), m = +Q.plus(s.mois, -1).slice(8);
+          const fin = ici ? +auj.slice(8) : n, c = cumul(s.lignes, n), a = cumul(s.avant, m), total = c[n - 1], alors = a[Math.min(fin, m) - 1], ecart = total - alors;
+          const parCat = Object.entries(s.lignes.filter(l => l.devise === Q.DEVISE).reduce((o, l) => ({ ...o, [l.cat]: (o[l.cat] ?? 0) + l.cents }), {})).sort((x, y) => y[1] - x[1]);
+          // Quatre catégories et le reste : au-delà, l'anneau ne se lit plus.
+          const cats = parCat.length > 5 ? [...parCat.slice(0, 4), ['Autres', parCat.slice(4).reduce((t, x) => t + x[1], 0)]] : parCat;
+          const mois = Q.fmt(s.mois, { month: 'long' }), avant = Q.fmt(prec, { month: 'long' }), quand = ici && fin < m ? `que le ${Q.fmt(Q.plus(prec, fin - 1), { day: 'numeric', month: 'long' })}` : `qu’en ${avant}`;
+          const compte = s.lignes.length ? `${s.lignes.length} ${pluriel(s.lignes.length, 'dépense')}` : 'Rien ce mois-ci';
+          return { compte, c: c.slice(0, fin), a: a[m - 1] ? a : null, total, cats, mois, avant, ecart, n: s.lignes.length,
+            phrase: !a[m - 1] ? compte : Math.abs(ecart) < 100 ? `Autant ${quand}` : `${euros(Math.abs(ecart))} € de ${ecart < 0 ? 'moins' : 'plus'} ${quand}`,
+            court: a[m - 1] ? `${ecart < 0 ? '−' : '+'}${euros(Math.abs(ecart))} € sur ${avant}` : compte,
+            diff: !a[m - 1] ? null : `${ecart < 0 ? '−' : '+'}${euros(Math.abs(ecart))} €` };
+        };
+        // Où vont l'anneau, la liste et les courbes, selon la carte.
+        const plan = (s, w, h, haut, pied) => {
+          const cote = w >= 500, dessous = !cote && w >= 250 && h >= 340, colonne = w < 250 && h >= 260, Z = cote ? w * (w < 640 ? .58 : .5) : w, yb = colonne ? Math.max(haut + 110, h - 24 - s.cats.length * 22) : dessous ? haut + (h - haut - pied) * .56 : h - pied;
+          const R = Math.min((yb - haut) / 2, colonne || w < 250 ? (w - 28) / 2 : w < 330 ? (w - 178) / 2 : cote ? (Z - 195) / 2 : Z * .22, 110), ep = R * .24, r = R - ep / 2, cx = w < 250 ? w / 2 : 22 + R, cy = (haut + yb) / 2, x = cx + R + (w < 330 ? 14 : 18);
+          const n = colonne ? s.cats.length : w < 250 ? 0 : Math.min(s.cats.length, Math.floor((yb - haut) / 22)), pas = colonne ? 22 : Math.min(28, (yb - haut) / Math.max(1, n));
+          return { cx, cy, r, R, ep, liste: n && { n, pas, haut: colonne ? yb + 8 : cy - n * pas / 2, left: colonne ? 18 : x, right: colonne ? 18 : w - Z + (cote ? 30 : 20) },
+            courbes: cote ? [Z + w * .04, w - 26, haut + 6, h - 46] : dessous ? [24, w - 26, yb + 22, h - pied - 8] : null, phraseX: cote ? Z + w * .04 - 4 : 22, serre: (cote ? w - Z - w * .04 : w) < 280, phrase: cote || (h >= 230 && w >= 250) };
+        };
+        const arcs = (s, { cx, cy, r, ep }, teinte, fond) => {
+          if (!s.total) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${fond}" stroke-width="${ep}"/>`;
+          if (s.cats.length === 1) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${teinte(0)}" stroke-width="${ep}"/>`;
+          // Une petite part garde un point visible ; les bouts ronds demandent un écart de l'épaisseur du trait.
+          const jeu = (ep + 4) / (2 * Math.PI * r), mini = jeu + .012, parts = s.cats.map(x => Math.max(mini, x[1] / s.total)), somme = parts.reduce((a, b) => a + b, 0);
+          let a = -.25;
+          return parts.map((p, i) => { p /= somme; const d = (a + jeu / 2) * 2 * Math.PI, f = Math.max(d + .01, (a + p - jeu / 2) * 2 * Math.PI); a += p; return trait(`M${cx + r * Math.cos(d)} ${cy + r * Math.sin(d)}A${r} ${r} 0 ${f - d > Math.PI ? 1 : 0} 1 ${cx + r * Math.cos(f)} ${cy + r * Math.sin(f)}`, teinte(i), ep); }).join('');
+        };
+        const lisse = p => p.map(([a, b], i) => { if (!i) return `M${a} ${b}`; const [u, w] = p[i - 1], m = (a - u) / 2; return `C${u + m} ${w} ${a - m} ${b} ${a} ${b}`; }).join('');
+        const compare = (s, [x0, x1, y0, y1], c1, c2, ep, eclat = x => x) => {
+          const max = Math.max(1, s.total, s.a?.at(-1) ?? 0), P = l => { const N = 30; return [[x0, y1], ...l.map((c, i) => [x0 + (i + 1) / (N + 1) * (x1 - x0), y1 - c / max * (y1 - y0)]).filter((_, i) => (i % 5 === 4 && i < l.length - 3) || i === l.length - 1)]; };
+          const p = P(s.c), [x, y] = p.at(-1);
+          return (s.a ? trait(lisse(P(s.a)), c1, ep * .7) : '') + eclat(trait(lisse(p), c2, ep)) + `<circle cx="${x}" cy="${y}" r="${ep}" fill="#fff"/>`;
+        };
+        const centre = (s, { cx, cy, r, ep }, police = 'var(--sans)') => { const t = `${euros(s.total)} €`, p = Math.min(30, r * .52, (2 * r - ep - 10) / (t.length * .56)); return g('q-centre', t, `left:${cx - r}px;width:${2 * r}px;top:${cy - p * .6}px;font:700 ${p}px/1.2 ${police};letter-spacing:-.03em;text-align:center;white-space:nowrap`); };
+        const liste = (s, { liste: L }, teinte, police, rayon) => {
+          if (!L) return [];
+          const d = g('q-parts q-brut', '', `left:${L.left}px;right:${L.right}px;top:${L.haut}px;--pas:${L.pas}px;font:${police}`);
+          s.cats.slice(0, L.n).forEach(([n, c], i) => { const l = el('div', ''); l.append(el('i', `background:${teinte(i)};border-radius:${rayon}px`), el('span', '', n), el('b', '', `${euros(c)} €`)); d.append(l); });
+          return [d];
+        };
+        const verre = (s, w, h) => { const petit = w < 250, p = plan(s, w, h, petit ? 46 : 70, petit ? 14 : h >= 230 ? 46 : 16), c = i => COUL[i]; const dessin = svg(w, h, arcs(s, p, c, 'rgba(255,255,255,.14)') + (p.courbes ? compare(s, p.courbes, 'rgba(255,255,255,.45)', B, 7) : ''));
+          return [dessin, ...(petit ? [ttl('Dépenses')] : titre('Dépenses', s.mois)), centre(s, p), ...liste(s, p, c, '600 13px/20px var(--sans)', 5), ...(p.phrase ? [g('q-phrase', p.serre ? s.court : s.phrase, `left:${p.phraseX}px;right:20px;bottom:15px;font:600 13px/18px var(--sans)`)] : [])]; };
+        const glow = (s, w, h) => { const petit = w < 250, rose = '#ffc4d6', p = plan(s, w, h, petit ? 44 : 50, petit ? 14 : h >= 230 ? 46 : 16), c = i => `rgba(255,255,255,${BL[i]})`;
+          return [svg(w, h, lueur(arcs(s, p, c, 'rgba(255,255,255,.16)'), '#ff7aa5') + (p.courbes ? compare(s, p.courbes, 'rgba(255,255,255,.34)', '#fff', 6, x => lueur(x, '#ff9dbb')) : '')), labG(petit ? 'Dépenses' : `Dépenses · ${s.mois}`, rose), centre(s, p), ...liste(s, p, c, '700 13px/20px var(--sans)', 5), ...(p.phrase ? [Object.assign(piedG(p.serre ? s.court : s.phrase, rose), { style: `color:${rose};left:${p.phraseX}px;right:16px;max-width:none` })] : [])]; };
+        const pixel = (s, w, h) => {
+          const petit = w < 250, p = plan(s, w, h, 14, petit && h < 260 ? 58 : petit ? 62 : 62), cx = Math.round(p.cx / 5), cy = Math.round(p.cy / 5), r2 = Math.floor(p.R / 5) - .4, r1 = r2 * .58, total = Math.max(1, s.total);
+          if (petit && p.liste) { p.liste.haut -= 46; }
+          const cyP = petit && p.liste ? Math.round((p.liste.haut - 8) / 10) : cy, rP = petit && p.liste ? Math.min(r2, cyP - 2.4) : r2, rI = rP * .58;
+          return [px(w, h, put => {
+            for (let y = Math.floor(-rP); y <= rP; y++) for (let x = Math.floor(-rP); x <= rP; x++) {
+              const d = Math.hypot(x, y); if (d > rP || d < rI) continue;
+              let a = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1 * total, q = 0;
+              while (q < s.cats.length - 1 && a >= s.cats[q][1]) a -= s.cats[q++][1];
+              put(cx + x, cyP + y, s.total ? TON[q] : GRIS[0]);
+            }
+            if (!p.courbes) return;
+            const [x0, x1, y0, y1] = p.courbes.map(v => Math.round(v / 5)), max = Math.max(1, s.total, s.a?.at(-1) ?? 0), bas2 = Math.round((h - 66) / 5);
+            for (const [l, f] of [...(s.a ? [[s.a, GRIS[1]]] : []), [s.c, OR]]) { let av = bas2; for (let x = x0; x <= x1; x++) { const i = Math.floor((x - x0) / (x1 - x0 + 1) * 31); if (i >= l.length) break; const y = Math.round(bas2 - l[i] / max * (bas2 - y0)); bloc(put, x, Math.min(y, av), 1, Math.max(1, Math.abs(av - y)), f); av = y; } }
+          }), ...liste(s, p, i => TON[i] === OR ? V : TON[i], '700 12px/18px ui-monospace,Menlo,monospace', 0), big(petit ? `${euros(s.total)}€` : `${euros(s.total)} €`), petit ? tagP('Dépenses', s.mois) : w < 330 && s.diff ? tagP(`sur ${s.avant}`, s.diff) : tagP(`Dépenses · ${s.mois}`, s.diff ? `${s.diff} sur ${s.avant}` : s.compte)];
+        };
+        const barres = s => s.cats.map(x => Math.max(.1, x[1] / s.cats[0][1]));
+        return {
+          etat: () => { const s = ctx.body.releve; return s ? lire(s) : null; },
+          verre, pv: verre, glow, pg: glow, pixel, pp: pixel,
+          ev: (s, w, h) => {
+            const basse = h < 230, colonnes = w >= (basse ? 500 : 330), n = colonnes ? 0 : Math.min(s.cats.length, Math.floor((h - (basse ? 34 : 172)) / 22)), gauche = basse ? Math.round(w * .46) : 20, sol = colonnes && s.cats.length ? 62 : n * 22 + 26;
+            const noms = g('q-sous-caps', '', `left:${gauche}px;right:20px;bottom:16px`), tete = [lab('part', 'Dépenses'), gros(euros(s.total), '€', basse && w < 330 && s.total >= 1e6 ? 'font-size:34px' : ''), basse ? k(s.court, 'left:20px;bottom:16px') : stat(...(s.diff ? [s.diff, `sur ${s.avant}`] : s.n ? [String(s.n), pluriel(s.n, 'dépense')] : ['Rien', 'ce mois-ci']))];
+            if (colonnes) for (const [t, c] of s.cats) { const x = el('div', ''); x.append(el('b', '', `${euros(c)} €`), el('span', '', t)); noms.append(x); }
+            const rangs = liste(s, { liste: n && { n, pas: 22, haut: basse ? (h - n * 22) / 2 : h - 14 - n * 22, left: gauche, right: 20 } }, () => V, '500 13px/20px var(--sans)', 5);
+            return [...tete, ...(basse && !colonnes ? [] : [caps(s.cats.length ? barres(s) : [0, 0, 0, 0, 0], '', `left:${gauche}px;right:20px;bottom:${sol}px;height:${h - (basse ? 24 : 112) - sol}px;gap:10px`)]), ...(colonnes ? [noms] : rangs)]; },
+          pm: (s, w, h) => { const L = h >= 260 && s.cats.length ? { liste: { n: s.cats.length, pas: 22, haut: h - 14 - s.cats.length * 22, left: 16, right: 16 } } : {}, sol = L.liste ? s.cats.length * 22 + 26 : 16;
+            return [lab('part', 'Dépenses'), gros(euros(s.total), '€', 'font-size:34px'), caps(s.cats.length ? barres(s) : [0, 0, 0, 0, 0], '', `left:16px;right:16px;bottom:${sol}px;height:${h - 96 - sol}px;gap:7px`), ...liste(s, L, () => V, '500 13px/20px var(--sans)', 5)]; },
         };
       },
 

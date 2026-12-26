@@ -1171,7 +1171,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
     </div>
     <div class="acct-offre" id="acct-offre" data-plan="gratuit">
       <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
-      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 37 widgets, tous les modes et l’IA sur tes cours.</p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 38 widgets, tous les modes et l’IA sur tes cours.</p>
       <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
     </div>
     <div class="acct-list" id="acct-list">
@@ -3388,7 +3388,8 @@ WIDGETS.push(
   { id: 'aujourdhui', labo: true, cat: 'Quotidien', title: "Aujourd'hui", desc: 'Tes tâches du jour et en retard, tes rendez-vous, tes habitudes et ce qui arrive.', render: chillLazy('quotidien/aujourdhui.js', 'aujourdhuiWidget') },
   { id: 'agenda', labo: true, tailleAjout: 'l', cat: 'Quotidien', title: 'Agenda', desc: 'Tes rendez-vous, au jour et à la semaine.', render: chillLazy('quotidien/agenda.js', 'agendaWidget') },
   { id: 'courses', labo: true, cat: 'Quotidien', title: 'Liste de courses', desc: 'Ta liste rangée par rayons, à cocher au magasin.', render: chillLazy('quotidien/courses.js', 'coursesWidget') },
-  { id: 'depenses', labo: true, cat: 'Quotidien', title: 'Mes dépenses', desc: 'Tes dépenses du mois, notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
+  { id: 'reste', labo: true, cat: 'Quotidien', title: 'Reste à vivre', desc: 'Ton budget du mois, ce qu’il te reste, et par jour. Dis tes dépenses à voix haute.', render: chillLazy('quotidien/reste.js', 'resteWidget') },
+  { id: 'depenses', labo: true, cat: 'Quotidien', title: 'Mes dépenses', desc: 'Tes dépenses du mois, dites à voix haute ou notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
   { id: 'abos', labo: true, cat: 'Quotidien', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
 );
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
@@ -3410,7 +3411,7 @@ const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
 const OBJECTIFS_MAX = 3;
 const PLANS = {
   gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours importé, PDF de ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Vol focus', 'Thèmes et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 37 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 38 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'PDF jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
@@ -6255,6 +6256,11 @@ if (!sb) {
       { id: 'a', n: 'pommes', q: 1, u: 'kg', c: 'Fruits et légumes', ok: false }, { id: 'b', n: 'lait', q: 2, u: 'L', c: 'Frais', ok: true },
       { id: 'c', n: 'pâtes', q: 2, u: 'paquet', c: 'Épicerie', ok: false }, { id: 'd', n: 'yaourts nature', c: 'Frais', ok: false },
     ] }),
+    reste: () => ({ budget: 80000, exemple: [
+      { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: 'Marché' },
+      { id: 'b', montant_centimes: 800, devise: 'EUR', jour: exampleDay(-1), categorie: 'Cafés', libelle: 'Starbucks' },
+      { id: 'c', montant_centimes: 1400, devise: 'EUR', jour: exampleDay(-2), categorie: 'Transport', libelle: 'Uber' },
+    ] }),
     depenses: () => ({ exemple: [
       { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: 'Marché' },
       { id: 'b', montant_centimes: 1290, devise: 'EUR', jour: exampleDay(-1), categorie: 'Restaurant', libelle: 'Déjeuner' },
@@ -6772,17 +6778,39 @@ if (!sb) {
     const sources = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
     return { role: mot(p.role), buts: listOf(p.buts).filter(b => mot(b) && b in PLAN_BUTS).slice(0, 4), detail: mot(p.detail), source: sources.includes(p.source) ? p.source : null };
   }
-  // Disposition de la première page selon le profil, en cases de la grille Pages (12 colonnes, rangées de 3) :
-  // maquette « Dispositions par rôle » validée par Damien le 20 déc. Le gabarit fixe aussi les widgets posés,
-  // pour que la page soit toujours pleine (7 au plus avec Bonjour : sous la limite du Gratuit).
-  const DISPOS = {
-    exams: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], vol: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 6], cartes: [4, 3, 4, 3], notes: [4, 6, 4, 3] },
-    // Le tableau de la page étudiante (prototype/components/landing/Etudiant.tsx) : le même que sur ses photos.
-    etudiant: { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 3], cartes: [4, 3, 4, 3], vol: [4, 6, 4, 3], notes: [8, 6, 4, 3] },
-    orga: { bonjour: [0, 0, 4, 3], taches: [4, 0, 4, 6], compte: [8, 0, 4, 3], notes: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
-    creatif: { bonjour: [0, 0, 4, 3], notes: [4, 0, 4, 6], taches: [8, 0, 4, 3], compte: [0, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
-    pro: { taches: [0, 0, 4, 6], bonjour: [4, 0, 4, 3], compte: [8, 0, 4, 3], notes: [4, 3, 4, 3], minuteur: [8, 3, 2, 3], vol: [10, 3, 2, 3] },
+  // La première page (Damien, 27 déc. 2026, maquette/funnel-dispositions) : les widgets cochés dans le funnel, ou ceux conseillés
+  // au profil avec « Passer ». Une disposition par nombre de cartes, en [colonne, rangée, largeur, hauteur] sur 12 × 12 :
+  // la page est toujours pleine et la première place est la grande.
+  const PLACES = {
+    1: [[0, 0, 12, 12]], 2: [[0, 0, 7, 12], [7, 0, 5, 12]], 3: [[0, 0, 7, 12], [7, 0, 5, 6], [7, 6, 5, 6]],
+    4: [[0, 0, 7, 7], [7, 0, 5, 6], [0, 7, 7, 5], [7, 6, 5, 6]], 5: [[0, 0, 7, 7], [7, 0, 5, 6], [7, 6, 5, 6], [0, 7, 4, 5], [4, 7, 3, 5]],
+    6: [[0, 0, 7, 7], [7, 0, 5, 4], [7, 4, 5, 4], [7, 8, 5, 4], [0, 7, 4, 5], [4, 7, 3, 5]],
+    7: [[4, 0, 8, 8], [0, 0, 4, 4], [0, 4, 4, 4], [0, 8, 4, 4], [8, 8, 4, 4], [4, 8, 2, 4], [6, 8, 2, 4]],
+    8: [[0, 0, 6, 8], [6, 0, 6, 4], [6, 4, 3, 4], [9, 4, 3, 4], [0, 8, 3, 4], [3, 8, 3, 4], [6, 8, 3, 4], [9, 8, 3, 4]],
+    9: [[0, 0, 5, 8], [5, 0, 4, 4], [5, 4, 4, 4], [9, 0, 3, 4], [9, 4, 3, 4], [0, 8, 3, 4], [3, 8, 3, 4], [6, 8, 3, 4], [9, 8, 3, 4]],
   };
+  // La grande place va au premier de cette liste (les dessins qui grandissent bien), puis les plus larges aux suivants.
+  const EN_GRAND = ['cahier', 'heure', 'minuteur', 'vol', 'bonjour', 'cartes', 'compte', 'taches', 'notes'];
+  const EN_LARGE = ['bonjour', 'taches', 'cartes', 'vol', 'notes', 'cahier', 'heure', 'compte', 'minuteur'];
+  function rangerPage(types) {
+    const choix = EN_LARGE.filter(t => types.includes(t));
+    if (!choix.length) return {};
+    const [grande, ...autres] = PLACES[choix.length], tete = EN_GRAND.find(t => choix.includes(t));
+    return { [tete]: grande, ...Object.fromEntries(choix.filter(t => t !== tete).map((t, i) => [t, autres[i]])) };
+  }
+  const CONSEIL = {
+    exams: ['bonjour', 'taches', 'cartes', 'cahier', 'compte', 'minuteur', 'vol'], orga: ['bonjour', 'taches', 'notes', 'cahier', 'heure', 'minuteur', 'vol'],
+    creatif: ['bonjour', 'taches', 'notes', 'heure', 'minuteur', 'vol'], pro: ['bonjour', 'taches', 'notes', 'heure', 'minuteur', 'vol'],
+  };
+  // De quoi commencer, au lieu de cartes vides : trois tâches et une note, jamais par-dessus ce que la personne a déjà.
+  const DEPART = {
+    exams: { taches: ['Importer un cours', 'Créer mes cartes', '25 min de focus'], notes: ['Exams', 'À demander au prof', 'Ce que je n’ai pas compris'] },
+    orga: { taches: ['Noter mes cours', 'Ranger ma semaine', '25 min de focus'], notes: ['Idées', 'Ce que je dois rendre', 'Ce que je dois demander'] },
+    creatif: { taches: ['Écrire mon idée', 'Première étape', '25 min de focus'], notes: ['Idée', 'À qui ça parle', 'La première version'] },
+    pro: { taches: ['Mes 3 priorités', 'Prochaine réunion', '25 min de focus'], notes: ['Projet', 'Points à aborder', 'Ce que j’attends des autres'] },
+  };
+  // Le tableau de la page étudiante (prototype/components/landing/Etudiant.tsx) : le même que sur ses photos.
+  const DISPO_ETUDIANT = { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 3], cartes: [4, 3, 4, 3], vol: [4, 6, 4, 3], notes: [8, 6, 4, 3] };
   // « Prendre ce tableau » sur la page étudiante : style → fond et clair/sombre de la photo. Le choix attend dans localStorage pendant l'inscription.
   const TABLEAU_CLE = 'renzvi:tableau';
   const TABLEAU_STYLES = { pixel: ['aube', 'light'], glass: ['lagune', 'light'], glow: ['lavande', 'dark'], minimal: ['braise', 'dark'] };
@@ -6794,7 +6822,42 @@ if (!sb) {
     return { tableau: 'etudiant', role: 'etudiant', buts: ['exams', 'focus', 'orga'], modele, fond, theme };
   }
   const oublierTableau = () => { try { localStorage.removeItem(TABLEAU_CLE); } catch {} };
-  const dispoDe = rep => rep.tableau ?? (rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro');
+  const profilDe = rep => !rep.role || rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro';
+  const dispoDe = rep => rep.tableau ? DISPO_ETUDIANT : rangerPage(rep.widgets ?? CONSEIL[profilDe(rep)]);
+  // Ce qu'un widget contient au départ : ce que la personne a déjà, sinon l'exam donné ou de quoi commencer. t : la langue choisie dans le funnel.
+  function donneesDepart(type, rep, t, id = type) {
+    const deja = stored[id], depart = DEPART[profilDe(rep)];
+    if (type === 'compte') return rep.examen && dateCompteValide(rep.examen.date)
+      ? { ...deja, items: [{ id: crypto.randomUUID(), title: rep.examen.titre.slice(0, MAX_COUNTDOWN_TITLE), date: rep.examen.date }, ...listOf(deja?.items).filter(x => x?.title !== rep.examen.titre || x.date !== rep.examen.date)].slice(0, MAX_COUNTDOWNS) } : deja;
+    if (type === 'taches' && !listOf(deja?.items).length) return { ...deja, items: depart.taches.map(x => ({ id: crypto.randomUUID(), text: t(x), done: false })) };
+    if (type === 'notes' && !deja?.text) return { ...deja, text: depart.notes.map(t).join('\n') };
+    return deja;
+  }
+  // Une vraie carte dans l'aperçu du funnel : le widget et son dessin, sans rien enregistrer. Rend { box, retirer }.
+  function carteApercu(user, type, rep, t) {
+    const donnees = id => id === 'ecran' ? { widgets: ['taches'] } : donneesDepart(id, rep, t);
+    if (type === 'bonjour') {
+      // Bonjour n'existe qu'une fois : la bannière du tableau se prête à l'aperçu, puis reprend sa place.
+      const box = $('bonjour-banner');
+      const arreter = BONJOUR.render({ title: $('title-bonjour'), summary: $('bonjour-bilan'), user, apercu: true, peer: donnees, focusLogs: () => [{}] });
+      box.dataset.widget = 'bonjour';
+      box.classList.add('widget');
+      box.hidden = false;
+      return { box, dessiner: () => window.folvaBonjourFace?.(box, true), retirer() { arreter?.(); window.folvaBonjourFace?.(box, false); box.removeAttribute('style'); box.classList.remove('widget'); box.hidden = true; document.querySelector('.screen-tools').before(box); } };
+    }
+    const w = definitionOf(type), box = el('section', 'widget glass'), head = el('div', 'head'), meta = el('p', 'meta'), body = el('div', 'body');
+    box.dataset.widget = type;
+    if (WIDGET_MODELS[type]) box.dataset.widgetModel = widgetModel(type, type);
+    head.append(el('h2', '', w.title), meta);
+    box.append(head, body);
+    const ctx = { body, meta, user, sb, data: donnees(type), save() {}, savePeer() {}, open() {}, apercu: true, peer: donnees, focusLogs: () => [{}, {}],
+      face: node => { node.classList.add('face'); box.append(node); } };
+    let arreter, sansDessin;
+    return { box, dessiner() {
+      if (arreter !== undefined) return;
+      try { arreter = w.render(ctx) ?? null; sansDessin = window.folvaThemeFace?.(type, ctx, ctx.face); } catch (e) { arreter = null; console.error(type, e); }
+    }, retirer() { sansDessin?.(); arreter?.(); box.remove(); } };
+  }
   async function envoyerPhotoFond(fichier) {
     if (fichier.size > MAX_SOURCE_BYTES) return { message: 'Cette image est trop lourde (30 Mo maximum).' };
     let blob;
@@ -6834,51 +6897,49 @@ if (!sb) {
         note.textContent = renzviT('whopUnavailable');
         bouton.disabled = false;
       } }),
-      apercu: rep => Object.entries(DISPOS[dispoDe(rep)]).filter(([type]) => type === 'bonjour' || type === 'heure' || MODES[0].widgets.includes(type))
-        .map(([type, [c, r, w, h]]) => ({ type, titre: type === 'bonjour' ? 'Aujourd’hui' : definitionOf(type).title, c, r, w, h })),
-      preparer(rep) {
+      conseil: rep => CONSEIL[profilDe(rep)],
+      apercu: rep => Object.entries(dispoDe(rep)).map(([type, [c, r, w, h]]) => ({ type, c, r, w, h })),
+      carte: (type, rep, t) => carteApercu(user, type, rep, t),
+      // Le style se voit tout de suite sur les vraies cartes ; il n'est enregistré qu'à la fin.
+      style({ modele, theme }) { screen.look = { ...screen.look, modele, fini: 'classique', ...(theme && { theme }) }; applyLook(); },
+      preparer(rep, t = x => x) {
         const study = MODES[0], depart = study.widgets, permis = new Set([...depart, 'heure']);
-        const dispo = rep && DISPOS[dispoDe(rep)];
-        if (rep) {
-          study.widgets = Object.keys(dispo).filter(type => permis.has(type));
-          if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique', ...(rep.theme && { theme: rep.theme }) };
-          if (rep.fond === 'perso' ? !!photoUrl : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
-          screen.profil = cleanProfil({ role: rep.role, buts: rep.buts, detail: rep.detail, source: rep.source });
-        }
+        const dispo = dispoDe(rep);
+        screen.bonjour = 'bonjour' in dispo;
+        study.widgets = Object.keys(dispo).filter(type => permis.has(type));
+        if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique', ...(rep.theme && { theme: rep.theme }) };
+        if (rep.fond === 'perso' ? !!photoUrl : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
+        if (rep.role) screen.profil = cleanProfil({ role: rep.role, buts: rep.buts, source: rep.source });
         screen.widgets = [];
         try { installModes(); } finally { study.widgets = depart; }
         // Hors étudiants, la première page ne s'appelle pas « Study ».
-        if (rep && rep.role !== 'etudiant') screen.pages = screen.pages.map(p => p.id === study.id ? { ...p, name: 'Travail' } : p);
+        if (rep.role && rep.role !== 'etudiant') screen.pages = screen.pages.map(p => p.id === study.id ? { ...p, name: 'Travail' } : p);
         currentPage = study.id;
-        if (rep?.examen && dateCompteValide(rep.examen.date)) {
-          const compte = instanceIn('compte', study.id);
-          if (compte) queueSave(compte, { items: [{ id: crypto.randomUUID(), title: rep.examen.titre.slice(0, MAX_COUNTDOWN_TITLE), date: rep.examen.date }, ...listOf(stored[compte]?.items)].slice(0, MAX_COUNTDOWNS) });
+        for (const type of ['compte', 'taches', 'notes']) {
+          const id = instanceIn(type, study.id), donnees = id && donneesDepart(type, rep, t, id);
+          if (donnees && donnees !== stored[id]) queueSave(id, donnees);
         }
         // La disposition (vue Pages) : chaque type du gabarit vers son widget installé ; Bonjour garde son nom.
-        const grille = [];
-        if (dispo) {
-          const d = {};
-          for (const [type, [c, r, w, h]] of Object.entries(dispo)) {
-            const id = type === 'bonjour' ? 'bonjour' : instanceIn(type, study.id);
-            if (!id) continue;
-            d[id] = { p: 0, c, r, w, h };
-            grille.push({ titre: type === 'bonjour' ? 'Bonjour' : definitionOf(type).title, c, r, w, h });
-          }
-          screen.vues = { ...screen.vues, places: { ...screen.vues.places, pages: { ...screen.vues.places.pages, [study.id]: { g: 2, k: 'dessin2', n: 1, d } } } };
+        const d = {};
+        for (const [type, [c, r, w, h]] of Object.entries(dispo)) {
+          const id = type === 'bonjour' ? 'bonjour' : instanceIn(type, study.id);
+          if (!id) continue;
+          d[id] = { p: 0, c, r, w, h };
         }
+        screen.vues = { ...screen.vues, places: { ...screen.vues.places, pages: { ...screen.vues.places.pages, [study.id]: { g: 2, k: 'dessin2', n: 1, d } } } };
         screen.done = true;
-        // Le funnel a déjà posé les widgets et le fond : « Premiers pas » ne sert plus (il écraserait la disposition). Avec « Passer », il reste.
-        screen.aide = rep ? { add: true, wall: true, off: true } : { add: true };
+        // Le funnel a déjà posé les widgets et le fond : « Premiers pas » ne sert plus (il écraserait la disposition).
+        screen.aide = { add: true, wall: true, off: true };
         applyLook();
         applyWallpaper();
         saveScreen();
         oublierTableau();
         // L'écran final : pour chaque objectif choisi, les widgets posés qui y répondent.
         const poses = new Set(screen.widgets.map(widgetType));
-        const raisons = (rep?.buts ?? []).map(but => ({ raison: RAISON[but], titres: (PLAN_BUTS[but] ?? []).filter(t => poses.has(t)).map(t => t === 'compte' && rep.examen ? `${definitionOf(t).title} (${rep.examen.titre})` : definitionOf(t).title) }))
+        const raisons = rep.buts.map(but => ({ raison: RAISON[but], titres: (PLAN_BUTS[but] ?? []).filter(t => poses.has(t)).map(t => t === 'compte' && rep.examen ? `${definitionOf(t).title} (${rep.examen.titre})` : definitionOf(t).title) }))
           .map(x => x.raison === RAISON.souffler && screen.pages.some(p => p.id === MODES[1].id) ? { ...x, titres: ['la page Chill'] } : x)
           .filter(x => x.titres.length);
-        return { grille, raisons };
+        return { raisons };
       },
       // Une autre langue choisie pendant les questions : le tableau s'ouvre directement dans cette langue.
       fini: async () => { if (window.folvaLangueChangee?.() && await flush()) return location.reload(); showScreen(user); },
@@ -7038,7 +7099,7 @@ if (!sb) {
     $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Passe à Pro pour les 37 widgets, tous les modes et l’IA sur tes cours.';
+      $('plan-info').textContent = 'Passe à Pro pour les 38 widgets, tous les modes et l’IA sur tes cours.';
       return plan.id;
     }
     // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.
