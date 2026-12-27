@@ -194,6 +194,7 @@
           <tr><th scope="row">Le parrainage&nbsp;: qui a invité qui, et le nombre d'invitations.</th><td>Faire fonctionner le parrainage et éviter les abus.</td><td>Fourniture du service</td></tr>
           <tr><th scope="row">Les crédits IA&nbsp;: ton solde et l'historique de leur utilisation.</th><td>Compter et plafonner l'usage de l'IA.</td><td>Fourniture du service</td></tr>
           <tr><th scope="row">Si tu connectes Gmail (offre Worker)&nbsp;: ton adresse Gmail, l'autorisation donnée par Google, et les mails que Zvi lit ou envoie à ta demande.</th><td>Te laisser lire tes derniers mails et envoyer ceux que tu valides, depuis Folva.</td><td>Ton consentement, retirable à tout moment</td></tr>
+          <tr><th scope="row">Si tu relies Google Agenda (offre Worker)&nbsp;: l'adresse de ton compte Google, l'autorisation donnée par Google, et le titre, les dates, les heures et le lieu de tes rendez-vous.</th><td>Afficher tes rendez-vous dans ton tableau.</td><td>Ton consentement, retirable à tout moment</td></tr>
           <tr><th scope="row">Si tu importes depuis Google Drive&nbsp;: seulement le fichier que tu choisis.</th><td>L'ajouter à ton Cahier.</td><td>Fourniture du service</td></tr>
           <tr><th scope="row">Des données techniques&nbsp;: adresse IP, type de navigateur, heures de connexion, enregistrées par nos hébergeurs.</th><td>Sécurité du service et prévention des abus.</td><td>Intérêt légitime</td></tr>
           <tr><th scope="row">La mesure d'audience&nbsp;: page vue, date et heure, site d'où tu viens, pays, région et ville estimés, type d'appareil, système et navigateur.</th><td>Compter les visites et savoir quelles pages servent.</td><td>Intérêt légitime, avec <a href="#audience">droit de refus</a></td></tr>
@@ -203,13 +204,20 @@
       <p>Nous ne collectons ni ta position précise, ni tes contacts, ni de données de santé.</p>
       <p>Quand tu demandes une génération dans le Cahier, le texte du chapitre ou le passage à expliquer est envoyé à fal, qui passe par OpenRouter pour utiliser le modèle Gemma, développé par Google. Quand tu écris à Zvi, ta demande, jusqu’à six messages précédents du fil, l’image que tu joins et les éléments de ton espace utiles à la réponse suivent le même chemin vers le modèle Gemini Flash-Lite, développé par Google. Folva n'utilise pas ton contenu pour entraîner un modèle d'IA.</p>
 
-      <h3 id="google">Gmail et Google Drive</h3>
+      <h3 id="google">Gmail, Google Agenda et Google Drive</h3>
       <p><b>Gmail est facultatif, réservé à l'offre Worker, et en bêta.</b> Tu choisis séparément « Lire mes mails » et « Envoyer des mails », et tu peux retirer chaque autorisation dans Folva ou dans ton compte Google.</p>
       <ul>
         <li><b>Lecture</b>&nbsp;: quand tu le demandes à Zvi, Folva lit jusqu'à cinq mails de ta boîte de réception qui correspondent à ta demande. Leur contenu est envoyé à l'IA (voir ci-dessus) pour te répondre.</li>
         <li><b>Envoi</b>&nbsp;: Zvi prépare un brouillon, et rien ne part sans que tu l'aies validé.</li>
         <li><b>Ce que Folva garde</b>&nbsp;: ton adresse Gmail et l'autorisation Google, chiffrée sur nos serveurs. Folva n'enregistre pas tes mails. La réponse de Zvi, qui peut en reprendre des éléments, est gardée avec le décompte de tes crédits.</li>
         <li><b>Déconnexion</b>&nbsp;: l'autorisation est effacée de nos serveurs.</li>
+      </ul>
+      <p><b>Google Agenda est facultatif et réservé à l'offre Worker.</b> L'accès est en lecture seule&nbsp;: Folva ne crée, ne modifie et ne supprime rien dans ton Google Agenda.</p>
+      <ul>
+        <li><b>Lecture</b>&nbsp;: Folva lit les rendez-vous des agendas que tu affiches dans Google Agenda, de trois jours en arrière à quarante-cinq jours en avant.</li>
+        <li><b>Ce que Folva garde</b>&nbsp;: l'adresse de ton compte, l'autorisation Google, chiffrée sur nos serveurs, et une copie du titre, des dates, des heures et du lieu de ces rendez-vous dans ton espace, remplacée à chaque mise à jour. Folva ne lit ni les descriptions ni la liste des invités, sauf pour savoir si tu as refusé une invitation.</li>
+        <li><b>Zvi</b>&nbsp;: si tu lui poses une question sur ta journée, les rendez-vous utiles à la réponse sont envoyés à l'IA (voir ci-dessus).</li>
+        <li><b>Déconnexion</b>&nbsp;: « Délier » efface l'autorisation de nos serveurs et les rendez-vous copiés. Tu peux aussi retirer l'accès dans ton compte Google.</li>
       </ul>
       <p><b>Google Drive</b>&nbsp;: Folva n'accède qu'au fichier que tu choisis dans la fenêtre de Google, pour l'importer dans ton Cahier. Il ne voit pas le reste de ton Drive.</p>
       <p>L'utilisation et le transfert à toute autre application des informations reçues des API Google par Folva respectent la <a href="https://developers.google.com/terms/api-services-user-data-policy">Politique relative aux données utilisateur des services API Google</a>, y compris les exigences d'utilisation limitée.</p>
@@ -225,7 +233,7 @@
         <li><b>Vercel</b> affiche le site et compte les visites.</li>
         <li><b>Supabase</b> gère les comptes, la base de données, les fichiers et les emails de connexion.</li>
         <li><b>fal et OpenRouter</b> traitent les demandes que tu envoies à l’IA de Folva avec le prestataire qui exécute le modèle Gemma.</li>
-        <li><b>Google</b>, seulement si tu choisis « Continuer avec Google », si tu connectes Gmail ou si tu importes depuis Google Drive.</li>
+        <li><b>Google</b>, seulement si tu choisis « Continuer avec Google », si tu connectes Gmail ou Google Agenda, ou si tu importes depuis Google Drive.</li>
         <li><b>jsDelivr</b> fournit un fichier technique de la page de connexion et du dashboard. Il reçoit ton adresse IP.</li>
         <li><b>Whop</b> traite les paiements, si tu prends une offre payante.</li>
         <li><b>YouTube et Spotify</b>, quand tu ajoutes un lien ou charges leur lecteur, ainsi que lors de l’affichage des pochettes si tu les autorises. Ces services reçoivent alors ton adresse IP et appliquent leurs propres règles. Pour YouTube, nous utilisons la version sans cookie de pistage (youtube-nocookie.com).</li>

@@ -1,11 +1,11 @@
-// Outlook : connexion Microsoft par la fonction serveur « outlook » (supabase/functions/outlook). Le serveur garde le jeton
-// de renouvellement ; ici, seulement un jeton d'accès court, en mémoire, pour appeler Microsoft Graph. Retour : outlook-retour.html.
-window.renzviOutlook = (() => {
+// Connexion à un compte (Outlook, Google Agenda) par une fonction serveur du même nom. Le serveur garde le jeton de renouvellement ;
+// ici, seulement un jeton d'accès court, en mémoire, pour appeler l'API du service. cle : « outlook » ou « google », pour les notes de passage.
+window.folvaConnexion = ({ cle, fonction, nom, origine }) => {
   let acces = null;
   async function appel(body) {
     const { data } = await sb.auth.getSession();
     if (!data?.session) throw new Error('Session Folva indisponible');
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/outlook`, {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${fonction}`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json', 'X-Requested-With': 'XmlHttpRequest' },
       body: JSON.stringify(body),
@@ -13,35 +13,29 @@ window.renzviOutlook = (() => {
       signal: AbortSignal.timeout(20_000),
     });
     const j = await r.json().catch(() => ({}));
-    if (!j.status || j.status === 'error') throw new Error('Outlook indisponible');
+    if (!j.status || j.status === 'error') throw new Error(`${nom} indisponible`);
     if (j.status === 'ready') acces = j;
     if (j.status === 'missing' || j.status === 'reconnect') acces = null;
     return j;
   }
-  // L'Agenda ajoute ou retire Outlook : tout de suite s'il est affiché, sinon à sa prochaine ouverture.
+  // L'Agenda ajoute ou retire ce compte : tout de suite s'il est affiché, sinon à sa prochaine ouverture.
   function agenda(oui) {
-    sessionStorage.setItem('flowzvi:outlook-agenda', oui ? 'oui' : 'non');
-    dispatchEvent(new Event('folva:outlook-agenda'));
-  }
-  async function retirer(droit) {
-    const j = await appel({ action: 'retirer', droit });
-    acces = null;
-    if (droit === 'agenda') agenda(false);
-    return j;
+    sessionStorage.setItem(`flowzvi:${cle}-agenda`, oui ? 'oui' : 'non');
+    dispatchEvent(new Event(`folva:${cle}-agenda`));
   }
   // pour : le widget qui reprend la connexion au retour ('agenda' ou 'mail').
-  async function relier(pour, { agenda = true, mails = false } = {}) {
-    const j = await appel({ action: 'start', agenda, mails });
+  async function relier(pour, droits) {
+    const j = await appel({ action: 'start', ...droits });
     const url = new URL(j.url);
-    if (url.origin !== 'https://login.microsoftonline.com') throw new Error('Adresse Microsoft inattendue');
-    sessionStorage.setItem('flowzvi:outlook-oauth', JSON.stringify({ state: url.searchParams.get('state'), pour, returnTo: location.pathname + location.search }));
+    if (url.origin !== origine) throw new Error('Adresse de connexion inattendue');
+    sessionStorage.setItem(`flowzvi:${cle}-oauth`, JSON.stringify({ state: url.searchParams.get('state'), pour, returnTo: location.pathname + location.search }));
     location.assign(url.href);
   }
   function retour(pour) {
     try {
-      const r = JSON.parse(sessionStorage.getItem('flowzvi:outlook-return'));
+      const r = JSON.parse(sessionStorage.getItem(`flowzvi:${cle}-return`));
       if (!r || r.pour !== pour) return null;
-      sessionStorage.removeItem('flowzvi:outlook-return');
+      sessionStorage.removeItem(`flowzvi:${cle}-return`);
       return r;
     } catch { return null; }
   }
@@ -50,16 +44,34 @@ window.renzviOutlook = (() => {
     if (acces && acces.expiresAt > Date.now() + 60_000) return acces;
     return await appel({ action: 'restore' });
   }
-  async function graph(chemin, init = {}) {
+  const oublier = () => { acces = null; };
+  // Appelle l'API du service ; un jeton refusé est renouvelé une fois. { status, r, acces }
+  async function requete(url, init = {}) {
     let a = await jeton();
     if (a.status !== 'ready') return { status: a.status };
-    const go = t => fetch(chemin.startsWith('https://') ? chemin : `https://graph.microsoft.com/v1.0${chemin}`, {
-      ...init, headers: { ...init.headers, Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(20_000),
-    });
+    const go = t => fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(20_000) });
     let r = await go(a.token);
-    if (r.status === 401) { acces = null; a = await jeton(); if (a.status !== 'ready') return { status: a.status }; r = await go(a.token); }
+    if (r.status === 401) { oublier(); a = await jeton(); if (a.status !== 'ready') return { status: a.status }; r = await go(a.token); }
+    return { status: 'ok', r, acces: a };
+  }
+  return { appel, agenda, relier, retour, requete, oublier };
+};
+
+// Outlook : connexion Microsoft (supabase/functions/outlook), agenda et mails. Retour : outlook-retour.html.
+window.renzviOutlook = (() => {
+  const { appel, agenda, relier: ouvrir, retour, requete, oublier } = window.folvaConnexion({ cle: 'outlook', fonction: 'outlook', nom: 'Outlook', origine: 'https://login.microsoftonline.com' });
+  const relier = (pour, { agenda = true, mails = false } = {}) => ouvrir(pour, { agenda, mails });
+  async function retirer(droit) {
+    const j = await appel({ action: 'retirer', droit });
+    oublier();
+    if (droit === 'agenda') agenda(false);
+    return j;
+  }
+  async function graph(chemin, init) {
+    const { status, r, acces } = await requete(chemin.startsWith('https://') ? chemin : `https://graph.microsoft.com/v1.0${chemin}`, init);
+    if (status !== 'ok') return { status };
     if (!r.ok) throw new Error(`Microsoft Graph ${r.status}`);
-    return { status: 'ok', data: r.status === 204 ? null : await r.json(), acces: a };
+    return { status: 'ok', data: r.status === 204 ? null : await r.json(), acces };
   }
   // Les rendez-vous Outlook entre deux jours (inclus), à l'heure de l'appareil, au format du widget Agenda.
   async function rendezVous(de, a, tz) {

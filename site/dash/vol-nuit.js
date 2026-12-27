@@ -113,7 +113,8 @@ export class Nuit {
     // Les noms : les plus grandes villes d'abord, jamais deux l'un sur l'autre, ni sous l'avion ou les chiffres.
     const boxes = [[P[0] - 60, P[1] - 54, P[0] + 60, P[1] + 58], [0, 0, W, 78], [0, H - 92, W < 600 ? W : 200, H], [W - 220, H - 92, W, H]], hit = b => boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
     const ends = ['Paris', this.vol.route.city], font = (w, px) => `${w} ${px}px ${this.police}`; g.textBaseline = 'middle';
-    const name = (id, txt, q, o) => {
+    const name = (id, fr, q, o) => {
+      const txt = window.folvaT?.(fr) ?? fr; // dessiné : dash/anglais.js ne le voit pas
       const p = put(q); let on = p[0] > 8 && p[0] < W - 8 && p[1] > 60 && p[1] < H - 20 && p[2] < 3; if (!on && !this.seen[id]) return;
       g.font = o.font; g.letterSpacing = o.gap ?? '0px'; const w = this.wd?.[id] ?? ((this.wd ??= {})[id] = g.measureText(txt).width), side = o.dot && p[0] + w + 14 > W - 8 ? -1 : 1, x = o.dot ? (side > 0 ? p[0] + (o.off ?? 11) : p[0] - (o.off ?? 11) - w) : p[0] - w / 2, b = [x - 5, p[1] - 10, x + w + 5, p[1] + 10];
       if (on && !o.force) on = x > 4 && x + w < W - 4 && !hit(b); if (on) boxes.push(b);

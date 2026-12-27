@@ -1,6 +1,6 @@
 // Le tableau en vrai anglais (dash/anglais.js) : plus de français à l'écran, les textes de la personne intacts, le choix de langue.
 // NODE_PATH=~/pw/node_modules node tests/tableau-anglais.check.cjs [dossier-captures]
-// En morceaux de moins d'une minute : PARTIE=a|b|c|d (widgets), PARTIE=reglages, PARTIE=langue.
+// En morceaux de moins d'une minute : PARTIE=a|b|c|d (widgets), PARTIE=reglages, PARTIE=langue, PARTIE=dessins.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
@@ -125,6 +125,34 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
       await page.waitForTimeout(900);
       await t.noter();
       assert.deepEqual(t.oublis(), [], 'réglages : aucun français');
+      await page.close();
+    }
+
+    // Les textes dessinés (canvas), que dash/anglais.js ne voit pas : la vague d'ouverture et la carte de nuit du Vol de focus.
+    if (fait('dessins')) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+      page.setDefaultTimeout(20000);
+      page.on('pageerror', e => erreurs.push(`dessins : ${e.message}`));
+      await page.addInitScript(() => {
+        window.dessine = new Set();
+        const f = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { dessine.add(String(t)); return f.call(this, t, ...a); };
+      });
+      await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=endessins&labo=1&pages=1&langue=auto`, { waitUntil: 'commit' });
+      await pret(page);
+      await page.waitForFunction(() => dessine.size > 20);
+      const vague = await page.evaluate(() => [...dessine]);
+      for (const [en, fr] of [['My dashboard', 'Mon tableau de bord'], ['Tasks', 'Tâches'], ['Classes', 'Cours']]) assert.ok(vague.includes(en) && !vague.includes(fr), `vague d’ouverture : « ${en} », pas « ${fr} »`);
+      assert.match(await page.locator('[data-widget=compte] .body').innerText(), /12 days/, 'compte à rebours : pas de « J-12 »');
+      await page.evaluate(async () => {
+        const { Nuit } = await import('./dash/vol-nuit.js'), boite = document.createElement('div');
+        boite.style.cssText = 'position:fixed;inset:0'; document.body.append(boite); dessine.clear();
+        window.carte = new Nuit(boite, { route: { city: 'Athènes', at: [23.73, 37.98] }, total: 1500, endAt: Date.now() + 75e4, signal: new AbortController().signal, zNow: () => 0 });
+      });
+      await page.waitForFunction(() => dessine.has('Athens') && dessine.has('Italy') && [...dessine].some(t => t.endsWith(' Sea')));
+      const noms = await page.evaluate(() => [...dessine]);
+      for (const fr of ['Athènes', 'Italie', 'Londres', 'Grèce', 'Mer Méditerranée']) assert.ok(!noms.includes(fr), `${fr} : en anglais sur la carte`);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/en-carte-vol.png` });
       await page.close();
     }
 

@@ -1379,3 +1379,19 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - FAQ de la page étudiante anglaise : elle disait encore que le tableau est en français. Corrigé.
 - `robots.txt` ne bloque plus le tableau ni la connexion : ils sont en `noindex`, et Google doit pouvoir le lire.
 - Test : `tests/seo.check.cjs`. `tests/hero.check.cjs` échoue toujours en format tablette (voir section 89).
+
+## Widgets : derniers restes de français en anglais (27 déc. 2026, Claude ; en ligne)
+- Demande de Damien : tous les widgets en anglais d'abord, le français en traduction. Le code garde le français comme texte d'origine : l'inverser n'aurait rien changé à l'écran et risquait de casser des données enregistrées avec des mots français.
+- Corrigé : noms de la carte de nuit du Vol de focus, vague de pixels, « Study et Chill modes » dans le catalogue, « J-12 » du compte à rebours (« 12 days »).
+- Un texte dessiné sur un canvas n'est pas vu par `dash/anglais.js` : le passer par `folvaT()`. Test : `PARTIE=dessins` de `tests/tableau-anglais.check.cjs`.
+- `tests/vol-cabine.check.cjs` échoue parfois quand l'ordinateur est chargé ; le relancer seul.
+
+## Google Agenda : vraie connexion (27 déc. 2026, Claude ; en ligne)
+- Demande de Damien : relier le compte Google au lieu de coller un lien .ics. Lecture seule (`calendar.readonly`), réservé à Worker comme les autres intégrations.
+- Code : fonction Supabase `google-agenda` (table privée, migration `20261227140000`), `site/dash/google-agenda.js`, retour par `site/google-retour.html`. Le tronc commun avec Outlook est `folvaConnexion` (`dash/outlook.js`).
+- Lit les agendas cochés chez Google, sans les rendez-vous annulés, refusés ou en double. Une panne de Google garde les rendez-vous déjà affichés.
+- Le lien .ics reste sous « Autre lien » (école, Apple) ; un lien Google déjà collé continue de marcher.
+- **Ordre de mise en ligne** : API Google Calendar activée, adresse `https://folva.app/google-retour.html` et périmètre ajoutés chez Google, migration, fonction déployée, puis `git push`. Clés : celles de Gmail (`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_ENCRYPTION_KEY`) servent par défaut ; `GOOGLE_AGENDA_…` pour des clés à part.
+- Vérification Google à demander (périmètre sensible, environ 10 jours). Avant : 100 comptes au plus et un écran d'avertissement ; en mode test, il faut se reconnecter tous les 7 jours.
+- Pas fait : vrai compte Google jamais essayé ; textes de la landing (« en préparation ») à changer une fois en ligne.
+- Tests : `google-agenda.check.ts` (serveur), `agenda-google.check.cjs` (navigateur, Google simulé).

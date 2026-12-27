@@ -47,7 +47,7 @@
       n === sauf ? NodeFilter.FILTER_REJECT : n.nodeType === Node.TEXT_NODE || !n.checkVisibility || n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT);
     for (let n = parcours.nextNode(); n; n = parcours.nextNode()) {
       if (n.nodeType === Node.TEXT_NODE) {
-        const t = n.textContent.trim();
+        const t = n.data.trim(); // le texte affiché ; textContent rendrait le français (dash/anglais.js)
         if (!t || !n.parentElement) continue;
         const range = document.createRange();
         range.selectNodeContents(n);

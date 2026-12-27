@@ -48,8 +48,8 @@ const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
     // Une seule entrée : « Importer un agenda », puis Outlook, Google Agenda ou un autre lien.
     assert.equal(await ag.getByRole('button', { name: 'Connecter Outlook' }).count(), 0);
     await ag.getByRole('button', { name: 'Importer un agenda' }).click();
-    await fiche().getByRole('button', { name: /^Google Agenda/ }).click();
-    assert.match(await fiche().innerText(), /Importer Google Agenda[\s\S]*Adresse secrète/);
+    await fiche().getByRole('button', { name: /^Autre lien/ }).click();
+    assert.match(await fiche().innerText(), /Importer par lien[\s\S]*webcal/);
     await fiche().getByRole('button', { name: 'Annuler' }).click();
     await ag.getByRole('button', { name: 'Importer un agenda' }).click();
     await fiche().getByRole('button', { name: /^Outlook/ }).click();

@@ -234,6 +234,16 @@ window.folvaInteg = (() => {
     });
   }
 
+  // Connexion Google, en lecture seule. Le retour est repris par le widget Agenda.
+  function relierGoogleAgenda() {
+    if (window.renzviVerrouWorker?.('Relier Google Agenda')) return;
+    fenetre({
+      service: 'agenda', titre: 'Connecter Google Agenda à Folva', sous: 'Tes rendez-vous Google s’affichent dans ton Agenda.',
+      peut: ['Lire les rendez-vous des agendas que tu affiches chez Google'], jamais: ['Jamais tes mails', 'Jamais de modification de ton calendrier'],
+      bouton: 'Continuer vers Google', onContinue: () => window.renzviGoogleAgenda.relier('agenda'),
+    });
+  }
+
   // Activer Mail : Outlook seulement. L'agenda s'ajoute au même accord, si la personne le coche.
   function relierMail({ expire, message } = {}) {
     if (window.renzviVerrouWorker?.('Connecter Outlook')) return;
@@ -266,7 +276,7 @@ window.folvaInteg = (() => {
     const cartes = [
       { s: 'outlook', texte: 'Colle le lien de ton calendrier, il s’affiche dans Agenda.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Coller un lien', ouvrir('agenda')] : null },
       { s: 'notion', texte: 'Tes tâches et ta note synchronisées dans les deux sens.', badge: notion ? ['Relié', 'ok'] : ['Non relié'], pied: notion ? `Base « ${notion.nom} »` : '', action: notion ? ['Gérer', ouvrir('taches')] : ['Relier', relier, true] },
-      { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: labo ? ['Par lien .ics'] : ['Bientôt'], action: labo ? ['Ouvrir l’Agenda', ouvrir('agenda')] : null },
+      { s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: ['Bientôt'], action: null },
       { s: 'drive', texte: 'Importer un PDF dans tes cours.', badge: driveOk ? ['Prêt', 'ok'] : ['Bientôt'], action: driveOk ? ['Ouvrir mes cours', ouvrir('cahier')] : null },
       { s: 'spotify', texte: 'Ta playlist de focus dans le widget Playlist.', badge: ['Par lien'], action: ['Ouvrir la Playlist', ouvrir('playlist')] },
     ];
@@ -323,8 +333,23 @@ window.folvaInteg = (() => {
       }
       grille.firstElementChild.replaceWith(carte);
     }).catch(() => {});
-    if (worker) dessinerOutlook();
+    // Google Agenda : le serveur dit s'il est relié (en erreur, la carte reste sur « Bientôt »). Le widget Agenda reçoit le retour de Google.
+    let place = grille.children[cartes.findIndex(c => c.s === 'agenda')];
+    const dessinerGoogle = () => window.renzviGoogleAgenda?.appel({ action: 'restore' }).then(j => {
+      const relie = j.status === 'ready', expire = j.status === 'reconnect';
+      const refaire = () => { ouvrir('agenda')(); relierGoogleAgenda(); };
+      const delier = async () => {
+        if (!await qConfirmer('Délier Google Agenda', 'Tes rendez-vous Google disparaissent de Folva. Rien n’est effacé dans Google Agenda.', 'Délier')) return;
+        try { await window.renzviGoogleAgenda.appel({ action: 'disconnect' }); window.renzviGoogleAgenda.agenda(false); } catch {}
+        dessinerGoogle();
+      };
+      const carte = dessinerCarte({ s: 'agenda', texte: 'Tes cours et rendez-vous dans Agenda et Aujourd’hui.', badge: relie ? ['Relié', 'ok'] : [expire ? 'Accès expiré' : 'Non relié'], pied: j.email ?? '',
+        action: relie ? ['Délier', delier] : [expire ? 'Reconnecter' : 'Connecter', refaire, true] });
+      place.replaceWith(carte);
+      place = carte;
+    }).catch(() => {});
+    if (worker) { dessinerOutlook(); dessinerGoogle(); }
   }
 
-  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, relierOutlook, relierMail, ecoleBloque, etiquetteWorker, NOMS };
+  return { logo, pastille, fenetre, choisir, centre, depuis, relierNotion, relierOutlook, relierGoogleAgenda, relierMail, ecoleBloque, etiquetteWorker, NOMS };
 })();

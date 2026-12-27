@@ -15,3 +15,7 @@ verify_jwt = false
 [functions.gmail]
 # Vérifie la session auprès de Supabase Auth avant d’accéder à la connexion Gmail.
 verify_jwt = false
+
+[functions.google-agenda]
+# Vérifie la session auprès de Supabase Auth avant d’accéder à la connexion Google Agenda.
+verify_jwt = false
