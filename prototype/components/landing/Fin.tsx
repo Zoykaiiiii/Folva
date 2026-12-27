@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VENTE } from "./achat";
 import { AccountLink } from "@/components/landing/AccountLink";
-import type { Langue } from "@/lib/langue";
+import { adresse, type Langue } from "@/lib/langue";
 
 // Fin de l'accueil : FAQ en deux colonnes (d'après « Dual Column FAQ », shadcn sur 21st.dev / nusaiba.dev faqs-4),
 // puis appel final (d'après « Call To Action » de Tailark sur 21st.dev). Accordéon natif <details> : pas de JavaScript.
@@ -74,7 +74,7 @@ export default function Fin({ lang }: { lang: Langue }) {
         <p>{t.ctaTexte}</p>
         <div className="fz-act">
           <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}</AccountLink>
-          <Link className="fz-btn fz-btn-2" href="/tarifs">{t.tarifs}</Link>
+          <Link className="fz-btn fz-btn-2" href={adresse("/tarifs", lang)}>{t.tarifs}</Link>
         </div>
       </section>
     </>

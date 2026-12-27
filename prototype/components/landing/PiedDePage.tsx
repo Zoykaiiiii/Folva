@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Bits";
 import PixelFond from "@/components/landing/PixelFond";
-import { ETUDIANT, cheminDe, type Chemin, type Langue } from "@/lib/langue";
+import { ETUDIANT, adresse, cheminDe, type Chemin, type Langue } from "@/lib/langue";
 
 // Pied de page commun (accueil, tarifs, à venir) : liens produit, compte et légal, puis « Folva » en pixels (PixelFond).
 // Liens légaux vers les sections de site/legal.html (en français pour l'instant).
@@ -9,7 +9,7 @@ const TXT: Record<Langue, { phrase: string; colonnes: { titre: string; liens: [s
   fr: {
     phrase: "Tout ton quotidien, sur un seul écran.", nav: "Pied de page", droits: "Folva",
     colonnes: [
-      { titre: "Produit", liens: [["Accueil", "/"], ["Tableau étudiant", `/fr${ETUDIANT.fr}`], ["Tarifs", "/tarifs"], ["À venir", "/bientot"]] },
+      { titre: "Produit", liens: [["Accueil", adresse("", "fr")], ["Tableau étudiant", adresse(ETUDIANT, "fr")], ["Tarifs", adresse("/tarifs", "fr")], ["À venir", adresse("/bientot", "fr")]] },
       { titre: "Compte", liens: [["Connexion", "/login.html"], ["Créer mon espace", "/login.html"]] },
       { titre: "Légal", liens: [["Mentions légales", "/legal.html#mentions"], ["Conditions de vente", "/legal.html#cgv"], ["Droit de rétractation", "/legal.html#retractation"], ["Confidentialité", "/legal.html#confidentialite"], ["Cookies", "/legal.html#navigateur"]] },
     ],
@@ -17,7 +17,7 @@ const TXT: Record<Langue, { phrase: string; colonnes: { titre: string; liens: [s
   en: {
     phrase: "Your whole day, on one screen.", nav: "Footer", droits: "Folva",
     colonnes: [
-      { titre: "Product", liens: [["Home", "/"], ["Student dashboard", `/en${ETUDIANT.en}`], ["Pricing", "/tarifs"], ["Coming soon", "/bientot"]] },
+      { titre: "Product", liens: [["Home", adresse("", "en")], ["Student dashboard", adresse(ETUDIANT, "en")], ["Pricing", adresse("/tarifs", "en")], ["Coming soon", adresse("/bientot", "en")]] },
       { titre: "Account", liens: [["Log in", "/login.html"], ["Create my space", "/login.html"]] },
       { titre: "Legal", liens: [["Legal notice", "/legal.html#mentions"], ["Terms of sale", "/legal.html#cgv"], ["Right of withdrawal", "/legal.html#retractation"], ["Privacy", "/legal.html#confidentialite"], ["Cookies", "/legal.html#navigateur"]] },
     ],
@@ -31,7 +31,7 @@ export default function PiedDePage({ lang, chemin = "" }: { lang: Langue; chemin
     <footer className="pied">
       <div className="pied-haut">
         <div className="pied-marque">
-          <Link href="/" className="fz-mark" aria-label="Folva"><Logo className="fz-logo" /><span>Folva</span></Link>
+          <Link href={adresse("", lang)} className="fz-mark" aria-label="Folva"><Logo className="fz-logo" /><span>Folva</span></Link>
           <p>{t.phrase}</p>
         </div>
         <nav className="pied-cols" aria-label={t.nav}>

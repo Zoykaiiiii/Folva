@@ -8,7 +8,7 @@ import PiedDePage from "@/components/landing/PiedDePage";
 import { PixelFleche, Point } from "@/components/landing/Pixels";
 import ZviScene from "@/components/landing/ZviScene";
 import { inter, mona } from "@/components/landing/polices";
-import { ETUDIANT, metaPage, type Langue } from "@/lib/langue";
+import { ETUDIANT, adresse, metaPage, type Langue } from "@/lib/langue";
 import "@/app/[lang]/accueil.css";
 import "@/app/[lang]/pixels.css";
 import "./etudiant.css";
@@ -53,7 +53,7 @@ const TXT = {
     faq: "Before you get it",
     questions: [
       ["Is it really free?", "Yes, no credit card. This whole dashboard fits in the Free plan: one page of widgets, one imported class and 3 AI-written cards to try. Pro adds more classes, daily review and AI that makes all your cards. Zvi comes with Worker."],
-      ["Is Folva in English?", "This site is. The dashboard itself is written in French for now: in Chrome on a computer, Folva’s language menu translates it for you. In other browsers, use page translation."],
+      ["Is Folva in English?", "Yes, the site and the dashboard. You can switch to French at any time."],
       ["Does it come filled in?", "It comes arranged, but empty: the midterm, tasks and class in the pictures are examples. You add your own."],
       ["How is it different from a Notion template?", "You duplicate a Notion template, then adapt it to your classes. Here the dashboard is already arranged, with flashcards and a timer included. For working with others, Notion is still the better fit."],
       ["Can I change everything later?", "Yes: the widgets, their size, their place, the style, the color and the wallpaper."],
@@ -78,9 +78,9 @@ export default function Etudiant({ lang }: { lang: Langue }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees).replace(/</g, "\\u003c") }} />
       <a href="#contenu" className="fz-skip">{t.sauter}</a>
       <header className="fz-bar">
-        <Link href={`/${lang}`} className="fz-mark" aria-label={t.accueil}><Logo className="fz-logo" /><span>Folva</span></Link>
+        <Link href={adresse("", lang)} className="fz-mark" aria-label={t.accueil}><Logo className="fz-logo" /><span>Folva</span></Link>
         <nav className="fz-links" aria-label={t.nav}>
-          <a href="#widgets">{t.contient}</a><Link href={`/${lang}`}>{t.decouvrir}</Link>
+          <a href="#widgets">{t.contient}</a><Link href={adresse("", lang)}>{t.decouvrir}</Link>
         </nav>
         <div className="fz-bar-act">
           <a data-invite="" className="fz-login" href="/login.html">{t.connexion}</a>
@@ -129,7 +129,7 @@ export default function Etudiant({ lang }: { lang: Langue }) {
           <p>{t.finSous}</p>
           <div className="fz-act">
             <PrendreTableau className="fz-btn" acceder={t.acceder}>{t.prendre}<PixelFleche /></PrendreTableau>
-            <Link className="fz-btn fz-btn-2" href={`/${lang}`}>{t.decouvrir}</Link>
+            <Link className="fz-btn fz-btn-2" href={adresse("", lang)}>{t.decouvrir}</Link>
           </div>
         </section>
       </main>

@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dashboard", "/dashboard.html", "/login", "/login.html", "/espace", "/gmail-retour.html", "/notion-retour.html"],
+      // Le tableau et la connexion sont en noindex : les bloquer ici empêcherait Google de lire ce noindex.
+      disallow: ["/gmail-retour.html", "/notion-retour.html"],
     },
     sitemap: `${SITE}/sitemap.xml`,
   };

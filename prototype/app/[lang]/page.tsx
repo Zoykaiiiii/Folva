@@ -8,7 +8,7 @@ import { INTEGRATIONS, LogoIntegration } from "@/components/landing/integrations
 import PiedDePage from "@/components/landing/PiedDePage";
 import Fin, { TXT as FAQ } from "@/components/landing/Fin";
 import { inter, mona } from "@/components/landing/polices";
-import { SITE, langueDe, metaPage, type Langue } from "@/lib/langue";
+import { SITE, adresse, langueDe, metaPage, type Langue } from "@/lib/langue";
 import HeroVideo from "@/components/landing/HeroVideo";
 import { PixelFleche, Point } from "@/components/landing/Pixels";
 import "./accueil.css";
@@ -85,12 +85,12 @@ const A_VENIR = INTEGRATIONS.filter((g) => g.bientot);
 // Données structurées (JSON-LD) pour Google : l'appli et sa FAQ, mot pour mot celle de Fin.tsx.
 // Prix TTC repris de app/[lang]/tarifs/page.tsx (offres() : 0, 7.99, 14.99) : les changer aux deux endroits. Aucune note ni avis (rien d'inventé).
 function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue] }) {
-  const offre = (name: string, price: string) => ({ "@type": "Offer", name, price, priceCurrency: "EUR", url: `${SITE}/${lang}/tarifs` });
+  const offre = (name: string, price: string) => ({ "@type": "Offer", name, price, priceCurrency: "EUR", url: `${SITE}${adresse("/tarifs", lang)}` });
   const donnees = [
     // Nom du site affiché par Google au-dessus du titre (sinon il écrit « folva.app »).
     { "@context": "https://schema.org", "@type": "WebSite", name: "Folva", url: `${SITE}/` },
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Folva", applicationCategory: "EducationalApplication",
-      operatingSystem: "Web", url: `${SITE}/${lang}`, inLanguage: lang, description: t.resume,
+      operatingSystem: "Web", url: `${SITE}${adresse("", lang)}`, inLanguage: lang, description: t.resume,
       offers: [offre(lang === "fr" ? "Gratuit" : "Free", "0"), offre("Pro", "7.99"), offre("Worker", "14.99")] },
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang,
       mainEntity: FAQ[lang].questions.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
@@ -111,12 +111,12 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
       <main id="contenu">
       <section className="fz-hero">
         <div className="fz-intro">
-          <a className="fz-news" href="/tarifs">{t.news} <span aria-hidden="true">→</span></a>
+          <a className="fz-news" href={adresse("/tarifs", lang)}>{t.news} <span aria-hidden="true">→</span></a>
           <h1><Point>{t.h1}</Point></h1>
           <p className="fz-lead">{t.lead}</p>
           <div className="fz-act">
             <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}<PixelFleche /></AccountLink>
-            <a className="fz-btn fz-btn-2" href="/tarifs">{t.voirTarifs}</a>
+            <a className="fz-btn fz-btn-2" href={adresse("/tarifs", lang)}>{t.voirTarifs}</a>
           </div>
         </div>
         <div className="px-cadre">

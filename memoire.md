@@ -1372,3 +1372,10 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Téléphone (`phoneLayout` dans `site/vues/pages.js`) : les petites cartes dessinées vont deux par deux. **Ça change aussi l'affichage téléphone des comptes existants**, pas leurs places enregistrées.
 - Tests qui passent : `funnel` (dont les 511 choix possibles), `funnel-anglais`, `tableau-anglais`, `pages`, `pages-mode`, `offre-gratuite`, `accent-reinit`, `entrance`, `widgets-visuels`. `chill`, `repas`, `parcours` et `login` (ligne 288) échouent au même endroit qu'avant.
 - Point faible connu : en Minimal Dark, une carte seule en très grand paraît vide.
+
+## SEO : une seule adresse par page (27 déc. 2026, Claude ; en ligne le 27 déc.)
+- L'accueil anglais est `/` et l'accueil français `/fr`. `/en` montre la même page que `/`, avec `/` en canonical. Toutes les adresses viennent de `adresse()` dans `prototype/lib/langue.ts` ; `app/[lang]/racine` est supprimée.
+- Les liens internes portent la langue (`/fr/tarifs`, `/en/tarifs`). Avant, les pages françaises envoyaient Google vers les tarifs anglais, car il n'a pas le cookie de langue.
+- FAQ de la page étudiante anglaise : elle disait encore que le tableau est en français. Corrigé.
+- `robots.txt` ne bloque plus le tableau ni la connexion : ils sont en `noindex`, et Google doit pouvoir le lire.
+- Test : `tests/seo.check.cjs`. `tests/hero.check.cjs` échoue toujours en format tablette (voir section 89).

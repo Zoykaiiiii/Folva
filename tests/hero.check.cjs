@@ -25,7 +25,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
       const c = await cta.boundingBox();
       assert.ok(c.y + c.height <= viewport.height, `${name} : appel visible à l'arrivée`);
       assert.ok(c.height >= (viewport.width < 900 ? 44 : 40) - 0.5, `${name} : appel assez grand (${c.height})`);
-      assert.equal(await page.locator('.fz-hero a[href="/tarifs"]').count(), 2, 'annonce et second bouton vers les tarifs');
+      assert.equal(await page.locator('.fz-hero a[href$="/tarifs"]').count(), 2, 'annonce et second bouton vers les tarifs');
       const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.fz')).backgroundColor);
       assert.equal(bg, 'rgb(255, 255, 255)', `${name} : toujours blanc, même en ${colorScheme}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} : pas de défilement horizontal`);
@@ -99,7 +99,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
     await page.getByRole('button', { name: 'Accept all', exact: true }).waitFor(); // bandeau cookies en anglais
     await page.goto(new globalThis.URL('/tarifs', URL).href, { waitUntil: 'networkidle' });
     assert.equal((await page.locator('h1').textContent()).trim(), 'Choose your plan');
-    assert.equal(await page.locator('.fz-bar a[href="/tarifs"][aria-current="page"]').count(), 1, `${locale} : tarifs dans la même barre que l'accueil`);
+    assert.equal(await page.locator('.fz-bar a[href$="/tarifs"][aria-current="page"]').count(), 1, `${locale} : tarifs dans la même barre que l'accueil`);
     assert.deepEqual(await page.locator('.cmp thead b').allTextContents(), ['Free', 'Pro', 'Worker'], `${locale} : tableau de comparaison`);
     // Page « À venir » : 8 fonctions en orbite qui tournent ; un clic ouvre la fiche et arrête la rotation.
     await page.goto(new globalThis.URL('/bientot', URL).href, { waitUntil: 'networkidle' });
