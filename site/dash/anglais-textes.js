@@ -3,6 +3,7 @@ folvaAnglais({
   // Textes entiers. Sans la bonne casse, l'anglais suit celle du texte affiché.
   exacts: {
     // Famille Classic (28 déc. 2026).
+    'Encre': 'Ink',
     'Trait fin': 'Fine line',
     'Pleine masse': 'Solid',
     'Rouge vif': 'Bright red',

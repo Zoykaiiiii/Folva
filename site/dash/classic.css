@@ -1,4 +1,4 @@
-/* Famille Classic (dash/classic.js) : Classic, Trait fin et Pleine masse, en sombre et en clair (canvas du 28 déc. 2026).
+/* Famille Classic (dash/classic.js) : Encre (nuit), Trait fin et Pleine masse, en sombre et en clair (canvas du 28 déc. 2026).
    La forme des cartes vient des règles communes de themes.css ; ici, seulement les couleurs, les coins et les pièces du dessin.
    --c-p papier, --c-k encre, --c-g gris du texte, --c-l trait éteint, --c-f fond éteint, --c-r l'accent (rouge, ou la couleur choisie). */
 :root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) {

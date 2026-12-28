@@ -5,10 +5,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Langue } from "@/lib/langue";
 
-const STYLES = [["nuit", "Classic"], ["minimal", "Minimal"], ["glow", "Glow"], ["pixel", "Pixel"]] as const;
+const STYLES = [["glass", "Classic"], ["minimal", "Minimal"], ["glow", "Glow"], ["pixel", "Pixel"]] as const;
 
 export function TableauEtudiant({ lang, legende, alt }: { lang: Langue; legende: string; alt: string }) {
-  const [style, setStyle] = useState<string>("nuit"), choisi = useRef(false), plateau = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<string>("glass"), choisi = useRef(false), plateau = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -38,7 +38,7 @@ export function TableauEtudiant({ lang, legende, alt }: { lang: Langue; legende:
           <picture key={id} data-on={style === id || undefined} aria-hidden={style !== id}>
             <source media="(max-width: 820px)" srcSet={`/landing/etudiant/${lang}-${id}-tel.webp`} />
             <img src={`/landing/etudiant/${lang}-${id}.webp`} alt={`${alt} ${nom}`} width={2160} height={1260}
-              fetchPriority={id === "nuit" ? "high" : "low"} decoding="async" />
+              fetchPriority={id === "glass" ? "high" : "low"} decoding="async" />
           </picture>
         ))}
       </div>
@@ -49,7 +49,7 @@ export function TableauEtudiant({ lang, legende, alt }: { lang: Langue; legende:
 /** Mène à l'inscription en retenant le style choisi : dashboard.html (lancerFunnel) pose ce tableau à la place du questionnaire. */
 export function PrendreTableau({ className, children, acceder }: { className: string; children: ReactNode; acceder: string }) {
   const retenir = () => {
-    const style = document.querySelector<HTMLInputElement>("input[name=et-style]:checked")?.value ?? "nuit";
+    const style = document.querySelector<HTMLInputElement>("input[name=et-style]:checked")?.value ?? "glass";
     try { localStorage.setItem("renzvi:tableau", `etudiant:${style}`); } catch { /* stockage bloqué : questionnaire habituel */ }
   };
   return (

@@ -1,4 +1,4 @@
-// Trois propositions de vidéo pour le haut de l'accueil (22 déc. 2026) : le VRAI dashboard de démo, thème Classic (Glass jusqu'au 28 déc.), Zvi à sa vraie place.
+// Trois propositions de vidéo pour le haut de l'accueil (22 déc. 2026) : le VRAI dashboard de démo, thème Classic (identifiant glass), Zvi à sa vraie place.
 // Usage : NODE_PATH=~/pw/node_modules node video/hero-lp-v4/film.cjs posee|entre|dynamique|courte|calme|accueil|vol [apercu]
 // apercu : une image toutes les 0,5 s sur une planche, sans vidéo. Horloge figée : chaque image tombe pile à 1/30 s.
 // Seuls réglages propres au film : Zvi parle après 1 ou 3 s au lieu de 8, et peut enchaîner deux rappels sans attendre une heure.
@@ -42,7 +42,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     habitudes: { items: [{ id: 'h', name: 'Lire', days: [0, -1, -2, -3, -5].map(jour) }, { id: 'i', name: 'Marcher', days: [-1, -2, -4].map(jour) }, { id: 'j', name: 'Réviser', days: [0, -1, -3, -4].map(jour) }] },
   });
   Object.assign(rows.ecran, {
-    wallpaper: 'lagune', look: { modele: 'nuit', theme: 'light' },
+    wallpaper: 'lagune', look: { modele: 'glass', theme: 'light' },
     pages: [{ id: 'study', name: 'Study', wall: 'lagune' }, { id: 'chill', name: 'Chill', wall: 'aube' }],
     widgets: [...Object.keys(STUDY), ...Object.keys(CHILL)].filter(id => id !== 'bonjour'),
     where: Object.fromEntries([...Object.keys(STUDY).map(id => [id, 'study']), ...Object.keys(CHILL).map(id => [id, 'chill'])]),

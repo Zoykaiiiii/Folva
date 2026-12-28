@@ -85,8 +85,8 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       assert.deepEqual(errors, [], 'Chill Pixel : aucune erreur');
       await page.close();
     }
-    for (const [modele, mode] of [['glow'], ['minimal'], ['nuit', 'dark'], ['nuit', 'light']]) {
-      // Study en Glow, Minimal Dark et Classic (sombre et clair) : chaque widget a sa face, Bonjour est une carte, cocher une tâche coche la vraie.
+    for (const [modele, mode] of [['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light'], ['nuit', 'dark'], ['nuit', 'light']]) {
+      // Study en Glow, Minimal Dark, Classic (glass) et Encre (nuit), en sombre et en clair : chaque widget a sa face, Bonjour est une carte, cocher une tâche coche la vraie.
       const S = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide'];
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
@@ -107,8 +107,8 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       assert.deepEqual(errors, [], `Study ${modele} : aucune erreur`);
       await page.close();
     }
-    for (const [modele, mode] of [['glow'], ['minimal'], ['nuit', 'dark'], ['nuit', 'light']]) {
-      // Chill en Glow, Minimal Dark et Classic : chaque widget a sa face, une pastille allume le vrai son, une durée choisie devient la vraie.
+    for (const [modele, mode] of [['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light'], ['nuit', 'dark'], ['nuit', 'light']]) {
+      // Chill en Glow, Minimal Dark, Classic et Encre : chaque widget a sa face, une pastille allume le vrai son, une durée choisie devient la vraie.
       const C = ['respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle'];
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       const errors = [];
@@ -125,7 +125,7 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       await page.locator('[data-widget=ambiance] .t-face').getByRole('button', { name: 'Vent', exact: true }).click();
       await page.waitForFunction(() => document.querySelector('[data-widget=ambiance] :is(.t-gson,.e-son)[aria-label=Vent],[data-widget=ambiance] .c-tuile[aria-pressed=true]')?.getAttribute('aria-pressed') === 'true');
       await page.locator('[data-widget=ambiance] .t-face').getByRole('button', { name: 'Vent', exact: true }).click();
-      if (modele !== 'nuit') { // Classic : la durée se choisit dans la vue agrandie
+      if (modele !== 'nuit') { // Encre : la durée se choisit dans la vue agrandie
         await page.locator('[data-widget=respiration] .t-face').getByRole('button', { name: '5 min' }).click();
         await page.waitForFunction(() => [...document.querySelectorAll('[data-widget=respiration] .body button')].find(b => b.textContent.trim() === '5 min')?.getAttribute('aria-pressed') === 'true');
       }
@@ -133,14 +133,15 @@ const FACES = ['minuteur', 'semaine', 'vol'];
       assert.deepEqual(errors, [], `Chill ${modele} : aucune erreur`);
       await page.close();
     }
-    // Hors labo, les thèmes sont proposés aussi (publics depuis le 20 déc. 2026). Classic a remplacé Glass : un compte enregistré en Glass s'ouvre en Classic, en gardant clair ou sombre.
+    // Hors labo, les thèmes sont proposés aussi (publics depuis le 20 déc. 2026). Un compte enregistré en glass s'ouvre dans son style, affiché « Classic ».
     const page = await browser.newPage(), ancien = server.bac('plein', 'thancien');
     ancien.rows.ecran = { ...ancien.rows.ecran, look: { modele: 'glass', theme: 'dark' } };
     await page.goto(server.url + '/dashboard.html?profil=plein&bac=thancien&labo=0');
     await page.waitForSelector('#look-modele', { state: 'attached' });
     assert.equal(await page.locator('#look-modele [data-value=pixel]').count(), 1);
-    assert.equal(await page.locator('#look-modele [data-value=glass]').count(), 0);
-    await page.waitForFunction(() => document.documentElement.dataset.modele === 'nuit' && document.documentElement.dataset.theme === 'dark');
+    assert.match(await page.locator('#look-modele [data-value=glass]').textContent(), /Classic/);
+    assert.match(await page.locator('#look-modele [data-value=nuit]').textContent(), /Encre/);
+    await page.waitForFunction(() => document.documentElement.dataset.modele === 'glass' && document.documentElement.dataset.theme === 'dark');
     console.log('themes : ok');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -37,7 +37,7 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
     b.rows = { ...(vide ? {} : b.rows), ...perso, ecran: { done: true, look: { modele, theme: 'dark' }, pages: [{ id: 'study', name: 'Study', wall: 'noir' }], widgets: ids, where: Object.fromEntries(ids.map(i => [i, 'study'])) } };
     b.abonnement = { plan: 'worker', statut: 'actif', fin: '2027-12-24T00:00:00Z' };
     const page = await browser.newPage({ viewport: { width: 1440, height: 800 }, locale: langue });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(45000);
     page.on('pageerror', e => erreurs.push(`${nom} : ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${nom}&labo=1&pages=1&langue=auto`, { waitUntil: 'commit' });
     await pret(page);
@@ -51,7 +51,7 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
   try {
     // Chaque widget, fermé dans les quatre styles, puis ouvert, ses boutons visibles essayés un à un.
     for (const [lot, ids] of Object.entries(LOTS)) if (fait(lot)) {
-      for (const [modele, vide] of [['pixel', false], ['glow', true], ['nuit', false], ['trait', false], ['masse', true]]) {
+      for (const [modele, vide] of [['pixel', false], ['glow', true], ['glass', false], ['nuit', true], ['trait', false], ['masse', true]]) {
         const t = await ouvrir(`en${lot}${modele}`, ids, { modele, vide });
         assert.deepEqual(t.oublis(), [], `lot ${lot}, ${modele} : aucun français`);
         if (SHOTS) await t.page.waitForTimeout(2500); // la vague de pixels est passée

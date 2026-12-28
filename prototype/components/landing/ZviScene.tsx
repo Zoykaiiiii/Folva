@@ -64,7 +64,7 @@ const Perso = ({ forme, pixel, expression, vivant }: { forme: Forme; pixel: numb
   <Zvi forme={forme} couleur={COULEUR_DE[forme]} pixel={pixel} expression={expression} vivant={vivant} />;
 
 // Les six widgets, dans l'ordre de la phrase, et la couleur de la mer à chaque étape (la première : avant tout widget).
-const WIDGETS = [["compte", "s-minimal-compte"], ["taches", "s-glow-taches"], ["notes", "s-nuit-notes"], ["cahier", "s-glow-cahier"], ["revisions", "s-glow-revisions"], ["maree", "s-pixel-maree"]];
+const WIDGETS = [["compte", "s-minimal-compte"], ["taches", "s-glow-taches"], ["notes", "s-glass-notes"], ["cahier", "s-glow-cahier"], ["revisions", "s-glow-revisions"], ["maree", "s-pixel-maree"]];
 const MERS = [0, 1, 1, 0, 3, 2, 4];
 const DEPART = 0.33, PAS = 0.095, debut = (k: number) => DEPART + k * PAS;
 

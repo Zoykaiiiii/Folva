@@ -1,4 +1,4 @@
-// Famille Classic : Classic (« nuit »), Trait fin (« trait ») et Pleine masse (« masse »), canvas validé par Damien le 28 déc. 2026
+// Famille Encre : Encre (« nuit »), Trait fin (« trait ») et Pleine masse (« masse »), canvas validé par Damien le 28 déc. 2026
 // (maquette/classic). Sombre ou clair selon le réglage de la personne : toutes les couleurs sont des variables (dash/classic.css).
 // Chaque widget décrit ce qu'il montre (FICHES : un titre, un chiffre, un graphique, un bouton) ; un seul moteur le pose selon la
 // taille de la carte, et mesure les textes : rien ne se chevauche, quelle que soit la taille. Appelé par dash/themes.js.
@@ -306,7 +306,7 @@
       return racine;
     }
 
-    // Classic et Trait fin.
+    // Encre et Trait fin.
     const l = w - 2 * m, by = h - 15 - 44, max = t.tailles[petit ? 0 : grand ? 2 : 1];
     if (!f.gros && !f.nom && plein) { // rien à lire que la zone
       const lt = f.sous && !petit ? Math.min(l * .6, large(f.titre, 14, 700) + 12) : l; titre(lt); if (!petit) sous(m + lt, 14, l - lt, { a: 'right' });

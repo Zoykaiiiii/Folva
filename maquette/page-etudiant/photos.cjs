@@ -8,7 +8,7 @@ const { server, makeDb, card, course, openBoard } = require('../../tests/etude-h
 const T0 = new Date('2026-12-11T15:10:00'), jour = n => new Date(T0.getTime() + n * 864e5).toLocaleDateString('sv');
 // Colonne, rangée, largeur, hauteur. Le même que DISPOS.etudiant (site/dashboard.html).
 const D = { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 3], cartes: [4, 3, 4, 3], vol: [4, 6, 4, 3], notes: [8, 6, 4, 3] };
-const STYLES = { nuit: ['lagune', 'light'], minimal: ['braise', 'dark'], glow: ['lavande', 'dark'], pixel: ['aube', 'light'] };
+const STYLES = { glass: ['lagune', 'light'], minimal: ['braise', 'dark'], glow: ['lavande', 'dark'], pixel: ['aube', 'light'] };
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`, b = await chromium.launch(), choix = process.argv.slice(2);

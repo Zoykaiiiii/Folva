@@ -91,7 +91,7 @@
 @font-face{font-family:"Geologica";src:url(fonts/geologica-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <script>
 // Apparence choisie dans les Réglages, lue avant l'affichage pour éviter un flash clair en mode sombre. La version du compte la remplace au chargement.
-try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'fini', 'modele']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = k === 'modele' && l[k] === 'glass' ? 'nuit' : l[k]; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent|glass-blur|boost|poli-alpha|poli-flou)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
+try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'fini', 'modele']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = l[k]; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent|glass-blur|boost|poli-alpha|poli-flou)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
 </script>
 <style>
 /* Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
@@ -4529,7 +4529,7 @@ if (!sb) {
   // L'accent des cartes dessinées (--ev) et l'encre posée dessus : claire sur carte sombre, foncée sur carte claire (Glass clair, Pixel).
   const accentCarte = id => {
     const { modele, theme } = screen.look, pixel = modele === 'pixel', classic = ['nuit', 'trait', 'masse'].includes(modele), claire = pixel || (classic || modele === 'glass') && theme !== 'dark';
-    if (id === 'blanc' && classic) return claire ? ['#d7261e', '#ffffff'] : ['#ff4b3a', '#141416']; // le rouge de la famille Classic
+    if (id === 'blanc' && classic) return claire ? ['#d7261e', '#ffffff'] : ['#ff4b3a', '#141416']; // le rouge de la famille Encre (dash/classic.js)
     if (id === 'blanc') return pixel ? ['#e2a22e', '#1a1a1a'] : ['#ffffff', '#0d0d0e']; // blanc sur gris clair ne se verrait pas : Pixel garde son ambre
     if (id === 'vert' && !claire) return ['#7be495', '#0d0d0e'];
     return [accentColor(id, !claire), claire ? '#ffffff' : '#0d0d0e'];
@@ -6729,11 +6729,10 @@ if (!sb) {
   const DISPO_ETUDIANT = { bonjour: [0, 0, 4, 3], compte: [4, 0, 4, 3], minuteur: [8, 0, 2, 3], heure: [10, 0, 2, 3], cahier: [0, 3, 4, 6], taches: [8, 3, 4, 3], cartes: [4, 3, 4, 3], vol: [4, 6, 4, 3], notes: [8, 6, 4, 3] };
   // « Prendre ce tableau » sur la page étudiante : style → fond et clair/sombre de la photo. Le choix attend dans localStorage pendant l'inscription.
   const TABLEAU_CLE = 'renzvi:tableau';
-  const TABLEAU_STYLES = { pixel: ['aube', 'light'], nuit: ['lagune', 'light'], glow: ['lavande', 'dark'], minimal: ['braise', 'dark'] };
+  const TABLEAU_STYLES = { pixel: ['aube', 'light'], glass: ['lagune', 'light'], glow: ['lavande', 'dark'], minimal: ['braise', 'dark'] };
   function tableauChoisi() {
     let modele;
     try { modele = /^etudiant:(\w+)$/.exec(localStorage.getItem(TABLEAU_CLE) ?? '')?.[1]; } catch {}
-    if (modele === 'glass') modele = 'nuit'; // choisi avant que Classic remplace Glass
     if (!Object.hasOwn(TABLEAU_STYLES, modele ?? '')) return undefined;
     const [fond, theme] = TABLEAU_STYLES[modele];
     return { tableau: 'etudiant', role: 'etudiant', buts: ['exams', 'focus', 'orga'], modele, fond, theme };
@@ -6893,7 +6892,6 @@ if (!sb) {
     // Avant le 24 déc. 2026, « vert » était la couleur de départ, enregistrée sans avoir été choisie : elle devient le blanc.
     if (!(saved.accentV !== 2 && saved.accent === 'vert') && (ACCENTS.some(a => a.id === saved.accent) || HEX.test(saved.accent))) screen.accent = saved.accent;
     screen.polices = cleanFonts(saved.polices);
-    if (saved.look?.modele === 'glass') saved.look = { ...saved.look, modele: 'nuit' }; // Classic a remplacé Glass
     screen.look = Object.fromEntries(Object.entries(LOOK).map(([k, list]) => [k, list.some(o => o[0] === saved.look?.[k]) || ['titre', 'texte'].includes(k) && savedFont(saved.look?.[k]) ? saved.look[k] : LOOK_DEFAULT[k]]));
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     screen.look.flou = whole(saved.look?.flou, FLOU_MAX) ? saved.look.flou : null;

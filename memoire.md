@@ -1445,12 +1445,12 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - **Vague** (`vague()`, `site/dash/funnel.js`, avec `mer.js`) : en bas, elle monte à chaque réponse et prend les couleurs du fond choisi. Basse à l'étape « Fond », immobile si la personne a demandé moins d'animations.
 - Marée de focus, carte étroite en Glass : le bouton « Commencer » passe en bas, il cachait le titre.
 
-## 28 décembre 2026 (midi) — Trois nouveaux styles de widgets : Classic, Trait fin, Pleine masse
+## 28 décembre 2026 (midi) — Trois nouveaux styles de widgets : Encre, Trait fin, Pleine masse
 
-- Choix de Damien sur canvas : Nuit (nommé « Classic »), Trait fin, Pleine masse, chacun en sombre et en clair selon le réglage de la personne. Identifiants : `nuit`, `trait`, `masse`.
+- Choix de Damien sur canvas : Nuit (nommé « Encre »), Trait fin, Pleine masse, chacun en sombre et en clair selon le réglage de la personne. Identifiants : `nuit`, `trait`, `masse`.
 - **Fichiers** : `site/dash/classic.js` (un seul moteur : chaque widget décrit son contenu dans `FICHES`, `poser` le place selon la taille) et `site/dash/classic.css` (couleurs en variables `--c-*`). `themes.js` appelle `folvaClassic` : ne jamais mettre l'un en ligne sans l'autre.
 - Accent par défaut de ces styles : rouge, `#ff4b3a` en sombre et `#d7261e` en clair. Agenda et Objectif gardent leur dessin, dans ces couleurs.
 - **Tests** : `tests/classic.check.cjs` (toutes les tailles, compte plein et vide, vue agrandie sur ordinateur et téléphone). Tout lancer d'un coup est long : `STYLE`, `THEME`, `ETAT`, `TAILLE`, `AGRANDI` le découpent.
 - `tests/personnalisation.check.cjs` échouait déjà sans ces styles (320 px, petite taille).
-- **Classic remplace Glass** (demande de Damien, 28 déc.) : Glass n'est plus proposé ; un compte enregistré en Glass s'ouvre en Classic et garde clair ou sombre (`site/dashboard.html`, deux endroits : avant l'affichage et au chargement du compte). Les dessins de Glass restent dans `themes.js`. L'accueil et la page étudiante montrent Classic ; photos : `maquette/classic/photos-accueil.cjs` et `maquette/page-etudiant/photos.cjs nuit`.
-- **La vidéo du haut de l'accueil** (`video/hero-lp-v4/film.cjs`) est refilmée en Classic le 28 déc. au soir (`sorties/accueil.mp4`, en local) ; sur le site, l'ancienne en Glass reste jusqu'à l'accord de Damien.
+- **Noms affichés, corrigé par Damien le 28 déc. au soir** : « Classic » est le style en verre (identifiant `glass`, ex-« Glass ») ; le style blanc et noir à touche rouge (identifiant `nuit`) s'appelle « Encre » (« Ink » en anglais), nom proposé par Claude. Identifiants inchangés : ils sont enregistrés dans les comptes. Pendant environ deux heures ce soir-là, `glass` s'ouvrait en `nuit` : un compte qui a modifié son tableau à ce moment-là est resté en Encre.
+- L'accueil, la page étudiante et la vidéo du haut montrent le style en verre, nommé Classic : la vidéo en ligne reste la bonne.
