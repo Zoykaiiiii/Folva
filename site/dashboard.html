@@ -6696,21 +6696,30 @@ if (!sb) {
   // Damien, 28 déc. 2026 (maquette/funnel-2) : chaque carte garde sa taille, le même écart partout et le bloc au milieu ;
   // on ajoute des cartes, on ne les étire jamais pour remplir la page. Places en [colonne, rangée, largeur, hauteur] sur 12 × 12.
   const ORDRE = ['bonjour', 'compte', 'taches', 'cahier', 'minuteur', 'notes', 'cartes', 'heure', 'vol'];
-  function rangerPage(types) {
-    const l = ORDRE.filter(t => types.includes(t)), n = l.length, d = {}, sans = l.filter(t => t !== 'cahier');
+  // Un rangement différent à chaque funnel, Bonjour toujours en haut à gauche (Damien, 28 déc. 2026).
+  const melanger = () => ['bonjour', ...ORDRE.slice(1).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1])];
+  function rangerPage(types, ordre = ORDRE) {
+    const l = ordre.filter(t => types.includes(t)), n = l.length, d = {}, sans = l.filter(t => t !== 'cahier');
     const poser = (ids, cols, w, c0, r0) => ids.forEach((t, i) => { d[t] = [c0 + i % cols * w, r0 + Math.floor(i / cols) * 4, w, 4]; });
-    if (n === 9) { // Cours sur deux étages, et une dernière rangée avec deux petites cartes
-      d.cahier = [0, 0, 4, 8];
-      poser(['bonjour', 'compte', 'taches', 'cartes'], 2, 4, 4, 0);
-      poser(['vol', 'notes'], 2, 4, 0, 8);
-      poser(['minuteur', 'heure'], 2, 2, 8, 8);
+    // Cours sur deux étages, dans une colonne au hasard (jamais la première si Bonjour est là), les autres autour.
+    const autour = (ids, cols, c0, r0) => {
+      const min = l[0] === 'bonjour' ? 1 : 0, col = min + ordre.indexOf('cahier') % (cols - min), libres = [...Array(cols).keys()].filter(c => c !== col);
+      ids.forEach((t, i) => { d[t] = [c0 + libres[i % libres.length] * 4, r0 + Math.floor(i / libres.length) * 4, 4, 4]; });
+      d.cahier = [c0 + col * 4, r0, 4, 8];
+    };
+    if (n === 9) { // une dernière rangée avec deux petites cartes
+      const petites = sans.filter(t => t === 'minuteur' || t === 'heure'), grandes = sans.filter(t => !petites.includes(t));
+      autour(grandes.slice(0, 4), 3, 0, 0);
+      poser(grandes.slice(4), 2, 4, 0, 8);
+      poser(petites, 2, 2, 8, 8);
     } else if (n === 8) poser(l, 4, 3, 0, 2);
+    else if (n === 7 && ordre.indexOf('taches') % 2) { poser(l.slice(0, 4), 4, 3, 0, 2); poser(l.slice(4), 3, 4, 0, 6); }
     else if (n === 7) { poser(l.slice(0, 3), 3, 4, 0, 2); poser(l.slice(3), 4, 3, 0, 6); }
     else if (n === 6) poser(l, 3, 4, 0, 2);
-    else if (n === 5 && sans.length === 4) { d.cahier = [0, 2, 4, 8]; poser(sans, 2, 4, 4, 2); }
+    else if (n === 5 && sans.length === 4) autour(sans, 3, 0, 2);
     else if (n === 5) { poser(l.slice(0, 3), 3, 4, 0, 2); poser(l.slice(3), 2, 4, 2, 6); }
     else if (n === 4) poser(l, 2, 4, 2, 2);
-    else if (n === 3 && sans.length === 2) { d.cahier = [2, 2, 4, 8]; poser(sans, 1, 4, 6, 2); }
+    else if (n === 3 && sans.length === 2) autour(sans, 2, 2, 2);
     else poser(l, 3, 4, 6 - 2 * n, 4);
     return d;
   }
@@ -6739,7 +6748,7 @@ if (!sb) {
   }
   const oublierTableau = () => { try { localStorage.removeItem(TABLEAU_CLE); } catch {} };
   const profilDe = rep => !rep.role || rep.role === 'etudiant' ? (rep.buts.includes('exams') ? 'exams' : 'orga') : rep.role === 'creatif' ? 'creatif' : 'pro';
-  const dispoDe = rep => rep.tableau ? DISPO_ETUDIANT : rangerPage(rep.widgets ?? CONSEIL[profilDe(rep)]);
+  const dispoDe = rep => rep.tableau ? DISPO_ETUDIANT : rangerPage(rep.widgets ?? CONSEIL[profilDe(rep)], rep.ordre);
   // Ce qu'un widget contient au départ : ce que la personne a déjà, sinon l'exam donné ou de quoi commencer. t : la langue choisie dans le funnel.
   function donneesDepart(type, rep, t, id = type) {
     const deja = stored[id], depart = DEPART[profilDe(rep)];
@@ -6814,6 +6823,7 @@ if (!sb) {
         bouton.disabled = false;
       } }),
       conseil: rep => CONSEIL[profilDe(rep)],
+      melanger,
       apercu: rep => Object.entries(dispoDe(rep)).map(([type, [c, r, w, h]]) => ({ type, c, r, w, h })),
       carte: (type, rep, t) => carteApercu(user, type, rep, t),
       // Le style se voit tout de suite sur les vraies cartes ; il n'est enregistré qu'à la fin.

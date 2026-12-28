@@ -51,11 +51,19 @@ const { start } = require('./demo.cjs');
   // Les 511 choix possibles : toujours bien rangés, avec exactement ce qui est coché.
   {
     const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'dashboard.html'), 'utf8');
-    const { rangerPage, ORDRE } = new Function(`${html.slice(html.indexOf('  const ORDRE = ['), html.indexOf('  const CONSEIL = {'))}; return { rangerPage, ORDRE };`)();
+    const { rangerPage, melanger, ORDRE } = new Function(`${html.slice(html.indexOf('  const ORDRE = ['), html.indexOf('  const CONSEIL = {'))}; return { rangerPage, melanger, ORDRE };`)();
     for (let m = 1; m < 512; m++) {
-      const choix = ORDRE.filter((_, i) => m >> i & 1), d = rangerPage(choix);
-      assert.deepEqual(Object.keys(d).sort(), [...choix].sort());
-      rangee(Object.fromEntries(Object.entries(d).map(([k, [c, r, w, h]]) => [k, { c, r, w, h }])));
+      const choix = ORDRE.filter((_, i) => m >> i & 1), vus = new Set();
+      for (let essai = 0; essai < 40; essai++) {
+        const ordre = melanger(), d = rangerPage(choix, ordre);
+        assert.deepEqual([...ordre].sort(), [...ORDRE].sort());
+        assert.deepEqual(d, rangerPage(choix, ordre), 'même ordre, même tableau');
+        assert.deepEqual(Object.keys(d).sort(), [...choix].sort());
+        rangee(Object.fromEntries(Object.entries(d).map(([k, [c, r, w, h]]) => [k, { c, r, w, h }])));
+        if (d.bonjour) for (const [c, r] of Object.values(d)) assert.ok(d.bonjour[0] <= c && d.bonjour[1] <= r, `Bonjour en haut à gauche : ${JSON.stringify(d)}`);
+        vus.add(JSON.stringify(Object.entries(d).sort()));
+      }
+      if (choix.length > 3) assert.ok(vus.size > 1, `plusieurs rangements : ${choix}`);
     }
   }
 
@@ -125,6 +133,8 @@ const { start } = require('./demo.cjs');
     assert.ok(ajouts.some(t => t.includes('Compte à rebours') && t.includes('Partiel de droit civil')), ajouts.join(' | '));
     assert.ok(ajouts.some(t => t.includes('Minuteur') && t.includes('me concentrer')), ajouts.join(' | '));
     assert.equal((await posees(page)).length, 7, 'l’écran final montre le tableau choisi');
+    const apercuFin = await page.locator('.fv-tableau').evaluate(t => { const L = t.offsetWidth + 14, H = t.offsetHeight + 14;
+      return Object.fromEntries([...t.querySelectorAll(':scope > .widget')].map(b => [b.dataset.widget, [b.offsetLeft / L, b.offsetTop / H, (b.offsetWidth + 14) / L, (b.offsetHeight + 14) / H].map(n => Math.round(n * 12))])); });
     await shot(page, '7-fin');
     await offresPuisGratuit(page);
     await page.waitForSelector('.funnel', { state: 'detached' });
@@ -144,8 +154,8 @@ const { start } = require('./demo.cjs');
     assert.equal(ecran.wallpaper, 'noir');
     const places = ecran.vues.places.pages.study;
     assert.equal(places.g, 2);
-    assert.deepEqual(places.d.cahier, { p: 0, c: 0, r: 6, w: 3, h: 4 }, 'sept cartes : trois puis quatre');
-    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 2, w: 4, h: 4 });
+    assert.deepEqual([places.d.bonjour.c, places.d.bonjour.r], [0, 2], 'Bonjour en haut à gauche');
+    assert.deepEqual(Object.fromEntries(Object.entries(places.d).map(([id, q]) => [id.split(':')[0], [q.c, q.r, q.w, q.h]])), apercuFin, 'le vrai tableau est rangé comme l’aperçu');
     rangee(places.d);
     assert.deepEqual((db.taches ?? db.rows?.taches).items.map(x => x.text), ['Importer un cours', 'Créer mes cartes', '25 min de focus']);
     await shot(page, '8-tableau');
@@ -229,7 +239,10 @@ const { start } = require('./demo.cjs');
     const page = await open(`pc${viewport.width}`, viewport), nom = `${viewport.width}`;
     const cartes = () => posees(page);
     const tient = async etape => {
-      await page.waitForTimeout(600);
+      await page.waitForFunction(() => { // l'arrivée des cartes est finie et elles sont dessinées
+        const v = document.querySelector('.fn-vue');
+        return !v.getAnimations({ subtree: true }).some(x => x.effect.getTiming().iterations !== Infinity && x.playState === 'running') && [...v.querySelectorAll('.fv-tableau > .widget')].every(c => c.querySelector('.t-face')?.childElementCount);
+      }, null, { timeout: 8000 });
       assert.deepEqual(await page.evaluate(() => {
         const f = document.querySelector('.funnel'), v = document.querySelector('.fn-vue').getBoundingClientRect(), bouton = document.querySelector('.fn-btn').getBoundingClientRect();
         const pb = [...document.querySelectorAll('.fv-tableau > .widget')].filter(c => { const r = c.getBoundingClientRect(); return r.left < v.left || r.right > v.right || r.top < v.top || r.bottom > v.bottom || !c.querySelector('.t-face')?.childElementCount; }).map(c => c.dataset.widget);

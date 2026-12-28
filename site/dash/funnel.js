@@ -104,7 +104,9 @@
     const vider = garder => { for (const [type, c] of cartes) if (!garder?.(type)) { c.retirer(); cartes.delete(type); } };
     return { vider, dessiner(rep, src) {
       grille = apercu(rep);
-      const places = c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight];
+      // Là où chaque carte se voit en ce moment, même en plein mouvement : un deuxième clic repart de là, sans saut.
+      const t0 = tableau.getBoundingClientRect(), k0 = t0.width / tableau.offsetWidth || 1;
+      const avant = new Map([...cartes].map(([type, { box: b }]) => { const q = b.getBoundingClientRect(); return [type, [(q.left - t0.left) / k0, (q.top - t0.top) / k0, q.width / k0, q.height / k0]]; }));
       box.style.backgroundImage = src ? `url("${src}")` : '';
       vide.hidden = !!grille.length;
       taille();
@@ -112,26 +114,38 @@
       const cle = type => JSON.stringify([langue.t('Continuer'), type === 'compte' ? rep.examen : ['taches', 'notes'].includes(type) && [rep.role, rep.buts.includes('exams')]]);
       vider(type => grille.some(q => q.type === type) && cartes.get(type).cle === cle(type));
       for (const { type, c, r, w, h } of grille) {
-        const deja = cartes.get(type), n = deja ?? { ...carte(type, rep, langue.t), cle: cle(type) }, avant = deja && places(n.box);
+        const deja = cartes.get(type), n = deja ?? { ...carte(type, rep, langue.t), cle: cle(type) };
         const part = x => `calc((100% + ${ECART}px) * ${x} / 12`;
         n.box.style.cssText = `left:${part(c)});top:${part(r)});width:${part(w)} - ${ECART}px);height:${part(h)} - ${ECART}px)`;
-        if (!deja) { cartes.set(type, n); tableau.append(n.box); }
+        if (!deja) { avant.delete(type); cartes.set(type, n); tableau.append(n.box); }
         n.dessiner();
-        if (calme()) continue;
-        if (!deja) { n.box.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0)'] }, { duration: 500, easing: 'steps(9)' }); continue; }
-        const [x, y, l, m] = avant, [x1, y1, l1, m1] = places(n.box);
-        if (l && l1 && (x !== x1 || y !== y1 || l !== l1 || m !== m1)) n.box.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${x - x1}px,${y - y1}px) scale(${l / l1},${m / m1})`, 'none'] }, { duration: 500, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      }
+      if (calme()) return;
+      // Tout est dessiné : on mesure, puis on anime d'un coup (transform et opacity seulement, sans travail à chaque image).
+      const vers = grille.map(({ type }) => { const b = cartes.get(type).box; return [type, b, b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]; });
+      for (const n of cartes.values()) n.elan?.cancel();
+      let rang = 0;
+      for (const [type, b, x1, y1, l1, m1] of vers) {
+        const n = cartes.get(type), de = avant.get(type);
+        if (!de) { // l'opacité va au bout même si la carte est déplacée en route
+          const o = { duration: 520, delay: 60 + 45 * rang++, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' };
+          b.animate({ opacity: [0, 1] }, o);
+          n.elan = b.animate({ transform: ['translateY(18px) scale(.94)', 'none'] }, o);
+          continue;
+        }
+        const [x, y, l, m] = de;
+        if (l && l1 && Math.abs(x - x1) + Math.abs(y - y1) + Math.abs(l - l1) + Math.abs(m - m1) > 1) n.elan = b.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${x - x1}px,${y - y1}px) scale(${l / l1},${m / m1})`, 'none'] }, { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     } };
   }
 
   // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
   // apercu(réponses) → [{ type, c, r, w, h }] et carte(type, réponses, t) : le tableau en direct, sans rien enregistrer. style(réponses) : met le thème choisi.
-  // conseil(réponses) → les widgets que « Passer, choisis pour moi » coche.
+  // conseil(réponses) → les widgets que « Passer, choisis pour moi » coche ; melanger() → un nouvel ordre des cartes, gardé jusqu'à la fin.
   // offres() → les réglages de folvaOffres ; un compte déjà abonné y voit son offre au lieu des trois.
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, carte: vraieCarte, style, conseil, offres, preparer, fini }) => {
-    const rep = { role: null, buts: [], examen: null, widgets: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ...choisi };
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, carte: vraieCarte, style, conseil, melanger, offres, preparer, fini }) => {
+    const rep = { role: null, buts: [], examen: null, widgets: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ordre: melanger?.(), ...choisi };
     let photo = null, photoNote = '', saisie = null, pret = null; // saisie : l'exam en cours de frappe ; pret : le tableau rangé, une seule fois
     let repris = null;
     try { repris = JSON.parse(sessionStorage.getItem(REPRISE)); sessionStorage.removeItem(REPRISE); } catch {}
@@ -365,7 +379,7 @@
         }
         maj();
         v.append(placeVue(), g);
-        bas.append(go, bouton('fn-lien', 'Passer, choisis pour moi', () => { rep.widgets = conseil(rep); maj(); majVue(); }));
+        bas.append(go, bouton('fn-lien', 'Passer, choisis pour moi', () => { rep.widgets = conseil(rep); rep.ordre = melanger?.(); maj(); majVue(); }));
       }
       else if (etape === 'source') {
         v.append(haut(sur, k), titre(k === sur - 1 ? 'Dernière question' : `Question ${num}`, 'Comment tu as connu Folva ?'));

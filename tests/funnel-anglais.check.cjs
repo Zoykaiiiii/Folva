@@ -140,7 +140,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
     // La page se recharge en anglais et reprend à la même question, avec les vraies cartes traduites.
     await Promise.all([page.waitForNavigation(), clic(page, 'English')]);
     await page.waitForSelector('.funnel h1');
-    assert.match(await page.locator('.fv-tableau').textContent(), /Import your first class/);
+    await page.locator('.fv-tableau').getByText('Import your first class').first().waitFor(); // la carte Cours se dessine après sa lecture
     assert.equal(await page.getByLabel('Exam name').inputValue(), 'Droit');
     assert.equal(await titre(page), 'When’s your next exam?');
     assert.ok(await page.getByRole('button', { name: 'English' }).evaluate(b => b === document.activeElement));
