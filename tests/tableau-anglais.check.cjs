@@ -51,7 +51,7 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
   try {
     // Chaque widget, fermé dans les quatre styles, puis ouvert, ses boutons visibles essayés un à un.
     for (const [lot, ids] of Object.entries(LOTS)) if (fait(lot)) {
-      for (const [modele, vide] of [['pixel', false], ['glow', true], ['glass', false]]) {
+      for (const [modele, vide] of [['pixel', false], ['glow', true], ['glass', false], ['trait', false], ['masse', true]]) {
         const t = await ouvrir(`en${lot}${modele}`, ids, { modele, vide });
         assert.deepEqual(t.oublis(), [], `lot ${lot}, ${modele} : aucun français`);
         if (SHOTS) await t.page.waitForTimeout(2500); // la vague de pixels est passée

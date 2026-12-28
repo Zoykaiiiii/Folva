@@ -4,7 +4,7 @@
 // ses vrais réglages restent dans la vue agrandie. La face lit l'état réel du widget (son DOM ou son journal), sans le dupliquer.
 // Tout le dessin vient de ce fichier : aucun texte de l'utilisateur ne passe par innerHTML (textContent seulement).
 (() => {
-  const THEMES = ['pixel', 'glow', 'minimal', 'glass'];
+  const THEMES = ['pixel', 'glow', 'minimal', 'glass', 'nuit', 'trait', 'masse']; // les trois derniers : dash/classic.js
   const theme = () => document.documentElement.dataset.modele;
   // Glass dessine comme la V1 de Minimal Dark (« minimal »), puis vitrer() passe les gris en verre : blanc translucide en sombre, encre en clair.
   // Minimal Dark dessine sa V2, façon EV Drive (« ev ») ; un widget sans dessin V2 reprend la V1.
@@ -875,6 +875,7 @@
       const date = now.toLocaleDateString(folvaLocale, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase();
       germe = 7;
       const [w, h] = place;
+      if (folvaClassic.est()) return node.replaceChildren(...folvaClassic.bonjour({ nom: document.getElementById('title-bonjour')?.textContent.replace(/\.$/, '') ?? '', date: enTitre(date), heure: now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' }), taches: taches && `${taches} tâche${taches > 1 ? 's' : ''}`, p: (now.getHours() + now.getMinutes() / 60) / 24 }, w, h));
       if (theme() === 'glow') {
         // Glow : le soleil suit l'heure sur un arc (6 h à gauche, 22 h à droite).
         const t = Math.max(0, Math.min(1, (now.getHours() + now.getMinutes() / 60 - 6) / 16)), u = 1 - t;
@@ -1548,7 +1549,7 @@
           const ancien = base[nom] ?? (nom === 'ev' ? base.minimal : undefined);
           return ancien && !neuf.etat ? ancien(base.etat(), w, h) : [ttl(ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent ?? '')];
         };
-        return { ...base, etat: base.etat ?? (() => null), clic: neuf.clic ?? base.clic ?? (() => ctx.open?.()), minimal: mettre('minimal', 'verre', 'pv'), ev: mettre('ev', 'ev', 'pm'), pixel: mettre('pixel', 'pixel', 'pp'), glow: mettre('glow', 'glow', 'pg') };
+        return { ...base, riche: neuf.etat ?? base.etat, etat: base.etat ?? (() => null), clic: neuf.clic ?? base.clic ?? (() => ctx.open?.()), minimal: mettre('minimal', 'verre', 'pv'), ev: mettre('ev', 'ev', 'pm'), pixel: mettre('pixel', 'pixel', 'pp'), glow: mettre('glow', 'glow', 'pg') };
       };
     }
   }
@@ -1646,7 +1647,7 @@
     let dessin;
     const preparer = () => {
       const t = theme(), d = dessinDe(t);
-      dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
+      dessin = folvaClassic.est() ? (s, w, h) => folvaClassic.dessiner(type, def, ctx, s, w, h, ICO_SON) : def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
       node.hidden = !THEMES.includes(t) || !dessin;
       if (node.hidden) { node.replaceChildren(); return false; }
@@ -1678,5 +1679,5 @@
   };
   // Changer de thème redessine toutes les faces.
   new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme', 'data-accent'] });
-  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['glass', 'Glass']];
+  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['glass', 'Glass'], ['nuit', 'Classic'], ['trait', 'Trait fin'], ['masse', 'Pleine masse']];
 })();

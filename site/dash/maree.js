@@ -13,6 +13,8 @@
     glow: teintes('#160b48 #2a1690 #4527d6 #3f6bff #35b6ff #8be9ff #e6fdff', '#0a0524 #140a44 #26127e #4a1fb8 #8a35e0 #d055ee #ff9be8', '#081238', '#ffffff', '#ffffff', '#ffd45e'),
     pixel: teintes('#8a8a86 #969692 #a4a4a0 #b2b2ae #c1c1bd #cfcfcb #e2a22e', '#6e6e6a #7a7a76 #868682 #93938f #a2a29e #b0b0ac #e2a22e', '#e8e8e5', '#1a1a1a', '#1a1a1a', '#e2a22e', -2.6, 5),
   };
+  // Famille Classic : la même eau grise, sur papier noir ou blanc, le poisson en rouge.
+  const CLASSIC = [['#141416', '#f5f5f2', '#ff4b3a'], ['#ffffff', '#111111', '#d7261e']].map(([ciel, haut, vif]) => teintes('#0a0a0b #17171a #28282c #404046 #74747c #b9b9c0 #ffffff', '#050506 #0a0a0b #121214 #1e1e21 #303035 #4a4a51 #8a8a93', ciel, haut, '#ffffff', vif));
   const modele = () => document.documentElement.dataset.modele, theme = () => `${modele()} ${document.documentElement.dataset.theme}`;
   const hasard = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const borne = v => Math.min(1, Math.max(0, v));
@@ -39,7 +41,7 @@
   // Le dessin seul. Rend image(secondes, secondes depuis l'image d'avant, avancée de 0 à 1, texte ou null).
   // clair : le ciel reste transparent, la matière de la carte se voit derrière.
   function peintre(cv, l, h, clair) {
-    const g = cv.getContext('2d'), T = PALETTES[modele()] ?? PALETTES.glass;
+    const g = cv.getContext('2d'), T = PALETTES[modele()] ?? (window.folvaClassic?.est() ? CLASSIC[document.documentElement.dataset.theme === 'dark' ? 0 : 1] : PALETTES.glass);
     // Une petite carte a des cases plus petites : la taille suit aussi la hauteur, pour que l'heure y tienne toujours.
     const etroit = l < 700, s = Math.max(3, Math.min(Math.max(9, Math.round(l / 128)), Math.round(h / 32))), X = Math.ceil(l / s), Y = Math.ceil(h / s), N = X * Y, petit = Y < 45, ampleur = Math.min(1, Y / 64);
     // Hors de l'eau, l'heure est posée sur la carte : elle prend l'encre du thème, claire en sombre.

@@ -1444,3 +1444,11 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - **Aperçu** (`vue()`, `site/dash/funnel.js`) : dessiné à la taille d'un vrai tableau sur ordinateur, puis cadré sur les cartes posées ; il montre donc le même tableau qu'à la sortie.
 - **Vague** (`vague()`, `site/dash/funnel.js`, avec `mer.js`) : en bas, elle monte à chaque réponse et prend les couleurs du fond choisi. Basse à l'étape « Fond », immobile si la personne a demandé moins d'animations.
 - Marée de focus, carte étroite en Glass : le bouton « Commencer » passe en bas, il cachait le titre.
+
+## 28 décembre 2026 (midi) — Trois nouveaux styles de widgets : Classic, Trait fin, Pleine masse
+
+- Choix de Damien sur canvas : Nuit (nommé « Classic »), Trait fin, Pleine masse, chacun en sombre et en clair selon le réglage de la personne. Identifiants : `nuit`, `trait`, `masse`.
+- **Fichiers** : `site/dash/classic.js` (un seul moteur : chaque widget décrit son contenu dans `FICHES`, `poser` le place selon la taille) et `site/dash/classic.css` (couleurs en variables `--c-*`). `themes.js` appelle `folvaClassic` : ne jamais mettre l'un en ligne sans l'autre.
+- Accent par défaut de ces styles : rouge, `#ff4b3a` en sombre et `#d7261e` en clair. Agenda et Objectif gardent leur dessin, dans ces couleurs.
+- **Tests** : `tests/classic.check.cjs` (toutes les tailles, compte plein et vide, vue agrandie sur ordinateur et téléphone). Tout lancer d'un coup est long : `STYLE`, `THEME`, `ETAT`, `TAILLE`, `AGRANDI` le découpent.
+- `tests/personnalisation.check.cjs` échouait déjà sans ces styles (320 px, petite taille).

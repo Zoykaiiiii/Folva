@@ -1,0 +1,108 @@
+/* Famille Classic (dash/classic.js) : Classic, Trait fin et Pleine masse, en sombre et en clair (canvas du 28 déc. 2026).
+   La forme des cartes vient des règles communes de themes.css ; ici, seulement les couleurs, les coins et les pièces du dessin.
+   --c-p papier, --c-k encre, --c-g gris du texte, --c-l trait éteint, --c-f fond éteint, --c-r l'accent (rouge, ou la couleur choisie). */
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) {
+  --cl:"Helvetica Neue",Inter,Helvetica,Arial,sans-serif;
+  --c-p:#fff; --c-k:#111; --c-g:#666; --c-l:#c4c4c4; --c-f:#e7e7e7; --c-r:var(--ev); --sur-r:var(--sur-ev);
+}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]):not([data-texte=systeme]) {--cl:var(--sans)}
+:root[data-theme=dark]:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) {--c-p:#141416; --c-k:#f5f5f2; --c-g:#a0a0a0; --c-l:#4d4d50; --c-f:#2b2b2e}
+.fini-carte:is([data-apercu-modele=nuit],[data-apercu-modele=trait],[data-apercu-modele=masse]) {--ink:#f5f5f2; background:#141416; border:0; border-radius:8px; color:#f5f5f2; font-family:"Helvetica Neue",Inter,Helvetica,Arial,sans-serif}
+.fini-carte:is([data-apercu-modele=nuit],[data-apercu-modele=trait],[data-apercu-modele=masse]) strong {color:inherit; font-family:inherit; font-weight:700; letter-spacing:-.04em}
+.fini-carte[data-apercu-modele=nuit] {box-shadow:inset 0 -3px #ff4b3a}
+.fini-carte[data-apercu-modele=trait] strong {font-weight:200}
+.fini-carte[data-apercu-modele=masse] {background:linear-gradient(90deg,#f5f5f2 82%,#141416 0); color:#141416}
+
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .board :is(#bonjour-banner.widget,.widget.widget:where(:not(.etude-sheet,.cahier-open,[data-widget=etude]))),
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(.hello,.stage .widget.widget,.widget.widget:where(:not(.etude-sheet,.cahier-open,[data-widget=etude]))) {
+  color-scheme:light;
+  --ink:var(--c-k); --slate:var(--c-g); --rule:var(--c-f); --edge:var(--c-l); --field:color-mix(in srgb,var(--c-k) 6%,var(--c-p)); --tint:color-mix(in srgb,var(--c-k) 6%,var(--c-p)); --press:color-mix(in srgb,var(--c-k) 13%,var(--c-p)); --field-hover:color-mix(in srgb,var(--c-k) 10%,var(--c-p));
+  --paper:var(--c-p); --ground:var(--c-p); --glass-solid:var(--c-p); --accent:var(--ev); --on-accent:var(--sur-ev);
+  background:var(--c-p); border:0; color:var(--c-k); font-family:var(--cl);
+}
+:root[data-theme=dark]:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(.hello,#bonjour-banner.widget,.widget.widget:where(:not(.etude-sheet,.cahier-open,[data-widget=etude]))) {color-scheme:dark}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .board :is(#bonjour-banner.widget,.widget.widget:not(.zoomed,.etude-sheet,.cahier-open,[data-widget=etude])) {border-radius:12px; box-shadow:0 1px 2px rgb(0 0 0/.16),0 14px 28px -16px rgb(0 0 0/.45)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(.hello,.stage .widget.widget) {border-radius:12px}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item {background:var(--c-p); color:var(--c-k); border-radius:12px; box-shadow:inset 0 0 0 1px var(--c-f)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px var(--c-k)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item :is(.w-ic,.desc) {color:var(--c-g)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .t-face {color:var(--c-k)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .integ-pill {background:color-mix(in srgb,var(--c-k) 9%,var(--c-p)); color:var(--c-k)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .integ-pill.integ-off {background:var(--c-k); color:var(--c-p)}
+
+/* Les pièces du dessin. */
+.c-carte {background:var(--c-p); color:var(--c-k); font-family:var(--cl); font-variant-numeric:tabular-nums; overflow:hidden; border-radius:inherit}
+.c-carte.c-inverse {background:var(--c-k)}
+.c-carte svg text {font-family:var(--cl)}
+.c-carte > svg {position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.c-carte div {position:absolute; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.c-carte .c-l {display:-webkit-box; -webkit-box-orient:vertical; white-space:pre-line; overflow-wrap:anywhere}
+.c-carte .c-gros {text-overflow:clip}
+.c-carte .c-gros small {margin-left:.28em; font-weight:500; letter-spacing:-.01em}
+:root[data-modele=trait] .c-carte .c-gros small {font-weight:300}
+.c-carte .c-aplat {background:var(--c-k); white-space:normal}
+.c-carte .c-aplat div {color:var(--c-p) !important}
+.c-carte .c-go {position:absolute; height:44px; padding:0 10px; border:0; border-radius:8px; background:var(--c-k); color:var(--c-p); font:700 14px var(--cl); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer}
+.c-carte .c-go:hover {opacity:.88}
+.c-carte .c-go:disabled {opacity:.45; cursor:default}
+:root[data-modele=trait] .c-carte .c-go {border-radius:22px; background:none; box-shadow:inset 0 0 0 1px var(--c-k); color:var(--c-k); font-weight:500}
+.c-carte .c-aplat ~ .c-go {background:var(--c-r); color:var(--sur-r)}
+.c-carte .c-rang {position:absolute; display:flex; align-items:center; gap:11px; padding:0; border:0; background:none; color:inherit; font:400 15px var(--cl); text-align:left; white-space:nowrap}
+.c-carte .c-rang i {flex:none; width:16px; height:16px; box-shadow:inset 0 0 0 1.6px var(--c-k)}
+.c-carte .c-rang span {min-width:0; overflow:hidden; text-overflow:ellipsis}
+.c-carte .c-rang small {flex:none; margin-left:auto; font-size:13px; color:var(--c-g)}
+.c-carte button.c-rang {cursor:pointer}
+.c-carte button.c-rang:hover i {background:var(--c-l)}
+.c-carte .c-ok {color:var(--c-g); text-decoration:line-through}
+.c-carte .c-ok i {background:var(--c-k)}
+.c-carte .c-nue i {box-shadow:none; background:var(--c-r); width:6px; height:6px; margin:0 5px; border-radius:3px}
+:root[data-modele=trait] .c-carte .c-rang {font-weight:300}
+:root[data-modele=trait] .c-carte .c-rang i {border-radius:8px; box-shadow:inset 0 0 0 1.2px var(--c-k)}
+:root[data-modele=masse] .c-carte .c-rang {box-sizing:border-box; padding:0 12px; background:var(--c-f); font-weight:700}
+:root[data-modele=masse] .c-carte button.c-rang:hover {background:var(--c-l)}
+:root[data-modele=masse] .c-carte .c-rang i {width:12px; height:12px; box-shadow:none; background:var(--c-p)}
+:root[data-modele=masse] .c-carte .c-ok {background:var(--c-k); color:var(--c-p); text-decoration:none}
+:root[data-modele=masse] .c-carte .c-nue i {background:var(--c-r); margin:0; border-radius:0}
+.c-carte .c-tuile {position:absolute; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:4px; border:1.5px solid var(--c-k); border-bottom-width:5px; border-radius:8px; background:none; color:var(--c-k); font:400 12px var(--cl); text-decoration:none; overflow:hidden; cursor:pointer}
+.c-carte .c-tuile span {max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.c-carte .c-tuile svg {flex:none; width:22px; height:22px}
+.c-carte .c-tuile b {font-weight:700; line-height:1.1}
+.c-carte .c-tuile[aria-pressed=false] {border-color:var(--c-l); border-bottom-width:1.5px; color:var(--c-g)}
+.c-carte .c-tuile[aria-pressed=true] {background:var(--c-k); color:var(--c-p)}
+:root[data-modele=trait] .c-carte .c-tuile {border-width:1px; border-radius:22px}
+:root[data-modele=trait] .c-carte .c-tuile b {font-weight:200}
+:root[data-modele=trait] .c-carte .c-tuile[aria-pressed=true] {background:none; border-color:var(--c-r); color:var(--c-k)}
+:root[data-modele=masse] .c-carte .c-tuile {border:0; border-radius:0; background:var(--c-k); color:var(--c-p); font-weight:700}
+:root[data-modele=masse] .c-carte .c-tuile:not([href]):not([aria-pressed]),:root[data-modele=masse] .c-carte .c-tuile[aria-pressed=false] {background:var(--c-f); color:var(--c-k)}
+.c-carte :is(.c-go,.c-rang,.c-tuile):focus-visible {outline:2px solid var(--c-r); outline-offset:-3px}
+.c-carte .c-image {position:absolute; object-fit:cover; box-sizing:border-box; border-radius:4px; pointer-events:none}
+:root[data-modele=masse] .c-carte .c-image {border-radius:0}
+.c-carte :is(.q-feuille,.q-colo) {box-shadow:inset 0 0 0 1px var(--c-l)}
+.c-carte .q-colo {background:var(--c-p)}
+.c-carte .q-colo .libre {fill:var(--c-p); stroke:var(--c-k)}
+.c-carte .q-colo .fond {fill:var(--c-p); stroke:none}
+.c-souffle {animation:c-souffle 10s ease-in-out infinite}
+@keyframes c-souffle {0%,100% {transform:scale(.72)} 42% {transform:scale(1)}}
+@media (prefers-reduced-motion:reduce) {.c-souffle {animation:none}}
+
+/* Pleine masse : une carte tout en encre, ou tout en couleur. */
+:root[data-modele=masse] .c-carte.c-inverse {--c-p:var(--k-inv); --c-k:var(--p-inv); --c-f:var(--f-inv); --c-l:var(--f-inv); --c-g:var(--g-inv); background:var(--c-p)}
+:root[data-modele=masse] {--k-inv:#111; --p-inv:#fff; --f-inv:#333; --g-inv:#a0a0a0}
+:root[data-modele=masse][data-theme=dark] {--k-inv:#f5f5f2; --p-inv:#141416; --f-inv:#d8d8d4; --g-inv:#666}
+.c-carte.c-rouge {--c-p:var(--c-r); --c-k:var(--sur-r); --c-g:var(--sur-r); background:var(--c-r)}
+.c-carte.c-rouge .c-go {background:var(--sur-r); color:var(--c-r)}
+
+/* Agenda et Objectif gardent leur dessin, dans nos couleurs. */
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .t-agenda {--ta:var(--c-r); --ta-sl:var(--c-g); --ta-col:color-mix(in srgb,var(--c-k) 6%,var(--c-p)); --ta-chip:var(--c-p); --ta-arc:var(--c-l); --ta-soleil:var(--c-r); --ta-lune:var(--c-k); --ta-r:6px; font-family:var(--cl)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .ta-d {--k:currentColor}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .widget[data-widget=objectif] {
+  --o-doux:var(--c-g); --o-police:var(--cl); --o-on0:var(--c-r); --o-on1:color-mix(in srgb,var(--c-r) 70%,#000); --o-on2:color-mix(in srgb,var(--c-r) 55%,#fff);
+  --o-of0:var(--c-l); --o-of1:var(--c-g); --o-of2:var(--c-f); --o-re0:var(--c-g); --o-re1:var(--c-k); --o-re2:var(--c-l); --o-jour:var(--c-f); --o-lit:var(--c-k); --o-peu:var(--c-g); --o-auj:var(--c-r); --o-fixe:var(--c-g);
+  --o-plus:var(--c-k); --o-plus-encre:var(--c-p); --o-second:color-mix(in srgb,var(--c-k) 10%,var(--c-p)); --o-champ:color-mix(in srgb,var(--c-k) 7%,var(--c-p)); --o-rayon:8px; --o-rayon-champ:8px;
+}
+
+/* Marée de focus en grand : la même eau grise, sur le papier du thème. */
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(#flight,.flight-view) {background-color:var(--c-p)}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(#flight-clock,.maree-fin,.maree-vive strong,#flight .flight-end,#flight .flight-end p) {color:var(--c-k)}
+/* La barre de gauche est posée sur l'image de fond : elle reste claire, comme en Glass. */
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]):not([data-theme=dark]) :is(.topbar,.bar-mode) {color-scheme:dark; --ink:#f2f2f0; --slate:#a3a4a8; --paper:#2a2a2d; --tint:rgba(255,255,255,.07); --press:rgba(255,255,255,.12); --edge:rgba(255,255,255,.16); --field:rgba(255,255,255,.06); --field-hover:rgba(255,255,255,.12)}

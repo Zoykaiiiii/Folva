@@ -1040,6 +1040,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <link rel="stylesheet" href="dash/illustratif.css">
 <link rel="stylesheet" href="dash/themes.css">
 <link rel="stylesheet" href="dash/objectif.css">
+<link rel="stylesheet" href="dash/classic.css">
 <link rel="stylesheet" href="dash/funnel.css">
 <link rel="stylesheet" href="dash/motion.css">
 <link rel="stylesheet" href="/cookies.css">
@@ -1371,6 +1372,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/minuteur.js"></script>
 <script src="dash/agenda-ciel.js"></script>
 <script src="dash/maree.js"></script>
+<script src="dash/classic.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/objectif.js"></script>
 <script src="dash/mer.js"></script>
@@ -4526,7 +4528,8 @@ if (!sb) {
   };
   // L'accent des cartes dessinées (--ev) et l'encre posée dessus : claire sur carte sombre, foncée sur carte claire (Glass clair, Pixel).
   const accentCarte = id => {
-    const { modele, theme } = screen.look, pixel = modele === 'pixel', claire = pixel || modele === 'glass' && theme !== 'dark';
+    const { modele, theme } = screen.look, pixel = modele === 'pixel', classic = ['nuit', 'trait', 'masse'].includes(modele), claire = pixel || (classic || modele === 'glass') && theme !== 'dark';
+    if (id === 'blanc' && classic) return claire ? ['#d7261e', '#ffffff'] : ['#ff4b3a', '#141416']; // le rouge de la famille Classic
     if (id === 'blanc') return pixel ? ['#e2a22e', '#1a1a1a'] : ['#ffffff', '#0d0d0e']; // blanc sur gris clair ne se verrait pas : Pixel garde son ambre
     if (id === 'vert' && !claire) return ['#7be495', '#0d0d0e'];
     return [accentColor(id, !claire), claire ? '#ffffff' : '#0d0d0e'];
@@ -4550,11 +4553,11 @@ if (!sb) {
     const [ev, surEv] = accentCarte(accent);
     root.style.setProperty('--ev', ev);
     root.style.setProperty('--sur-ev', surEv);
-    $('accent-name').textContent = (preset ? preset.id === 'blanc' && screen.look.modele === 'pixel' ? 'Ambre' : preset.name : `Perso ${accent}`) + (pageNow()?.accent ? ` (mode ${pageNow().name})` : '');
+    $('accent-name').textContent = (preset ? preset.id === 'blanc' && screen.look.modele === 'pixel' ? 'Ambre' : preset.id === 'blanc' && window.folvaClassic?.est() ? 'Rouge vif' : preset.name : `Perso ${accent}`) + (pageNow()?.accent ? ` (mode ${pageNow().name})` : '');
     for (const b of $('swatches').querySelectorAll('.swatch')) {
       b.setAttribute('aria-pressed', preset ? b.dataset.accent === preset.id : b.classList.contains('swatch-pick'));
       b.style.setProperty('--c', pastille(b.dataset.accent ?? accent));
-      if (b.dataset.accent === 'blanc') b.ariaLabel = screen.look.modele === 'pixel' ? 'Ambre' : 'Blanc';
+      if (b.dataset.accent === 'blanc') b.ariaLabel = screen.look.modele === 'pixel' ? 'Ambre' : window.folvaClassic?.est() ? 'Rouge vif' : 'Blanc';
     }
     if (!preset) $('accent-pick').value = accent;
     rememberLook();
@@ -5447,7 +5450,7 @@ if (!sb) {
   }
   // Widgets dessinés (labo) : Bonjour quitte le haut du tableau et devient une carte de la grille, comme sur le canvas.
   // Thèmes où Bonjour devient une carte de la grille.
-  const BONJOUR_CARTE = ['pixel', 'glow', 'minimal', 'glass'];
+  const BONJOUR_CARTE = ['pixel', 'glow', 'minimal', 'glass', 'nuit', 'trait', 'masse'];
   const bonjourCarte = () => screen.bonjour && vue.key?.startsWith('pages:') && BONJOUR_CARTE.includes(document.documentElement.dataset.modele)
     && $('bonjour-banner').parentNode === $('board');
   function placeBonjour() {

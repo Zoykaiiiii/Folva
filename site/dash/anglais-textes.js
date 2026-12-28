@@ -2,6 +2,21 @@
 folvaAnglais({
   // Textes entiers. Sans la bonne casse, l'anglais suit celle du texte affiché.
   exacts: {
+    // Famille Classic (28 déc. 2026).
+    'Trait fin': 'Fine line',
+    'Pleine masse': 'Solid',
+    'Rouge vif': 'Bright red',
+    'dernier score': 'last score',
+    'à suivre': 'to track',
+    'Une idée ?': 'Got an idea?',
+    'Créer': 'Create',
+    'Teste-toi sur tes cours': 'Test yourself on your classes',
+    'Créer un quiz': 'Create a quiz',
+    'Dessine tes idées': 'Draw your ideas',
+    'Dire': 'Say it',
+    'Parle, ton texte s’écrit tout seul': 'Speak, your text writes itself',
+    'pièces en place': 'pieces in place',
+    'Tirer une recette au sort': 'Pick a random recipe',
     // Espace Cours refait (27 déc. 2026) : matières, chapitres, pages, fiche, photos.
     'Tu choisis le chapitre juste après.': 'You’ll pick the chapter right after.',
     'Annulé. Rien n’a été enregistré.': 'Canceled. Nothing was saved.',
@@ -2652,6 +2667,7 @@ folvaAnglais({
   },
   // Textes avec un nom ou un nombre : {0} est repris (et traduit s'il est connu), {0s} ajoute un s si {0} n'est pas 1.
   modeles: {
+    'sur {0} min': 'of {0} min',
     // Espace Cours refait (27 déc. 2026).
     'Retirer la page {0}': 'Remove page {0}',
     'Page {0}': 'Page {0}',

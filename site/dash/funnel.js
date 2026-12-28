@@ -55,6 +55,9 @@
     glow: ['#2a2a30', 'background:radial-gradient(circle at 30% 20%,#6d5cff,#2b1f7a)', '#fff'],
     minimal: ['#3a4250', 'background:linear-gradient(180deg,#1c1d20,#141517)', '#fff'],
     glass: ['linear-gradient(160deg,#7aa0c8,#2f4a6a)', 'background:rgb(255 255 255/.4);box-shadow:inset 0 0 0 1px rgb(255 255 255/.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)', '#17191c'],
+    nuit: ['#8a8a86', 'background:#141416;border-bottom:3px solid #ff4b3a', '#f5f5f2'],
+    trait: ['#8a8a86', 'background:#141416;box-shadow:inset 0 0 0 1px #a0a0a0', '#f5f5f2;font-weight:200'],
+    masse: ['#8a8a86', 'background:linear-gradient(0deg,#ff4b3a 34%,#f5f5f2 0 62%,#141416 0)', '#141416'],
   };
 
   const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
