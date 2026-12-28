@@ -1,4 +1,4 @@
-// Accent blanc au départ, réglable dans Glass, Minimal Dark et Pixel ; « Réinitialiser le tableau » relance le funnel sans rien perdre.
+// Accent blanc au départ, réglable dans Classic, Minimal Dark et Pixel ; « Réinitialiser le tableau » relance le funnel sans rien perdre.
 // NODE_PATH=~/pw/node_modules node tests/accent-reinit.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -16,22 +16,23 @@ const SHOTS = process.argv[2];
     return { page, b };
   };
   const ev = page => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ev').trim());
-  // L'anneau se redessine après le changement : on attend sa couleur.
-  const arc = (page, blanc, quoi) => page.waitForFunction(blanc => { const n = document.querySelectorAll('[data-widget=taches] > .t-face svg circle')[1]; return n && getComputedStyle(n).stroke && (getComputedStyle(n).stroke === 'rgb(255, 255, 255)') === blanc; }, blanc, { timeout: 15000 }).catch(() => assert.fail(quoi));
+  // La carte se redessine après le changement : on attend un trait ou une forme de cette couleur.
+  const peinte = (page, rgb, quoi) => page.waitForFunction(rgb => [...document.querySelectorAll('[data-widget] > .t-face svg *')].some(n => { const s = getComputedStyle(n); return s.stroke === rgb || s.fill === rgb; }), rgb, { timeout: 15000 }).catch(() => assert.fail(quoi));
+  const enRgb = c => `rgb(${[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(', ')})`;
   try {
-    // Un ancien compte : « vert » était la valeur de départ, il passe au blanc. Un vert choisi depuis reste vert.
+    // Un ancien compte : « vert » était la valeur de départ, il passe à la couleur de départ (rouge en Classic). Un vert choisi depuis reste vert.
     const { page, b } = await ouvrir('accent', { accent: 'vert', look: { modele: 'glass', theme: 'light' } });
-    assert.equal(await ev(page), '#ffffff');
-    await arc(page, true, 'l’anneau des tâches est blanc');
+    assert.equal(await ev(page), '#d7261e');
+    await peinte(page, enRgb('#d7261e'), 'le dessin prend la couleur de départ');
     await page.locator('#open-custom').click();
     const nuancier = page.locator('#swatches');
-    for (const style of ['glass', 'minimal', 'pixel']) {
+    for (const style of ['pixel', 'minimal', 'nuit']) {
       await page.locator(`#look-modele [data-value=${style}]`).click();
       assert.ok(await nuancier.isVisible(), `${style} : la couleur d’accent se choisit`);
     }
-    await page.locator('#look-modele [data-value=glass]').click();
     await nuancier.getByRole('button', { name: 'Bleu', exact: true }).click();
-    await arc(page, false, 'la carte suit tout de suite');
+    await peinte(page, enRgb(await ev(page)), 'la carte suit tout de suite');
+    assert.notEqual(await ev(page), '#d7261e');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/accent-panneau.png` });
     await nuancier.getByRole('button', { name: 'Vert', exact: true }).click();
     for (let i = 0; i < 50 && b.rows.ecran.accent !== 'vert'; i++) await page.waitForTimeout(200);

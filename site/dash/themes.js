@@ -1679,5 +1679,6 @@
   };
   // Changer de thème redessine toutes les faces.
   new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme', 'data-accent'] });
-  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['glass', 'Glass'], ['nuit', 'Classic'], ['trait', 'Trait fin'], ['masse', 'Pleine masse']];
+  // Classic a pris la place de Glass (Damien, 28 déc. 2026) : un compte en Glass s'ouvre en Classic. Les dessins de Glass restent ici, plus proposés.
+  window.FOLVA_THEMES = [['pixel', 'Pixel'], ['glow', 'Glow'], ['minimal', 'Minimal Dark'], ['nuit', 'Classic'], ['trait', 'Trait fin'], ['masse', 'Pleine masse']];
 })();

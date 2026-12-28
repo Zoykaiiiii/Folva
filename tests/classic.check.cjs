@@ -75,7 +75,7 @@ const planche = async (page, nom, w, h) => {
       await page.waitForFunction(ids => ids.every(id => document.querySelector(`[data-widget=${id}] .body`)?.childElementCount), IDS, { timeout: 120000 });
       await page.addStyleTag({ content: '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;transition:none!important;box-shadow:none!important;filter:none!important}body{background:#7d8a92!important}.board:has(>.zoomed)>:not(.zoomed){display:none!important}' });
       await page.waitForTimeout(1500);
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#look-modele .theme-btn')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.value)), ['pixel', 'glow', 'minimal', 'glass', 'nuit', 'trait', 'masse'], 'sept styles proposés');
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#look-modele .theme-btn')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.value)), ['pixel', 'glow', 'minimal', 'nuit', 'trait', 'masse'], 'six styles proposés');
       for (const modele of STYLES) for (const theme of THEMES) {
         await page.evaluate(([m, t]) => { document.querySelector(`#look-modele [data-value=${m}]`).click(); document.querySelector(`#themes [data-value=${t}]`).click(); }, [modele, theme]);
         assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.modele, document.documentElement.dataset.theme]), [modele, theme]);

@@ -7,7 +7,7 @@ const { start } = require('./demo.cjs');
 
 const SHOTS = process.argv[2];
 const jour = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
-const STYLES = process.env.STYLE ? [process.env.STYLE] : ['glass', 'minimal', 'pixel', 'glow'];
+const STYLES = process.env.STYLE ? [process.env.STYLE] : ['minimal', 'pixel', 'glow'];
 const partie = p => !process.env.PARTIE || process.env.PARTIE === p;
 const TOUS = ['aujourdhui', 'courses', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'playlist', 'inspiration'];
 const NUM = new Date().getDate();

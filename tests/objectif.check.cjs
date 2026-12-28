@@ -218,7 +218,7 @@ const rangee = r => {
     },
     // Chaque thème : la carte remplace le contenu, rien ne se chevauche, la vue ouverte tient dans le panneau.
     async themes() {
-      for (const [modele, theme] of [['pixel'], ['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light'], ['classique', 'light'], ['illustratif', 'dark']]) {
+      for (const [modele, theme] of [['pixel'], ['glow'], ['minimal'], ['nuit', 'dark'], ['nuit', 'light'], ['classique', 'light'], ['illustratif', 'dark']]) {
         const nom = `${modele}${theme ?? ''}`;
         const { page, w, zoome, fermer } = await ouvrir(nom, { objectif: [LIVRES, 0, 0, 4, 3], 'objectif--2': [COURSES, 4, 0, 2, 3], 'objectif--3': [SUCRE, 6, 0, 2, 3], 'objectif--4': [null, 8, 0, 4, 3], 'objectif--5': [FINI, 0, 3, 4, 3], 'objectif--6': [FINI, 4, 3, 2, 3], 'objectif--7': [null, 6, 3, 2, 3], 'objectif--8': [but('euros', 1000, 430), 8, 3, 4, 6] }, { look: { modele, theme } });
         await page.waitForTimeout(500);
@@ -273,7 +273,7 @@ const rangee = r => {
     },
     // Téléphone : plein écran, tout sous le pouce, rien ne déborde en largeur, même sur un très petit écran.
     async telephone() {
-      for (const [modele, width, height] of [['pixel', 390, 844], ['minimal', 390, 664], ['glow', 320, 568], ['glass', 430, 932]]) {
+      for (const [modele, width, height] of [['pixel', 390, 844], ['minimal', 390, 664], ['glow', 320, 568], ['nuit', 430, 932]]) {
         const nom = `tel${modele}`, { page, w, zoome, enBase, fermer } = await ouvrir(nom, { objectif: [LIVRES, 0, 0, 4, 3] }, { look: { modele, theme: 'dark' }, viewport: { width, height }, isMobile: true, hasTouch: true });
         await w.locator('.t-face').tap({ position: { x: 30, y: 60 } });
         await zoome();

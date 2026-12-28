@@ -8,7 +8,7 @@ import "./tour.css";
 // PC : une liste et un seul grand panneau dont le fond change pixel par pixel. Téléphone : quatre panneaux l'un sous l'autre.
 // Les widgets sont des photos des vrais widgets : site/landing/tour/.
 type Etape = { id: "widgets" | "study" | "focus" | "perso"; titre: string; texte: string; alt: string };
-const STYLES = [["glass", "Glass"], ["minimal", "Minimal"], ["glow", "Glow"], ["pixel", "Pixel"]] as const;
+const STYLES = [["nuit", "Classic"], ["minimal", "Minimal"], ["glow", "Glow"], ["pixel", "Pixel"]] as const;
 
 /** Tailles en pixels de la maquette ; tour.css les réduit à la largeur du panneau. */
 const cote = (l: number, h: number, x?: number, y?: number) => ({ "--l": l, "--h": h, "--x": x, "--y": y }) as CSSProperties;
@@ -88,7 +88,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
     </>,
     study: <>
       <W nom="s-glow-cahier" l={542} h={364} flotte={0} />
-      <W nom="s-glass-notes" l={263} h={364} flotte={1.2} pc />
+      <W nom="s-nuit-notes" l={263} h={364} flotte={1.2} pc />
       <div className="tw-duo">
         <W nom="s-pixel-cartes" l={263} h={175} rayon={14} flotte={2.1} />
         <W nom="s-glow-revisions" l={263} h={175} flotte={3.4} />

@@ -255,7 +255,7 @@ const { start } = require('./demo.cjs');
     await page.getByLabel('Date de l’exam').fill(iso(20));
     assert.match(await page.locator('.fn-vue').textContent(), /Partiel de droit civil/, 'compte à rebours en direct');
     await suite(page);
-    for (const theme of ['Pixel', 'Glow', 'Glass']) { await choisir(page, theme); await tient(theme); }
+    for (const theme of ['Pixel', 'Glow', 'Classic']) { await choisir(page, theme); await tient(theme); }
     await suite(page);
     await choisir(page, 'Braise');
     assert.match(await page.locator('.fn-vue').evaluate(n => n.style.backgroundImage), /braise/);

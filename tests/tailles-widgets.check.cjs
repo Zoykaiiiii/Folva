@@ -11,7 +11,7 @@ const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisi
 // Tailles réelles d'une carte, du petit portable (rangées de 32 px) au grand écran : carrés, larges, hautes, géantes.
 const TAILLES = [[112, 128], [171, 128], [171, 195], [171, 400], [265, 128], [265, 270], [358, 128], [358, 195], [358, 400], [545, 128], [545, 270], [730, 195], [730, 560], [1110, 270]].filter((_, i) => !process.env.LOT || i % 7 === Number(process.env.LOT)); // LOT=0 à 6 : deux tailles à la fois
 const PLANCHES = [[171, 128], [265, 128], [358, 128], [358, 270]];
-const STYLES = [['glass', 'light'], ['glass', 'dark'], ['minimal', 'dark'], ['pixel', 'light'], ['glow', 'dark']].filter(([s]) => !process.env.STYLE || s === process.env.STYLE);
+const STYLES = [['minimal', 'dark'], ['pixel', 'light'], ['glow', 'dark']].filter(([s]) => !process.env.STYLE || s === process.env.STYLE);
 
 // Deux mois de dépenses, six catégories dont des noms longs : l'anneau, la liste et la comparaison sont pleins.
 const depensesDuMois = () => { const d = new Date(), jour = (m, j) => new Date(d.getFullYear(), d.getMonth() + m, j, 12).toLocaleDateString('sv'), cats = ['Abonnements', 'Restaurant', 'Courses', 'Transport', 'Cadeaux', 'Cafés']; return [0, -1].flatMap(m => Array.from({ length: m ? 28 : d.getDate() }, (_, i) => ({ id: `aaaaaaaa-0000-4000-80${m ? 1 : 0}0-0000000000${String(i).padStart(2, '0')}`, montant_centimes: 700 + i * 137 % 3100 + (m ? 300 : 0), devise: 'EUR', jour: jour(m, i + 1), categorie: cats[i * 5 % 6], libelle: 'Essai', created_at: d.toISOString() }))); };

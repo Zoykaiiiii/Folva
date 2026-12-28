@@ -28,7 +28,7 @@ const net = t => t.replace(/\s/g, ' ');
     await page.clock.install({ time: new Date('2026-12-26T12:00:00+01:00') });
     page.on('pageerror', e => erreurs.push(`${bac}: ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&labo=1${langue ? '&langue=auto' : ''}`);
-    await page.waitForFunction(() => document.querySelector('[data-widget=reste] > .t-face')?.childElementCount > 1);
+    await page.waitForFunction(() => document.querySelector('[data-widget=reste] > .t-face')?.childElementCount > 1 || document.querySelector('[data-widget=reste] .c-carte'));
     return { b, page, ctx, dlg: page.locator('dialog.qv'), photo: async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); } };
   };
   const bouton = (o, nom) => o.dlg.getByRole('button', { name: nom, exact: true });

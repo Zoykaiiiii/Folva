@@ -314,12 +314,13 @@
     } else if (moyen) {
       const carre = CARRE.has(kind), min = Math.max(f.action ? lBouton : 0, 104);
       const droite = !plein ? 0 : carre ? Math.min(h - 32, l - min - 16) : f.liste?.length || f.rangs?.length ? Math.min(l - 112, Math.max(l * .66, 150)) : f.tuiles ? l - min - 12 : Math.min(l - min - 18, Math.max(l * .52, 130)), g = l - (droite ? droite + 18 : 0);
-      titre(g);
+      const bas = droite && h >= 150 && large(f.titre, 14, 700) > g ? 28 : 0; // titre plus long que sa colonne : il prend toute la largeur, le dessin passe dessous
+      titre(bas ? l : g);
       const s = f.gros ? tailleGros(g, max) : 0;
       if (f.nom) { const pied = f.action ? 70 : 38; paragraphe(m, 38, g, h - 38 - pied, 19); if (f.action) bouton(m, by, g); else sous(m, h - 32, g); }
       else if (f.action) { if (f.gros) gros(m, 38 + s * .84, g + 4, s); sous(m, f.gros ? 38 + s * .84 + 7 : 36, g); bouton(m, by, g); }
       else { gros(m, h - 18, g + 4, s); sous(m, f.gros ? h - 18 - s * .84 - 23 : 36, g); }
-      if (droite) zone(w - m - droite, carre ? 16 : 18, droite, h - (carre ? 32 : 34));
+      if (droite) zone(w - m - droite, (carre ? 16 : 18) + bas, droite, h - (carre ? 32 : 34) - bas);
     } else {
       titre();
       if (f.nom) {

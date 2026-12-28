@@ -28,7 +28,7 @@ export function lancer(cv: HTMLCanvasElement, cs: number, fond: () => string, gr
   };
   // Les fonds peints se chargent quand le canvas arrive à l'écran, avant qu'on en ait besoin.
   const charger = () => {
-    for (const t of ["glass", "minimal", "glow", "pixel"]) {
+    for (const t of ["nuit", "minimal", "glow", "pixel"]) {
       const im = (photos[`mur-${t}`] ??= new Image());
       if (!im.src) { im.onload = () => { refaire = true; }; im.src = `/landing/tour/mur-${t}.webp`; }
     }
