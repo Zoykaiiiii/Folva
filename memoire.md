@@ -1453,4 +1453,4 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - **Tests** : `tests/classic.check.cjs` (toutes les tailles, compte plein et vide, vue agrandie sur ordinateur et téléphone). Tout lancer d'un coup est long : `STYLE`, `THEME`, `ETAT`, `TAILLE`, `AGRANDI` le découpent.
 - `tests/personnalisation.check.cjs` échouait déjà sans ces styles (320 px, petite taille).
 - **Classic remplace Glass** (demande de Damien, 28 déc.) : Glass n'est plus proposé ; un compte enregistré en Glass s'ouvre en Classic et garde clair ou sombre (`site/dashboard.html`, deux endroits : avant l'affichage et au chargement du compte). Les dessins de Glass restent dans `themes.js`. L'accueil et la page étudiante montrent Classic ; photos : `maquette/classic/photos-accueil.cjs` et `maquette/page-etudiant/photos.cjs nuit`.
-- **La vidéo du haut de l'accueil** (`video/hero-lp-v4/film.cjs`) montre encore Glass : à refilmer.
+- **La vidéo du haut de l'accueil** (`video/hero-lp-v4/film.cjs`) est refilmée en Classic le 28 déc. au soir (`sorties/accueil.mp4`, en local) ; sur le site, l'ancienne en Glass reste jusqu'à l'accord de Damien.

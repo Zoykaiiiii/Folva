@@ -111,6 +111,10 @@ const MINUTES = 15;
     await page.evaluate(t => figer(t), endAt);
     assert.equal(await page.textContent('#flight-end-title'), 'Marée haute');
     assert.match(await page.textContent('#flight-end-text'), /^15 min de focus/);
+    if (!sans) { // Classic en clair : message blanc sur l'eau sombre
+      const encre = await page.evaluate(() => { const d = document.documentElement.dataset, avant = [d.modele, d.theme]; Object.assign(d, { modele: 'nuit', theme: 'light' }); const c = getComputedStyle(document.getElementById('flight-end-title')).color; [d.modele, d.theme] = avant; return c; });
+      assert.equal(encre, 'rgb(255, 255, 255)', 'Marée haute lisible en Classic clair');
+    }
     await shot('fin');
     await page.locator('#flight-close').click();
     await page.locator('#flight').waitFor({ state: 'hidden' });

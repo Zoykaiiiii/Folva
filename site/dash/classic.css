@@ -104,5 +104,7 @@
 /* Marée de focus en grand : la même eau grise, sur le papier du thème. */
 :root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(#flight,.flight-view) {background-color:var(--c-p)}
 :root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(#flight-clock,.maree-fin,.maree-vive strong,#flight .flight-end,#flight .flight-end p) {color:var(--c-k)}
+/* Marée haute : le message est sur l'eau sombre, donc blanc, même en clair. */
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) :is(.maree-vive:has(canvas) .maree-fin,#flight:has(.flight-view canvas) .flight-end,#flight:has(.flight-view canvas) .flight-end p) {color:#fff}
 /* La barre de gauche est posée sur l'image de fond : elle reste claire, comme en Glass. */
 :root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]):not([data-theme=dark]) :is(.topbar,.bar-mode) {color-scheme:dark; --ink:#f2f2f0; --slate:#a3a4a8; --paper:#2a2a2d; --tint:rgba(255,255,255,.07); --press:rgba(255,255,255,.12); --edge:rgba(255,255,255,.16); --field:rgba(255,255,255,.06); --field-hover:rgba(255,255,255,.12)}
