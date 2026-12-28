@@ -95,7 +95,7 @@ const MINUTES = 15;
       const teinte = () => petite.locator('canvas').evaluate(cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) s[c] += d[i + c] / (d.length / 4); return s; });
       const ecart = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
       const vues = [];
-      for (const m of ['glass', 'minimal', 'glow', 'pixel']) { // Encre (nuit) est gris comme Minimal Dark, exprès
+      for (const m of ['glass', 'minimal', 'glow', 'pixel']) { // Nuit (nuit) est gris comme Minimal Dark, exprès
         await page.evaluate(m => { document.documentElement.dataset.modele = m; }, m);
         await page.waitForTimeout(3500); // la petite mer ralentit jusqu'à une image toutes les 3 secondes sans carte graphique
         vues.push(await teinte());
@@ -111,9 +111,9 @@ const MINUTES = 15;
     await page.evaluate(t => figer(t), endAt);
     assert.equal(await page.textContent('#flight-end-title'), 'Marée haute');
     assert.match(await page.textContent('#flight-end-text'), /^15 min de focus/);
-    if (!sans) { // Encre en clair : message blanc sur l'eau sombre
+    if (!sans) { // Nuit en clair : message blanc sur l'eau sombre
       const encre = await page.evaluate(() => { const d = document.documentElement.dataset, avant = [d.modele, d.theme]; Object.assign(d, { modele: 'nuit', theme: 'light' }); const c = getComputedStyle(document.getElementById('flight-end-title')).color; [d.modele, d.theme] = avant; return c; });
-      assert.equal(encre, 'rgb(255, 255, 255)', 'Marée haute lisible en Encre clair');
+      assert.equal(encre, 'rgb(255, 255, 255)', 'Marée haute lisible en Nuit clair');
     }
     await shot('fin');
     await page.locator('#flight-close').click();

@@ -4529,7 +4529,7 @@ if (!sb) {
   // L'accent des cartes dessinées (--ev) et l'encre posée dessus : claire sur carte sombre, foncée sur carte claire (Glass clair, Pixel).
   const accentCarte = id => {
     const { modele, theme } = screen.look, pixel = modele === 'pixel', classic = ['nuit', 'trait', 'masse'].includes(modele), claire = pixel || (classic || modele === 'glass') && theme !== 'dark';
-    if (id === 'blanc' && classic) return claire ? ['#d7261e', '#ffffff'] : ['#ff4b3a', '#141416']; // le rouge de la famille Encre (dash/classic.js)
+    if (id === 'blanc' && classic) return claire ? ['#d7261e', '#ffffff'] : ['#ff4b3a', '#141416']; // le rouge de la famille Nuit (dash/classic.js)
     if (id === 'blanc') return pixel ? ['#e2a22e', '#1a1a1a'] : ['#ffffff', '#0d0d0e']; // blanc sur gris clair ne se verrait pas : Pixel garde son ambre
     if (id === 'vert' && !claire) return ['#7be495', '#0d0d0e'];
     return [accentColor(id, !claire), claire ? '#ffffff' : '#0d0d0e'];
