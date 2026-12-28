@@ -6,6 +6,9 @@ export const PALETTES = [
   ["#1b1145", "#3d1f80", "#7430b4", "#bb3fa3", "#ee5c7c", "#ff8d60", "#ffc987"], // 2 Crépuscule
   ["#052a21", "#094b3b", "#0e7557", "#1ba273", "#55cf92", "#b0eec8", "#ffd43b"], // 3 Menthe
   ["#0a0a14", "#14153f", "#1f2391", "#2f43ee", "#6484ff", "#b3c4ff", "#ff6a3d"], // 4 Électrique
+  ["#4a0d2e", "#7d1546", "#b82463", "#e8488a", "#f98ab4", "#fdc4d8", "#ffb35c"], // 5 Rose (funnel)
+  ["#4a2a00", "#8a4b00", "#cf7a00", "#f5a81c", "#ffcb4d", "#ffe8a6", "#ff7a4d"], // 6 Soleil (funnel)
+  ["#04282c", "#07474d", "#0b7078", "#14a3a6", "#5ccfc9", "#b4ebe4", "#ff8a5c"], // 7 Turquoise (funnel)
 ].map((p) => p.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))));
 
 export const borne = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));

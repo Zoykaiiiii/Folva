@@ -22,6 +22,17 @@ const { start } = require('./demo.cjs');
   const titre = page => page.locator('.funnel h1').textContent();
   const choisir = (page, name) => page.locator('.funnel').getByRole('button', { name, exact: false }).first().click();
   const suite = (page, name = 'Continuer') => page.locator('.funnel').getByRole('button', { name, exact: true }).click();
+  // Rôle et source : une touche suffit, l'écran suivant arrive tout seul.
+  const toucher = async (page, name) => { const avant = await titre(page); await choisir(page, name); await page.waitForFunction(t => document.querySelector('.funnel h1').textContent !== t, avant); };
+  // Le calendrier : jusqu'au bon mois, puis le jour.
+  const jour = async (page, n) => {
+    const j = page.locator(`.fn-jour[data-date="${iso(n)}"]`);
+    const avant = page.getByRole('button', { name: 'Mois précédent' });
+    while (!await j.count() && await avant.isEnabled()) await avant.click();
+    for (let i = 0; i < 3 && !await j.count(); i++) await page.getByRole('button', { name: 'Mois suivant' }).click();
+    await j.click();
+    assert.equal(await j.getAttribute('aria-pressed'), 'true');
+  };
   // Les offres, juste après « Voilà ton tableau » ; la vente est fermée : seul Gratuit se choisit.
   const offresPuisGratuit = async page => {
     await suite(page);
@@ -32,8 +43,8 @@ const { start } = require('./demo.cjs');
   };
   const enregistre = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
   // Ses widgets : cocher, ce qui est coché, les cartes posées dans l'aperçu, et des cartes à leur taille : sans chevauchement, dans la page, bloc au milieu.
-  const tuile = (page, type) => page.locator(`.fn-tuile[data-type=${type}]`).click();
-  const coches = async page => (await page.locator('.fn-tuile[aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.type))).sort();
+  const tuile = (page, type) => page.locator(`.fn-tuiles [data-type=${type}]`).click();
+  const coches = async page => (await page.locator('.fn-tuiles [aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.type))).sort();
   const posees = async page => (await page.locator('.fv-tableau > .widget').evaluateAll(l => l.map(c => c.dataset.widget))).sort();
   const rangee = d => {
     const cases = Array(144).fill(0), l = Object.values(d), dit = JSON.stringify(d);
@@ -74,15 +85,18 @@ const { start } = require('./demo.cjs');
   {
     const page = await open('etudiant');
     assert.match(await titre(page), /Bienvenue/);
-    assert.equal(await page.locator('.widget').count(), 0);
+    assert.equal((await posees(page)).length, 7, 'le tableau se voit dès l’accueil, sur téléphone aussi');
     await shot(page, '1-bienvenue');
     await suite(page, 'Commencer');
     assert.equal(await titre(page), 'Tu es plutôt…');
-    assert.equal(await page.getByRole('button', { name: 'Continuer', exact: true }).isDisabled(), true);
-    await choisir(page, 'Étudiant');
-    assert.equal(await page.getByRole('button', { name: /Étudiant/ }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: 'Continuer', exact: true }).count(), 0, 'une touche suffit');
     await shot(page, '2-role');
-    await suite(page);
+    // Le choix se voit tout de suite ; revenir en arrière pendant l'attente annule le passage à la suite.
+    assert.equal(await page.evaluate(() => { const b = document.querySelector('.fn-case'); b.click(); const vu = b.getAttribute('aria-pressed'); document.querySelector('.fn-haut .fn-retour').click(); return vu; }), 'true');
+    await page.waitForTimeout(900);
+    assert.match(await titre(page), /Bienvenue/);
+    await suite(page, 'Commencer');
+    await toucher(page, 'Étudiant');
     assert.match(await titre(page), /gagner quoi/);
     await choisir(page, 'Réussir mes exams');
     await choisir(page, 'Me concentrer');
@@ -90,16 +104,27 @@ const { start } = require('./demo.cjs');
     await suite(page);
     assert.match(await titre(page), /prochain exam/);
     await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
-    await page.getByLabel('Date de l’exam').fill(iso(12));
+    assert.equal(await page.getByRole('button', { name: 'Continuer', exact: true }).isDisabled(), true, 'il faut un jour');
+    assert.equal(await page.getByRole('button', { name: 'Mois précédent' }).isDisabled(), true, 'jamais dans le passé');
+    if (iso(0).slice(8) !== '01') assert.equal(await page.locator(`.fn-jour[data-date="${iso(0).slice(0, 8)}01"]`).isDisabled(), true, 'un jour passé ne se choisit pas');
+    await jour(page, 12);
+    assert.equal(await page.locator('.fn-dans').textContent(), 'Partiel de droit civil, dans 12 jours');
+    // Au clavier : une semaine plus loin, change de mois au besoin.
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.date), iso(19));
+    await jour(page, 0); assert.match(await page.locator('.fn-dans').textContent(), /aujourd’hui$/);
+    await jour(page, 1); assert.match(await page.locator('.fn-dans').textContent(), /demain$/);
+    await jour(page, 12);
     await shot(page, '4-examen');
     await suite(page);
     assert.match(await titre(page), /Ton style/);
     assert.equal(await page.getByRole('button', { name: 'Minimal Dark' }).getAttribute('aria-pressed'), 'true', 'Minimal Dark proposé par défaut');
+    assert.equal(await page.locator('.fn-styles .fn-vignette').count(), 7);
+    assert.deepEqual(await page.locator('.fn-styles span').evaluateAll(l => Promise.all(l.map(async n => { const i = new Image(); i.src = n.style.backgroundImage.slice(5, -2); await i.decode().catch(() => {}); return i.naturalWidth > 0; }))), Array(7).fill(true), 'chaque style a son image');
     await choisir(page, 'Pixel');
     await shot(page, '5-style');
     await suite(page);
     assert.match(await titre(page), /Ton fond/);
-    assert.match(await page.locator('.fn-sous').textContent(), /Pixel/, 'le thème choisi est rappelé');
     assert.equal(await page.getByRole('button', { name: 'Lagune' }).getAttribute('aria-pressed'), 'true', 'Lagune proposé par défaut');
     await choisir(page, 'Noir');
     assert.equal(await page.getByRole('button', { name: 'Noir' }).getAttribute('aria-pressed'), 'true');
@@ -116,7 +141,14 @@ const { start } = require('./demo.cjs');
     await tuile(page, 'notes');
     assert.deepEqual(await posees(page), ['notes']);
     assert.equal(await page.locator('.fv-vide').isVisible(), false);
-    await suite(page, 'Passer, choisis pour moi');
+    assert.equal(await page.getByRole('button', { name: 'Mélanger' }).isVisible(), false, 'rien à mélanger avec une carte');
+    await suite(page, 'Choisis pour moi');
+    const place = () => page.locator('.fv-tableau > .widget').evaluateAll(l => l.map(c => `${c.dataset.widget} ${c.style.left} ${c.style.top}`).sort().join());
+    for (let i = 0; i < 4; i++) {
+      const avant = await place();
+      await page.getByRole('button', { name: 'Mélanger' }).click();
+      assert.notEqual(await place(), avant, 'Mélanger change toujours le rangement');
+    }
     assert.deepEqual(await coches(page), ['bonjour', 'cahier', 'cartes', 'compte', 'minuteur', 'taches', 'vol']);
     await tuile(page, 'heure');
     await tuile(page, 'heure');
@@ -125,13 +157,10 @@ const { start } = require('./demo.cjs');
     await shot(page, '5c-widgets');
     await suite(page);
     assert.match(await titre(page), /connu Folva/);
-    await choisir(page, 'TikTok');
     await shot(page, '6-source');
-    await suite(page, 'Voir mon Folva');
+    await toucher(page, 'TikTok');
     assert.equal(await titre(page), 'Voilà ton tableau.');
-    const ajouts = await page.locator('.fn-ajouts li').allTextContents();
-    assert.ok(ajouts.some(t => t.includes('Compte à rebours') && t.includes('Partiel de droit civil')), ajouts.join(' | '));
-    assert.ok(ajouts.some(t => t.includes('Minuteur') && t.includes('me concentrer')), ajouts.join(' | '));
+    assert.equal(await page.locator('.fn-sous').textContent(), 'Partiel de droit civil, c’est dans 12 jours. Ton compte à rebours tourne déjà.');
     assert.equal((await posees(page)).length, 7, 'l’écran final montre le tableau choisi');
     const apercuFin = await page.locator('.fv-tableau').evaluate(t => { const L = t.offsetWidth + 14, H = t.offsetHeight + 14;
       return Object.fromEntries([...t.querySelectorAll(':scope > .widget')].map(b => [b.dataset.widget, [b.offsetLeft / L, b.offsetTop / H, (b.offsetWidth + 14) / L, (b.offsetHeight + 14) / H].map(n => Math.round(n * 12))])); });
@@ -195,8 +224,7 @@ const { start } = require('./demo.cjs');
   {
     const page = await open('creatif');
     await suite(page, 'Commencer');
-    await choisir(page, 'Créatif');
-    await suite(page);
+    await toucher(page, 'Créatif');
     assert.ok(await page.getByRole('button', { name: /Trouver l’inspiration/ }).isVisible());
     assert.equal(await page.getByRole('button', { name: /Réussir mes exams/ }).count(), 0);
     await choisir(page, 'Finir mes projets');
@@ -215,7 +243,7 @@ const { start } = require('./demo.cjs');
     await suite(page);
     for (const w of ['notes', 'taches', 'heure']) await tuile(page, w);
     await suite(page);
-    await suite(page, 'Voir mon Folva');
+    await suite(page, 'Passer cette question');
     assert.deepEqual(await posees(page), ['heure', 'notes', 'taches']);
     await offresPuisGratuit(page);
     await page.waitForSelector('#board .widget:not([hidden])');
@@ -248,6 +276,7 @@ const { start } = require('./demo.cjs');
         const pb = [...document.querySelectorAll('.fv-tableau > .widget')].filter(c => { const r = c.getBoundingClientRect(); return r.left < v.left || r.right > v.right || r.top < v.top || r.bottom > v.bottom || !c.querySelector('.t-face')?.childElementCount; }).map(c => c.dataset.widget);
         if (f.scrollWidth > f.clientWidth) pb.push('déborde en largeur');
         if (bouton.right > v.left) pb.push('bouton sous le tableau');
+        if (bouton.bottom > document.querySelector('.fn-pix').getBoundingClientRect().top + 60 || f.scrollHeight > f.clientHeight + 1) pb.push(`bouton hors de vue ou dans la vague ${bouton.bottom} ${f.scrollHeight}`);
         return pb;
       }), [], `${nom} ${etape}`);
     };
@@ -257,18 +286,18 @@ const { start } = require('./demo.cjs');
     }), [true, true, true]);
     await tient('bienvenue');
     await suite(page, 'Commencer');
-    await choisir(page, 'Étudiant');
     assert.ok(!(await cartes()).includes('cartes'));
-    await suite(page);
+    await toucher(page, 'Étudiant');
     await choisir(page, 'Réussir mes exams');
     assert.ok((await cartes()).includes('cartes'), 'le tableau change avec l’objectif');
     await tient('buts');
     await suite(page);
     await page.getByLabel('Nom de l’exam').fill('Partiel de droit civil');
-    await page.getByLabel('Date de l’exam').fill(iso(20));
+    await jour(page, 20);
+    await tient('examen');
     assert.match(await page.locator('.fn-vue').textContent(), /Partiel de droit civil/, 'compte à rebours en direct');
     await suite(page);
-    for (const theme of ['Pixel', 'Glow', 'Classic']) { await choisir(page, theme); await tient(theme); }
+    for (const theme of ['Pixel', 'Glow', 'Classic', 'Pleine masse']) { await choisir(page, theme); await tient(theme); }
     await suite(page);
     await choisir(page, 'Braise');
     assert.match(await page.locator('.fn-vue').evaluate(n => n.style.backgroundImage), /braise/);
@@ -279,7 +308,8 @@ const { start } = require('./demo.cjs');
     for (const w of ['taches', 'cahier', 'vol', 'notes', 'heure', 'minuteur', 'cartes', 'bonjour']) { await tuile(page, w); await tient(`+ ${w}`); }
     assert.equal((await posees(page)).length, 9);
     await suite(page);
-    await suite(page, 'Voir mon Folva');
+    await shot(page, `pc-${nom}-source`);
+    await toucher(page, 'Google');
     await tient('fin');
     await page.context().close();
   }
@@ -289,11 +319,11 @@ const { start } = require('./demo.cjs');
   // Les offres : mêmes limites et prix que PLANS, annuel d'abord, vagues qui bougent, rien ne déborde ; vente fermée puis ouverte, et compte déjà abonné.
   const jusquaFin = async page => {
     await suite(page, 'Commencer');
-    await choisir(page, 'Créatif'); await suite(page);
+    await toucher(page, 'Créatif');
     await choisir(page, 'Finir mes projets'); await suite(page);
     await suite(page); await suite(page);
-    await suite(page, 'Passer, choisis pour moi'); await suite(page);
-    await suite(page, 'Voir mon Folva');
+    await suite(page, 'Choisis pour moi'); await suite(page);
+    await suite(page, 'Passer cette question');
   };
   const net = t => t.replace(/\s+/g, ' ').trim();
   const essayer = async (nom, viewport, ouvert) => {

@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
 
 const FRANCAIS = /[éèêàùçô]|\b(le|la|les|des|une|avec|pour|ton|tes|ta|tu|mon|mes|dans|sur|ou|par|et|cours|autre|mois|gratuit|heure|vol|passer|projet|musique)\b/i;
-const ETUDIANT = [['A student'], ['Ace my exams', 'Focus', 'Get organized', 'Unwind'], 'examen', ['Pixel'], ['Lagoon'], ['Skip, choose for me'], ['A friend']];
+const ETUDIANT = [['A student'], ['Ace my exams', 'Focus', 'Get organized', 'Unwind'], 'examen', ['Pixel'], ['Lagoon'], ['Choose for me'], ['A friend']];
 const ROLES = [['creatif', 'A creative', ['Find inspiration', 'Finish my projects']], ['entrepreneur', 'An entrepreneur', ['Prioritize', 'Keep my habits']], ['salarie', 'An employee', ['Work-life balance']], ['autre', 'Something else', ['Get organized']]];
 
 test('Funnel en anglais', { concurrency: 3 }, async t => {
@@ -46,6 +46,8 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
   };
   const photo = async (page, nom) => { if (process.env.SHOTS) { await page.waitForTimeout(1300); await page.screenshot({ path: `${process.env.SHOTS}/fun-${nom}.png` }); } };
 
+  // Rôle et source : l'écran suivant arrive tout seul.
+  const toucher = async (page, name) => { const avant = await titre(page); await clic(page, name); await page.waitForFunction(t => document.querySelector('.funnel h1').textContent !== t, avant); };
   const cas = [];
   for (const [nom, viewport] of [['pc', { width: 1440, height: 900 }], ['petit', { width: 1024, height: 700 }], ['tel', { width: 375, height: 667 }]]) {
     cas.push(t.test(`étudiant, ${nom}`, async () => {
@@ -58,15 +60,19 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
         await page.waitForTimeout(450);
         if (etape === 'examen') {
           await page.getByLabel('Exam name').fill('Chemistry, part 2');
-          await page.getByLabel('Exam date').fill(new Date(Date.now() + 9 * 864e5).toLocaleDateString('sv'));
-        } else for (const c of etape) await clic(page, c);
+          const j = page.locator(`.fn-jour[data-date="${new Date(Date.now() + 9 * 864e5).toLocaleDateString('sv')}"]`);
+          if (!await j.count()) await clic(page, 'Next month');
+          await j.click();
+          assert.equal(await page.locator('.fn-dans').textContent(), 'Chemistry, part 2, in 9 days');
+        } else if (etape.length === 1 && [0, ETUDIANT.length - 1].includes(i)) { await controle(page, `étape ${i}`); await toucher(page, etape[0]); continue; }
+        else for (const c of etape) await clic(page, c);
         await controle(page, `étape ${i}`);
         if (i === 1) await photo(page, `${nom}-2`);
-        await clic(page, i === ETUDIANT.length - 1 ? 'See my Folva' : 'Continue', true);
+        await clic(page, 'Continue', true);
       }
       await page.getByText('Here’s your board.').waitFor();
       await page.waitForTimeout(450);
-      assert.ok((await page.locator('.fn-ajouts').textContent()).includes('Countdown (Chemistry, part 2)'));
+      assert.equal(await page.locator('.fn-sous').textContent(), 'Chemistry, part 2 is in 9 days. Your countdown is already running.');
       await controle(page, 'fin');
       await photo(page, `${nom}-3`);
       // Changer de langue ici ne range pas le tableau une deuxième fois.
@@ -96,8 +102,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
     await Promise.all(ROLES.map(async ([id, role, buts]) => {
       const page = await ouvrir(`en${id}`);
       await clic(page, 'Get started');
-      await clic(page, role);
-      await clic(page, 'Continue', true);
+      await toucher(page, role);
       for (const b of buts) await clic(page, b);
       await controle(page, `${id} buts`);
       await clic(page, 'Continue', true);
@@ -108,9 +113,9 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
 
   cas.push(t.test('vente ouverte et offre déjà payée', async () => {
     const jusquaOffres = async page => {
-      await clic(page, 'Get started'); await clic(page, 'Something else'); await clic(page, 'Continue', true);
-      await clic(page, 'Focus'); for (let i = 0; i < 3; i++) await clic(page, 'Continue', true); await clic(page, 'Skip, choose for me'); await clic(page, 'Continue', true);
-      await clic(page, 'See my Folva'); await clic(page, 'Continue', true);
+      await clic(page, 'Get started'); await toucher(page, 'Something else');
+      await clic(page, 'Focus'); for (let i = 0; i < 3; i++) await clic(page, 'Continue', true); await clic(page, 'Choose for me'); await clic(page, 'Continue', true);
+      await clic(page, 'Skip this question'); await clic(page, 'Continue', true);
     };
     const vente = await ouvrir('envente', { viewport: { width: 390, height: 844 }, query: '&whop-test' });
     await vente.route('**/paiement?*', r => r.fulfill({ contentType: 'text/html', body: 'Checkout' }));
@@ -134,7 +139,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
     const page = await ouvrir('l3', { choix: 'fr' });
     assert.equal(await langue(page), 'Français');
     // L'exam en cours de frappe survit au changement de langue.
-    await clic(page, 'Commencer'); await clic(page, 'Étudiant'); await clic(page, 'Continuer', true);
+    await clic(page, 'Commencer'); await toucher(page, 'Étudiant');
     await clic(page, 'Réussir mes exams'); await clic(page, 'Continuer', true);
     await page.getByLabel('Nom de l’exam').fill('Droit');
     // La page se recharge en anglais et reprend à la même question, avec les vraies cartes traduites.

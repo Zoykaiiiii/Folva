@@ -12,78 +12,73 @@ body.funnel-ouvert{overflow:hidden}
 .funnel .fn-champ:focus,.funnel .fn-champ:focus-visible{outline:none}
 .fn-sombre button:focus-visible{outline-color:#fff}
 
-.fn-haut{display:flex;align-items:center;gap:12px;height:40px}
-.fn-retour{width:40px;height:40px;flex:none;border:0;border-radius:20px;background:#f2f2f0;display:grid;place-items:center}
+.fn-haut{display:flex;flex:none;align-items:center;gap:12px;height:44px;margin-bottom:18px}
+.fn-retour{width:44px;height:44px;flex:none;border:0;border-radius:22px;background:#f2f2f0;display:grid;place-items:center}
+.fn-retour:disabled{opacity:.35;cursor:default}
 .fn-retour svg{width:17px;height:17px}
 .fn-segs{flex:1;display:flex;gap:5px}
 .fn-segs i{flex:1;height:5px;border-radius:3px;background:#ececea;transition:background .4s}
 .fn-segs i.on{background:#111}
 .fn-segs i.ici{background:linear-gradient(90deg,#111 50%,#ececea 50%)}
-.fn-passer{border:0;background:none;padding:8px 4px;font-size:14px;color:#6e6e73;font-weight:500}
+.fn-passer{height:44px;border:0;background:none;padding:0 4px;font-size:14px;color:#5f5f64;font-weight:500}
 
 .fn-etape{margin:30px 0 6px;font-size:12.5px;font-weight:600;color:#6e6e73;letter-spacing:.01em}
-.fn-q{margin:0;font-size:27px;line-height:1.15;font-weight:650;letter-spacing:-.025em}
-.fn-sous{margin:8px 0 0;font-size:15px;color:#6e6e73;line-height:1.45}
+.fn-q{margin:0;font-size:27px;line-height:1.12;font-weight:650;letter-spacing:-.028em;text-wrap:balance}
+.fn-sous{margin:8px 0 0;font-size:15px;color:#5f5f64;line-height:1.45}
 
-.fn-cartes{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fn-carte{position:relative;border:0;border-radius:20px;padding:14px 14px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px #e6e6e3;min-height:132px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;text-align:left;transition:box-shadow .2s,transform .15s}
-.fn-carte:active,.fn-ligne:active,.fn-theme:active{transform:scale(.98)}
-.fn-carte .fn-dessin{position:absolute;left:14px;top:14px;width:52px;height:52px;border-radius:16px;background:#f2f2f0;display:grid;place-items:center}
-.fn-carte .fn-dessin svg{width:26px;height:26px}
-.fn-carte b{font-size:15px;font-weight:600;letter-spacing:-.01em}
-.fn-carte>span:last-child{font-size:12.5px;color:#6e6e73;line-height:1.3}
-.fn-carte[aria-pressed=true],.fn-ligne[aria-pressed=true],.fn-theme[aria-pressed=true]{box-shadow:inset 0 0 0 2px #111}
-.fn-carte[aria-pressed=true]::after{content:"";position:absolute;right:12px;top:12px;width:22px;height:22px;border-radius:11px;background:#111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
-.fn-carte.large{grid-column:span 2;min-height:76px;display:grid;grid-template-columns:48px 1fr;column-gap:14px;align-items:center;align-content:center;padding:12px 14px}
-.fn-carte.large .fn-dessin{position:static;grid-row:span 2;width:48px;height:48px}
+/* Les cases à choisir : rôle, objectifs, widgets, source. Une petite vague de pixels remplit celles qu'on prend. */
+.fn-cases{margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fn-case{position:relative;height:96px;padding:14px;border:0;border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;font-size:15px;line-height:1.15;font-weight:600;letter-spacing:-.01em;transition:transform .15s}
+.fn-case:active{transform:scale(.98)}
+.fn-cases:not(.fn-tuiles)>.fn-case:last-child:nth-child(odd){grid-column:span 2}
+/* Le bord est posé par-dessus la vague. */
+.fn-case::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 0 0 1.5px #e6e6e3;pointer-events:none;transition:box-shadow .2s}
+.fn-case[aria-pressed=true]::before{box-shadow:inset 0 0 0 2px #111}
+.fn-case[aria-pressed=true]::after{content:"";position:absolute;z-index:2;right:11px;top:11px;width:22px;height:22px;border-radius:11px;background:#111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat;animation:fn-coche .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes fn-coche{from{opacity:0;transform:scale(.6)}}
+.fn-case>svg,.fn-dessin{position:relative;display:block;flex:none;width:28px;height:28px}
+.fn-dessin svg{display:block;width:100%;height:100%}
+.fn-nom{position:relative;z-index:1}
+.fn-flots{position:absolute;left:0;right:0;bottom:0;height:24px;overflow:hidden}
+.fn-case:not([aria-pressed=true]) .fn-flots{display:none}
+.fn-flots canvas{position:absolute;left:0;bottom:0;display:block;max-width:none;image-rendering:pixelated}
 
-.fn-liste{margin-top:22px;display:flex;flex-direction:column;gap:8px}
-.fn-ligne{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border:0;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px #e6e6e3;font-size:15.5px;font-weight:500;text-align:left;transition:box-shadow .2s,transform .15s}
-.fn-radio{margin-left:auto;width:20px;height:20px;flex:none;border-radius:10px;box-shadow:inset 0 0 0 1.5px #c4c4c1;transition:box-shadow .2s}
-.fn-ligne[aria-pressed=true] .fn-radio{box-shadow:inset 0 0 0 6px #111}
-.fn-logo-r{width:30px;height:30px;flex:none}
-.fn-logo-r svg{width:100%;height:100%;display:block}
-
-.fn-champ-l{margin-top:14px;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-radius:16px;background:#f2f2f0;font-size:15.5px}
-.fn-champ-l:first-of-type{margin-top:24px}
+.fn-champ-l{margin-top:18px;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border-radius:16px;background:#f2f2f0;font-size:15.5px}
 .fn-champ-l svg{width:20px;height:20px;flex:none}
 .funnel .fn-champ{flex:1;height:auto;box-shadow:none;border-radius:0;outline-offset:2px;min-width:0;border:0;background:none;font:inherit;color:inherit;padding:16px 0;text-align:left}
-.funnel .fn-champ[type=date]{text-align:right;font-weight:600}
-.fn-champ::placeholder{color:#9a9a9e}
+.fn-champ::placeholder{color:#6e6e73}
 
-.fn-theme{border:0;border-radius:18px;padding:8px 8px 10px;background:#fff;box-shadow:inset 0 0 0 1.5px #e6e6e3;display:flex;flex-direction:column;gap:8px;font-size:13.5px;font-weight:600;text-align:left;transition:box-shadow .2s,transform .15s}
-.fn-ap{position:relative;height:96px;border-radius:12px;overflow:hidden}
-.fn-ap i{position:absolute;border-radius:9px}
-.fn-ap i:nth-child(1){left:8px;top:8px;right:8px;height:46px}
-.fn-ap i:nth-child(2){left:8px;bottom:8px;width:44%;height:28px}
-.fn-ap i:nth-child(3){right:8px;bottom:8px;width:44%;height:28px}
-.fn-ap em{position:absolute;left:16px;top:20px;font-style:normal;font-size:14px;font-weight:700}
+/* Le calendrier de l'exam : on touche le jour. */
+.fn-cal{margin-top:12px;padding:12px;border-radius:20px;box-shadow:inset 0 0 0 1.5px #e6e6e3}
+.fn-cal-tete{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.fn-cal-tete b{font-weight:650}
+.fn-cal-jours{margin-top:6px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;font-size:16px;font-variant-numeric:tabular-nums}
+.fn-cal-jours span{height:26px;font-size:13px;line-height:26px;text-transform:uppercase;color:#6e6e73}
+.fn-jour{width:100%;max-width:46px;height:40px;padding:0;border:0;border-radius:14px;background:none}
+.fn-jour:not(:disabled):hover{background:#f2f2f0}
+.fn-jour:disabled{color:#b4b4b1;cursor:default}
+.fn-jour[aria-pressed=true],.fn-jour[aria-pressed=true]:hover{background:#111;color:#fff;font-weight:650}
+.fn-dans{min-height:22px;margin:14px 0 0;font-size:16px;line-height:22px;font-weight:650;overflow-wrap:anywhere}.fn-dans b{font-weight:inherit}
 
-.fn-bas{margin-top:auto;padding-top:28px;display:flex;flex-direction:column;align-items:stretch;gap:6px;position:relative;z-index:1}
+.fn-bas{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:stretch;gap:6px;position:relative;z-index:1}
 .fn-btn{height:56px;border:0;border-radius:28px;background:#111;color:#fff !important;font-size:16.5px;font-weight:600;transition:background .2s,transform .15s}
 .fn-btn:active{transform:scale(.985)}
 .fn-btn:disabled{background:#e8e8e6;color:#9a9a9e !important;cursor:default;transform:none}
-.fn-lien{align-self:center;border:0;border-radius:99px;background:#fff;padding:8px 12px;font-size:14px;color:#6e6e73;font-weight:500}
+.fn-lien{align-self:center;border:0;border-radius:99px;background:#fff;min-height:44px;padding:0 12px;font-size:15px;color:#5f5f64;font-weight:500}
 
-.fn-bienvenue .fn-logo{margin-top:min(18vh,140px);width:60px;height:60px}
+.fn-bienvenue .fn-place{margin-top:0}.fn-bienvenue .fn-vue{height:min(35vh,300px)}
+.fn-bienvenue .fn-logo{margin-top:min(3vh,26px);width:44px;height:44px}
 .fn-bienvenue .fn-logo svg{width:100%;height:100%;fill:#0a0a0a}
-.fn-titre{margin:26px 0 0;font:400 48px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
-.fn-bienvenue .fn-sous{font-size:16.5px;max-width:300px}
+.fn-titre{margin:12px 0 0;font:400 50px/.96 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+.fn-bienvenue .fn-sous{font-size:16px}
 /* Dernier écran : « Bienvenue, prénom. » au centre, en grand, avant l'ouverture du tableau en pixels. */
 .fn-accueil{justify-content:center;padding-bottom:12vh}.fn-accueil .fn-bas{display:none}
 .fn-accueil .fn-titre{font-size:64px;animation:fn-entre .6s cubic-bezier(.2,.7,.2,1)}
 .fn-accueil .fn-sous{color:#8a8a8f}
 
 .fn-sombre .fn-sous{color:#a1a1a6}
-.fn-pret{margin-top:18px;color:#7be495}
-.fn-ajouts{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.fn-ajouts li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:linear-gradient(180deg,#1c1d20,#141517);box-shadow:inset 0 1px 0 rgb(255 255 255/.08),inset 0 0 0 1px rgb(123 228 149/.35);font-size:15px;opacity:0;animation:fn-pose .5s cubic-bezier(.2,.7,.2,1) forwards}
-.fn-ajouts li::before{content:"";width:20px;height:20px;border-radius:10px;flex:none;background:#7be495 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d0d0e' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
-.fn-ajouts b{font-weight:600}
-.fn-ajouts li>b,.fn-ajouts li>span{display:block}
-.fn-ajouts li{flex-wrap:wrap;row-gap:2px}
-.fn-ajouts span{flex-basis:100%;padding-left:32px;font-size:12.5px;color:#8d8e93}
-@keyframes fn-pose{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.fn-pret{margin:0 0 8px;font-size:14px;color:#7be495}
+.fn-sous b{font-weight:600;color:#fff;overflow-wrap:anywhere}
 .fn-sombre .fn-btn{background:#fff;color:#111 !important}
 .fn-sombre .fn-lien{background:#0d0d0e}
 
@@ -97,61 +92,73 @@ body.funnel-ouvert{overflow:hidden}
 .fv-vide{position:absolute;inset:12px;margin:0;display:grid;place-items:center;border-radius:14px;background:rgb(255 255 255/.78);color:#111;font-size:15px;line-height:1.35;font-weight:600;text-align:center}
 .fv-vide[hidden]{display:none}
 
-/* Ses widgets à cocher. */
-.fn-tuiles{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.fn-tuile{position:relative;height:78px;padding:10px 10px 9px;border:0;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px #e6e6e3;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font-size:12.5px;line-height:14px;font-weight:600;letter-spacing:-.01em;transition:box-shadow .2s,transform .15s}
-.fn-tuile:active{transform:scale(.97)}
-.fn-tuile svg{display:block;width:22px;height:22px}
-.fn-tuile[aria-pressed=true]{box-shadow:inset 0 0 0 2px #111}
-.fn-tuile[aria-pressed=true]::after{content:"";position:absolute;right:9px;top:9px;width:22px;height:22px;border-radius:11px;background:#111 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
+/* Ses widgets à cocher, et « Mélanger » : à côté de la question, ou sur le tableau (PC). */
+.fn-tuiles{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fn-tuiles .fn-case{height:82px;padding:10px 11px;gap:6px;font-size:13px}
+.fn-tuiles .fn-case>svg,.fn-tuiles .fn-dessin{width:22px;height:22px}
+.fn-tuiles .fn-flots{height:14px}
+.fn-widgets{position:relative}
+.fn-melanger{position:absolute;right:22px;top:78px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:0;border-radius:22px;background:#f2f2f0;color:#111;font-size:14px;font-weight:600;transition:transform .15s}
+.fn-melanger[hidden]{display:none}.fn-melanger:active{transform:scale(.97)}
+.fn-melanger svg{width:18px;height:18px}
 
-/* Fond : 3 colonnes de vignettes (« + Ta photo » en dernier). */
-.fn-fonds{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px}
-.fn-vignette{border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:500}
-.fn-vignette span{width:100%;aspect-ratio:1.45;border-radius:16px;background:#f2f2f0 center/cover;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08);transition:box-shadow .2s}
+/* Style et fond : des vignettes, sans défiler (« + Ta photo » en dernier). */
+.fn-styles,.fn-fonds{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.fn-fonds{grid-template-columns:repeat(5,minmax(0,1fr))}
+.fn-vignette{border:0;padding:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.fn-vignette span{width:100%;aspect-ratio:1.4;border-radius:12px;background:#f2f2f0 center/cover;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08);transition:box-shadow .2s}
 .fn-vignette[aria-pressed=true] span{box-shadow:0 0 0 2px #fff,0 0 0 4px #111}
+.fn-styles .fn-vignette span{aspect-ratio:1.48}
 .fn-vignette.plus span{display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px #d6d6d3}
 .fn-vignette.plus svg{width:26px;height:26px}
 .fn-vignette:disabled{opacity:.6}
 .fn-note{margin:10px 0 0;font-size:13px;color:#b3261e}
 
 /* La vague : en bas, derrière les boutons seulement, jamais derrière le texte des questions. */
-.fn-pix{position:fixed;left:0;bottom:0;width:100%;height:150px;pointer-events:none;z-index:0}
+.fn-pix{position:fixed;left:0;bottom:0;width:100%;height:96px;pointer-events:none;z-index:0}
 .fn-pix canvas{position:absolute;left:0;bottom:0;display:block;max-width:none;image-rendering:pixelated}
 /* PC : la question à gauche, le tableau en direct à droite. La vague reste sous la question. */
-@media (max-width:1023px){.fn-widgets .fn-etape{display:none}.fn-widgets .fn-q{margin-top:16px}.fn-widgets .fn-sous{margin-top:4px}.fn-widgets .fn-bas{padding-top:16px;gap:0}}
+@media (max-width:1023px){.fn-bas{flex-direction:column-reverse}.fn-widgets .fn-sous{display:none}.fn-widgets .fn-q{padding-right:140px}.fn-widgets .fn-vue{height:clamp(130px,23vh,220px)}.fn-widgets .fn-bas{padding-top:6px;gap:0}}
 @media (min-width:1024px){
-  .funnel{justify-content:flex-start}
-  .fn-pix{width:50%;height:min(200px,20vh)}
+  .funnel{--gauche:max(42%,460px);justify-content:flex-start}
+  .fn-pix{width:var(--gauche);height:min(150px,17vh)}
   .funnel[data-etape=accueil] .fn-pix{width:100%;height:34vh}
-  .fn-page{width:50%;justify-content:center}
-  .fn-ecran{max-width:580px;padding:32px 40px}
-  .fn-etape{margin-top:clamp(28px,11vh,120px)}
-  .fn-q{font-size:clamp(34px,3vw,44px);line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+  .fn-page{width:var(--gauche);justify-content:center}
+  .fn-ecran{max-width:600px;padding:32px clamp(32px,3.6vw,56px)}
+  /* La question est au milieu de sa colonne, l'avancement reste en haut. */
+  .fn-haut+*,.fn-pret{margin-top:auto}
+  .fn-q{font-size:clamp(34px,3vw,44px);line-height:1.08;letter-spacing:-.035em}
   .fn-sous{font-size:17px}
-  .fn-cartes,.fn-liste{margin-top:30px}.fn-fonds{margin-top:26px}
-  .fn-carte{min-height:140px}.fn-carte.large{min-height:80px}
-  .fn-carte:hover,.fn-ligne:hover,.fn-theme:hover{box-shadow:inset 0 0 0 1.5px #a9a9a6}
-  .fn-carte[aria-pressed=true]:hover,.fn-ligne[aria-pressed=true]:hover,.fn-theme[aria-pressed=true]:hover{box-shadow:inset 0 0 0 2px #111}
+  .fn-cases,.fn-styles,.fn-fonds{margin-top:28px}
+  .fn-case{height:116px;border-radius:20px;font-size:17px}
+  .fn-case:not([aria-pressed=true]):hover::before{box-shadow:inset 0 0 0 1.5px #a9a9a6}
+  .fn-styles,.fn-fonds{gap:14px}.fn-fonds{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fn-vignette{font-size:14px}.fn-vignette span{border-radius:16px}
+  .fn-champ-l{margin-top:26px}
   /* Le bouton suit la question, à la largeur de son texte, au lieu d'être collé en bas comme sur téléphone. */
-  .fn-bas{margin-top:0;padding-top:32px;flex-direction:row;align-items:center;gap:12px}
+  .fn-bas{margin:0 0 auto;padding-top:28px;flex-direction:row;align-items:center;gap:12px}
   .fn-btn{min-width:200px;padding:0 32px}
-  .fn-bienvenue{justify-content:center}.fn-bienvenue .fn-logo{margin-top:0}
+  .fn-bienvenue{justify-content:center}.fn-bienvenue .fn-logo{margin-top:auto;width:60px;height:60px}.fn-bienvenue .fn-titre{margin-top:26px}
   .fn-titre{font-size:clamp(64px,6vw,92px);line-height:.96}
   .fn-bienvenue .fn-sous{max-width:400px;margin-top:20px;font-size:18px}
   /* Déjà en grand à droite. */
   .fn-place{display:none}
-  .fn-tuiles{margin-top:28px;gap:10px}.fn-tuile{height:104px;padding:14px;border-radius:20px;font-size:15px;line-height:18px}.fn-tuile svg{width:26px;height:26px}
-  .fn-tuile:hover{box-shadow:inset 0 0 0 1.5px #a9a9a6}.fn-tuile[aria-pressed=true]:hover{box-shadow:inset 0 0 0 2px #111}
-  .fn-ajouts{margin-top:30px}
-  .fn-vue{position:sticky;top:16px;width:calc(50% - 16px);height:calc(100vh - 32px);border-radius:28px;background-color:#e8e8e6;box-shadow:none}
+  .fn-tuiles{gap:10px}.fn-tuiles .fn-case{height:108px;padding:14px;font-size:15px}
+  .fn-tuiles .fn-case>svg,.fn-tuiles .fn-dessin{width:26px;height:26px}.fn-tuiles .fn-flots{height:24px}
+  .fn-melanger{position:fixed;z-index:2;right:auto;top:auto;bottom:40px;left:calc(var(--gauche) + (100% - var(--gauche) - 16px)/2);transform:translateX(-50%);height:48px;padding:0 20px;border-radius:24px;background:#fff;font-size:15px}
+  .fn-melanger:active{transform:translateX(-50%) scale(.97)}
+  .funnel>.fn-vue{position:sticky;top:16px;width:calc(100% - var(--gauche) - 16px);height:calc(100vh - 32px);border-radius:28px;background-color:#e8e8e6;box-shadow:none}
   .fv-vide{inset:auto 0;top:50%;width:min(420px,80%);height:240px;margin:0 auto;transform:translateY(-50%);border-radius:20px;font-size:20px}
   /* Dernier écran : « Bienvenue, prénom. » seul, au centre de l'écran. */
   .funnel[data-etape=accueil] .fn-vue{display:none}
   .funnel[data-etape=accueil] .fn-page{width:100%}
-  .fn-accueil{max-width:none;text-align:center;padding-bottom:32px}.fn-accueil .fn-titre{font-size:clamp(80px,8vw,128px)}
+  .fn-accueil{max-width:none;text-align:center;padding-bottom:32px}.fn-accueil .fn-titre{margin-top:0}.fn-accueil .fn-titre{font-size:clamp(80px,8vw,128px)}
 }
-@media (min-width:1024px) and (max-height:760px){.fn-ecran{padding-top:20px}.fn-widgets .fn-etape{margin-top:24px}.fn-tuiles{margin-top:20px}.fn-tuile{height:86px}.fn-widgets .fn-bas{padding-top:22px}}
+@media (min-width:1024px) and (max-height:800px){
+  .fn-ecran{padding-top:18px}.fn-q{font-size:34px}.fn-sous{font-size:16px}
+  .fn-cases,.fn-styles,.fn-fonds,.fn-champ-l{margin-top:18px}.fn-case{height:96px}.fn-tuiles .fn-case{height:88px;padding:11px 12px}
+  .fn-fonds{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.fn-fonds .fn-vignette{font-size:12px}.fn-fonds .fn-vignette span{border-radius:12px}
+  .fn-jour{height:34px}.fn-bas{padding-top:18px}.fn-pix{height:84px}
+}
 @media (min-width:700px) and (max-width:1023px){.fn-ecran{padding-top:6vh}}
 
 /* Langue (dash/funnel-langue.js) : en bas à gauche, dans la page : posé par-dessus, il couvrirait le bouton des petits écrans. */
@@ -160,9 +167,13 @@ body.funnel-ouvert{overflow:hidden}
 .fn-langue [aria-pressed=true]{color:#111;font-weight:650}
 .fn-sombre .fn-langue{background:#0d0d0e}.fn-sombre .fn-langue button{color:#a1a1a6}.fn-sombre .fn-langue [aria-pressed=true]{color:#fff}
 .fn-page{flex-direction:column}
-.fn-ecran:not(.fn-accueil){padding-bottom:8px}
+/* La vague passe sous les boutons, jamais dessus : la place du bas lui est gardée. */
+.fn-ecran:not(.fn-accueil){padding-bottom:58px}.fn-ecran.fn-offres{padding-bottom:8px}
+@media (max-width:1023px) and (max-height:740px){.fn-pix{height:60px}.fn-ecran:not(.fn-accueil){padding:14px 22px 14px}.fn-haut{margin-bottom:12px}.fn-melanger{top:64px}.fn-vue,.fn-bienvenue .fn-vue{height:clamp(140px,25vh,180px)}.fn-widgets .fn-vue{height:clamp(110px,19vh,150px)}.fn-q{font-size:25px}.fn-tuiles .fn-case{height:74px;padding:8px 10px}.fn-tuiles .fn-case{gap:4px}.fn-tuiles .fn-case>svg{width:20px;height:20px}.fn-tuiles .fn-flots{height:8px}.fn-champ-l{min-height:48px;margin-top:12px}.funnel .fn-champ{padding:12px 0}.fn-jour{height:32px}.fn-cal{margin-top:8px;padding:6px 12px}.fn-dans{margin-top:8px}.fn-examen .fn-bas{padding-top:2px;gap:0}}
+/* La place de six semaines : la question ne bouge pas quand on change de mois. */
+@media (min-width:1024px) and (min-height:861px){.fn-cal-jours{min-height:266px;align-content:start}}
 @media (min-width:1024px){.fn-page{align-items:center}.fn-ecran{width:100%;box-sizing:border-box}.fn-langue{margin:0 0 14px 22px}}
-@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li{animation:none;opacity:1}.fv-tableau,.fn-tuile{transition:none}}
+@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-case::after{animation:none}.fv-tableau,.fn-case{transition:none}}
 
 /* Les offres, juste avant l'ouverture du tableau (dash/offres.js). */
 .funnel[data-etape=offres] :is(.fn-pix,.fn-vue){display:none}

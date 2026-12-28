@@ -1,10 +1,11 @@
 // Parcours des nouveaux comptes (funnel), validé par Damien le 20 déc. (maquette/funnel, variante pixels).
 // Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → date d'exam si « exams » → style → fond → ses widgets → « comment tu as connu Folva ? » → fin → les offres (dash/offres.js).
-// Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { raisons } pour l'écran final ;
+// Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et le rend prêt pour l'écran final ;
 // « Passer » range le tableau tel qu'il est montré, avec les réponses déjà données. fini() ouvre le tableau.
-// En bas, une vague de pixels qui monte à chaque réponse (Damien, 28 déc. 2026) : toute la largeur sur téléphone, sous la question sur PC.
+// En bas, une vague de pixels qui monte à chaque réponse, d'une couleur différente par écran ; une petite dans chaque case choisie (Damien, 28 déc. 2026, maquette/funnel-retouches).
+// Une seule réponse possible (rôle, source) : une touche suffit, on passe à la suite.
 // PC (≥ 1024 px, funnel.css) : la question à gauche, et à droite le tableau qui se compose en direct avec les réponses (vue()).
-// Téléphone : ce même tableau est en haut des étapes « fond », « widgets » et « fin ». Ce sont les vrais widgets (Damien, 27 déc. 2026).
+// Téléphone : ce même tableau est en haut des étapes « bienvenue », « style », « fond », « widgets » et « fin ». Ce sont les vrais widgets (Damien, 27 déc. 2026).
 (() => {
   const ICO = {
     etudiant: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',
@@ -19,21 +20,22 @@
     argent: '<rect x="2" y="6" width="20" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.5"/>',
     habitudes: '<path d="M4 12a8 8 0 108-8M4 4v5h5"/>', equilibre: '<path d="M12 3v18M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z"/>',
     bonjour: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-    retour: '<path d="M15 5l-7 7 7 7"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+    retour: '<path d="M15 5l-7 7 7 7"/>',
+    apres: '<path d="M9 5l7 7-7 7"/>', melanger: '<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
   };
   const svg = (d, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
   const ROLES = [
-    ['etudiant', 'Étudiant', 'Lycée, fac, prépa'], ['creatif', 'Créatif', 'Design, vidéo, musique'],
-    ['entrepreneur', 'Entrepreneur', 'Projet, freelance'], ['salarie', 'Salarié', 'Bureau ou télétravail'],
-    ['autre', 'Autre chose', 'Un peu de tout'],
+    ['etudiant', 'Étudiant'], ['creatif', 'Créatif'],
+    ['entrepreneur', 'Entrepreneur'], ['salarie', 'Salarié'],
+    ['autre', 'Autre chose'],
   ];
   const BUTS = {
-    etudiant: [['exams', 'Réussir mes exams', 'Réviser sans stress'], ['focus', 'Me concentrer', 'Moins de téléphone'], ['orga', 'M’organiser', 'Tâches, cours, dates'], ['souffler', 'Souffler', 'Pauses, musique']],
-    creatif: [['inspi', 'Trouver l’inspiration', 'Images, idées'], ['projets', 'Finir mes projets', 'Avancer pas à pas'], ['focus', 'Me concentrer', 'Sessions de focus'], ['souffler', 'Souffler', 'Pauses, musique']],
-    entrepreneur: [['orga', 'Prioriser', 'Ce qui compte d’abord'], ['projets', 'Avancer mon projet', 'Échéances, notes'], ['habitudes', 'Tenir mes habitudes', 'Un rythme régulier'], ['focus', 'Me concentrer', 'Sessions de focus']],
-    salarie: [['orga', 'M’organiser', 'Tâches, rendez-vous'], ['focus', 'Me concentrer', 'Sessions de focus'], ['equilibre', 'Équilibre perso', 'Couper le soir'], ['souffler', 'Souffler', 'Pauses, respiration']],
-    autre: [['orga', 'M’organiser', 'Tâches, notes'], ['focus', 'Me concentrer', 'Sessions de focus'], ['souffler', 'Souffler', 'Pauses, musique']],
+    etudiant: [['exams', 'Réussir mes exams'], ['focus', 'Me concentrer'], ['orga', 'M’organiser'], ['souffler', 'Souffler']],
+    creatif: [['inspi', 'Trouver l’inspiration'], ['projets', 'Finir mes projets'], ['focus', 'Me concentrer'], ['souffler', 'Souffler']],
+    entrepreneur: [['orga', 'Prioriser'], ['projets', 'Avancer mon projet'], ['habitudes', 'Tenir mes habitudes'], ['focus', 'Me concentrer']],
+    salarie: [['orga', 'M’organiser'], ['focus', 'Me concentrer'], ['equilibre', 'Équilibre perso'], ['souffler', 'Souffler']],
+    autre: [['orga', 'M’organiser'], ['focus', 'Me concentrer'], ['souffler', 'Souffler']],
   };
   // Les widgets du Gratuit, à cocher.
   const WIDGETS = [['bonjour', 'Bonjour'], ['taches', 'Tâches'], ['notes', 'Notes'], ['minuteur', 'Focus'], ['heure', 'Heure'], ['compte', 'Compte à rebours'], ['cahier', 'Cours'], ['cartes', 'Flashcards'], ['vol', 'Marée de focus']];
@@ -49,35 +51,31 @@
     Google: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x=".5" y=".5" width="23" height="23" rx="6.5" fill="#fff" stroke="#e6e6e3"/><g transform="translate(5 5) scale(.5833)"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></g></svg>',
     Autre: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#f2f2f0"/><g fill="#111"><circle cx="7.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="16.5" cy="12" r="1.4"/></g></svg>',
   };
-  // Aperçu de chaque thème : trois cartes aux couleurs du thème.
-  const APERCU = {
-    pixel: ['#ddd', 'background:#e8e8e6;box-shadow:inset 0 0 0 2px #fff', '#1a1a1a'],
-    glow: ['#2a2a30', 'background:radial-gradient(circle at 30% 20%,#6d5cff,#2b1f7a)', '#fff'],
-    minimal: ['#3a4250', 'background:linear-gradient(180deg,#1c1d20,#141517)', '#fff'],
-    glass: ['linear-gradient(160deg,#7aa0c8,#2f4a6a)', 'background:rgb(255 255 255/.4);box-shadow:inset 0 0 0 1px rgb(255 255 255/.6);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)', '#17191c'],
-    nuit: ['#8a8a86', 'background:#141416;border-bottom:3px solid #ff4b3a', '#f5f5f2'],
-    trait: ['#8a8a86', 'background:#141416;box-shadow:inset 0 0 0 1px #a0a0a0', '#f5f5f2;font-weight:200'],
-    masse: ['#8a8a86', 'background:linear-gradient(0deg,#ff4b3a 34%,#f5f5f2 0 62%,#141416 0)', '#141416'],
-  };
-
   const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  // ——— La vague de pixels (dash/mer.js, celle des offres) : elle monte à chaque réponse, aux couleurs du fond choisi. ———
-  const EAUX = { lagune: 0, aube: 3, jardin: 3, braise: 1, lavande: 2, fumee: 4, noir: 4 };
-  function vague(box) {
-    const { creerMer, animer, houle } = window.folvaMer, toile = el('canvas'), m = creerMer(toile), CASE = 9;
-    let l = 0, h = 0, but = 0, eau = 0, palette = 0;
+  // ——— Les vagues de pixels (dash/mer.js, celle des offres). Numéros de couleur : PALETTES de prototype/components/landing/zvi-mer.ts. ———
+  const EAUX = { lagune: 0, aube: 3, jardin: 3, braise: 1, lavande: 2, fumee: 4, noir: 4 }; // « Ton fond ? » : la couleur du fond choisi
+  const ECRANS = { bienvenue: 0, role: 3, buts: 2, examen: 1, style: 5, widgets: 6, source: 7, fin: 2, offres: 2, accueil: 2 };
+  const CASES = [6, 3, 5, 1, 0, 2, 7, 4, 1]; // une couleur par case
+  function vague(box, CASE = 9, debut = 0) {
+    const { creerMer, animer, houle } = window.folvaMer, toile = el('canvas'), m = creerMer(toile);
+    let l = 0, h = 0, but = .5, eau = 0, palette = debut, avant = debut, passage = 0;
     box.append(toile);
     const image = (t, dt) => {
       if (!l) return;
       eau = calme() ? but : eau + (but - eau) * (1 - Math.exp(-dt * 2.5));
-      m.peindre(t, dt, x => h * eau + houle(x / CASE, t) * CASE * .5, palette);
+      passage = calme() ? 0 : Math.max(0, passage - dt / .9); // la nouvelle couleur remplace l'ancienne pixel par pixel
+      m.peindre(t, dt, x => h * eau + houle(x / CASE + debut * 9, t) * Math.min(CASE * .5, h * .1), palette, avant, passage);
     };
     new ResizeObserver(() => { l = box.clientWidth; h = box.clientHeight; if (l && h) m.taille(l, h, CASE); if (calme()) image(1, 1); }).observe(box);
     const arreter = animer(box, image);
     // k de 0 (accueil) à 1 (tableau prêt).
-    return { arreter, monter(k, fond) { but = .22 + .5 * k; palette = EAUX[fond] ?? 0; if (calme()) image(1, 1); } };
+    return { arreter, monter(k, couleur) {
+      but = .34 + .4 * k;
+      if (couleur !== palette) { avant = palette; palette = couleur; passage = 1; }
+      if (calme()) image(1, 1);
+    } };
   }
 
   // Le tableau en direct : apercu(réponses) donne sa disposition, carte(type, réponses) une vraie carte { box, dessiner, retirer }.
@@ -142,11 +140,12 @@
   // choisi : réponses d'un tableau déjà pris sur la vitrine (page étudiante) ; on saute les questions et on ouvre l'écran final.
   // apercu(réponses) → [{ type, c, r, w, h }] et carte(type, réponses, t) : le tableau en direct, sans rien enregistrer. style(réponses) : met le thème choisi.
   // conseil(réponses) → les widgets que « Passer, choisis pour moi » coche ; melanger() → un nouvel ordre des cartes, gardé jusqu'à la fin.
+  // vignettes(id du style, langue) → l'image d'une vraie carte dans ce style.
   // offres() → les réglages de folvaOffres ; un compte déjà abonné y voit son offre au lieu des trois.
   // nom : le prénom du compte (écran « Bienvenue » de la fin) ; fonds : [id, nom, image] ; envoyerPhoto(fichier) → { url } ou { message } (même envoi que Personnaliser).
-  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, carte: vraieCarte, style, conseil, melanger, offres, preparer, fini }) => {
+  window.folvaFunnel = ({ nom = '', themes = [], theme = 'minimal', fonds = [], choisi, envoyerPhoto, apercu, carte: vraieCarte, style, vignette, conseil, melanger, offres, preparer, fini }) => {
     const rep = { role: null, buts: [], examen: null, widgets: null, modele: themes.some(([id]) => id === theme) ? theme : themes[0]?.[0], fond: fonds[0]?.[0] ?? null, source: null, ordre: melanger?.(), ...choisi };
-    let photo = null, photoNote = '', saisie = null, pret = null; // saisie : l'exam en cours de frappe ; pret : le tableau rangé, une seule fois
+    let photo = null, photoNote = '', saisie = null, pret = false, minuterie = 0; // saisie : l'exam en cours de frappe ; pret : le tableau rangé, une seule fois
     let repris = null;
     try { repris = JSON.parse(sessionStorage.getItem(REPRISE)); sessionStorage.removeItem(REPRISE); } catch {}
     if (choisi) repris = null;
@@ -175,6 +174,8 @@
     const majVue = (r = rep) => {
       if (styleMis !== r.modele) style?.(r), styleMis = r.modele;
       const place = large.matches ? root : page.querySelector('.fn-place');
+      // « Mélanger » : sur le tableau (PC) ou à côté de la question (téléphone). À deux cartes, il n'y a rien à mélanger.
+      if (ici === 'widgets') { (large.matches ? root : page.querySelector('.fn-ecran')).append(melangeur); melangeur.hidden = r.widgets.length < 3; } else melangeur.remove();
       if (ici === 'offres' || ici === 'accueil') return direct.vider();
       boiteVue.hidden = !place;
       if (!place) return;
@@ -191,7 +192,7 @@
     // Les étapes dépendent des réponses : le rôle choisit les questions, « exams » ajoute la date.
     const etapes = () => ['bienvenue', 'role', 'buts', ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'widgets', 'source', 'fin', ...(vendre() ? ['offres'] : [])];
     let ici = 'bienvenue';
-    const fermer = () => { eau.arreter(); rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
+    const fermer = () => { clearTimeout(minuterie); eau.arreter(); rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
     const complet = r => r.widgets?.length ? r : { ...r, widgets: null }; // rien de coché : les widgets conseillés
     const passer = () => { preparer(complet(rep), langue.t); fermer(); };
     // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
@@ -215,117 +216,166 @@
       h.append(back, segs, bouton('fn-passer', 'Passer', passer));
       return h;
     };
-    const titre = (etape, q, sous) => {
-      const f = document.createDocumentFragment();
-      f.append(el('p', 'fn-etape', esc(etape)));
-      const h = el('h1', 'fn-q', esc(q).replace(/ \?$/, '&nbsp;?'));
+    const titre = (q, sous) => {
+      const f = document.createDocumentFragment(), h = el('h1', 'fn-q', esc(q).replace(/ \?$/, '&nbsp;?'));
       h.tabIndex = -1;
       f.append(h);
       if (sous) f.append(el('p', 'fn-sous', esc(sous)));
       return f;
     };
     const continuer = (texte, ok, suite) => { const b = bouton('fn-btn', texte, suite); b.disabled = !ok; return b; };
-    const carte = (id, nom, sous, choisi, clic) => {
-      const b = bouton('fn-carte', '', clic);
-      b.innerHTML = `<span class="fn-dessin">${svg(ICO[id] ?? ICO.autre)}</span><b>${esc(nom)}</b><span>${esc(sous)}</span>`;
-      b.setAttribute('aria-pressed', String(choisi));
-      return b;
+    // Des cases à choisir : liste de [id, nom, dessin]. Rend le groupe ; maj() remet les choix à jour sans redessiner.
+    const cases = (cls, nomGroupe, liste, pris, clic) => {
+      const g = el('div', cls);
+      g.setAttribute('role', 'group');
+      g.ariaLabel = nomGroupe;
+      g.maj = () => { for (const b of g.children) b.setAttribute('aria-pressed', String(pris(b.dataset.type))); };
+      for (const [i, [id, nom, dessin]] of liste.entries()) {
+        const b = bouton('fn-case', '', () => { clic(id); g.maj(); }), flots = el('span', 'fn-flots');
+        b.dataset.type = id;
+        flots.setAttribute('aria-hidden', 'true');
+        vague(flots, 6, CASES[i]);
+        b.append(flots, dessin, el('span', 'fn-nom', esc(nom)));
+        g.append(b);
+      }
+      g.maj();
+      return g;
     };
-    const ligne = (contenu, choisi, clic) => {
-      const b = bouton('fn-ligne', '', clic);
-      b.innerHTML = `${contenu}<span class="fn-radio" aria-hidden="true"></span>`;
-      b.setAttribute('aria-pressed', String(choisi));
-      return b;
+    const dessin = html => { const n = el('span', 'fn-dessin', html); n.setAttribute('aria-hidden', 'true'); return n; };
+    // Un calendrier du mois. choisi() → 'AAAA-MM-JJ' ou '' ; clic(date) au choix d'un jour. Flèches du clavier : jour et semaine.
+    const calendrier = (choisi, clic) => {
+      const box = el('div', 'fn-cal'), en = root.lang === 'en', lieu = en ? 'en-US' : 'fr-FR', lundi = en ? 0 : 1;
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const auj = new Date(), dit = (d, o) => new Intl.DateTimeFormat(lieu, o).format(d);
+      const mois = choisi() ? new Date(`${choisi()}T12:00`) : new Date();
+      mois.setDate(1);
+      const fleche = (nom, icone, n) => { const b = bouton('fn-retour', '', () => { mois.setMonth(mois.getMonth() + n); dessiner(); }); b.innerHTML = svg(icone); b.ariaLabel = nom; return b; };
+      const avant = fleche('Mois précédent', ICO.retour, -1), nomMois = el('b'), tete = el('div', 'fn-cal-tete'), jours = el('div', 'fn-cal-jours');
+      nomMois.setAttribute('aria-live', 'polite');
+      tete.append(avant, nomMois, fleche('Mois suivant', ICO.apres, 1));
+      box.append(tete, jours);
+      const dessiner = () => {
+        nomMois.textContent = dit(mois, { month: 'long', year: 'numeric' });
+        avant.disabled = iso(mois).slice(0, 7) <= iso(auj).slice(0, 7);
+        jours.replaceChildren(...Array.from({ length: 7 }, (_, i) => { const x = el('span', '', dit(new Date(2023, 0, 1 + lundi + i), { weekday: 'narrow' })); x.setAttribute('aria-hidden', 'true'); return x; }));
+        const nb = new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate();
+        for (let j = 1; j <= nb; j++) {
+          const d = new Date(mois.getFullYear(), mois.getMonth(), j), b = bouton('fn-jour', String(j), () => { clic(iso(d)); marquer(); });
+          b.dataset.date = iso(d);
+          b.ariaLabel = dit(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          b.disabled = iso(d) < iso(auj);
+          if (j === 1) b.style.gridColumnStart = (d.getDay() - lundi + 7) % 7 + 1;
+          jours.append(b);
+        }
+        marquer();
+      };
+      const marquer = () => { for (const b of jours.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.date === choisi())); };
+      jours.onkeydown = e => {
+        const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (!n || !e.target.dataset.date) return;
+        e.preventDefault();
+        const d = new Date(`${e.target.dataset.date}T12:00`);
+        d.setDate(d.getDate() + n);
+        if (iso(d) < iso(auj)) return;
+        if (iso(d).slice(0, 7) !== e.target.dataset.date.slice(0, 7)) { mois.setFullYear(d.getFullYear(), d.getMonth(), 1); dessiner(); }
+        jours.querySelector(`[data-date="${iso(d)}"]`).focus();
+      };
+      dessiner();
+      return box;
     };
+    // « dans 12 jours », pour l'écran de l'exam et celui de la fin.
+    const quand = date => { const n = Math.round((new Date(`${date}T12:00`) - new Date().setHours(12, 0, 0, 0)) / 864e5); return n > 1 ? `dans ${n} jours` : n ? 'demain' : 'aujourd’hui'; };
     const suivante = () => aller(etapes()[etapes().indexOf(ici) + 1]);
+    // Une touche suffit : on voit son choix, puis la suite arrive. Un autre écran ouvert entre-temps annule.
+    const puisSuivante = () => { clearTimeout(minuterie); minuterie = setTimeout(suivante, 650); };
+    // Un autre rangement, vraiment différent de celui qu'on voit.
+    const melangeur = bouton('fn-melanger', '', () => {
+      const vu = JSON.stringify(apercu(rep));
+      for (let i = 0; i < 20 && JSON.stringify(apercu(rep)) === vu; i++) rep.ordre = melanger();
+      majVue();
+    });
+    melangeur.innerHTML = `${svg(ICO.melanger)}<span>Mélanger</span>`;
 
     const placeVue = () => el('div', 'fn-place');
     function aller(etape) {
+      clearTimeout(minuterie);
       const reste = ici === etape && page.firstChild; // une case cochée redessine l'étape : elle ne rejoue pas son arrivée
       ici = etape;
       if (boiteVue.parentNode !== root) { boiteVue.hidden = true; page.after(boiteVue); } // jamais hors de la page : elle porte la bannière Bonjour du tableau
       rangerOffres?.();
       rangerOffres = null;
       const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin' && e !== 'offres'), k = questions.indexOf(etape);
-      // « Fond » : la vague reste basse, sous les noms des vignettes.
-      eau.monter(etape === 'bienvenue' || etape === 'fond' ? 0 : etape === 'fin' || etape === 'offres' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1), rep.fond);
+      eau.monter(etape === 'bienvenue' ? 0 : k < 0 ? 1 : (k + 1) / (questions.length + 1), ECRANS[etape] ?? EAUX[rep.fond] ?? 0);
       root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
       const v = el('div', `fn-ecran fn-${etape}`);
       if (reste) v.style.animation = 'none';
       const bas = el('div', 'fn-bas');
-      const num = k + 1, sur = questions.length;
+      const sur = questions.length;
       if (etape === 'bienvenue') {
-        v.append(el('div', 'fn-logo', '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></svg>'));
+        v.append(placeVue(), el('div', 'fn-logo', '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></svg>'));
         const h = el('h1', 'fn-titre', 'Bienvenue<br>sur Folva.');
         h.tabIndex = -1;
         v.append(h, el('p', 'fn-sous', 'Quelques questions, et on prépare un tableau qui te ressemble. Moins d’une minute.'));
         bas.append(bouton('fn-btn', 'Commencer', suivante), bouton('fn-lien', 'Passer, je découvre seul', passer));
       }
       else if (etape === 'role') {
-        v.append(haut(sur, k), titre(`Question ${num}`, 'Tu es plutôt…', 'Ça décide des questions suivantes.'));
-        const g = el('div', 'fn-cartes');
-        g.setAttribute('role', 'group');
-        for (const [id, nom, sous] of ROLES) g.append(carte(id, nom, sous, rep.role === id, () => {
-          if (rep.role !== id) { Object.assign(rep, { role: id, buts: [], examen: null, widgets: null }); saisie = null; }
-          aller('role');
+        v.append(haut(sur, k), titre('Tu es plutôt…', 'Ça décide des questions suivantes.'));
+        v.append(cases('fn-cases', 'Tu es plutôt…', ROLES.map(([id, nom]) => [id, nom, dessin(svg(ICO[id]))]), id => rep.role === id, id => {
+          if (rep.role !== id) { Object.assign(rep, { role: id, buts: [], examen: null, widgets: null }); saisie = null; majVue(); }
+          puisSuivante();
         }));
-        g.lastChild.classList.add('large');
-        v.append(g);
-        bas.append(continuer('Continuer', !!rep.role, suivante));
       }
       else if (etape === 'buts') {
-        v.append(haut(sur, k), titre(`Question ${num}`, 'Tu aimerais gagner quoi avec Folva ?', 'Plusieurs choix possibles.'));
-        const g = el('div', 'fn-cartes');
-        g.setAttribute('role', 'group');
-        for (const [id, nom, sous] of BUTS[rep.role]) g.append(carte(id, nom, sous, rep.buts.includes(id), () => {
+        const go = continuer('Continuer', rep.buts.length > 0, suivante);
+        v.append(haut(sur, k), titre('Tu aimerais gagner quoi avec Folva ?', 'Plusieurs choix possibles.'));
+        v.append(cases('fn-cases', 'Plusieurs choix possibles.', BUTS[rep.role].map(([id, nom]) => [id, nom, dessin(svg(ICO[id] ?? ICO.autre))]), id => rep.buts.includes(id), id => {
           rep.buts = rep.buts.includes(id) ? rep.buts.filter(b => b !== id) : [...rep.buts, id];
           if (!rep.buts.includes('exams')) rep.examen = null;
-          aller('buts');
+          go.disabled = !rep.buts.length;
+          majVue();
         }));
-        v.append(g);
-        bas.append(continuer('Continuer', rep.buts.length > 0, suivante));
+        bas.append(go);
       }
       else if (etape === 'examen') {
-        v.append(haut(sur, k), titre(`Question ${num} · parce que tu veux réussir tes exams`, 'Ton prochain exam, c’est quand ?', 'On lance le compte à rebours pour toi.'));
-        const nom = Object.assign(el('input', 'fn-champ'), { type: 'text', placeholder: 'Partiel de droit civil', maxLength: 60, autocomplete: 'off', value: saisie?.titre ?? rep.examen?.titre ?? '' });
+        v.append(haut(sur, k), titre('Ton prochain exam, c’est quand ?'));
+        saisie ??= { titre: rep.examen?.titre ?? '', date: rep.examen?.date ?? '' };
+        const nom = Object.assign(el('input', 'fn-champ'), { type: 'text', placeholder: 'Partiel de droit civil', maxLength: 60, autocomplete: 'off', value: saisie.titre });
         nom.ariaLabel = 'Nom de l’exam';
-        const date = Object.assign(el('input', 'fn-champ'), { type: 'date', value: saisie?.date ?? rep.examen?.date ?? '' });
-        date.ariaLabel = 'Date de l’exam';
-        const auj = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        date.min = iso(auj);
-        const go = continuer('Continuer', false, () => { rep.examen = { titre: nom.value.trim() || langue.t('Mon exam'), date: date.value }; suivante(); });
+        const donne = () => saisie.date ? { titre: nom.value.trim() || langue.t('Mon exam'), date: saisie.date } : null;
+        const go = continuer('Continuer', false, () => { rep.examen = donne(); suivante(); }), dans = el('p', 'fn-dans');
+        dans.setAttribute('aria-live', 'polite');
         const verifier = () => {
-          saisie = { titre: nom.value, date: date.value };
-          go.disabled = !(date.value && date.value >= date.min);
-          if (v.isConnected) majVue({ ...rep, examen: go.disabled ? null : { titre: nom.value.trim() || langue.t('Mon exam'), date: date.value } });
+          saisie.titre = nom.value;
+          go.disabled = !saisie.date;
+          dans.innerHTML = saisie.date ? `<b>${esc(donne().titre)}</b><span>, ${quand(saisie.date)}</span>` : '';
+          if (v.isConnected) majVue({ ...rep, examen: donne() });
         };
-        nom.oninput = date.oninput = date.onchange = verifier;
+        nom.oninput = verifier;
         const ligneNom = el('label', 'fn-champ-l', svg(ICO.exams));
         ligneNom.append(nom);
-        const ligneDate = el('label', 'fn-champ-l', svg(ICO.cal) + '<span>Date</span>');
-        ligneDate.append(date);
-        v.append(ligneNom, ligneDate);
+        v.append(ligneNom, calendrier(() => saisie.date, date => { saisie.date = date; verifier(); }), dans);
         verifier();
         bas.append(go, bouton('fn-lien', 'Pas d’exam prévu', () => { rep.examen = saisie = null; suivante(); }));
       }
       else if (etape === 'style') {
-        v.append(haut(sur, k), titre(`Question ${num}`, 'Ton style ?', 'Tu pourras changer quand tu veux.'));
-        const g = el('div', 'fn-cartes');
+        v.append(haut(sur, k), titre('Ton style ?', 'Touche pour essayer. Tu pourras changer.'));
+        const g = el('div', 'fn-styles');
         g.setAttribute('role', 'group');
+        g.ariaLabel = 'Ton style ?';
         for (const [id, nom] of themes) {
-          const [bg, card, txt] = APERCU[id] ?? APERCU.minimal;
-          const b = bouton('fn-theme', '', () => { rep.modele = id; aller('style'); });
-          b.innerHTML = `<span class="fn-ap" style="background:${bg}" aria-hidden="true"><i style="${card}"></i><i style="${card}"></i><i style="${card}"></i><em style="color:${txt}">25:00</em></span>${esc(nom)}`;
-          b.setAttribute('aria-pressed', String(rep.modele === id));
+          const b = bouton('fn-vignette', '', () => { rep.modele = id; maj(); majVue(); });
+          b.dataset.type = id;
+          b.innerHTML = `<span style="background-image:url('${vignette(id, root.lang)}')"></span>${esc(nom)}`;
           g.append(b);
         }
-        v.append(g);
+        const maj = () => { for (const b of g.children) b.setAttribute('aria-pressed', String(rep.modele === b.dataset.type)); };
+        maj();
+        v.append(placeVue(), g);
         bas.append(continuer('Continuer', !!rep.modele, suivante));
       }
       else if (etape === 'fond') {
-        const nomTheme = themes.find(([id]) => id === rep.modele)?.[1] ?? '';
-        v.append(haut(sur, k), titre(`Question ${num}`, 'Ton fond ?', `Avec ton style ${nomTheme}. Tu pourras le changer.`));
+        v.append(haut(sur, k), titre('Ton fond ?', 'Tu pourras le changer.'));
         const g = el('div', 'fn-fonds');
         g.setAttribute('role', 'group');
         g.ariaLabel = 'Fonds';
@@ -362,47 +412,30 @@
       else if (etape === 'widgets') {
         // L'exam qu'on vient de donner garde sa carte ; le reste se coche.
         rep.widgets ??= rep.examen ? ['compte'] : [];
-        v.append(haut(sur, k), titre(`Question ${num}`, 'Tes widgets ?', 'Coche ce que tu veux. Tu pourras changer.'));
-        const g = el('div', 'fn-tuiles');
-        g.setAttribute('role', 'group');
-        g.ariaLabel = 'Widgets';
-        const go = continuer('Continuer', true, suivante);
-        const maj = () => {
-          for (const b of g.children) b.setAttribute('aria-pressed', String(rep.widgets.includes(b.dataset.type)));
-          go.disabled = !rep.widgets.length;
-        };
-        for (const [type, nom] of WIDGETS) {
-          const b = bouton('fn-tuile', '', () => { rep.widgets = rep.widgets.includes(type) ? rep.widgets.filter(x => x !== type) : [...rep.widgets, type]; maj(); majVue(); });
-          b.dataset.type = type;
-          b.append(window.renzviIcone?.(type) ?? el('span', '', svg(ICO[type] ?? ICO.autre)), el('span', '', esc(nom)));
-          g.append(b);
-        }
-        maj();
+        v.append(haut(sur, k), titre('Tes widgets ?', 'Coche ce que tu veux. Tu pourras changer.'));
+        const go = continuer('Continuer', rep.widgets.length > 0, suivante), maj = () => { go.disabled = !rep.widgets.length; g.maj(); majVue(); };
+        const g = cases('fn-cases fn-tuiles', 'Widgets', WIDGETS.map(([type, nom]) => [type, nom, window.renzviIcone?.(type) ?? dessin(svg(ICO[type] ?? ICO.autre))]), type => rep.widgets.includes(type), type => {
+          rep.widgets = rep.widgets.includes(type) ? rep.widgets.filter(x => x !== type) : [...rep.widgets, type];
+          maj();
+        });
         v.append(placeVue(), g);
-        bas.append(go, bouton('fn-lien', 'Passer, choisis pour moi', () => { rep.widgets = conseil(rep); rep.ordre = melanger?.(); maj(); majVue(); }));
+        bas.append(go, bouton('fn-lien', 'Choisis pour moi', () => { rep.widgets = conseil(rep); rep.ordre = melanger?.(); maj(); }));
       }
       else if (etape === 'source') {
-        v.append(haut(sur, k), titre(k === sur - 1 ? 'Dernière question' : `Question ${num}`, 'Comment tu as connu Folva ?'));
-        const l = el('div', 'fn-liste');
-        for (const s of SOURCES) l.append(ligne(`<span class="fn-logo-r">${LOGOS[s]}</span><span>${esc(s)}</span>`, rep.source === s, () => { rep.source = s; aller('source'); }));
-        v.append(l);
-        bas.append(continuer('Voir mon Folva', true, suivante));
+        v.append(haut(sur, k), titre('Comment tu as connu Folva ?', 'Dernière question.'));
+        v.append(cases('fn-cases', 'Comment tu as connu Folva ?', SOURCES.map(s => [s, s, dessin(LOGOS[s])]), s => rep.source === s, s => { rep.source = s; puisSuivante(); }));
+        bas.append(bouton('fn-lien', 'Passer cette question', suivante)); // facultative : on ne force pas à dire d'où on vient
       }
       else if (etape === 'fin') {
-        const { raisons = [] } = pret ??= preparer(rep, langue.t);
+        if (!pret) { preparer(rep, langue.t); pret = true; }
         v.append(el('p', 'fn-etape fn-pret', 'Ton Folva est prêt'));
         const h = el('h1', 'fn-q', 'Voilà ton tableau.');
         h.tabIndex = -1;
-        v.append(h, el('p', 'fn-sous', choisi ? 'Celui que tu as pris. Tout se déplace et se change.' : 'Préparé avec tes réponses. Tout se déplace et se change.'));
-        const l = el('ul', 'fn-ajouts');
-        l.ariaLabel = 'Ce qu’on a préparé';
-        for (const [i, a] of raisons.entries()) {
-          const li = el('li', '', `<b>${esc(a.raison)}</b><span>${esc(a.titres.join(', '))}</span>`);
-          li.style.animationDelay = `${0.6 + i * 0.12}s`;
-          l.append(li);
-        }
-        v.append(placeVue(), l);
-        bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Ouvrir mon Folva', () => aller('accueil')));
+        v.append(h, el('p', 'fn-sous', choisi ? 'Celui que tu as pris. Tout se déplace et se change.'
+          : rep.examen && rep.widgets?.includes('compte') ? `<b>${esc(rep.examen.titre)}</b><span>, c’est ${quand(rep.examen.date)}. Ton compte à rebours tourne déjà.</span>`
+          : 'Préparé avec tes réponses. Tout se déplace et se change.'));
+        v.append(placeVue());
+        bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Voir mon tableau', () => aller('accueil')));
       }
       else if (etape === 'offres') {
         const o = window.folvaOffres({ ...vendre(), entrer: (b, id) => { b.disabled = true; window.folvaOffres.noyer(root, id, nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
@@ -418,7 +451,7 @@
       if (etape !== 'offres') v.append(bas);
       page.replaceChildren(v, ...(etape === 'accueil' ? [] : [langue.choix]));
       if (etape === 'offres') root.scrollTop = 0;
-      if (etape === 'examen') v.querySelector('.fn-champ').oninput(); else majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
+      if (etape === 'examen') { melangeur.remove(); v.querySelector('.fn-champ').oninput(); } else majVue(); // l'étape « examen » dessine la sienne, avec la date en cours de saisie
       (v.querySelector('h1') ?? v).focus({ preventScroll: true });
     }
     // L'offre payée se confirme pendant cet écran : il se met à jour tout seul.

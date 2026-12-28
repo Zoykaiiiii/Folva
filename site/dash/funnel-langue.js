@@ -6,45 +6,43 @@
     'Bienvenue sur Folva': 'Welcome to Folva', 'Bienvenue': 'Welcome', 'Bienvenue,': 'Welcome,', 'sur Folva.': 'to Folva.',
     'Quelques questions, et on prépare un tableau qui te ressemble. Moins d’une minute.': 'A few questions, and we’ll set up a board that fits you. Less than a minute.',
     'Commencer': 'Get started', 'Passer, je découvre seul': 'Skip, I’ll look around myself', 'Passer': 'Skip', 'Continuer': 'Continue',
-    'Question précédente': 'Previous question', 'Avancement': 'Progress', 'Dernière question': 'Last question',
+    'Question précédente': 'Previous question', 'Avancement': 'Progress', 'Dernière question.': 'Last question.', 'Passer cette question': 'Skip this question',
     // Rôle
     'Tu es plutôt…': 'You are…', 'Ça décide des questions suivantes.': 'This decides the next questions.',
-    'Étudiant': 'A student', 'Lycée, fac, prépa': 'High school, college', 'Créatif': 'A creative', 'Design, vidéo, musique': 'Design, video, music',
-    'Entrepreneur': 'An entrepreneur', 'Projet, freelance': 'Startup, freelance', 'Salarié': 'An employee', 'Bureau ou télétravail': 'Office or remote',
-    'Autre chose': 'Something else', 'Un peu de tout': 'A bit of everything',
+    'Étudiant': 'A student', 'Créatif': 'A creative', 
+    'Entrepreneur': 'An entrepreneur', 'Salarié': 'An employee',
+    'Autre chose': 'Something else',
     // Objectifs
     'Tu aimerais gagner quoi avec Folva ?': 'What do you want from Folva?', 'Plusieurs choix possibles.': 'Pick as many as you like.',
-    'Réussir mes exams': 'Ace my exams', 'Réviser sans stress': 'Study without stress', 'Me concentrer': 'Focus', 'Moins de téléphone': 'Less phone time',
-    'M’organiser': 'Get organized', 'Tâches, cours, dates': 'Tasks, classes, dates', 'Souffler': 'Unwind', 'Pauses, musique': 'Breaks, music',
-    'Trouver l’inspiration': 'Find inspiration', 'Images, idées': 'Images, ideas', 'Finir mes projets': 'Finish my projects', 'Avancer pas à pas': 'One step at a time',
-    'Sessions de focus': 'Focus sessions', 'Prioriser': 'Prioritize', 'Ce qui compte d’abord': 'What matters first', 'Avancer mon projet': 'Move my project forward',
-    'Échéances, notes': 'Deadlines, notes', 'Tenir mes habitudes': 'Keep my habits', 'Un rythme régulier': 'A steady rhythm', 'Tâches, rendez-vous': 'Tasks, meetings',
-    'Équilibre perso': 'Work-life balance', 'Couper le soir': 'Switch off at night', 'Pauses, respiration': 'Breaks, breathing', 'Tâches, notes': 'Tasks, notes',
+    'Réussir mes exams': 'Ace my exams', 'Me concentrer': 'Focus',
+    'M’organiser': 'Get organized', 'Souffler': 'Unwind',
+    'Trouver l’inspiration': 'Find inspiration', 'Finir mes projets': 'Finish my projects',
+    'Prioriser': 'Prioritize', 'Avancer mon projet': 'Move my project forward',
+    'Tenir mes habitudes': 'Keep my habits',
+    'Équilibre perso': 'Work-life balance',
     // Widgets et contenu de départ
     'Tes widgets ?': 'Your widgets?', 'Coche ce que tu veux. Tu pourras changer.': 'Pick what you like. You can change it later.', 'Coche un widget,': 'Pick a widget,', 'il se pose ici.': 'it lands here.',
-    'Passer, choisis pour moi': 'Skip, choose for me', 'Autre': 'Other',
+    'Choisis pour moi': 'Choose for me', 'Mélanger': 'Shuffle', 'Widgets': 'Widgets', 'Autre': 'Other',
     'Importer un cours': 'Import a class', 'Créer mes cartes': 'Make my flashcards', '25 min de focus': '25 min of focus', 'Exams': 'Exams', 'À demander au prof': 'To ask the teacher', 'Ce que je n’ai pas compris': 'What I didn’t get',
     'Noter mes cours': 'Write down my classes', 'Ranger ma semaine': 'Plan my week', 'Idées': 'Ideas', 'Ce que je dois rendre': 'What I need to hand in', 'Ce que je dois demander': 'What I need to ask',
     'Écrire mon idée': 'Write down my idea', 'Première étape': 'First step', 'Idée': 'Idea', 'À qui ça parle': 'Who it’s for', 'La première version': 'The first version',
     'Mes 3 priorités': 'My 3 priorities', 'Prochaine réunion': 'Next meeting', 'Projet': 'Project', 'Points à aborder': 'Points to cover', 'Ce que j’attends des autres': 'What I need from others',
     // Examen
-    'Ton prochain exam, c’est quand ?': 'When’s your next exam?', 'On lance le compte à rebours pour toi.': 'We’ll start the countdown for you.',
-    'Partiel de droit civil': 'Biology midterm', 'Nom de l’exam': 'Exam name', 'Date de l’exam': 'Exam date', 'Pas d’exam prévu': 'No exam coming up', 'Mon exam': 'My exam',
+    'Ton prochain exam, c’est quand ?': 'When’s your next exam?',
+    'Partiel de droit civil': 'Biology midterm', 'Nom de l’exam': 'Exam name', 'Pas d’exam prévu': 'No exam coming up', 'Mon exam': 'My exam', 'Mois précédent': 'Previous month', 'Mois suivant': 'Next month',
     // Style et fond
-    'Ton style ?': 'Your style?', 'Tu pourras changer quand tu veux.': 'You can change it anytime.', 'Ton fond ?': 'Your background?', 'Fonds': 'Backgrounds',
+    'Ton style ?': 'Your style?', 'Touche pour essayer. Tu pourras changer.': 'Tap to try one. You can change it later.', 'Tu pourras le changer.': 'You can change it later.', 'Ton fond ?': 'Your background?', 'Fonds': 'Backgrounds',
     'Lagune': 'Lagoon', 'Aube': 'Dawn', 'Jardin': 'Garden', 'Braise': 'Ember', 'Lavande': 'Lavender', 'Fumée': 'Smoke', 'Blanc': 'White', 'Noir': 'Black',
     'Ta photo': 'Your photo', 'Ajouter ta photo': 'Add your photo', 'Envoi…': 'Uploading…',
     'L\'envoi n\'a pas abouti. Réessaie.': 'The upload didn’t go through. Try again.', 'L\'envoi n\'a pas abouti. Vérifie ta connexion et réessaie.': 'The upload didn’t go through. Check your connection and try again.',
     'Cette image est trop lourde (30 Mo maximum).': 'This image is too large (30 MB maximum).', 'Cette image est trop lourde.': 'This image is too large.',
     'Cette image n\'a pas pu être lue. Essaie une photo JPEG ou PNG.': 'We couldn’t read this image. Try a JPEG or PNG photo.',
     // Source et fin
-    'Comment tu as connu Folva ?': 'How did you hear about Folva?', 'Un ami': 'A friend', 'Voir mon Folva': 'See my Folva',
-    'Ton Folva est prêt': 'Your Folva is ready', 'Voilà ton tableau.': 'Here’s your board.', 'Ce qu’on a préparé': 'What we set up',
+    'Comment tu as connu Folva ?': 'How did you hear about Folva?', 'Un ami': 'A friend',
+    'Ton Folva est prêt': 'Your Folva is ready', 'Voilà ton tableau.': 'Here’s your board.',
     'Celui que tu as pris. Tout se déplace et se change.': 'The one you picked. You can move and change everything.',
     'Préparé avec tes réponses. Tout se déplace et se change.': 'Built from your answers. You can move and change everything.',
-    'Ouvrir mon Folva': 'Open my Folva', 'Ton tableau arrive.': 'Your board is on its way.',
-    'réussir mes exams': 'ace my exams', 'me concentrer': 'focus', 'm’organiser': 'get organized', 'avancer mes projets': 'move my projects forward', 'tenir mes habitudes': 'keep my habits',
-    'garder l’équilibre': 'keep my balance', 'trouver l’inspiration': 'find inspiration', 'souffler': 'unwind', 'la page Chill': 'the Chill page',
+    'Ouvrir mon Folva': 'Open my Folva', 'Voir mon tableau': 'See my board', 'Ton tableau arrive.': 'Your board is on its way.',
     // Noms des widgets
     'Aujourd’hui': 'Today', 'Bonjour': 'Hello', 'Compte à rebours': 'Countdown', 'Minuteur focus': 'Focus timer', 'Marée de focus': 'Focus tide', 'Cours': 'Classes',
     'Tâches': 'Tasks', 'Heure': 'Clock',
@@ -69,8 +67,9 @@
   };
   // Textes qui contiennent un nom, un nombre ou un prix.
   const REGLES = [
-    [/^Question (\d+) · parce que tu veux réussir tes exams$/, 'Question $1 · because you want to ace your exams'],
-    [/^Avec ton style (.*)\. Tu pourras le changer\.$/, 'To go with $1. You can change it later.'],
+    // Le nom de l'exam est à part, dans un <b> : « Partiel, dans 12 jours ».
+    [/^, (c’est )?(?:dans (\d+) jours|(demain)|aujourd’hui)(\. Ton compte à rebours tourne déjà\.)?$/, (_, c, n, demain, fin) =>
+      `${c ? ' is' : ','} ${n ? `in ${n} days` : demain ? 'tomorrow' : 'today'}${fin ? '. Your countdown is already running.' : ''}`],
     [/^Bonjour (.+)$/, 'Hi $1'], [/^Bonjour\.$/, 'Hello.'], [/^(\d+) j$/, '$1 d'], [/^Tu as (Pro|Worker)\.$/, 'You have $1.'],
     [/^(\d+)(?:,(\d\d))? € TTC, une fois par an$/, (_, e, c) => `€${e}${c ? `.${c}` : ''} tax included, once a year`],
     [/^(?:Prendre (Pro|Worker))?(?: · )?(?:(\d+)(?:,(\d\d))? €)?(?: \/ (an|mois))?$/, (_, offre, e, c, par) =>
@@ -83,8 +82,6 @@
     if (en === null) { const regle = REGLES.find(([r]) => r.test(net)); if (regle) en = net.replace(...regle); }
     return en === null ? texte : texte.replace(/^(\s*)[^]*?(\s*)$/, (_, a, b) => a + en + b);
   }
-  // « Compte à rebours (Partiel), Notes » : chaque widget, sans toucher au nom de l'exam.
-  const liste = texte => texte.split(', ').map(x => x.replace(/^[^(]+?(?= \(|$)/, traduire)).join(', ');
 
   // La langue du tableau, décidée par dash/anglais.js.
   const choixDepart = () => folvaLocale === 'fr-FR' ? 'fr' : 'en';
@@ -95,7 +92,7 @@
     window.folvaLangueChangee = () => langue !== choixDepart();
     const passer = noeud => {
       if (noeud.nodeType === Node.TEXT_NODE) {
-        const en = noeud.parentElement?.matches('.fn-ajouts span') ? liste(noeud.data) : traduire(noeud.data);
+        const en = noeud.parentElement?.matches('.fn-dans b, .fn-sous b') ? noeud.data : traduire(noeud.data); // un nom d'exam ne se traduit pas
         if (en !== noeud.data) noeud.data = en;
         return;
       }

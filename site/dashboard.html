@@ -6677,20 +6677,13 @@ if (!sb) {
 
   // Funnel des nouveaux comptes (Damien, 20 déc.) : les réponses choisissent les widgets de la première page.
   // On ne garde que les réponses (rôle, objectifs, précision, source), jamais de texte libre : RGPD, le minimum.
-  const PLAN_BUTS = {
-    exams: ['compte', 'cartes', 'cahier'], focus: ['minuteur', 'vol'], orga: ['taches', 'notes', 'compte'],
-    projets: ['taches', 'notes', 'compte'], habitudes: ['taches', 'minuteur'], equilibre: ['taches', 'minuteur'], inspi: ['notes'], souffler: [],
-  };
-  const RAISON = {
-    exams: 'réussir mes exams', focus: 'me concentrer', orga: 'm’organiser', projets: 'avancer mes projets', habitudes: 'tenir mes habitudes',
-    equilibre: 'garder l’équilibre', inspi: 'trouver l’inspiration', souffler: 'souffler',
-  };
+  const BUTS_CONNUS = ['exams', 'focus', 'orga', 'projets', 'habitudes', 'equilibre', 'inspi', 'souffler'];
   const PROFIL_MOTS = /^[a-z]{2,16}$/;
   function cleanProfil(p) {
     if (!p || typeof p !== 'object') return undefined;
     const mot = v => typeof v === 'string' && PROFIL_MOTS.test(v) ? v : null;
     const sources = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
-    return { role: mot(p.role), buts: listOf(p.buts).filter(b => mot(b) && b in PLAN_BUTS).slice(0, 4), detail: mot(p.detail), source: sources.includes(p.source) ? p.source : null };
+    return { role: mot(p.role), buts: listOf(p.buts).filter(b => BUTS_CONNUS.includes(b)).slice(0, 4), detail: mot(p.detail), source: sources.includes(p.source) ? p.source : null };
   }
   // La première page : les widgets cochés dans le funnel, ou ceux conseillés au profil avec « Passer ».
   // Damien, 28 déc. 2026 (maquette/funnel-2) : chaque carte garde sa taille, le même écart partout et le bloc au milieu ;
@@ -6822,6 +6815,7 @@ if (!sb) {
         note.textContent = renzviT('whopUnavailable');
         bouton.disabled = false;
       } }),
+      vignette: (style, langue) => `assets/style-${style}-${langue}.webp`, // faites par outils/vignettes-styles.cjs
       conseil: rep => CONSEIL[profilDe(rep)],
       melanger,
       apercu: rep => Object.entries(dispoDe(rep)).map(([type, [c, r, w, h]]) => ({ type, c, r, w, h })),
@@ -6860,12 +6854,6 @@ if (!sb) {
         applyWallpaper();
         saveScreen();
         oublierTableau();
-        // L'écran final : pour chaque objectif choisi, les widgets posés qui y répondent.
-        const poses = new Set(screen.widgets.map(widgetType));
-        const raisons = rep.buts.map(but => ({ raison: RAISON[but], titres: (PLAN_BUTS[but] ?? []).filter(t => poses.has(t)).map(t => t === 'compte' && rep.examen ? `${definitionOf(t).title} (${rep.examen.titre})` : definitionOf(t).title) }))
-          .map(x => x.raison === RAISON.souffler && screen.pages.some(p => p.id === MODES[1].id) ? { ...x, titres: ['la page Chill'] } : x)
-          .filter(x => x.titres.length);
-        return { raisons };
       },
       // Une autre langue choisie pendant les questions : le tableau s'ouvre directement dans cette langue.
       fini: async () => { if (window.folvaLangueChangee?.() && await flush()) return location.reload(); showScreen(user); },
