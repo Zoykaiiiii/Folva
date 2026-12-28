@@ -58,23 +58,28 @@ const pdfHtml = `<body style="font:15px/1.4 serif;width:640px"><h1>Le second deg
       'ppt/slides/slide1.xml': `<p:sld ${P}>${sp('La conclusion', '<p:ph type="title"/>')}${sp('Merci')}</p:sld>`, 'ppt/slides/slide2.xml': `<p:sld ${P}>${sp('Le plan', '<p:ph type="ctrTitle"/>')}${sp('Trois parties')}</p:sld>`,
     });
 
-    const db = makeDb('plein'); db.courses = [];
+    const db = makeDb('plein'); db.courses = []; db.plan = 'worker';
     const { page } = await openBoard(browser, `http://localhost:${server.address().port}`, db, { labo: true, grid: false });
     page.setDefaultTimeout(8000);
     page.on('pageerror', e => erreurs.push(e.message));
     await page.getByRole('button', { name: /refuser|continuer sans/i }).click({ timeout: 1500 }).catch(() => {});
     const importer = async noms => {
       await page.evaluate(() => document.dispatchEvent(new CustomEvent('renzvi:importer', { detail: {} })));
-      const d = page.locator('.cahier-import-dialog');
-      await d.locator('input[type=file]').setInputFiles([noms].flat().map(n => path.join(tmp, n)));
-      await d.locator('button[type=submit]').click();
-      return d;
+      await page.locator('.ajout-doc').waitFor();
+      await page.locator('.ajout-rang input[type=file]').last().setInputFiles([noms].flat().map(n => path.join(tmp, n)));
     };
+    // Un nouveau chapitre à chaque fois, rangé dans la matière proposée.
     const lire = async noms => {
-      await (await importer(noms)).waitFor({ state: 'detached' });
+      await importer(noms);
+      if ([noms].flat().every(n => /\.jpg$/.test(n))) await page.getByRole('button', { name: /sans l(a|es) lire/ }).click();
+      const nom = page.locator('input.ajout-chapitre'); // des photos n'ont pas de nom à proposer
+      if (!await nom.inputValue()) await nom.fill('Tableaux');
+      await page.getByRole('button', { name: 'Créer le chapitre' }).click();
+      await page.locator('.carnet-page-btn:visible').waitFor();
       await page.locator('.cahier-text').waitFor();
-      return page.evaluate(() => ({ titre: document.querySelector('.cahier-title')?.textContent, texte: document.querySelector('.cahier-text').innerText,
-        lignes: [...document.querySelectorAll('.cahier-tableau tr')].map(l => [...l.children].map(c => c.textContent)), chapitres: [...document.querySelectorAll('.carnet-chapter')].map(c => c.textContent), images: document.querySelectorAll('.cahier-figure img').length }));
+      const chapitres = db.courses.at(-1).chapters.map(c => c.title);
+      return page.evaluate(chapitres => ({ titre: document.querySelector('.cahier-title')?.textContent, texte: document.querySelector('.cahier-text').innerText,
+        lignes: [...document.querySelectorAll('.cahier-tableau tr')].map(l => [...l.children].map(c => c.textContent)), chapitres, images: document.querySelectorAll('.cahier-figure img').length }), chapitres);
     };
     const photo = async n => captures && (await page.waitForTimeout(500), await page.screenshot({ path: path.join(captures, n + '.png') }));
 
@@ -96,8 +101,9 @@ const pdfHtml = `<body style="font:15px/1.4 serif;width:640px"><h1>Le second deg
     v = await lire('chimie.docx');
     assert.deepEqual(v.chapitres, ['Les atomes', 'Les formules']); assert.equal(v.images, 1);
     assert.match(v.texte, /La matière est faite d’atomes\.[\s\S]*• Le proton\n• Le neutron/); await photo('word');
-    assert.match(await page.locator('.cahier-block:has(+ .cahier-figure)').textContent(), /faite d’atomes/, 'l’image suit son paragraphe');
-    await page.locator('.carnet-chapter', { hasText: 'Les formules' }).click();
+    assert.match(await page.locator('.cahier-illustre:has(.cahier-figure) .cahier-block').textContent(), /faite d’atomes/, 'l’image suit son paragraphe');
+    await page.locator('.carnet-page-btn').click();
+    await page.locator('.carnet-page', { hasText: 'Les formules' }).click();
     await page.locator('.cahier-tableau').waitFor();
     assert.match(await page.locator('.cahier-text').innerText(), /v=d\/\(?2t\)?\+x²/);
     assert.deepEqual(await page.locator('.cahier-tableau tr').last().locator('td').allTextContents(), ['Oxygène', '', '8']); await photo('word-tableau');
@@ -115,13 +121,12 @@ const pdfHtml = `<body style="font:15px/1.4 serif;width:640px"><h1>Le second deg
 
     const n = db.courses.length;
     for (const [noms, message] of [['vieux.doc', /Ancien format/], [['maths.pdf', 'tableau 1.jpg'], /Un seul fichier/]]) {
-      const d = await importer(noms);
-      await d.getByText(message).waitFor();
-      await d.getByRole('button', { name: 'Annuler' }).click();
+      await importer(noms);
+      await page.locator('.ajout-statut').getByText(message).waitFor();
     }
     assert.equal(db.courses.length, n);
     assert.deepEqual(erreurs, []);
     console.log('fichiers : ok');
-  } catch (e) { console.error(e, erreurs); process.exitCode = 1; }
+  } catch (e) { console.error(e, erreurs); await browser.contexts().at(-1)?.pages()[0]?.screenshot({ path: path.join(process.env.ECHECS ?? os.tmpdir(), 'fichiers-echec.png') }); process.exitCode = 1; }
   finally { await browser.close(); server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 })();

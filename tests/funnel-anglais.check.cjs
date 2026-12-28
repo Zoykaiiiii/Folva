@@ -40,7 +40,7 @@ test('Funnel en anglais', { concurrency: 3 }, async t => {
       f.scrollTop = 0;
       return { textes: tout.filter(Boolean), large: f.scrollWidth > f.clientWidth, dehors };
     });
-    assert.deepEqual(textes.filter(x => FRANCAIS.test(x.replace('Léa', '').replace(/PAR ?→/, ''))), [], `${ou} : français restant`);
+    assert.deepEqual(textes.filter(x => FRANCAIS.test(x.replace('Léa', '').replace(/PAR ?→/, '').replace(/^Mon, /i, ''))), [], `${ou} : français restant`);
     assert.equal(large, false, `${ou} : déborde`);
     assert.equal(dehors, false, `${ou} : choix de langue en bas à gauche, rien dessus`);
   };

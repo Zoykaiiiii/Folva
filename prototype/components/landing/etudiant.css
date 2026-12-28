@@ -12,8 +12,9 @@
 .et-styles input:checked + span { background: var(--btn); color: var(--btn-ink); }
 .et-styles input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 .et-plateau { position: relative; width: min(1360px, calc(100% - 48px)); margin: auto; aspect-ratio: 1440 / 690; border-radius: 20px; overflow: hidden; background: var(--tile); }
-.et-plateau picture { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
-.et-plateau picture[data-on] { opacity: 1; }
+/* La nouvelle photo se fond par-dessus ; l'ancienne reste opaque dessous le temps du fondu, sinon le fond gris passe au travers. */
+.et-plateau picture { position: absolute; inset: 0; opacity: 0; transition: opacity 0s .7s; }
+.et-plateau picture[data-on] { z-index: 1; opacity: 1; transition: opacity .7s ease; }
 .et-plateau img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 
 .et-bloc { padding: clamp(88px, 11vw, 160px) var(--et-marge) 0; scroll-margin-top: 0; }
@@ -53,5 +54,5 @@
     .et-moment > *, .et-faq > * { animation: et-monte linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
   }
 }
-@media (prefers-reduced-motion: reduce) { .et-plateau picture { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .et-plateau picture, .et-plateau picture[data-on] { transition: none; } }
 @keyframes et-monte { from { opacity: 0; transform: translateY(24px); } }

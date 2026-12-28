@@ -33,6 +33,7 @@ const PARTIES = {
     const page = await open(db);
     await ouvrir(page);
     await page.locator('.etagere-livre').first().click();
+    await page.locator('.matiere-page', { hasText: 'Le noyau' }).click();
     await page.locator('.cahier-block').first().waitFor();
     await page.waitForTimeout(1200); // la page finit d'arriver
     // Sans feutre en main : sélectionner propose tout le menu.
@@ -40,7 +41,9 @@ const PARTIES = {
     await passer(page, 'histones');
     await barre.waitFor();
     assert.equal(db.marks.length, 0, 'sélectionner n’enregistre rien');
-    assert.deepEqual(await barre.locator('.carnet-tool:visible').allTextContents(), ['Gras', 'Souligner', 'Note', 'Copier', 'Expliquer']);
+    assert.deepEqual((await barre.locator('.carnet-tool:visible').allTextContents()).filter(Boolean), ['Note', 'Expliquer']);
+    await barre.getByRole('button', { name: 'Plus', exact: true }).click();
+    assert.deepEqual(await barre.locator('.carnet-extra .carnet-tool').allTextContents(), ['Gras', 'Souligner', 'Copier']);
     await barre.getByRole('button', { name: 'Gras' }).click();
     await attendre(page, 'le gras est enregistré', () => db.marks[0]?.gras === true && !db.marks[0].surligne);
     await attendre(page, 'le gras est peint', async () => String((await peints(page))['carnet-gras']) === 'histones');
@@ -48,59 +51,37 @@ const PARTIES = {
     await barre.getByRole('button', { name: 'Surligner en jaune' }).click();
     await attendre(page, 'le jaune s’ajoute au gras', () => db.marks.length === 1 && db.marks[0].surligne && db.marks[0].gras && db.marks[0].color === 'jaune');
     await passer(page, 'histones');
+    await barre.getByRole('button', { name: 'Plus', exact: true }).click();
     await barre.getByRole('button', { name: 'Gras' }).click();
     await attendre(page, 'le gras se retire', () => db.marks[0].gras === false && db.marks[0].surligne);
     // Un passage plus large d'une autre couleur remplace celui de dessous.
-    await page.locator('.pap-stylo[data-stylo=rose]').click();
     await passer(page, 'appelées histones');
+    await barre.getByRole('button', { name: 'Surligner en rose' }).click();
     await attendre(page, 'le rose remplace le jaune', () => db.marks.length === 1 && db.marks[0].color === 'rose' && db.marks[0].quote === 'appelées histones');
-    // Caché, puis dévoilé d'un appui.
-    await page.locator('.carnet-oeil').click();
-    assert.deepEqual((await peints(page))['carnet-cache-rose'], ['appelées histones']);
-    await page.waitForTimeout(200);
-    const p = await page.evaluate(() => { const z = [...CSS.highlights.get('carnet-cache-rose')][0].getClientRects()[0]; return [z.left + 12, z.top + z.height / 2]; });
-    await page.mouse.click(...p);
-    await attendre(page, 'un appui dévoile', async () => (await peints(page))['carnet-rose']?.length === 1);
-    await page.locator('.carnet-oeil').click();
     // Panne : rien n'est montré comme enregistré.
     db.failMarks = true;
-    await page.locator('.pap-stylo[data-stylo=bleu]').click();
     await passer(page, 'chromosomes');
+    await barre.getByRole('button', { name: 'Surligner en bleu' }).click();
     await attendre(page, 'la panne est dite', async () => /Pas enregistré/.test(await page.locator('.carnet-status').textContent()));
     assert.equal((await peints(page))['carnet-bleu'], undefined);
     db.failMarks = false;
-    await page.locator('.pap-stylo[data-stylo=gomme]').click();
-    await passer(page, 'histones');
-    await attendre(page, 'la gomme retire', () => db.marks.length === 0);
-    // Feutre reposé : la sélection propose copier, noter…
-    await page.locator('.pap-stylo[data-stylo=gomme]').click();
+    await passer(page, 'appelées histones');
+    await barre.getByRole('button', { name: 'Surligner en rose' }).click();
+    await attendre(page, 'la même couleur retire', () => db.marks.length === 0);
     await passer(page, 'chromosomes');
-    await page.locator('.carnet-bar').waitFor();
-    await page.locator('.carnet-bar').getByRole('button', { name: 'Ajouter une note' }).click();
-    await page.locator('.carnet-draft textarea').fill('À apprendre');
+    await barre.getByRole('button', { name: 'Ajouter une note' }).click();
+    await page.locator('.carnet-note textarea').fill('À apprendre');
     await page.getByRole('button', { name: 'Enregistrer la note' }).click();
     await attendre(page, 'la note est gardée', () => db.marks[0]?.note === 'À apprendre');
-    await page.keyboard.press('Escape');
-    // L'onglet Notes, puis un autre cours dans la colonne de gauche.
-    await page.getByRole('button', { name: 'Notes (1)' }).click();
+    await page.locator('.carnet-onglet', { hasText: 'Notes' }).click();
     assert.match(await page.locator('.carnet-pane').textContent(), /À apprendre/);
-    await page.locator('.carnet-cours', { hasText: 'Fonctions' }).click();
-    await attendre(page, 'l’autre cours, toujours dans Notes', async () => await page.locator('.carnet-name').textContent() === 'Fonctions' && /Aucune note/.test(await page.locator('.carnet-pane').textContent()));
-    await page.locator('.carnet-cours', { hasText: 'La cellule' }).click();
-    await page.locator('.carnet-onglet', { hasText: 'Texte' }).click();
-    await page.locator('.carnet-chapter', { hasText: 'Le noyau' }).click();
-    // Réviser : la vraie séance de Flashcards, puis retour au même endroit.
-    await page.locator('.carnet-reviser').click();
-    await page.locator('.carnet-sheet .fc-recto').waitFor();
-    await page.keyboard.press('Escape');
-    await attendre(page, 'la séance se ferme', async () => !await page.locator('.carnet-sheet').count());
-    assert.equal(await page.locator('.carnet-chapter[aria-current]').textContent(), 'Le noyau');
+    await page.locator('.carnet-onglet', { hasText: 'Cours' }).click();
     // Texte et page.
     await page.locator('.carnet-more-btn').click();
     await page.getByRole('button', { name: 'Texte et page' }).click();
     await page.getByRole('button', { name: 'Nuit' }).click();
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cahier-view')).backgroundColor), 'rgb(27, 28, 31)');
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cahier-open')).backgroundColor), 'rgb(27, 28, 31)');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.locator('.matiere-page').first().waitFor(); await page.keyboard.press('Escape');
     await page.locator('.etagere-livre').first().waitFor();
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.body.classList.contains('cahier-lock')), false);
@@ -117,7 +98,7 @@ const PARTIES = {
     await page.locator('.etagere-cherche').fill('membr');
     assert.equal(await page.locator('.etagere-trouve').count(), 1);
     await page.locator('.etagere-trouve').click();
-    await attendre(page, 'le chapitre trouvé s’ouvre', async () => await page.locator('.carnet-chapter[aria-current]').textContent() === 'La membrane');
+    await attendre(page, 'le chapitre trouvé s’ouvre', async () => await page.locator('.carnet-page-btn').textContent() === 'La membrane');
     await page.close();
     // Aucun cours : l'étagère propose d'en poser un ; « Depuis un cours » y mène aussi.
     const vide = base(['cartes', 'cahier']); vide.db.courses = []; delete vide.db.rows.cahier;
@@ -126,10 +107,13 @@ const PARTIES = {
     await page.getByRole('button', { name: 'Ajouter un cours' }).click();
     await page.getByText('Pose ton premier cours ici').waitFor();
     await page.getByRole('button', { name: 'Coller un texte' }).click();
-    await page.locator('.cahier-import-dialog input[type=text]').fill('Chimie');
-    await page.locator('.cahier-paste').fill('Les atomes\nUn atome est fait d’un noyau et d’électrons.');
-    await page.locator('.cahier-import-dialog button[type=submit]').click();
-    await attendre(page, 'le cours importé s’ouvre', async () => await page.locator('.carnet-name').textContent() === 'Chimie');
+    await page.locator('.ajout-texte').fill('Les atomes\nUn atome est fait d’un noyau et d’électrons.');
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await page.getByText('Dans quel chapitre').waitFor();
+    await page.getByLabel('Matière', { exact: true }).fill('Chimie');
+    await page.getByRole('button', { name: 'Créer le chapitre' }).click();
+    await attendre(page, 'le cours importé s’ouvre', async () => await page.locator('.carnet-page-btn').textContent() === 'Les atomes');
+    assert.equal(vide.db.courses[0].subject, 'Chimie');
     // Supprimer demande deux appuis, puis ramène à l'étagère.
     await page.locator('.carnet-more-btn').click();
     await page.locator('.carnet-menu .cahier-danger').click();
@@ -219,7 +203,7 @@ const PARTIES = {
     assert.equal(await page.locator('.fc-reponse .pap-cache').count(), 0, 'un appui dévoile');
     // De la carte à son passage dans le cours.
     await page.getByRole('button', { name: /Voir dans le cours|Revoir dans le cours/ }).click();
-    await attendre(page, 'le cours s’ouvre au bon chapitre', async () => await page.locator('.carnet-chapter[aria-current]').textContent().catch(() => '') === 'Le noyau');
+    await attendre(page, 'le cours s’ouvre au bon chapitre', async () => await page.locator('.carnet-page-btn').textContent().catch(() => '') === 'Le noyau');
   },
 };
 

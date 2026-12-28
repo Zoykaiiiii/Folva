@@ -184,13 +184,11 @@ async function photo(browser, kind) {
         if (document.documentElement.scrollWidth > innerWidth) out.push(`page : ${document.documentElement.scrollWidth}`);
         for (const box of document.querySelectorAll('.widget')) {
           const o = box.getBoundingClientRect();
-          for (const n of box.querySelectorAll('button,a,input,textarea,h2,p,.time,.broute,.boarding,label')) {
+          for (const n of box.querySelectorAll('button,a,input,textarea,h2,p,.time,.maree-boite,label')) {
             const r = n.getBoundingClientRect();
             if (!r.width) continue;
             if (r.right > o.right + .5 || r.left < o.left - .5) out.push(`${box.dataset.widget} ${n.tagName}.${n.className} dépasse`);
           }
-          const route = box.querySelector('.broute');
-          if (route && route.scrollWidth > route.parentElement.clientWidth) out.push('ticket : route coupée');
           for (const b of box.querySelectorAll('button')) if (b.offsetWidth && b.scrollWidth > b.clientWidth + 1) out.push(`${box.dataset.widget} bouton coupé : ${b.textContent}`);
         }
         return out;

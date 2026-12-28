@@ -2,7 +2,7 @@
 // Bienvenue → rôle → « gagner quoi ? » (selon le rôle) → date d'exam si « exams » → style → fond → ses widgets → « comment tu as connu Folva ? » → fin → les offres (dash/offres.js).
 // Le funnel ne fait que poser les questions : preparer(réponses) range le tableau et rend { raisons } pour l'écran final ;
 // « Passer » range le tableau tel qu'il est montré, avec les réponses déjà données. fini() ouvre le tableau.
-// Téléphone : une colonne, les pixels en bas de l'écran (épars au début, ils se rangent en blocs à chaque réponse).
+// En bas, une vague de pixels qui monte à chaque réponse (Damien, 28 déc. 2026) : toute la largeur sur téléphone, sous la question sur PC.
 // PC (≥ 1024 px, funnel.css) : la question à gauche, et à droite le tableau qui se compose en direct avec les réponses (vue()).
 // Téléphone : ce même tableau est en haut des étapes « fond », « widgets » et « fin ». Ce sont les vrais widgets (Damien, 27 déc. 2026).
 (() => {
@@ -36,7 +36,7 @@
     autre: [['orga', 'M’organiser', 'Tâches, notes'], ['focus', 'Me concentrer', 'Sessions de focus'], ['souffler', 'Souffler', 'Pauses, musique']],
   };
   // Les widgets du Gratuit, à cocher.
-  const WIDGETS = [['bonjour', 'Bonjour'], ['taches', 'Tâches'], ['notes', 'Notes'], ['minuteur', 'Focus'], ['heure', 'Heure'], ['compte', 'Compte à rebours'], ['cahier', 'Cours'], ['cartes', 'Flashcards'], ['vol', 'Vol de focus']];
+  const WIDGETS = [['bonjour', 'Bonjour'], ['taches', 'Tâches'], ['notes', 'Notes'], ['minuteur', 'Focus'], ['heure', 'Heure'], ['compte', 'Compte à rebours'], ['cahier', 'Cours'], ['cartes', 'Flashcards'], ['vol', 'Marée de focus']];
   const REPRISE = 'folva:funnel'; // les réponses, le temps de recharger la page dans l'autre langue
   const SOURCES = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
   // Logos officiels : tracés Simple Icons (CC0, repris des chartes des marques) et « G » de Google, couleurs des marques.
@@ -60,71 +60,48 @@
   const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  // ——— Pixels : N cases, chacune avec une place « éparse » et une place « rangée » (blocs de 5 × 3, comme des cartes). ———
-  // Grille de 40 × 16 cases de 9 px, sur 360 × 144 px (en %).
-  const COLS = 40, ROWS = 16, N = 150;
-  function pixels(box) {
-    let g = 7;
-    const r = () => (g = (g * 16807) % 2147483647) / 2147483647;
-    const slots = [];
-    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-      const bx = Math.floor(x / 6), by = Math.floor(y / 4);
-      if (bx % 2 === by % 2 && x % 6 < 5 && y % 4 < 3) slots.push([x, y]);
-    }
-    slots.sort(() => r() - .5);
-    const pts = Array.from({ length: N }, (_, i) => {
-      // Éparse : plus dense vers le bas de l'écran.
-      const ey = ROWS - 1 - Math.floor(Math.pow(r(), 1.8) * ROWS), ex = Math.floor(r() * COLS);
-      const n = el('i');
-      n.dataset.ton = String(Math.floor(r() * 3));
-      if (r() < .08) n.dataset.vif = '';
-      box.append(n);
-      return { n, e: [ex, ey], s: slots[i % slots.length] };
-    });
-    // Les pixels vivent : toutes les 0,7 s, quelques pixels épars glissent ailleurs et quelques blocs scintillent.
-    let kNow = 0;
-    const bouge = setInterval(() => {
-      if (!box.isConnected) return clearInterval(bouge);
-      for (const [i, p] of pts.entries()) {
-        if (r() > .1) continue;
-        if (i < kNow * N) { p.n.dataset.ton = String(Math.floor(r() * 3)); continue; }
-        p.e = [Math.min(COLS - 1, Math.max(0, p.e[0] + Math.round((r() - .5) * 6))), Math.min(ROWS - 1, Math.max(0, p.e[1] + Math.round((r() - .5) * 4)))];
-        placer(i, p);
-      }
-    }, 700);
-    const placer = (i, p) => {
-      const k = kNow, range = i < k * N, [x, y] = range ? p.s : p.e;
-      p.n.style.left = `${(x / COLS) * 100}%`;
-      p.n.style.top = `${(y / ROWS) * 100}%`;
-      p.n.style.opacity = range ? '1' : String(Math.max(0, 1 - k * 1.3) * (y / ROWS) * 1.2);
-      p.n.classList.toggle('range', range);
+  // ——— La vague de pixels (dash/mer.js, celle des offres) : elle monte à chaque réponse, aux couleurs du fond choisi. ———
+  const EAUX = { lagune: 0, aube: 3, jardin: 3, braise: 1, lavande: 2, fumee: 4, noir: 4 };
+  function vague(box) {
+    const { creerMer, animer, houle } = window.folvaMer, toile = el('canvas'), m = creerMer(toile), CASE = 9;
+    let l = 0, h = 0, but = 0, eau = 0, palette = 0;
+    box.append(toile);
+    const image = (t, dt) => {
+      if (!l) return;
+      eau = calme() ? but : eau + (but - eau) * (1 - Math.exp(-dt * 2.5));
+      m.peindre(t, dt, x => h * eau + houle(x / CASE, t) * CASE * .5, palette);
     };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) clearInterval(bouge);
-    return k => {
-      // k de 0 (épars) à 1 (rangé) : les k × N premiers rejoignent un bloc, les autres restent épars et s'éclaircissent.
-      kNow = k;
-      pts.forEach((p, i) => placer(i, p));
-    };
+    new ResizeObserver(() => { l = box.clientWidth; h = box.clientHeight; if (l && h) m.taille(l, h, CASE); if (calme()) image(1, 1); }).observe(box);
+    const arreter = animer(box, image);
+    // k de 0 (accueil) à 1 (tableau prêt).
+    return { arreter, monter(k, fond) { but = .22 + .5 * k; palette = EAUX[fond] ?? 0; if (calme()) image(1, 1); } };
   }
 
   // Le tableau en direct : apercu(réponses) donne sa disposition, carte(type, réponses) une vraie carte { box, dessiner, retirer }.
-  // Il est dessiné en grand, puis réduit d'un bloc pour tenir dans son cadre : les cartes gardent leurs proportions.
+  // Il est dessiné à sa taille, puis réduit d'un bloc pour tenir dans son cadre : les cartes gardent leurs proportions.
   const ECART = 14, calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function vue(box, { apercu, carte }, langue) {
     const tableau = el('div', 'fv-tableau'), cartes = new Map();
+    let grille = [];
     tableau.setAttribute('translate', 'yes'); // les cartes sont traduites comme celles du tableau (dash/anglais.js)
     const vide = el('p', 'fv-vide', 'Coche un widget,<br>il se pose ici.');
     box.append(tableau, vide);
     const taille = () => {
       const { clientWidth: w, clientHeight: h } = box;
       if (!w) return;
-      const petit = w < 500, bord = petit ? 12 : Math.min(48, w * .06), W = petit ? 644 : 880, k = (w - 2 * bord) / W, H = Math.min(petit ? Infinity : 740, (h - 2 * bord) / k);
-      tableau.style.cssText = `width:${W}px;height:${H}px;left:${bord}px;top:${(h - H * k) / 2}px;transform:scale(${k})`;
+      // La page fait la taille du vrai tableau sur un ordinateur (les dessins changent avec la taille), et on cadre les cartes
+      // posées : une seule carte se voit en grand, neuf tiennent toutes.
+      const petit = w < 500, bord = petit ? 14 : Math.min(48, w * .06), W = 1100, H = 750, x = grille.length ? grille : [{ c: 0, r: 0, w: 12, h: 12 }];
+      const c0 = Math.min(...x.map(q => q.c)), r0 = Math.min(...x.map(q => q.r)), c1 = Math.max(...x.map(q => q.c + q.w)), r1 = Math.max(...x.map(q => q.r + q.h));
+      const pas = [(W + ECART) / 12, (H + ECART) / 12], L = (c1 - c0) * pas[0] - ECART, M = (r1 - r0) * pas[1] - ECART;
+      const k = Math.min((w - 2 * bord) / L, (h - 2 * bord) / M, 1);
+      tableau.style.cssText = `width:${W}px;height:${H}px;left:0;top:0;transform:translate(${(w - L * k) / 2 - c0 * pas[0] * k}px,${(h - M * k) / 2 - r0 * pas[1] * k}px) scale(${k})`;
     };
     new ResizeObserver(() => { taille(); cartes.get('bonjour')?.dessiner(); }).observe(box);
     const vider = garder => { for (const [type, c] of cartes) if (!garder?.(type)) { c.retirer(); cartes.delete(type); } };
     return { vider, dessiner(rep, src) {
-      const grille = apercu(rep), places = c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight];
+      grille = apercu(rep);
+      const places = c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight];
       box.style.backgroundImage = src ? `url("${src}")` : '';
       vide.hidden = !!grille.length;
       taille();
@@ -162,7 +139,8 @@
     root.setAttribute('aria-modal', 'true');
     const page = el('div', 'fn-page');
     const pix = el('div', 'fn-pix');
-    const ranger = pixels(pix);
+    pix.setAttribute('aria-hidden', 'true');
+    const eau = vague(pix);
     const boiteVue = el('div', 'fn-vue');
     boiteVue.setAttribute('aria-hidden', 'true');
     boiteVue.inert = true;
@@ -196,14 +174,14 @@
     // Les étapes dépendent des réponses : le rôle choisit les questions, « exams » ajoute la date.
     const etapes = () => ['bienvenue', 'role', 'buts', ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'widgets', 'source', 'fin', ...(vendre() ? ['offres'] : [])];
     let ici = 'bienvenue';
-    const fermer = () => { rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
+    const fermer = () => { eau.arreter(); rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
     const complet = r => r.widgets?.length ? r : { ...r, widgets: null }; // rien de coché : les widgets conseillés
     const passer = () => { preparer(complet(rep), langue.t); fermer(); };
     // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
     const ouvrir = () => {
       if (!window.folvaPixelMode) return fermer();
       document.body.classList.remove('funnel-ouvert');
-      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => { rangerOffres?.(); root.remove(); });
+      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => { eau.arreter(); rangerOffres?.(); root.remove(); });
     };
 
     const bouton = (cls, texte, action) => { const b = el('button', cls); b.type = 'button'; b.textContent = texte; b.onclick = action; return b; };
@@ -252,7 +230,8 @@
       rangerOffres?.();
       rangerOffres = null;
       const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin' && e !== 'offres'), k = questions.indexOf(etape);
-      ranger(etape === 'bienvenue' ? 0 : etape === 'fin' || etape === 'offres' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1));
+      // « Fond » : la vague reste basse, sous les noms des vignettes.
+      eau.monter(etape === 'bienvenue' || etape === 'fond' ? 0 : etape === 'fin' || etape === 'offres' || etape === 'accueil' ? 1 : (k + 1) / (questions.length + 1), rep.fond);
       root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
       const v = el('div', `fn-ecran fn-${etape}`);

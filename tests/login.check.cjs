@@ -118,12 +118,6 @@ async function openDashboard(browser, base, options, rows, prepare) {
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-gpu'] });
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-  // Embarquer sans s'attarder : déchirer le billet d'un geste, prendre la première place, décoller.
-  const board = async page => {
-    await page.getByRole('button', { name: 'Déchirer le billet' }).click();
-    await page.locator('#flight-seats button.seat').first().click();
-  };
-
   // Parcours complet : email invalide, trop de demandes, panne réseau, envoi, mauvais code, bon code, déconnexion.
   {
     const { page, errors } = await open(browser, base, { viewport: { width: 1440, height: 900 } });
@@ -520,101 +514,57 @@ async function openDashboard(browser, base, options, rows, prepare) {
     window.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
 
-  // Vol : vraie animation et vrai plein écran, puis compteur.
+  // Marée : vrai plein écran dès le clic, puis la mer et l'heure.
   {
     const { context, page, errors } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: VOL_SCREEN });
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
-    assert.match(await page.locator('.broute').textContent(), /PAR → LYS/);
-    assert.equal(await page.locator('.vol-time output').textContent(), '25 min');
-    await shot(page, 'vol-0-widget');
-    await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await page.waitForSelector('.fb-ticket');
+    await page.waitForSelector('.maree-boite');
+    assert.equal(await page.locator('.maree-boite strong').textContent(), '25 min');
+    await page.getByRole('button', { name: 'Commencer' }).click();
+    await page.waitForSelector('#flight-run:not([hidden])');
     assert.ok(await page.evaluate(() => document.fullscreenElement?.id === 'flight'), 'plein écran demandé');
-    // Déchirer à la main : un petit coup ne suffit pas, le papier revient ; tirer le talon jusqu'au bout le déchire.
-    await page.waitForTimeout(1800);
-    await shot(page, 'vol-1-billet');
-    assert.ok(await page.getByRole('button', { name: 'Déchirer le billet' }).evaluate(b => b === document.activeElement), 'le focus est sur « Déchirer le billet »');
-    // La durée se règle sur le billet : la destination suit.
-    const duree = page.getByRole('slider', { name: 'Durée du vol, en minutes' });
-    assert.equal(await duree.inputValue(), '25');
-    await duree.fill('60');
-    assert.match(await page.locator('.fb-ticket').textContent(), /Rome/);
-    await duree.fill('30');
-    assert.match(await page.locator('.fb-ticket').textContent(), /Lyon/);
-    const paper = await page.locator('.fb-ticket').boundingBox();
-    const grip = { x: paper.x + paper.width * .86, y: paper.y + paper.height / 2 };
-    await page.mouse.move(grip.x, grip.y);
-    await page.mouse.down();
-    await page.mouse.move(grip.x + 60, grip.y, { steps: 5 });
-    await page.mouse.up();
-    await page.waitForTimeout(500);
-    assert.equal(await page.locator('.fb-ticket').count(), 1, 'tiré à moitié, le billet tient');
-    await page.mouse.move(grip.x, grip.y);
-    await page.mouse.down();
-    await page.mouse.move(grip.x + 110, grip.y + 10, { steps: 6 });
-    await shot(page, 'vol-2-tension');
-    await page.mouse.move(grip.x + 220, grip.y + 20, { steps: 6 });
-    await page.mouse.up();
-    // La cabine : on choisit sa place, la durée se règle avec le même compteur que le widget.
-    await page.waitForSelector('#flight-seats .fb-hull', { timeout: 6000 });
-    assert.equal(await page.locator('.fb-ticket').count(), 0);
-    await page.waitForTimeout(1200);
-    await shot(page, 'vol-3-cabine');
-    const seat = page.getByRole('button', { name: 'Place 3A, côté hublot' });
-    await seat.click();
-    assert.equal(await seat.getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: 'Place 2D' }).click({ force: true });
-    assert.equal(await page.locator('.seat[aria-pressed=true]').count(), 1, 'une seule place à la fois');
-    await page.waitForSelector('.fb-hello');
-    assert.match(await page.locator('.fb-hello').textContent(), /^Bon vol.*\.Paris vers Lyon, 30 min de focus$/);
-    await page.waitForSelector('#flight-run:not([hidden])', { timeout: 12000 });
-    assert.equal(await page.isVisible('#flight-seats'), false);
-    await page.waitForSelector('.flight-cabin', { state: 'attached' });
-    assert.equal(await page.locator('.flight-cabin').getAttribute('aria-label'), 'Paris → Lyon · place 3A');
-    assert.match(await page.textContent('#flight-clock'), /^(30:00|29:\d\d)$/);
-    assert.equal(await page.locator('.vol-time output').textContent(), '30 min', 'la durée choisie sur le billet revient dans le widget');
-    assert.match(await page.textContent('#flight-far'), /^3[89]\d km$/);
-    await shot(page, 'vol-5-compteur');
+    assert.equal(await page.textContent('#flight-clock'), '25 min');
+    assert.equal(await page.locator('#flight-view canvas').count(), 1);
+    await shot(page, 'maree-1');
     assert.deepEqual(errors, []);
     await context.close();
   }
 
-  // Vol de 3 h sur téléphone : l'heure la plus longue tient sous le hublot, et rien ne chevauche le hublot en bas.
+  // Session de 3 h sur téléphone : le nombre le plus long tient dans l'écran.
   {
     const { context, page, errors } = await openDashboard(browser, base, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }, { ecran: VOL_SCREEN });
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
+    await page.waitForSelector('.maree-boite');
     await page.locator('.vol-time .dial').press('End');
-    await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await board(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
-    assert.match(await page.textContent('#flight-clock'), /^[23]:\d\d:\d\d$/);
-    const clock = await page.locator('#flight-clock').boundingBox(), far = await page.locator('#flight-far').boundingBox();
-    assert.ok(clock.x >= 0 && clock.x + clock.width < far.x && far.x + far.width <= 390, 'le temps et la distance tiennent côte à côte');
+    assert.equal(await page.textContent('#flight-clock'), '180 min');
+    await page.waitForTimeout(700);
+    // Marge, en cases, entre les chiffres (bleu nuit sur le blanc) et chaque bord.
+    const bords = await page.locator('#flight-view canvas').evaluate(cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let min = cv.width, max = 0; for (let y = 0; y < cv.height * .55; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4] < 20) { min = Math.min(min, x); max = Math.max(max, x); } return [min, cv.width - 1 - max]; });
+    assert.ok(bords[0] >= 2 && bords[1] >= 2 && bords[0] < 15, `180 tient dans l'écran (${bords})`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await shot(page, 'vol-9-long');
+    await shot(page, 'maree-long');
     assert.deepEqual(errors, []);
     await context.close();
   }
 
-  // Hublot : sans dessin possible, le vol marche quand même ; le paysage est libéré à la fermeture ; téléphone couché sans débordement.
+  // Sans dessin possible, la session marche quand même, l'heure en texte ; téléphone couché sans débordement.
   {
     const { context, page, errors } = await openDashboard(browser, base, { viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' }, { ecran: VOL_SCREEN });
     await context.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
+    await page.waitForSelector('.maree-boite');
     await page.locator('.vol-time .dial').press('Home');
-    await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await board(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
     assert.equal(await page.locator('#flight-view canvas').count(), 0);
-    assert.equal(await page.isVisible('#flight-view'), true, 'la photo de la cabine reste affichée');
+    assert.ok((await page.locator('#flight-clock').boundingBox()).width > 100, 'l’heure s’affiche en texte');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await page.clock.fastForward(5 * 60000);
     await page.waitForSelector('#flight-end:not([hidden])');
-    assert.equal(await page.textContent('#flight-end-title'), 'Atterri à Nantes');
+    assert.equal(await page.textContent('#flight-end-title'), 'Marée haute');
     await page.click('#flight-close');
     assert.equal(await page.isVisible('#flight-view'), false);
     assert.deepEqual(errors, []);
@@ -627,18 +577,17 @@ async function openDashboard(browser, base, options, rows, prepare) {
       Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { const lock = { released: false, release: async () => {} }; window.locks.push(lock); return lock; } } });
     });
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
-    await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await board(page);
+    await page.waitForSelector('.maree-boite');
+    await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
     await page.waitForFunction(() => window.locks.length === 1);
     // L'écran reste allumé après un aller-retour : le navigateur a rendu le verrou, le vol le redemande.
     await page.evaluate(() => { window.locks[0].released = true; });
     await page.waitForFunction(() => window.locks.length === 2);
-    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    await page.getByRole('button', { name: 'Arrêter', exact: true }).click();
     await page.getByRole('button', { name: 'Vraiment arrêter ?' }).click();
     await page.waitForSelector('#flight', { state: 'hidden' });
-    assert.equal(await page.locator('#flight-view canvas').count(), 0, 'annulé : retour au dashboard, paysage arrêté');
+    assert.equal(await page.locator('#flight-view canvas').count(), 0, 'arrêtée : retour au dashboard, mer arrêtée');
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -648,106 +597,86 @@ async function openDashboard(browser, base, options, rows, prepare) {
     const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, { ecran: VOL_SCREEN });
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
+    await page.waitForSelector('.maree-boite');
     // Le compteur : Page haut ajoute 30 minutes, flèche haut 5.
-    const dial = page.getByRole('spinbutton', { name: 'Durée du vol, en minutes' });
+    const dial = page.getByRole('spinbutton', { name: 'Durée de la session, en minutes' });
     await dial.press('PageUp');
     await dial.press('PageUp');
     await dial.press('ArrowUp');
     assert.equal(await dial.getAttribute('aria-valuenow'), '90');
-    assert.equal(await page.locator('.vol-time output').textContent(), '1 h 30');
-    assert.match(await page.locator('.broute').textContent(), /LIS/);
+    assert.equal(await page.locator('.maree-boite strong').textContent(), '1 h 30');
     await dial.press('Home');
     assert.equal(await page.getByRole('button', { name: 'Retirer 5 minutes' }).isDisabled(), true, 'pas sous 5 minutes');
-    const go = page.getByRole('button', { name: 'Déchirer et décoller' });
+    const go = page.getByRole('button', { name: 'Commencer' });
     await go.click();
-    await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
-    assert.match(await page.textContent('#flight-clock'), /^(05:00|04:5\d)$/);
-    assert.match(await page.title(), /^0[45]:\d\d — Nantes/);
+    assert.match(await page.textContent('#flight-clock'), /^5 min$/);
+    assert.match(await page.title(), /^5 min — Marée de focus/);
     assert.ok(await page.locator('#app').evaluate(a => a.inert), 'le dashboard est inaccessible pendant le vol');
     await page.clock.runFor(60000);
-    assert.match(await page.textContent('#flight-clock'), /^(04:00|03:5\d)$/);
-    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    assert.match(await page.textContent('#flight-clock'), /^4 min$/);
+    await page.getByRole('button', { name: 'Arrêter', exact: true }).click();
     await page.clock.runFor(3100);
-    assert.equal(await page.textContent('#flight-cancel'), 'Arrêter le vol', 'un clic isolé n\'annule pas');
+    assert.equal(await page.textContent('#flight-cancel'), 'Arrêter', 'un clic isolé n\'annule pas');
     assert.equal(await page.isVisible('#flight-end'), false);
     await page.clock.runFor(4 * 60000);
     await page.waitForSelector('#flight-end:not([hidden])');
-    assert.equal(await page.textContent('#flight-end-title'), 'Atterri à Nantes');
+    assert.equal(await page.textContent('#flight-end-title'), 'Marée haute');
     await shot(page, 'vol-6-atterri');
     await page.click('#flight-close');
     assert.equal(await page.isVisible('#flight'), false);
     assert.ok(await page.evaluate(() => !document.fullscreenElement));
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
     assert.equal(await page.title(), 'Mon écran — Folva');
-    assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 vol · 5 min");
+    assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 marée · 5 min");
     await page.clock.runFor(2000);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.deepEqual([db.rows.vol.minutes, db.rows.vol.flights, db.rows.vol.length], [5, 1, 5]);
 
-    // Renoncer au moment de choisir sa place : on revient au dashboard, sans vol ni plein écran.
-    await go.click();
-    await page.getByRole('button', { name: 'Ne pas partir' }).click();
-    assert.equal(await page.isVisible('#flight'), false);
-    assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
-    assert.ok(await page.evaluate(() => !document.fullscreenElement));
-
     // Annulation volontaire juste après le départ : deux clics, aucune minute entière écoulée.
     await go.click();
-    await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
-    await page.getByRole('button', { name: 'Arrêter le vol' }).click();
+    await page.getByRole('button', { name: 'Arrêter', exact: true }).click();
     await page.getByRole('button', { name: 'Vraiment arrêter ?' }).click();
-    assert.equal(await page.textContent('#flight-end-title'), 'Vol annulé');
     // Pas de clic de plus : retour direct au dashboard, le widget dit pourquoi, le focus revient au bouton.
     await page.waitForSelector('#flight', { state: 'hidden' });
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
-    assert.match(await page.textContent('.vol-said'), /^Vol annulé\.(?: Temps de focus enregistré \(\d+ s\)\.)?$/);
-    await page.waitForFunction(() => document.activeElement.textContent === 'Déchirer et décoller'); // une fois sorti du plein écran
-    assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 vol · 5 min");
+    assert.match(await page.textContent('.vol-said'), /^Session arrêtée\.(?: Temps de focus enregistré \(\d+ s\)\.)?$/);
+    await page.waitForFunction(() => document.activeElement.classList.contains('vol-go')); // une fois sorti du plein écran
+    assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 marée · 5 min");
     assert.deepEqual(errors, []);
     await context.close();
   }
 
-  // Quitter le vol : sortie du plein écran rattrapable, annulation au bout de 10 s, onglet caché pareil même s'il se réveille tard.
+  // Quitter la marée : hors du plein écran elle continue en petit ; onglet caché plus de 10 s, elle s'arrête même s'il se réveille tard.
   {
     const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, { ecran: VOL_SCREEN });
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
-    const go = page.getByRole('button', { name: 'Déchirer et décoller' });
+    await page.waitForSelector('.maree-boite');
+    const go = page.getByRole('button', { name: 'Commencer' });
     await go.click();
-    await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
 
+    // Échap ou sortie du plein écran : la session continue dans la carte, un clic la remet en grand.
     await page.evaluate(() => document.exitFullscreen());
-    await page.waitForSelector('#flight-alert:not([hidden])');
-    assert.equal(await page.textContent('#flight-alert-title'), 'Tu as quitté le plein écran');
-    await shot(page, 'vol-7-alerte');
-    await page.click('#flight-back');
-    await page.waitForFunction(() => document.fullscreenElement?.id === 'flight');
-    await page.waitForSelector('#flight-alert', { state: 'hidden' });
-    assert.equal(await page.isVisible('#flight-run'), true, 'le vol continue');
-
-    await page.evaluate(() => document.exitFullscreen());
-    await page.waitForSelector('#flight-alert:not([hidden])');
+    await page.locator('.maree-vive').waitFor();
+    assert.equal(await page.isVisible('#flight'), false);
     await page.clock.runFor(10500);
-    await page.waitForFunction(() => document.getElementById('flight-end-title').textContent === 'Vol annulé');
-    assert.equal(db.rows.vol?.flights ?? 0, 0);
+    assert.equal(await page.locator('.maree-vive').count(), 1, 'toujours en cours après 10 secondes');
+    await page.locator('.maree-vive').click();
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'flight');
+    await page.locator('#flight-cancel').evaluate(b => { b.click(); b.click(); });
     await page.waitForSelector('#flight', { state: 'hidden' });
-    assert.match(await page.textContent('.vol-said'), /quitté plus de 10 secondes/);
 
     await go.click();
 
-    await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
     await hide(page, true);
     await page.clock.setSystemTime(Date.now() + 60000); // l'onglet dort : aucune minuterie ne tourne
     await hide(page, false);
-    await page.waitForFunction(() => document.getElementById('flight-end-title').textContent === 'Vol annulé');
     await page.waitForSelector('#flight', { state: 'hidden' });
-    assert.match(await page.textContent('.vol-said'), /quitté plus de 10 secondes/);
+    assert.match(await page.textContent('.vol-said'), /quittée plus de 10 secondes/);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -758,20 +687,16 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await context.addInitScript(() => { delete Element.prototype.requestFullscreen; });
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.boarding');
+    await page.waitForSelector('.maree-boite');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
-    await board(page);
+    await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
     const cover = await page.locator('#flight').boundingBox();
     assert.deepEqual([cover.x, cover.y, cover.width, cover.height], [0, 0, 390, 844]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await shot(page, 'vol-8-mobile');
     await hide(page, true);
-    await page.waitForSelector('#flight-alert:not([hidden])');
-    assert.equal(await page.isVisible('#flight-back'), false);
     await hide(page, false);
-    await page.waitForSelector('#flight-alert', { state: 'hidden' });
     assert.equal(await page.isVisible('#flight-run'), true);
     assert.deepEqual(errors, []);
     await context.close();

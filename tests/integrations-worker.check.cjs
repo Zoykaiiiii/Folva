@@ -55,7 +55,7 @@ const { custom } = require('./menu.cjs');
       await drive.click();
       await paywall('Google Drive');
       await page.getByRole('button', { name: 'Choisir un fichier' }).click();
-      await page.locator('.cahier-drive').click();
+      await page.locator('.ajout-rang .ajout-drive').click();
       await paywall('Google Drive');
       await context.close();
     }

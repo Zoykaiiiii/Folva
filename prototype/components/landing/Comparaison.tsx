@@ -25,7 +25,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Intégrations : Notion, Google Agenda, Outlook, Google Drive", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Cours importés", "1", "5", "Illimités"],
+        ["Chapitres de cours", "1", "5", "Illimités"],
         ["Pages par PDF", "10", "60", "300"],
         ["Flashcards", true, true, true],
         ["Révisions du jour", false, true, true],
@@ -55,7 +55,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
         ["Integrations: Notion, Google Calendar, Outlook, Google Drive", false, false, true],
       ] },
       { titre: "Study", lignes: [
-        ["Imported classes", "1", "5", "Unlimited"],
+        ["Class chapters", "1", "5", "Unlimited"],
         ["Pages per PDF", "10", "60", "300"],
         ["Flashcards", true, true, true],
         ["Daily review", false, true, true],

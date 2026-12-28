@@ -39,7 +39,7 @@
 :root[data-modele=glow] .hello {background:radial-gradient(120% 140% at 62% 80%,#c9b41c 0%,#5e5309 46%,#1c1904 80%)}
 :root[data-modele=glow] .widget[data-widget=minuteur] {background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
 :root[data-modele=glow] .widget[data-widget=semaine] {background:linear-gradient(160deg,#3c8af5,#1f55d8)}
-:root[data-modele=glow] .widget[data-widget=vol] {background:linear-gradient(180deg,#26223a 0%,#3a3157 55%,#6b5b95 100%)}
+:root[data-modele=glow] .widget[data-widget=vol] {background:linear-gradient(180deg,#0b1f3f 0%,#12407f 60%,#1c5fae 100%)}
 :root[data-modele=glow] .widget[data-widget=compte] {background:radial-gradient(120% 120% at 30% 110%,#ff6a4d 0%,#7a1a10 55%,#2a0904 100%)}
 :root[data-modele=glow] .widget[data-widget=taches] {background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
 :root[data-modele=glow] .widget[data-widget=revisions] {background:linear-gradient(155deg,#e0479e,#7a1450)}
@@ -151,9 +151,6 @@
 :root[data-modele=glow] .t-face > .t-big2 {position:absolute;left:20px;top:38px}
 .t-face .t-sous {left:20px;top:78px;font:600 13px var(--sans);opacity:.85}
 .t-face .t-ligne {left:20px;right:20px;top:18px;font:700 11px var(--sans);letter-spacing:.05em;text-transform:uppercase;opacity:.75;white-space:pre}
-.t-face .t-route {left:20px;right:20px;top:46px;display:flex;align-items:center;gap:12px;font:800 30px var(--sans)}
-.t-face .t-route div {position:static}
-.t-face .t-pointilles {flex:1;border-top:2px dotted rgb(255 255 255 / .55)}
 .t-face .t-foot {left:20px;bottom:24px;font:800 11px var(--sans);letter-spacing:.05em;text-transform:uppercase;opacity:.85}
 :root[data-modele=glow] .widget[data-widget=minuteur] .t-go {left:50%;right:auto;transform:translateX(-50%);bottom:12px;background:rgb(255 255 255 / .16);color:#fff}
 /* Minimal Dark */
@@ -165,9 +162,10 @@
 .t-face .t-chiffre div {position:static}
 .t-face .t-barres {right:22px;bottom:20px;display:flex;gap:8px;align-items:flex-end}
 .t-face .t-barres i {width:13px;border-radius:7px}
-.t-face .t-trajet {left:22px;bottom:20px;font:800 28px var(--sans);letter-spacing:-.01em}
 :root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=minuteur] .t-go {left:50%;right:auto;transform:translateX(-50%);bottom:10px;background:#1c1c1f;color:#fff}
 :root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=vol] .t-go {top:14px;bottom:auto}
+/* Carte étroite : le bouton en bas, il cachait la fin du titre. */
+@container widget (max-width:290px) {:root:is([data-modele=minimal],[data-modele=glass]) .widget[data-widget=vol] .t-go {top:auto;bottom:14px}}
 /* Petit widget : le bouton passe sous le chiffre. */
 @container widget (max-width:200px) {
   .t-face .t-go {min-height:40px;padding:0 12px;font-size:12px}
@@ -261,7 +259,7 @@
 :root:is([data-modele=minimal],[data-modele=glass]) #add-dialog .cat-item > .w-ic {color:var(--ev)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=minuteur] {background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=semaine] {background:linear-gradient(160deg,#3c8af5,#1f55d8)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=vol] {background:linear-gradient(180deg,#26223a 0%,#3a3157 55%,#6b5b95 100%)}
+:root[data-modele=glow] #add-dialog .cat-item[data-widget=vol] {background:linear-gradient(180deg,#0b1f3f 0%,#12407f 60%,#1c5fae 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=compte] {background:radial-gradient(120% 120% at 30% 110%,#ff6a4d 0%,#7a1a10 55%,#2a0904 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=taches] {background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
 :root[data-modele=glow] #add-dialog .cat-item[data-widget=revisions] {background:linear-gradient(155deg,#e0479e,#7a1450)}

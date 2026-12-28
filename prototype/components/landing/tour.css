@@ -65,7 +65,7 @@
   .tw-duo { flex-direction: row; gap: calc(16 * var(--p)); }
   .fz-panneau-focus .fz-widgets { flex-direction: column; flex-wrap: nowrap; width: auto; height: auto; }
   .fz-panneau-focus .tw { position: relative; left: auto; top: auto; width: calc(542 * var(--p)); }
-  .fz-panneau-focus .tw-vol { height: calc(330 * var(--p)); }
+  .fz-panneau-focus .tw-maree { height: calc(330 * var(--p)); }
   .fz-panneau-focus .tw-semaine { height: calc(237 * var(--p)); }
   .tw-choix::before, .tw-choix button { height: calc(56 * var(--p)); }
   .tw { box-shadow: 0 12px 28px rgb(8 8 12 / .3); }

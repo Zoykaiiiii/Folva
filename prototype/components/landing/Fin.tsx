@@ -11,7 +11,7 @@ export const TXT: Record<Langue, { surtitre: string; titre: string; intro: strin
     surtitre: "FAQ", titre: "Tes questions sur Folva", intro: "Les réponses courtes, avant de créer ton espace.",
     questions: [
       ["C’est quoi, Folva ?", "Un tableau personnel qui réunit tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, sous forme de widgets, sur un seul écran. Zvi, l’assistant IA, agit dedans pour toi."],
-      ["C’est gratuit ?", "L’offre Gratuit ne coûte rien et ne demande pas de carte bancaire : 9 widgets de base sur une page, 1 cours importé et 3 flashcards écrites par l’IA. Pro et Worker ajoutent tous les widgets, les modes, plus de cours et plus d’IA."],
+      ["C’est gratuit ?", "L’offre Gratuit ne coûte rien et ne demande pas de carte bancaire : 9 widgets de base sur une page, 1 chapitre de cours et 3 flashcards écrites par l’IA. Pro et Worker ajoutent tous les widgets, les modes, plus de cours et plus d’IA."],
       VENTE.ouverte
         ? ["Comment marchent les abonnements ?", "Pro et Worker se paient au mois ou à l’année, avec Whop, aux prix de lancement affichés sur la page Tarifs. L’abonnement se renouvelle jusqu’à ce que tu résilies, quand tu veux."]
         : ["Les abonnements payants sont ouverts ?", "Pas encore : ils ouvriront bientôt, aux prix de lancement affichés sur la page Tarifs. Aujourd’hui, rien n’est débité."],
@@ -28,7 +28,7 @@ export const TXT: Record<Langue, { surtitre: string; titre: string; intro: strin
     surtitre: "FAQ", titre: "Your questions about Folva", intro: "Quick answers before you create your space.",
     questions: [
       ["What is Folva?", "A personal board that brings your classes, study sessions, timer, tasks, notes and music together as widgets on one screen. Zvi, the AI assistant, works inside it for you."],
-      ["Is it free?", "The Free plan costs nothing and needs no credit card: 9 core widgets on one page, 1 imported class and 3 flashcards written by AI. Pro and Worker add every widget, modes, more classes and more AI."],
+      ["Is it free?", "The Free plan costs nothing and needs no credit card: 9 core widgets on one page, 1 class chapter and 3 flashcards written by AI. Pro and Worker add every widget, modes, more classes and more AI."],
       VENTE.ouverte
         ? ["How do paid plans work?", "Pro and Worker are billed monthly or yearly through Whop, at the launch prices shown on the Pricing page. Your subscription renews until you cancel, whenever you want."]
         : ["Are paid plans open?", "Not yet: they open soon, at the launch prices shown on the Pricing page. Nothing is charged today."],

@@ -1,0 +1,73 @@
+/* La fiche de révision, les cartes et les notes d'une page de cours (fiche.js, carnet.js), d'après la maquette « Version A »
+   validée par Damien le 27 déc. 2026. */
+.fiche,.page-carte,.page-notes{max-width:1184px}
+.fiche{display:flex;flex-direction:column;gap:38px;color:var(--p-encre)}
+.fiche p{margin:0}
+.fiche .pap-trait,.page-reponse .pap-trait,.page-question .pap-trait{color:#111214}
+.fiche .pap-trait{margin:0;padding:.04em .13em;border-radius:calc(var(--p-r)*.22em)}
+.fiche-idee{font:700 60px/1.28 var(--p-police);letter-spacing:-.035em;overflow-wrap:break-word}
+.fiche-idee.taille-2{font-size:46px}.fiche-idee.taille-3{font-size:34px;line-height:1.36}
+.fiche-corps{display:flex;align-items:flex-start;justify-content:space-between;gap:64px}
+.fiche-texte{flex:0 1 660px;display:flex;flex-direction:column;gap:38px;min-width:0;font:400 21px/1.5 var(--p-police);letter-spacing:var(--p-serre-s)}
+.fiche-mots{display:grid;gap:14px;margin:0}
+.fiche-mots>div{display:grid;grid-template-columns:236px minmax(0,1fr);gap:18px;align-items:baseline}
+.fiche-mots dt{font-weight:700;overflow-wrap:break-word}
+.fiche-mots dd{margin:0}
+.fiche-chiffre{display:flex;align-items:center;gap:20px}
+.fiche-chiffre b{flex:0 1 auto;font-size:112px;line-height:1.05;font-weight:800;letter-spacing:-.05em}
+.fiche-chiffre:has(b .pap-mot:nth-child(2)) b{font-size:64px}
+.fiche-schema{flex:none;width:auto;max-width:min(456px,40%);height:auto;max-height:560px;border-radius:calc(var(--p-r)*28px);background:#fff}
+.fiche .pap-cache{border-radius:calc(var(--p-r)*.22em)}
+:root[data-modele=pixel] .fiche-idee{font-size:50px}:root[data-modele=pixel] .fiche-idee.taille-2{font-size:38px}:root[data-modele=pixel] .fiche-idee.taille-3{font-size:28px}
+:root[data-modele=pixel] .fiche-texte{font-size:18px}
+
+.page-carte{display:flex;flex-direction:column;gap:34px;padding-top:40px}
+.page-carte p{max-width:1080px;margin:0;overflow-wrap:break-word;white-space:pre-line}
+.page-rang{color:var(--p-doux);font:600 17px/1.3 var(--p-police);letter-spacing:var(--p-serre-s)}
+.page-question{color:var(--p-encre);font:800 72px/1.12 var(--p-police);letter-spacing:-.045em}
+.page-reponse{font:800 76px/1.25 var(--p-police);letter-spacing:-.045em}
+.page-question.taille-2{font-size:50px}.page-question.taille-3{font-size:34px;line-height:1.25;letter-spacing:-.03em}
+.page-reponse.taille-2{font-size:48px;line-height:1.35}.page-reponse.taille-3{font-size:32px;line-height:1.45;letter-spacing:-.025em}
+
+.page-notes{display:grid;gap:34px;margin:34px 0 0;padding:0;list-style:none}
+.page-note{display:grid;grid-template-columns:420px minmax(0,1fr);gap:40px;align-items:baseline;color:var(--p-encre)}
+.page-note p{margin:0;font:400 21px/1.5 var(--p-police);letter-spacing:var(--p-serre-s);white-space:pre-wrap;overflow-wrap:anywhere}
+.page-note>b{font:600 21px/1.5 var(--p-police)}
+.pap .page-cite{display:block;width:100%;height:auto;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:400 29px/1.5 var(--p-lire);text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+:root[data-modele=pixel] .page-cite{font-size:22px;letter-spacing:-.03em}
+.pap .page-cite:disabled{cursor:default}
+.page-note-actes{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--p-doux);font:500 15px/1.3 var(--p-police)}
+.pap .page-note-actes .pap-lien{padding:0;color:var(--p-doux);font-size:15px}
+.page-note .page-perdu{color:var(--p-doux);font-size:16px}
+
+@media (prefers-reduced-motion:no-preference){
+  .fiche.neuve .pap-trait{animation:pap-trait .5s cubic-bezier(.3,.7,.3,1) var(--d,0ms) backwards}
+  .page-reponse .pap-trait{animation:pap-trait .4s cubic-bezier(.3,.7,.3,1) backwards}
+}
+@media (max-width:1180px){.fiche-corps{flex-direction:column;gap:32px}.fiche-texte{flex:none;width:100%}.fiche-schema{max-width:100%}.fiche-idee{font-size:44px}.page-note{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.page-question{font-size:54px}.page-reponse{font-size:56px}}
+@media (max-width:760px){
+  .fiche,.fiche-texte{gap:20px}.fiche-corps{gap:20px}
+  .fiche-idee,:root[data-modele=pixel] .fiche-idee{font-size:28px}.fiche-idee.taille-2,:root[data-modele=pixel] .fiche-idee.taille-2{font-size:25px}.fiche-idee.taille-3,:root[data-modele=pixel] .fiche-idee.taille-3{font-size:22px}
+  .fiche-texte{font-size:16.5px}:root[data-modele=pixel] .fiche-texte{font-size:15px}
+  .fiche-mots>div{grid-template-columns:minmax(0,1fr);gap:0}
+  .fiche-chiffre{gap:16px}.fiche-chiffre b{font-size:62px}.fiche-chiffre:has(b .pap-mot:nth-child(2)) b{font-size:38px}
+  .fiche-schema{border-radius:calc(var(--p-r)*20px)}
+  .page-carte{gap:22px;padding-top:20px}.page-rang{font-size:16px}
+  .page-question{font-size:34px}.page-question.taille-2{font-size:28px}.page-question.taille-3{font-size:22px}
+  .page-reponse{font-size:38px}.page-reponse.taille-2{font-size:28px}.page-reponse.taille-3{font-size:21px}
+  .page-notes{gap:26px;margin-top:24px}
+  .page-note{grid-template-columns:minmax(0,1fr);gap:4px}.page-note p{font-size:17px}
+  .pap .page-cite,:root[data-modele=pixel] .page-cite{font-size:21px}
+}
+/* Imprimer : la fiche seule, en noir sur blanc, avec ses couleurs de feutre. */
+@media print{
+  html.fiche-imprime body>:not(.cahier-open),html.fiche-imprime .cahier-open>.body>:not(.carnet-pane){display:none!important}
+  :root.fiche-imprime .widget.widget.cahier-open.pap[data-vue]{position:static;display:block;height:auto;overflow:visible;background:#fff!important;--p-encre:#111214;--p-doux:#444}
+  html.fiche-imprime .cahier-open>.body{position:static;display:block!important;overflow:visible}
+  html.fiche-imprime .carnet-pane{padding:0!important;overflow:visible;animation:none!important}
+  html.fiche-imprime,html.fiche-imprime body{height:auto;overflow:visible;background:#fff}
+  html.fiche-imprime .fiche-idee{font-size:28pt}html.fiche-imprime .fiche-texte{font-size:12pt}html.fiche-imprime .fiche-chiffre b{font-size:46pt}
+  html.fiche-imprime .fiche-schema{width:auto;max-width:7cm}
+  html.fiche-imprime .fiche *{print-color-adjust:exact;-webkit-print-color-adjust:exact;animation:none!important}
+  html.fiche-imprime :is(.fiche-mots>div,.fiche-piege,.fiche-chiffre,.fiche-schema){break-inside:avoid}
+}

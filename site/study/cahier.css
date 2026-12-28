@@ -33,9 +33,6 @@
 .cahier-alert{padding:16px;border-radius:18px;background:var(--tint);font-size:15px;line-height:1.5}
 .cahier-start{padding:24px 0}
 .cahier-start p{max-width:36ch}
-dialog.glass.cahier-import-dialog{width:min(440px,100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:clamp(16px,4vw,24px)}
-.widget.cahier-open dialog.glass.cahier-import-dialog{--glass:var(--cn-raise);border-color:var(--edge)}
-.cahier-import-dialog h2{margin:0 0 16px}
 .cahier-import{display:grid;gap:12px}
 .cahier-field{display:grid;gap:6px;font-size:13px;font-weight:600}
 .cahier-field input{font-weight:400}
@@ -66,8 +63,6 @@ dialog.glass.cahier-import-dialog{width:min(440px,100vw - 24px);max-height:calc(
 .cahier-import [aria-invalid=true]{border-color:var(--error)}
 .cahier-import-toggle{justify-self:start;min-height:32px}
 @media (max-height:400px){
-  dialog.glass.cahier-import-dialog{padding:12px}
-  .cahier-import-dialog h2{margin-bottom:8px}
   .cahier-import{gap:8px}
 }
 .cahier-paste{min-height:120px;padding:12px 14px;border:1px solid var(--edge);border-radius:18px;background:var(--field);font:inherit;font-size:14px;line-height:1.5;resize:vertical}

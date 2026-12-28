@@ -1241,6 +1241,9 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - **Ouvrir la vente = deux interrupteurs ensemble** : `WHOP_ON` dans `site/dashboard.html` et `VENTE.ouverte` dans `prototype/components/landing/Offres.tsx` (`tests/tarifs.check.cjs` refuse qu'ils diffèrent). Avant : mentions légales, TVA et versements Whop, un vrai achat test remboursé.
 - Tests : `tests/achat.check.cjs`, `tests/funnel.check.cjs`, `tests/tarifs.check.cjs`. Pas testés : retour après Google, vrai paiement.
 
+## Page étudiante, haut de page (24 déc. 2026, Claude ; en local, pas commité)
+- Page étudiante : arrive en Glass au lieu de Pixel (« trop de pixels, et ça ne bouge pas ») ; le style change seul toutes les 3,2 s jusqu'au premier choix. Test : `tests/etudiant.check.cjs`.
+
 ## Mail avec Outlook, et une seule entrée pour importer un agenda (24 déc. 2026, Claude ; en ligne)
 - **Mail s'ouvre avec Outlook seulement** (planche « Mail ↔ Outlook » validée par Damien). Sans compte relié, le bouton Mail ouvre la fenêtre commune des intégrations (`folvaInteg.relierMail`), avec une case « Relier aussi mon agenda », décochée. Gmail ne reste que pour les comptes déjà reliés. `?mailoutlook=0` rend l'ancien parcours Gmail, pour ses tests.
 - Personnaliser → Intégrations : une carte Outlook, avec deux cases (Mail, Agenda). Décocher coupe un seul usage : nouvelle action `retirer` de la fonction `outlook`. **Fonction redéployée le 24 déc. (version 3)**, sinon décocher, « Retirer » et « Déconnecter de Mail » échouent.
@@ -1386,6 +1389,15 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Un texte dessiné sur un canvas n'est pas vu par `dash/anglais.js` : le passer par `folvaT()`. Test : `PARTIE=dessins` de `tests/tableau-anglais.check.cjs`.
 - `tests/vol-cabine.check.cjs` échoue parfois quand l'ordinateur est chargé ; le relancer seul.
 
+## Contrôle de l'IA et de la fluidité (27 déc. 2026, en local, pas en ligne)
+- **Cartes vides** : si aucune carte ne vient du cours, le serveur rend les crédits et l'essai du Gratuit reste disponible (`aucune_carte`, `ia/logique.ts`).
+- **Coupure réseau** : `iaDemander` (`site/study/ia.js`) renvoie le même travail, donc pas de deuxième débit.
+- **Zvi en anglais** : flashcards, synthèses et phrases du serveur (`ia/lectures-zvi.ts`, `ia/tour-zvi.ts`). La langue suit la demande, sinon celle du tableau.
+- **Mise en ligne : pousser `site/` ne suffit pas, la fonction Supabase « ia » est à déployer aussi.**
+- **Fluidité** : `themes.js` mesure toutes les cartes ensemble puis les dessine. Téléphone simulé : 58 mises en page à l'ouverture, puis 22 ; changement de mode, travail en baisse de 17 %. Durée d'ouverture inchangée (environ 4 s sur ce téléphone simulé).
+- **À trancher avant le trafic** : 50 comptes gratuits par jour au plus reçoivent l'essai IA (`ia_reglages.decouvertes_par_jour`), budget IA global de 5 € par jour (`budget_jour_centimes`), d'après les migrations.
+- Tests : `ia.test.ts` (14, rejoué sur PGlite), `ia-coupure.test.cjs`. `zvi-outils` demande un Supabase local : pas lancé. `zvi-dashboard` et `pages-slide` échouaient déjà avant.
+
 ## Google Agenda : vraie connexion (27 déc. 2026, Claude ; en ligne)
 - Demande de Damien : relier le compte Google au lieu de coller un lien .ics. Lecture seule (`calendar.readonly`), réservé à Worker comme les autres intégrations.
 - Code : fonction Supabase `google-agenda` (table privée, migration `20261227140000`), `site/dash/google-agenda.js`, retour par `site/google-retour.html`. Le tronc commun avec Outlook est `folvaConnexion` (`dash/outlook.js`).
@@ -1395,3 +1407,40 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Vérification Google à demander (périmètre sensible, environ 10 jours). Avant : 100 comptes au plus et un écran d'avertissement ; en mode test, il faut se reconnecter tous les 7 jours.
 - Pas fait : vrai compte Google jamais essayé ; textes de la landing (« en préparation ») à changer une fois en ligne.
 - Tests : `google-agenda.check.ts` (serveur), `agenda-google.check.cjs` (navigateur, Google simulé).
+
+## Espace Cours refait — Claude, 27 décembre 2026 (en local, rien en ligne)
+
+Damien a choisi la « version A complète » du canvas (`maquette/fiche-revision/complet.cjs`) et demandé de tout coder en local.
+
+- **Rangement** : matière (cahier) > chapitres > pages. `study_courses.subject` = la matière, une ligne = un chapitre, `chapters` = ses pages. Aucune migration pour le rangement. L'étagère garde son dessin (Damien y tient) et montre un cahier par matière.
+- **Fichiers** : `study/carnet.js` (onglets et page), `study/ajout.js` (ajouter une page ou un chapitre, photos, relecture), `study/fiche.js` (fiche, Me tester, cartes de la page), `study/etagere.js` (étagère et matière), `study/cahier.js` (lecture des fichiers, enregistrement).
+- **IA** : deux types en plus, `fiche` et `photo`, dans `supabase/functions/ia`. Prix dans `supabase/migrations/20261227160000_fiche_et_photos.sql`.
+- **Limite** : par chapitre, 1 / 5 / illimité. Pages par chapitre : 10 / 60 / 300. Pour l'ajout d'une page, la limite de l'offre est vérifiée dans le navigateur seulement ; la base bloque à 300.
+- **Pour mettre en ligne, dans cet ordre** : appliquer la migration, déployer la fonction `ia`, puis pousser le site. Dans l'autre ordre, « Faire ma fiche » et « Lire mes photos » échouent.
+- **Jamais essayé en vrai** : la vraie IA (qualité de lecture d'une écriture, coût réel), un vrai iPhone, le vrai Google Drive.
+- **Tests** : `tests/cours-matiere.check.cjs` (variables `STYLE`, `TEL`, `SHOTS`), `tests/cours-flashcards.check.cjs`, `tests/fichiers.check.cjs`, `tests/ia.test.ts`.
+
+**27 décembre 2026 au soir :** la migration `20261227160000_fiche_et_photos.sql` et la fonction `ia` sont en ligne (accord de Damien). Le site n'est pas publié. Reste à tester la fiche et la lecture des photos avec la vraie IA et à mesurer le coût réel.
+
+## Marée de focus, à la place du Vol de focus — Claude, 28 décembre 2026 (en local, rien en ligne)
+
+Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée » sur le canvas : la mer monte sur un écran blanc, puis les grands fonds, avec l'heure en gros pixels au milieu.
+
+- **Fichiers** : `site/dash/maree.js` (la mer en plein écran et la petite mer des cartes), `site/dash/maree.css`. Lancement et minuterie : `startFlight` dans `site/dashboard.html`. Cartes des styles : `site/dash/themes.js`.
+- **Noms internes gardés** : le widget s'appelle toujours `vol`, l'écran `#flight`, l'action de Zvi `vol_demarrer`. Les tableaux et le temps déjà enregistrés en dépendent.
+- **Comportement** : un clic sur « Commencer » lance la session, sans étape. L'heure montre les minutes, puis les secondes de la dernière minute. Inchangé : arrêt en deux clics, temps partiel enregistré.
+- **En petit et en grand** (idée de Damien, canvas validé le 28 déc.) : « Réduire » ou Échap remet la mer dans la carte du widget, la session continue et le tableau répond ; un clic l'agrandit. Après un rechargement, elle reprend en petit. Finie en petit, la carte dit « Marée haute ». Quitter l'onglet ou l'appli plus de 10 secondes arrête la session, dans les deux tailles ; retirer le widget aussi, en gardant le temps.
+- **Une palette par style** (Glass, Minimal, Glow, Pixel) : `PALETTES` dans `site/dash/maree.js`, fonds de l'écran dans `maree.css`.
+- **Retirés** (dans l'historique git) : billet, plan des sièges, cabine, hublot, carte de nuit, `site/assets/vol`, `outils/vol-modele.cjs`.
+- **La petite mer des cartes** s'arrête hors de l'écran, derrière une fenêtre ouverte et pendant une session ; elle ralentit seule sur une machine lente.
+- **Pages publiques et Zvi** (accord de Damien le 28 déc., en local) : textes fr et en de l'accueil et de la page étudiante, photos, vidéo du haut et consigne de Zvi parlent de la marée. À la mise en ligne : publier le site ET déployer la fonction `ia` (`supabase/functions/ia/fournisseur.ts`).
+- **Refaire les photos** : `maquette/maree/photos.cjs` (accueil), `maquette/page-etudiant/photos.cjs` (page étudiante, `LANGUE=en`, `TEL=1`), `video/hero-lp-v4/film.cjs accueil` (vidéo ; la marée y est accélérée, dans le film seulement).
+- **Tests** : `tests/maree.check.cjs` (`WEBKIT=1`, `SANS_CANVAS=1`), `tests/vol-retour.check.cjs`.
+
+## 28 décembre 2026 (matin) — Funnel : vague de pixels et rangement des widgets au départ (local, rien en ligne)
+
+- Damien garde le funnel actuel, mêmes questions. Les versions A à G du canvas ne sont pas retenues ; leur règle de rangement l'est.
+- **Rangement** (`rangerPage`, `site/dashboard.html`) : chaque carte garde sa taille, le même écart partout, le bloc au milieu de la page. On n'étire plus une carte pour remplir l'écran. `tests/funnel.check.cjs` vérifie les 511 choix possibles.
+- **Aperçu** (`vue()`, `site/dash/funnel.js`) : dessiné à la taille d'un vrai tableau sur ordinateur, puis cadré sur les cartes posées ; il montre donc le même tableau qu'à la sortie.
+- **Vague** (`vague()`, `site/dash/funnel.js`, avec `mer.js`) : en bas, elle monte à chaque réponse et prend les couleurs du fond choisi. Basse à l'étape « Fond », immobile si la personne a demandé moins d'animations.
+- Marée de focus, carte étroite en Glass : le bouton « Commencer » passe en bas, il cachait le titre.

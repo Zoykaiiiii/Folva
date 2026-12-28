@@ -8,7 +8,7 @@ const fs = require('node:fs'), path = require('node:path');
 const { start } = require('../../tests/demo.cjs');
 const [, , VERSION, APERCU] = process.argv;
 const W = 1440, H = 840, FPS = 30, SORTIE = 1920;
-const TRAJET = 11 * 6e4; // ms de vol passées en accéléré, vu de l'extérieur
+const TRAJET = 24.9 * 6e4; // ms de session passées en accéléré
 const jour = n => new Date(new Date('2026-12-11T15:10:00').getTime() + n * 864e5).toLocaleDateString('sv');
 
 const STUDY = { bonjour: [0, 0, 4, 3], minuteur: [4, 0, 2, 3], heure: [6, 0, 2, 3], taches: [8, 0, 4, 3], notes: [0, 3, 4, 3], semaine: [4, 3, 4, 3], compte: [8, 3, 4, 3], habitudes: [0, 6, 4, 3], vol: [4, 6, 4, 3], raccourcis: [8, 6, 4, 3] };
@@ -48,7 +48,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     where: Object.fromEntries([...Object.keys(STUDY).map(id => [id, 'study']), ...Object.keys(CHILL).map(id => [id, 'chill'])]),
     vues: { v: 1, page: {}, places: { pages: { study: range(STUDY), chill: range(CHILL) } } },
   });
-  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); // hublot en WebGL : sur la carte graphique du Mac, sinon des minutes de calcul
+  const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); // sur la carte graphique du Mac, sinon des minutes de calcul
   const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
   const cdp = await page.context().newCDPSession(page);
@@ -160,28 +160,21 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     for (let i = 1, k = Math.round(ms * FPS / 1000); i <= k; i++) { await page.evaluate(o => { document.getElementById('fin').style.opacity = o; }, lisse(i / k)); await image(); }
   };
 
-  // court : gestes plus rapides, attentes réduites, caméra plus près de l'avion. calme : gestes lents, cadre fixe. accueil : gestes rapides, cadre fixe.
+  // court : gestes plus rapides, attentes réduites. calme : gestes lents, cadre fixe. accueil : gestes rapides, cadre fixe.
   const decollage = async rythme => {
     const calme = rythme === 'calme', fixe = calme || rythme === 'accueil', court = fixe ? !calme : rythme === 'court';
     const v = (long, bref) => court ? bref : long;
     if (!fixe) camera(720, 700, 1.5, v(600, 500)); await aller(`${w('vol')} .t-go`, v(650, 550)); await attendre(v(150, 80)); await clic();
     if (!fixe) camera(W / 2, H / 2, 1, 350);
-    tempo = calme ? 1.4 : 1; ralenti = v(1, 1.35); await jusqua('.fb-ticket'); await attendre(calme ? 700 : v(900, 350));
-    await aller(page.getByRole('button', { name: 'Déchirer le billet' }), v(750, 450)); await attendre(v(200, 80)); await clic();
-    await jusqua('.fb-rows'); await attendre(v(700, 250));
-    await aller(page.getByRole('button', { name: 'Place 3A, côté hublot', exact: true }), v(650, 400)); await attendre(v(150, 60)); await clic();
-    await jusqua('.fb-hello'); await aller({ x: W * .7, y: H + 60 }, v(600, 400));
-    await jusqua('#flight-run:not([hidden])'); ralenti = 1;
-    // La cabine passe vite, puis « Changer de vue » : on traverse le hublot vers la vue extérieure. Le trajet y est accéléré, dans le film seulement.
-    const avancer = async ms => page.clock.setSystemTime(new Date(await page.evaluate(() => Date.now()) + ms));
-    await avancer(9500); await attendre(calme ? 1100 : v(700, 350));
-    await aller(page.getByRole('button', { name: 'Changer de vue' }), v(900, 600)); await attendre(v(150, 60)); await clic();
-    await jusqua('#flight-view[data-vue=dehors]'); await aller({ x: W * .8, y: H + 60 }, v(900, 600));
-    if (!fixe && court) camera(W * .5, H * .47, 1.6, 2600);
-    await attendre(calme ? 1000 : v(1500, 700));
-    const k = Math.round(v(6, 4.3) * FPS);
-    for (let i = 0; i < k; i++) { await avancer(TRAJET / k * 2 * Math.sin(Math.PI * (i + .5) / k) ** 2); await image(); }
-    await attendre(fixe ? 500 : v(1500, 900));
+    tempo = calme ? 1.4 : 1; await jusqua('#flight-run:not([hidden])'); await aller({ x: W * .8, y: H + 60 }, v(900, 600));
+    // La marée monte, puis « Réduire » la remet dans sa carte, où elle finit. La session est accélérée, dans le film seulement.
+    const passer = async (part, ms) => {
+      const k = Math.round(ms * FPS / 1000);
+      for (let i = 0; i < k; i++) { await page.clock.setSystemTime(new Date(await page.evaluate(() => Date.now()) + TRAJET * part / k * 2 * Math.sin(Math.PI * (i + .5) / k) ** 2)); await image(); }
+    };
+    await attendre(v(1500, 1000)); await passer(.56, v(4500, 3800)); await attendre(200);
+    await aller('#flight-petit', v(800, 600)); await clic(); await jusqua('.maree-vive'); await aller({ x: W * .8, y: H + 60 }, v(900, 700));
+    await passer(.44, v(4500, 3600)); await jusqua('.maree-fin'); await attendre(fixe ? 1500 : v(1800, 1300));
   };
 
   // --- les trois versions ---
@@ -235,7 +228,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await changerMode('Study', true); await attendre(700);
       await decollage('calme'); await fonduBlanc(1000);
     },
-    async accueil() { // celle de l'accueil, 35 s (demande de Damien, 22 déc. 2026) : sans zoom depuis le 24 déc. ; rappel de Zvi, note, tâches, Chill et son, Vol de focus
+    async accueil() { // celle de l'accueil, 35 s (demande de Damien, 22 déc. 2026) : sans zoom depuis le 24 déc. ; rappel de Zvi, note, tâches, Chill et son, Marée de focus
       ralenti = .4; await entreePixels(); ralenti = 1; // le tableau entier se voit presque une seconde avant le rappel
       await jusqua(BULLE); ralenti = 1.4; await jusqua(`${BULLE}[data-etat=fini]`); ralenti = 1; await attendre(1400);
       await bulleFinie(); ralenti = .6; await ouvrir('notes', 800); await attendre(550); ralenti = 1; await finNote(); // la bulle part avant : cachée par la note, elle rejouerait sa sortie à la fermeture
@@ -248,7 +241,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await changerMode('Study', true); await attendre(250);
       await decollage('accueil'); await fonduBlanc(700);
     },
-    async vol() { await entree(); tempo = 1.6; await decollage(); }, // la scène du vol seule, pour la régler
+    async vol() { await entree(); tempo = 1.6; await decollage(); }, // la marée seule, pour la régler
   };
   try { await scenes[VERSION](); } catch (e) { erreurs.push(e.message); }
   if (ff) { ff.stdin.end(); await new Promise(r => ff.on('close', r)); }

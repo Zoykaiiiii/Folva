@@ -6,7 +6,7 @@ export const normalZvi = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, ''
 export const LECTURES = new Set(['notes_lire', 'chapitre_lire', 'passage_lire', 'revisions_lire', 'taches_lire', 'taches_aujourdhui']);
 export type Lecture = { outil: string; portee: string; etat: 'ok' | 'vide' | 'erreur' | 'precision'; contenu?: unknown; partiel?: boolean; choix?: string[];
   note?: { id: string; extrait?: string }; noteChapitre?: string };
-type Contexte = { cours?: string; chapitre?: string; selection?: { page: number; pos: number; length: number }; note?: [number, number]; fuseau?: string; jour?: string };
+type Contexte = { cours?: string; chapitre?: string; selection?: { page: number; pos: number; length: number }; note?: [number, number]; fuseau?: string; jour?: string; langue?: 'en' };
 type Ligne = Record<string, unknown>;
 export type DonneesZvi = {
   lignes(table: string, params: Record<string, string>, signal: AbortSignal): Promise<Ligne[]>;
@@ -24,33 +24,40 @@ export function contexteZvi(brut: unknown): Contexte {
     const selection = cours && s && [s.page,s.pos,s.length].every(Number.isInteger) && s.page >= 0 && s.page < 300 &&
       s.pos >= 0 && s.length > 0 && s.length <= 2000 ? { page: s.page, pos: s.pos, length: s.length } : undefined;
     const note = lecture?.note;
-    return { cours, chapitre, selection, fuseau: typeof c?.fuseau === 'string' ? c.fuseau.slice(0, 80) : undefined,
+    return { cours, chapitre, selection, ...(c?.langue === 'en' && {langue:'en' as const}), fuseau: typeof c?.fuseau === 'string' ? c.fuseau.slice(0, 80) : undefined,
       jour: typeof c?.jour === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.jour) ? c.jour : undefined,
       note: Array.isArray(note) && note.length === 2 && note.every(Number.isInteger) && note[0] >= 0 && note[1] > note[0] && note[1] <= 15000
         ? [note[0],note[1]] : undefined };
   } catch { return {}; }
 }
 
+// Les phrases écrites par le serveur suivent la langue de la demande ; dans le doute, celle du tableau.
+export function anglaisZvi(texte: string, contexte: Contexte) {
+  const t = normalZvi(texte);
+  if (/\b(?:je|j'ai|tu|mes|mon|ma|les|des|une|quoi|quels?|quelles?|fais|cree|ajoute|resume|resumer|lis|moi|aujourd'hui|cette|ce)\b/.test(t)) return false;
+  return contexte.langue === 'en' || /\b(?:my|the|this|what|today|please|summari[sz]e|make|create|read|from|and)\b/.test(t);
+}
+
 export function intentionZvi(texte: string, contexte: Contexte) {
   const t = normalZvi(texte);
   const synthese = /\b(?:resum\w*|synthe\w*|summari[sz]\w*|summary)\b/.test(t);
   const nombre = /\b(\d{1,2})\s*(?:flash\s*cards?|cartes)\b/.exec(t);
-  const cartes = /\b(?:fais|cree|genere|prepare|ajoute|produis)\b[\s\S]*\b(?:flash\s*cards?|cartes)\b/.test(t) ? Math.max(1, Math.min(10, Number(nombre?.[1] ?? 8))) : 0;
-  const enregistrer = cartes > 0 && /(?:^|,\s*|\b(?:et|puis)\s+)(?:ajoute|enregistre|sauvegarde|mets[\s\S]{0,55}dans (?:mes|les) (?:flashcards|cartes))\b/.test(t);
-  const notes = synthese && (/\bnotes?\b/.test(t) || !/\b(?:chapitre|passage|cours)\b/.test(t) && !contexte.cours && /\b(?:tout|tt)\s+(?:ca|cela)\b/.test(t));
-  const demandeNote = notes ? /(?:,\s*|\b(?:et|puis)\s+)(mets?|ajoute|insere|ecris|colle|enregistre|remplace|reecris)\b[^,.!?]*?\b(?:bas|suite|notes?|resume)\b/.exec(t) : null;
+  const cartes = /\b(?:fais|cree|genere|prepare|ajoute|produis|make|create|generate|write|give me)\b[\s\S]*\b(?:flash\s*cards?|cartes)\b/.test(t) ? Math.max(1, Math.min(10, Number(nombre?.[1] ?? 8))) : 0;
+  const enregistrer = cartes > 0 && /(?:^|,\s*|\b(?:et|puis|and|then)\s+)(?:ajoute|enregistre|sauvegarde|save|add|mets[\s\S]{0,55}dans (?:mes|les) (?:flashcards|cartes))\b/.test(t);
+  const notes = synthese && (/\bnotes?\b/.test(t) || !/\b(?:chapitre|passage|cours|chapter|course|lesson)\b/.test(t) && !contexte.cours && /\b(?:tout|tt)\s+(?:ca|cela)\b/.test(t));
+  const demandeNote = notes ? /(?:,\s*|\b(?:et|puis|and|then)\s+)(mets?|ajoute|insere|ecris|colle|enregistre|remplace|reecris|put|add|insert|paste|save|replace|rewrite)\b[^,.!?]*?\b(?:bas|suite|notes?|resume|bottom|summary)\b/.exec(t) : null;
   const notesAction = !!demandeNote;
-  const remplacer = demandeNote?.[1] === 'remplace' || demandeNote?.[1] === 'reecris';
+  const remplacer = ['remplace','reecris','replace','rewrite'].includes(demandeNote?.[1] ?? '');
   const cible = /[«“"]([^»”"\n]{1,200})[»”"]/.exec(texte)?.[1].trim()
     ?? /\b(?:r[ée]sume|synth[ée]tise)\s+(?:la|ma)\s+note\s+([^.,!?\n]{1,200}?)(?=\s+(?:stp|s'il te plaît|et|puis)\b|[.,!?\n]|$)/i.exec(texte)?.[1].trim();
   const uneNote = notes && /\b(?:cette|la|ma|this) note\b/.test(t);
-  const clarification = notes && /\b(?:widget notes|notes du widget)\b/.test(t) ? 'widget' : notes && /\b(?:cahier|chapitre)\b/.test(t) ? 'cahier' : undefined;
-  const aujourd = /\b(?:quoi a faire|dois-je faire|(?:j'ai|ai-je) (?:a )?faire)\b[\s\S]*\baujourd'hui\b/.test(t);
-  const revisions = /\b(?:quoi|qu'est-ce|quelles?|quels?)\b[\s\S]*\b(?:revoir|reviser|revisions?)\b/.test(t);
-  const passage = /\b(?:ce|le|un) passage\b/.test(t);
+  const clarification = notes && /\b(?:widget notes|notes du widget)\b/.test(t) ? 'widget' : notes && /\b(?:cahier|chapitre|chapter|course)\b/.test(t) ? 'cahier' : undefined;
+  const aujourd = /\b(?:quoi a faire|dois-je faire|(?:j'ai|ai-je) (?:a )?faire)\b[\s\S]*\baujourd'hui\b|\bwhat (?:do i have to|should i|must i) do\b[\s\S]*\btoday\b/.test(t);
+  const revisions = /\b(?:quoi|qu'est-ce|quelles?|quels?)\b[\s\S]*\b(?:revoir|reviser|revisions?)\b|\bwhat\b[\s\S]*\b(?:to review|should i review|due for review)\b/.test(t);
+  const passage = /\b(?:ce|le|un|this|the) passage\b/.test(t);
   const lectures: ActionZvi[] = [];
   if (notes) lectures.push({type:'notes_lire', ...(clarification && {perimetre:clarification}), ...(cible && {cible}), ...(uneNote && {une:true})});
-  else if (synthese && !passage && !/\b(?:gmail|(?:e-?)?mails?|courriels?)\b/.test(t) && (contexte.cours || /\b(?:chapitre|cours)\b/.test(t))) lectures.push({type:'chapitre_lire'});
+  else if (synthese && !passage && !/\b(?:gmail|(?:e-?)?mails?|courriels?)\b/.test(t) && (contexte.cours || /\b(?:chapitre|cours|chapter|course|lesson)\b/.test(t))) lectures.push({type:'chapitre_lire'});
   if (cartes || synthese && passage) lectures.push({type:'passage_lire', ...(cible && {cible}), ...(passage && {selectionRequise:true})});
   if (revisions) lectures.push({type:'revisions_lire'});
   if (aujourd) lectures.push({type:'taches_aujourdhui'});

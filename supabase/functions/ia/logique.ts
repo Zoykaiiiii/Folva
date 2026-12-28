@@ -13,7 +13,7 @@ export type Base = {
 export type Outils = { utilisateur(jeton: string): Promise<string | null>; base: Base; fournisseur: Fournisseur;
   donneesZvi?: (jeton: string, user: string) => DonneesZvi; delaiMs?: number; pauseMs?: number };
 
-const TYPES = new Set(['cartes', 'resume', 'expliquer', 'quiz', 'zvi']);
+const TYPES = new Set(['cartes', 'resume', 'expliquer', 'quiz', 'zvi', 'fiche', 'photo']);
 const TAILLE_MAX = 4 * 1024 * 1024 + 180_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TENTATIVES = 3;
@@ -37,7 +37,7 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
   if (!corps || typeof corps !== 'object') return reponse(400, { ok: false, raison: 'entree' });
   // Le navigateur n'envoie ni prix, ni solde, ni utilisateur : seulement le travail demandé. Le reste est ignoré.
   const { travail, type, texte, consigne, cle, image, historique, contexte, lectureMail, briefingMail } = corps;
-  const zvi = type === 'zvi';
+  const zvi = type === 'zvi', lirePhoto = type === 'photo';
   if (typeof travail !== 'string' || !UUID.test(travail) || typeof type !== 'string' || !TYPES.has(type) || typeof texte !== 'string' || !texte.trim()
     || (consigne != null && (typeof consigne !== 'string' || consigne.length > 500)) || (cle != null && (typeof cle !== 'string' || cle.length > 200))) return reponse(400, { ok: false, raison: 'entree' });
   if (zvi && o.fournisseur.nom === 'simule') return reponse(503, { ok: false, raison: 'ia_desactivee' });
@@ -48,8 +48,10 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
     return reponse(400, { ok: false, raison: 'entree' });
   }
   if (briefingMail !== undefined && (briefingMail !== true || !Array.isArray(lectureMail))) return reponse(400, {ok:false,raison:'entree'});
-  if (zvi && (texte.length > 4000 || (image != null && (typeof image !== 'string' || image.length > 4 * 1024 * 1024 + 30
-    || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))
+  const imageValide = typeof image === 'string' && image.length <= 4 * 1024 * 1024 + 30
+    && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image);
+  if (lirePhoto && (!imageValide || texte.length > 100)) return reponse(400, { ok: false, raison: 'entree' });
+  if (zvi && (texte.length > 4000 || (image != null && !imageValide)
     || (contexte != null && (typeof contexte !== 'string' || contexte.length > 8000))
     || (historique != null && (!Array.isArray(historique) || historique.length > 6 || !historique.every(m =>
       m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 4000))))) {
@@ -59,7 +61,7 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
     ? (historique as Message[]).map(({ role, content, source }) => ({ role, content,
       ...(role === 'assistant' && source === 'lecture' && {source}) }))
     : undefined;
-  const photo = zvi && typeof image === 'string' ? image : undefined;
+  const photo = (zvi || lirePhoto) && typeof image === 'string' ? image : undefined;
 
   const reserve = await o.base.reserver(user, travail, type, texte.length, (cle as string | undefined) ?? null);
   if (!reserve.ok || reserve.deja) return reponse(reserve.ok ? 200 : 409, reserve);
@@ -103,8 +105,22 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
         ko(new ErreurFournisseur('délai dépassé', !fal, fal && appels ? Number(reserve.estimation_centimes ?? 0) : 0));
       }))]);
       // Gratuit : ia_reserver limite l'essai à quelques cartes.
-      const max = Number(reserve.cartes_max), cartes = (propre as { cartes?: unknown[] }).cartes;
-      if (type === 'cartes' && max > 0 && Array.isArray(cartes)) cartes.splice(max);
+      const max = Number(reserve.cartes_max), cartes = (propre as { cartes?: { source: unknown }[] }).cartes;
+      if (type === 'cartes' && Array.isArray(cartes)) {
+        // Le tableau ne garde que les cartes retrouvées dans le cours : sans aucune, la personne ne paie pas et garde son essai.
+        if (!cartes.some(c => c.source)) {
+          await o.base.terminer(travail, 'echoue', null, depense, 'aucune carte', essai);
+          return reponse(422, { ok: false, raison: 'aucune_carte', travail, rembourse: true });
+        }
+        if (max > 0) cartes.sort((a, b) => Number(!!b.source) - Number(!!a.source)).splice(max);
+      }
+      // Même règle pour une fiche sans rien de sûr et une photo illisible : rien à montrer, rien à payer.
+      const f = propre as { idee?: unknown; definitions?: unknown[]; texte?: string; schemas?: unknown[] };
+      const vide = type === 'fiche' && !f.idee && !f.definitions?.length ? 'fiche_vide' : lirePhoto && !f.texte && !f.schemas?.length ? 'photo_illisible' : null;
+      if (vide) {
+        await o.base.terminer(travail, 'echoue', null, depense, vide, essai);
+        return reponse(422, { ok: false, raison: vide, travail, rembourse: true });
+      }
       await o.base.terminer(travail, 'reussi', propre, depense, null, essai);
       return reponse(200, { ok: true, travail, credits: reserve.credits, solde: reserve.solde, resultat: propre });
     } catch (e) {

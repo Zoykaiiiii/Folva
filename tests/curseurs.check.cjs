@@ -66,17 +66,17 @@ const { start } = require('./demo.cjs');
     await context.close();
   }
 
-  // 2. Compteur du vol de focus.
+  // 2. Compteur de la Marée de focus.
   {
     const { page, context, db } = await open({ width: 1440, height: 900 }, 'vol');
-    const dial = page.getByRole('spinbutton', { name: 'Durée du vol, en minutes' });
+    const dial = page.getByRole('spinbutton', { name: 'Durée de la session, en minutes' });
     assert.equal(await dial.getAttribute('aria-valuenow'), '25');
     assert.deepEqual(await dial.locator('.dial-d').allTextContents(), ['0', '2', '5']);
     await page.getByRole('button', { name: 'Ajouter 5 minutes' }).click();
-    // L'ancien chiffre part à la fin de son animation : sur une machine lente (paysage du vol rendu sans carte graphique), on attend la fin, pas un délai fixe.
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Durée du vol, en minutes"] .dial-d')].map(d => d.textContent).join('') === '030', null, { timeout: 8000 }).catch(() => {});
+    // L'ancien chiffre part à la fin de son animation : sur une machine lente, on attend la fin, pas un délai fixe.
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Durée de la session, en minutes"] .dial-d')].map(d => d.textContent).join('') === '030', null, { timeout: 8000 }).catch(() => {});
     assert.deepEqual(await dial.locator('.dial-d').allTextContents(), ['0', '3', '0'], 'les chiffres ont roulé');
-    assert.equal(await page.locator('.vol-time output').textContent(), '30 min');
+    assert.equal(await page.locator('.maree-boite strong').textContent(), '30 min');
     // Maintenir + fait défiler.
     const plus = await page.getByRole('button', { name: 'Ajouter 5 minutes' }).boundingBox();
     await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);

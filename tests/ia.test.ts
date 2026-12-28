@@ -4,6 +4,8 @@ import postgres from 'npm:postgres@3.4.5';
 import { assert, assertEquals } from 'jsr:@std/assert@1.0.8';
 import { traiter, type Base } from '../supabase/functions/ia/logique.ts';
 import { creerFal, simule, type Fournisseur, ErreurFournisseur } from '../supabase/functions/ia/fournisseur.ts';
+import { intentionZvi } from '../supabase/functions/ia/lectures-zvi.ts';
+import { tourZvi } from '../supabase/functions/ia/tour-zvi.ts';
 import { SortieInvalide, valider } from '../supabase/functions/ia/valider.ts';
 
 const sql = postgres(Deno.env.get('DB_URL')!, { max: 10, prepare: false, onnotice: () => {} });
@@ -33,7 +35,7 @@ test('session, entrée et prix fixés par le serveur', async () => {
   assertEquals((await appel('jeton-lea', { travail: 'pas-un-uuid', type: 'cartes', texte: TEXTE })).raison, 'entree');
   assertEquals((await appel('jeton-lea', { travail: id(), type: 'piratage', texte: TEXTE })).raison, 'entree');
   // Le navigateur tente de fixer son prix, son solde et la personne débitée : ignoré.
-  const r = await appel('jeton-lea', { travail: id(), type: 'cartes', texte: 'x'.repeat(9000), credits: 0, solde: 9999, user: TOM });
+  const r = await appel('jeton-lea', { travail: id(), type: 'cartes', texte: `${TEXTE} `.padEnd(9000, 'x'), credits: 0, solde: 9999, user: TOM });
   assertEquals([r.ok, r.credits, r.solde], [true, 3, 197], '9000 caractères = 3 crédits, sur les 200 du mois');
   assertEquals(await solde(TOM), 0, 'Tom n’a rien payé');
   assertEquals((await journal(LEA)).map(j => `${j.motif} ${j.variation} ${j.solde_apres}`), ['offre 200 200', 'reservation -3 197']);
@@ -249,4 +251,75 @@ test('Gratuit : l’essai garde trois cartes, Pro garde les dix', async () => {
   assertEquals((await appel('jeton-lea', { travail: id(), type: 'cartes', texte })).resultat.cartes.length, 10);
 });
 
+test('aucune carte utilisable : rien à payer, et l’essai du Gratuit reste disponible', async () => {
+  const NOE = '00000000-0000-4000-8000-00000000000e';
+  await sql`insert into auth.users (id, email_confirmed_at) values (${NOE}, now())`;
+  jetons['jeton-noe'] = NOE;
+  const rend = (cartes: unknown[]): Fournisseur => ({ nom: 'fixe', generer: () => Promise.resolve({ sortie: { cartes }, depenseCentimes: 0.1 }) });
+  const invente = { question: 'Inventée ?', reponse: 'Oui', citation: 'Cette phrase n’est pas dans le cours.' };
+  const vraie = { question: 'Où est l’ADN ?', reponse: 'Dans le noyau', citation: 'Le noyau contient l’ADN.' };
+  for (const cartes of [[], [invente]]) {
+    const r = await appel('jeton-noe', { travail: id(), type: 'cartes', texte: TEXTE }, outils(rend(cartes)));
+    assertEquals([r.statut, r.raison, r.rembourse], [422, 'aucune_carte', true]);
+  }
+  assertEquals(await solde(NOE), 10, 'crédits rendus');
+  const r = await appel('jeton-noe', { travail: id(), type: 'cartes', texte: TEXTE }, outils(rend([invente, invente, invente, vraie])));
+  assertEquals([r.resultat.cartes.length, r.resultat.cartes[0].question], [3, 'Où est l’ADN ?'], 'les trois cartes de l’essai commencent par celles du cours');
+});
+
+test('Zvi en anglais : flashcards, notes et phrases du serveur', async () => {
+  const cartes = intentionZvi('Make 5 flashcards from this passage and save them', {});
+  assertEquals([cartes.cartes, cartes.enregistrer, cartes.lectures[0].type], [5, true, 'passage_lire']);
+  assertEquals(intentionZvi('Summarize my notes and add it to my notes', {}).notesAction, true);
+  assertEquals(intentionZvi('Create a task to buy milk', {}).lectures, []);
+  const donnees = { lignes: () => Promise.resolve([]), texte: () => Promise.resolve([]), cartes: () => Promise.resolve() };
+  const dit = async (texte: string, langue?: string) => (await tourZvi({ type: 'zvi', texte, contexte: JSON.stringify({ langue }) }, id(), donnees, AbortSignal.timeout(1000), () => Promise.reject(new Error('aucun appel attendu')))).texte;
+  assert((await dit('Summarize my notes')).startsWith('I found nothing there (Notes widget)'));
+  assert((await dit('Résume mes notes', 'en')).startsWith('Je n’ai trouvé aucun contenu'), 'une demande en français garde le français');
+});
+
 addEventListener('unload', () => sql.end());
+
+test('Fiche : chaque ligne vient du cours, les passages à surligner sont au bon endroit', async () => {
+  const cours = 'Le noyau contient l’ADN et commande l’activité de la cellule. L’ADN est enroulé autour de protéines appelées histones. Une cellule humaine compte 46 chromosomes au total. #invente';
+  const avant = await solde(LEA);
+  const r = await appel('jeton-lea', { travail: id(), type: 'fiche', texte: cours, cle: 'cours:0.0:fiche' });
+  assertEquals([r.ok, r.credits, await solde(LEA)], [true, 1, avant - 1]);
+  const f = r.resultat;
+  assert(f.idee.mots.length && f.idee.texte.includes(f.idee.mots[0]));
+  assert(f.definitions.length && !f.definitions.some((d: { mot: string }) => d.mot === 'Inventé'), 'sans source dans le cours : retirée');
+  assertEquals(f.chiffre.valeur, '46');
+  assert(f.passages.some((p: { debut: number; longueur: number; couleur: string }) => p.couleur === 'jaune' && cours.slice(p.debut, p.debut + p.longueur) === 'appelées histones'));
+  const vide = await appel('jeton-lea', { travail: id(), type: 'fiche', texte: 'Trop court.' });
+  assertEquals([vide.raison, vide.rembourse, await solde(LEA)], ['fiche_vide', true, avant - 1], 'rien de sûr : rendu');
+});
+
+test('Photo : une image obligatoire, un crédit, illisible = rendu, sortie nettoyée', async () => {
+  const image = 'data:image/jpeg;base64,/9j/4AAQ', avant = await solde(LEA);
+  assertEquals((await appel('jeton-lea', { travail: id(), type: 'photo', texte: 'photo' })).raison, 'entree');
+  assertEquals((await appel('jeton-lea', { travail: id(), type: 'photo', texte: 'photo', image: 'https://exemple.fr/a.jpg' })).raison, 'entree');
+  let vue: unknown;
+  const lit = (sortie: unknown): Fournisseur => ({ nom: 'essai', async generer(d) { vue = d.image; return { sortie: JSON.stringify(sortie), depenseCentimes: 0.1 }; } });
+  const r = await appel('jeton-lea', { travail: id(), type: 'photo', texte: 'photo', image }, outils(lit({ titre: 'Le noyau', texte: 'Les histomes\r\n\r\n\r\nfin',
+    doutes: [{ lu: 'histomes', propositions: ['histones', 'histomes'] }, { lu: 'absent', propositions: ['a', 'b'] }], schemas: [{ cadre: [100, 100, 600, 900] }, { cadre: [5, 5, 8, 8] }, { cadre: 'x' }] })));
+  assertEquals([r.ok, r.credits, vue, await solde(LEA)], [true, 1, image, avant - 1]);
+  assertEquals(r.resultat, { titre: 'Le noyau', texte: 'Les histomes\n\nfin', doutes: [{ lu: 'histomes', propositions: ['histones', 'histomes'] }], schemas: [{ cadre: [100, 100, 600, 900] }] });
+  const vide = await appel('jeton-lea', { travail: id(), type: 'photo', texte: 'photo', image }, outils(lit({ texte: '' })));
+  assertEquals([vide.raison, await solde(LEA)], ['photo_illisible', avant - 1]);
+  // Gratuit : rien n'est envoyé à l'IA.
+  await sql`insert into auth.users (id, email_confirmed_at) values ('00000000-0000-4000-8000-0000000000f1', now()) on conflict do nothing`;
+  jetons['jeton-libre'] = '00000000-0000-4000-8000-0000000000f1';
+  vue = null;
+  assertEquals((await appel('jeton-libre', { travail: id(), type: 'photo', texte: 'photo', image }, outils(lit({ texte: 'x' })))).raison, 'plan_pro');
+  assertEquals(vue, null);
+});
+
+test('Photo envoyée à fal : modèle qui voit les images, consigne de lecture', async () => {
+  let corps: { model: string; messages: { role: string; content: unknown }[] } | undefined;
+  const fal = creerFal('a:b', (async (_: unknown, o: { body: string }) => { corps = JSON.parse(o.body); return new Response(JSON.stringify({ choices: [{ message: { content: '{"texte":"lu"}' } }], usage: { cost: 0.001 } })); }) as typeof fetch);
+  const r = await fal.generer({ type: 'photo', texte: 'photo', image: 'data:image/jpeg;base64,AAAA' }, AbortSignal.timeout(1000));
+  assertEquals(corps!.model, 'google/gemini-3.5-flash-lite');
+  assert(String(corps!.messages[0].content).startsWith('Tu lis la photo'));
+  assertEquals((corps!.messages[1].content as { type: string }[]).map(x => x.type), ['text', 'image_url']);
+  assert(Math.abs(r.depenseCentimes - 0.1) < 1e-9);
+});

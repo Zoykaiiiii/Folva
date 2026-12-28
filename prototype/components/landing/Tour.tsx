@@ -98,8 +98,8 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
       <W nom="s-pixel-minuteur" l={263} h={175} rayon={14} flotte={0.6} pc />
     </>,
     focus: <>
-      <W nom="vol-1" puis="vol-2" l={700} h={408} x={0} y={56} rayon={24} className="tw-vol" />
-      <W nom="s-pixel-vol" l={394} h={127} x={456} y={0} rayon={10} flotte={0} pc />
+      <W nom="maree-1" puis="maree-2" l={700} h={408} x={0} y={56} rayon={24} className="tw-maree" />
+      <W nom="s-pixel-maree" l={394} h={127} x={456} y={0} rayon={10} flotte={0} pc />
       <W nom="glowa-semaine" puis="glowb-semaine" l={450} h={197} x={400} y={337} rayon={24} flotte={2.4} className="tw-semaine" />
     </>,
     perso: STYLES.map(([t], k) => (

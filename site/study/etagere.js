@@ -1,5 +1,6 @@
-// L'étagère de Cours, d'après la maquette validée par Damien le 23 déc. 2026 : un cahier par cours, un intercalaire par
-// chapitre (plein s'il est derrière toi), un ruban sur le cours en cours, et en bas l'endroit où la lecture s'est arrêtée.
+// L'étagère de Cours, d'après la maquette validée par Damien le 23 déc. 2026 : un cahier par matière (depuis le 27 déc.), un
+// intercalaire par chapitre (par page s'il n'y en a qu'un ; plein s'il est derrière toi), un ruban sur celui qu'on lit, et en
+// bas l'endroit où la lecture s'est arrêtée. Un cahier s'ouvre sur sa matière : ses chapitres et leurs pages.
 // Rien d'inventé : cartes à revoir, chapitres et extrait viennent des données. Textes posés avec textContent.
 // Utilise el, button, plural (dashboard.html), cahierFold, cahierSubjectName (cahier.js), papDessin, papTexte (papeterie.js).
 
@@ -18,7 +19,12 @@ function etagereExtrait(page, pos, marques = []) {
   return { texte: page.slice(a, b).trimEnd(), traits: traits.filter(([x], i) => !i || x >= traits[i - 1][1]) };
 }
 
-function cahierEtagere({ course, courses, lecture, marques, loadText, importer, cartes, ouvrir }) {
+// Le cahier où se range un chapitre : sa matière. Un chapitre sans matière a son propre cahier.
+const cahierLivre = c => !c ? null : c.subject === CAHIER_UNCLASSIFIED ? `cours:${c.id}` : c.subject;
+// Un chapitre est derrière toi quand sa lecture a atteint sa dernière page.
+const etagereLu = (c, lu) => !!lu && c.chapters.at(-1).id === lu.chapter;
+
+function cahierEtagere({ course, courses, lecture, marques, loadText, importer, cartes, ouvrir, ouvrirLivre }) {
   const node = el('div', 'etagere');
   const cherche = Object.assign(el('input', 'etagere-cherche'), { type: 'search', placeholder: 'Chercher un chapitre', ariaLabel: 'Chercher un cours ou un chapitre', autocomplete: 'off', maxLength: 80 });
   const outils = el('div', 'etagere-outils');
@@ -28,23 +34,26 @@ function cahierEtagere({ course, courses, lecture, marques, loadText, importer, 
   let dues = new Map(), tour = 0;
   cherche.oninput = () => remplir();
 
-  function livre(c, i) {
-    const b = button('etagere-livre', '', () => ouvrir(c.id)), lu = lecture(c), ici = c.id === course()?.id && !!lu;
+  function livre([cle, liste], i) {
+    const b = button('etagere-livre', '', () => ouvrirLivre(cle)), c = liste.find(x => x.id === course()?.id) ?? liste.at(-1);
+    const lu = lecture(c), ici = c.id === course()?.id && !!lu, matiere = c.subject === CAHIER_UNCLASSIFIED ? '' : c.subject;
     b.dataset.couleur = i % 4;
-    const n = dues.get(c.id) ?? 0, mot = n ? `${plural(n, 'carte')} à revoir` : plural(c.chapters.length, 'chapitre');
-    b.ariaLabel = `Ouvrir ${c.title}, ${mot}`;
-    const onglets = el('span', 'etagere-onglets'), actuel = lu ? c.chapters.findIndex(ch => ch.id === lu.chapter) : -1;
-    // Au-delà de seize chapitres, un intercalaire en représente plusieurs.
-    const montres = Math.min(16, c.chapters.length);
-    for (let k = 0; k < montres; k++) { const o = el('i'); if ((k + 1) * c.chapters.length / montres <= actuel) o.className = 'lu'; onglets.append(o); }
-    const matiere = c.subject === CAHIER_UNCLASSIFIED ? '' : cahierSubjectName(c.subject);
+    const n = liste.reduce((t, x) => t + (dues.get(x.id) ?? 0), 0);
+    const mot = n ? `${plural(n, 'carte')} à revoir` : liste.length > 1 ? plural(liste.length, 'chapitre') : plural(c.chapters.length, 'page');
+    b.ariaLabel = `Ouvrir ${matiere || c.title}, ${mot}`;
+    const actuel = lu ? c.chapters.findIndex(ch => ch.id === lu.chapter) : -1;
+    const lus = liste.length > 1 ? liste.map(x => etagereLu(x, lecture(x))) : c.chapters.map((_, k) => k < actuel);
+    const onglets = el('span', 'etagere-onglets');
+    // Au-delà de seize, un intercalaire en représente plusieurs.
+    const montres = Math.min(16, lus.length);
+    for (let k = 0; k < montres; k++) { const o = el('i'); if (lus.slice(Math.floor(k * lus.length / montres), Math.floor((k + 1) * lus.length / montres)).every(Boolean)) o.className = 'lu'; onglets.append(o); }
     const couv = el('span', 'etagere-couv');
-    const nom = el('b', 'etagere-nom', matiere || c.title);
+    const nom = Object.assign(el('b', 'etagere-nom', matiere || c.title), { translate: false });
     // Un mot long (« Mathématiques ») rétrécit au lieu d'être coupé en deux.
     nom.style.setProperty('--mot', Math.max(.6, Math.min(1, 9.5 / Math.max(...nom.textContent.split(/\s+/).map(m => m.length)))));
-    couv.append(nom, papDessin(`${matiere} ${c.title}`.trim()));
+    couv.append(nom, papDessin(`${matiere} ${liste[0].title}`.trim()));
     const sous = el('span', 'etagere-sous');
-    sous.append(el('b', '', c.title), el('span', '', mot));
+    sous.append(Object.assign(el('b', '', c.title), { translate: false }), el('span', '', mot));
     b.append(onglets, couv, ...(ici ? [el('i', 'etagere-ruban')] : []), sous);
     return b;
   }
@@ -60,21 +69,23 @@ function cahierEtagere({ course, courses, lecture, marques, loadText, importer, 
       const liste = el('div', 'etagere-trouves');
       liste.append(...(trouves.length ? trouves.map(({ c, ch, i }) => {
         const b = button('etagere-trouve', '', () => { cherche.value = ''; ouvrir(c.id, i); });
-        b.append(el('b', '', ch.title), el('span', '', c.title));
+        b.append(...[el('b', '', ch.title), el('span', '', c.title)].map(x => Object.assign(x, { translate: false })));
         return b;
-      }) : [el('p', 'etagere-rien', `Aucun chapitre ne s’appelle « ${cherche.value.trim()} ».`)]));
+      }) : [el('p', 'etagere-rien', `Aucune page ne s’appelle « ${cherche.value.trim()} ».`)]));
       return rayon.replaceChildren(liste);
     }
-    // Le cours en cours d'abord ; les couleurs suivent l'ordre d'ajout, elles ne changent donc jamais de cahier.
-    const id = course()?.id;
-    rayon.replaceChildren(...tous.map((c, i) => [c, i]).sort((a, b) => (b[0].id === id) - (a[0].id === id) || b[1] - a[1]).map(([c, i]) => livre(c, i)));
+    const livres = new Map();
+    for (const c of tous) livres.set(cahierLivre(c), [...(livres.get(cahierLivre(c)) ?? []), c]);
+    // Le cahier en cours d'abord ; les couleurs suivent l'ordre d'ajout, elles ne changent donc jamais de cahier.
+    const ouvert = cahierLivre(course());
+    rayon.replaceChildren(...[...livres].map((l, i) => [l, i]).sort((a, b) => (b[0][0] === ouvert) - (a[0][0] === ouvert) || b[1] - a[1]).map(([l, i]) => livre(l, i)));
   }
   function vide() {
     const cahier = el('div', 'etagere-blanc'), mots = el('div', 'etagere-debut'), rang = el('div', 'etagere-rang');
     cahier.setAttribute('aria-hidden', 'true');
     cahier.append(el('i'), el('i'));
-    const drive = button('pap-btn', 'Google Drive', () => window.renzviVerrouWorker?.('Google Drive') || importer('drive'));
-    if (window.folvaInteg) drive.append(window.folvaInteg.etiquetteWorker());
+    const drive = button('pap-btn ajout-drive', '', () => window.renzviVerrouWorker?.('Google Drive') || importer('drive'));
+    drive.append(window.folvaInteg?.logo('drive') ?? cahierDriveIcon(), el('span', '', 'Google Drive'), ...(window.folvaInteg ? [window.folvaInteg.etiquetteWorker()] : []));
     rang.append(button('pap-btn fort', 'Choisir un fichier', () => importer('pdf')), button('pap-btn', 'Coller un texte', () => importer('texte')), drive);
     mots.append(el('p', '', 'Pose ton premier cours ici'), rang);
     rayon.replaceChildren(cahier, mots);
@@ -107,5 +118,55 @@ function cahierEtagere({ course, courses, lecture, marques, loadText, importer, 
       dues = new Map(courses().map(c => { const q = revisionsQueue(all.filter(x => x.course_id === c.id)); return [c.id, q.due + q.fresh]; }));
       remplir();
     }, () => {}); // sans les cartes, l'étagère montre le nombre de chapitres
+  } };
+}
+
+// Une matière ouverte : chaque chapitre, ses pages, et le bouton pour en ajouter une. Sous le titre d'une page, le premier
+// passage que la personne y a surligné, sinon les premiers mots du cours.
+function cahierMatiere({ courses, marques, loadText, pane, ouvrir, ajouter, ranger }) {
+  let tour = 0, vus = null;
+  const brut = n => Object.assign(n, { translate: false });
+  const court = t => { t = t.replace(/\s+/g, ' ').trim(); return t.length <= 46 ? t : `${t.slice(0, 44).replace(/\s+\S*$/, '')}…`; };
+  function premiersMots(texte, c, i) {
+    const parts = cahierSlices(texte.pages, c.chapters[i], c.chapters[i + 1]).slice(0, 2);
+    const lignes = parts.map(s => texte.pages[s.page].slice(s.start, Math.min(s.end, s.start + 600))).join('\n').split('\n').map(l => l.replace(/^#+\s*/, '').trim()).filter(Boolean);
+    if (lignes[0] && cahierFold(lignes[0]).endsWith(cahierFold(c.chapters[i].title))) lignes.shift();
+    return court(lignes[0] ?? '');
+  }
+  async function remplir(c, extraits, moi) {
+    const [texte, { marks }] = await Promise.all([loadText(c).catch(() => null), marques(c)]).catch(() => [null, { marks: [] }]);
+    if (moi !== tour) return;
+    extraits.forEach((n, i) => {
+      const m = marks.filter(x => x.kind === 'passage' && x.surligne && cahierChapterAt(c.chapters, x.page, x.pos) === i).sort((a, b) => a.page - b.page || a.pos - b.pos)[0];
+      const t = m ? court(m.quote) : texte ? premiersMots(texte, c, i) : '';
+      papTexte(n, t, m ? [[0, t.length, m.color]] : []);
+    });
+  }
+  return { dessiner(cle) {
+    const moi = ++tour, liste = courses().filter(c => cahierLivre(c) === cle), seul = cle?.startsWith('cours:') && liste[0];
+    vus?.disconnect();
+    const tete = el('div', 'matiere-tete');
+    tete.append(brut(el('h2', 'page-titre', seul ? seul.title : cle ?? '')), seul
+      ? button('pap-btn', 'Choisir la matière', () => ranger(seul))
+      : button('pap-btn', 'Nouveau chapitre', () => ajouter({ nouveau: cle })));
+    // Les textes ne sont lus que pour les chapitres qu'on voit.
+    const aRemplir = new Map(), io = vus = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); aRemplir.get(e.target)(); } }, { root: pane, rootMargin: '200px' });
+    pane.replaceChildren(tete, ...liste.map(c => {
+      const s = el('section', 'matiere-chapitre'), pages = el('div', 'matiere-pages'), extraits = [];
+      c.chapters.forEach((ch, i) => {
+        const b = button('matiere-page', '', () => ouvrir(c.id, i)), extrait = brut(el('span', 'matiere-extrait'));
+        extraits.push(extrait);
+        b.append(brut(el('b', '', ch.title)), extrait);
+        pages.append(b);
+      });
+      const plus = button('matiere-plus', '', () => ajouter({ course: c }));
+      plus.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>';
+      plus.append(el('span', '', 'Ajouter une page'));
+      plus.ariaLabel = `Ajouter une page à ${c.title}`;
+      s.append(...(seul ? [] : [brut(el('h3', '', c.title))]), pages, plus);
+      aRemplir.set(s, () => remplir(c, extraits, moi));
+      io.observe(s);
+      return s;
+    }));
   } };
 }

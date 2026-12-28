@@ -31,25 +31,31 @@ const { start } = require('./demo.cjs');
     assert.match(await page.locator('.of-noyade h1').textContent(), /^Bienvenue/);
   };
   const enregistre = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
-  // Ses widgets : cocher, ce qui est coché, les cartes posées dans l'aperçu, et une page de 12 × 12 sans trou ni chevauchement.
+  // Ses widgets : cocher, ce qui est coché, les cartes posées dans l'aperçu, et des cartes à leur taille : sans chevauchement, dans la page, bloc au milieu.
   const tuile = (page, type) => page.locator(`.fn-tuile[data-type=${type}]`).click();
   const coches = async page => (await page.locator('.fn-tuile[aria-pressed=true]').evaluateAll(l => l.map(b => b.dataset.type))).sort();
   const posees = async page => (await page.locator('.fv-tableau > .widget').evaluateAll(l => l.map(c => c.dataset.widget))).sort();
-  const pleine = d => {
-    const cases = Array(144).fill(0);
-    for (const { c, r, w, h } of Object.values(d)) for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) cases[y * 12 + x]++;
-    assert.ok(cases.every(n => n === 1), `page pleine : ${JSON.stringify(d)}`);
+  const rangee = d => {
+    const cases = Array(144).fill(0), l = Object.values(d), dit = JSON.stringify(d);
+    for (const { c, r, w, h } of l) {
+      assert.ok(w <= 4 && (h === 4 || h === 8) && c >= 0 && r >= 0 && c + w <= 12 && r + h <= 12, `taille et place : ${dit}`);
+      for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) cases[y * 12 + x]++;
+    }
+    assert.ok(cases.every(n => n <= 1), `chevauchement : ${dit}`);
+    // Le bloc est au milieu, chaque rangée aussi : jamais de trou d'un seul côté ni entre deux cartes.
+    assert.equal(Math.min(...l.map(q => q.r)), 12 - Math.max(...l.map(q => q.r + q.h)), `milieu en hauteur : ${dit}`);
+    for (let y = 0; y < 12; y++) assert.match(cases.slice(y * 12, y * 12 + 12).join(''), /^(0*)1*\1$/, `rangée ${y} : ${dit}`);
   };
   const iso = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
 
-  // Les 511 choix possibles : toujours une page pleine, avec exactement ce qui est coché.
+  // Les 511 choix possibles : toujours bien rangés, avec exactement ce qui est coché.
   {
     const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'dashboard.html'), 'utf8');
-    const { rangerPage, EN_LARGE } = new Function(`${html.slice(html.indexOf('  const PLACES = {'), html.indexOf('  const CONSEIL = {'))}; return { rangerPage, EN_LARGE };`)();
+    const { rangerPage, ORDRE } = new Function(`${html.slice(html.indexOf('  const ORDRE = ['), html.indexOf('  const CONSEIL = {'))}; return { rangerPage, ORDRE };`)();
     for (let m = 1; m < 512; m++) {
-      const choix = EN_LARGE.filter((_, i) => m >> i & 1), d = rangerPage(choix);
+      const choix = ORDRE.filter((_, i) => m >> i & 1), d = rangerPage(choix);
       assert.deepEqual(Object.keys(d).sort(), [...choix].sort());
-      pleine(Object.fromEntries(Object.entries(d).map(([k, [c, r, w, h]]) => [k, { c, r, w, h }])));
+      rangee(Object.fromEntries(Object.entries(d).map(([k, [c, r, w, h]]) => [k, { c, r, w, h }])));
     }
   }
 
@@ -138,9 +144,9 @@ const { start } = require('./demo.cjs');
     assert.equal(ecran.wallpaper, 'noir');
     const places = ecran.vues.places.pages.study;
     assert.equal(places.g, 2);
-    assert.deepEqual(places.d.cahier, { p: 0, c: 4, r: 0, w: 8, h: 8 }, 'Cours en grand');
-    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 8, w: 2, h: 4 });
-    pleine(places.d);
+    assert.deepEqual(places.d.cahier, { p: 0, c: 0, r: 6, w: 3, h: 4 }, 'sept cartes : trois puis quatre');
+    assert.deepEqual(places.d.compte, { p: 0, c: 4, r: 2, w: 4, h: 4 });
+    rangee(places.d);
     assert.deepEqual((db.taches ?? db.rows?.taches).items.map(x => x.text), ['Importer un cours', 'Créer mes cartes', '25 min de focus']);
     await shot(page, '8-tableau');
     // Au rechargement, le funnel ne revient pas.
@@ -213,7 +219,7 @@ const { start } = require('./demo.cjs');
     assert.ok(await page.evaluate(() => document.body.classList.contains('has-wall')));
     assert.deepEqual(ecran.widgets.filter(id => ecran.where[id] === 'study').sort(), ['heure', 'notes', 'taches'], 'seulement ce qui est coché');
     assert.equal(ecran.bonjour, false, 'Bonjour pas coché');
-    pleine(ecran.vues.places.pages.study.d);
+    rangee(ecran.vues.places.pages.study.d);
     assert.equal((db.notes ?? db.rows?.notes).text, 'Idée\nÀ qui ça parle\nLa première version');
     await page.context().close();
   }
@@ -232,7 +238,10 @@ const { start } = require('./demo.cjs');
         return pb;
       }), [], `${nom} ${etape}`);
     };
-    assert.equal(await page.locator('.fn-pix').isVisible(), false);
+    assert.deepEqual(await page.evaluate(() => { // la vague reste sous la question, jamais sous le tableau
+      const p = document.querySelector('.fn-pix'), r = p.getBoundingClientRect(), v = document.querySelector('.fn-vue').getBoundingClientRect();
+      return [r.height > 0, r.right <= v.left + 1, p.querySelector('canvas').width > 0];
+    }), [true, true, true]);
     await tient('bienvenue');
     await suite(page, 'Commencer');
     await choisir(page, 'Étudiant');
@@ -307,9 +316,9 @@ const { start } = require('./demo.cjs');
     // Les limites écrites ici sont celles des offres du tableau.
     const plans = await page.evaluate(() => Object.fromEntries(Object.entries(PLANS).map(([id, p]) => [id, p.inclus.join(' | ')])));
     for (const [id, base, ecrit] of [
-      ['gratuit', '1 cours importé, PDF de 10 pages', '1 cours importé, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '3 cartes', '3 cartes écrites par l’IA'], ['gratuit', '9 widgets de base', '9 widgets de base'], ['gratuit', '1 mode', '1 mode'],
-      ['pro', '5 cours importés, PDF jusqu’à 60 pages', '5 cours'], ['pro', '38 widgets', '38 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
-      ['worker', 'Cours illimités', 'Autant de cours que tu veux'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'PDF jusqu’à 300 pages'],
+      ['gratuit', '1 chapitre de cours, 10 pages', '1 chapitre de cours, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '3 cartes', '3 cartes écrites par l’IA'], ['gratuit', '9 widgets de base', '9 widgets de base'], ['gratuit', '1 mode', '1 mode'],
+      ['pro', '5 chapitres de cours, 60 pages', '5 chapitres'], ['pro', '38 widgets', '38 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
+      ['worker', 'Cours illimités', 'Autant de cours que tu veux'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'Chapitres jusqu’à 300 pages'],
     ]) { assert.ok(plans[id].includes(base), base); assert.ok(textes[id].includes(ecrit), ecrit); }
     assert.ok(!textes.pro.includes('Zvi'), 'Pro n’annonce pas Zvi');
     await page.locator('.of-rythme button').last().click();
@@ -383,7 +392,7 @@ const { start } = require('./demo.cjs');
     assert.deepEqual(ecran.pages.map(p => p.name), ['Study'], 'Gratuit : un seul mode');
     assert.equal(ecran.profil, undefined);
     assert.deepEqual([ecran.look.modele, ecran.wallpaper], ['minimal', 'lagune']);
-    pleine(ecran.vues.places.pages.study.d);
+    rangee(ecran.vues.places.pages.study.d);
     assert.equal(await page.locator('.widget:visible').count() > 0, true);
     await page.context().close();
   }

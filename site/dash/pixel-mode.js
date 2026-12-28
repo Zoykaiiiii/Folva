@@ -79,10 +79,10 @@
     }
   }
 
-  function scene(W, H, racine, sauf) {
+  function scene(W, H, sauf) {
     const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
-    if (racine) { x.fillStyle = getComputedStyle(racine).backgroundColor; x.fillRect(0, 0, W, H); } else fond(x, W, H);
-    contenu(x, W, H, racine ?? document.getElementById('app'), sauf);
+    fond(x, W, H);
+    contenu(x, W, H, document.getElementById('app'), sauf);
     return c;
   }
 
@@ -130,9 +130,7 @@
   let enCours = false;
   // changer() fait le vrai changement de mode (et peut rendre une promesse : la page est prête quand elle se résout).
   // depart (facultatif) : l'élément affiché à remplacer (le funnel), à la place de la copie figée de l'écran ; il est retiré à la fin.
-  // racine (facultatif) : l'écran où tout se passe quand ce n'est pas le tableau (le Vol de focus, en plein écran) ;
-  // dessine : appelé juste avant la photo, pour qu'un canvas WebGL ait son image.
-  window.folvaPixelMode = async (changer, depart, racine, dessine) => {
+  window.folvaPixelMode = async (changer, depart) => {
     if (enCours || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
     enCours = true;
     const W = innerWidth, H = innerHeight;
@@ -144,20 +142,19 @@
     document.body.classList.add('en-mouvement');
     try {
       fige = depart ? Object.assign(depart, { inert: true }) : figer();
-      (racine ?? document.body).append(calque);
+      document.body.append(calque);
       // Le vrai changement se fait tout de suite, sous la copie : le mode est à jour même si l'animation est coupée.
       // Sans fondu du fond ni arrivée des widgets, sinon on dessinerait un écran à moitié posé.
       document.body.classList.add('fv-pixels-on');
       change = Promise.resolve(changer());
       await change;
       // Les glissements de la vue Pages (Web Animations) vont directement à la fin : le vrai écran est posé quand il se dévoile.
-      const app = racine ?? document.getElementById('app');
+      const app = document.getElementById('app');
       for (const anim of document.getAnimations()) if (app.contains(anim.effect?.target) && !depart?.contains(anim.effect.target)) try { anim.finish(); } catch {}
-      const src = !racine && [...document.getElementById('wall').children].at(-1)?.dataset.src;
+      const src = [...document.getElementById('wall').children].at(-1)?.dataset.src;
       if (src) await charge(src);
       await frame(); await frame();
-      dessine?.();
-      const apres = scene(W, H, racine, depart);
+      const apres = scene(W, H, depart);
       const petits = reduire(apres, [...NIVEAUX].reverse(), W, H).reverse(); // 48, 24, 12, 6
       if (depart) depart.style.zIndex = '38'; // sous le calque de pixels, comme la copie figée ; au dernier moment, pour que la barre n'arrive pas avant
       x.imageSmoothingEnabled = false;

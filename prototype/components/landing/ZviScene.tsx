@@ -14,9 +14,9 @@ import "./zvi-scene.css";
 const TXT = {
   fr: {
     guillemets: ["« ", " »"], titre: "Ton assistant IA.", moi: "Moi, c’est Zvi.",
-    phrase: ["Mon partiel de droit est dans 12 jours : ", "ajoute le compte à rebours, ", "note mes tâches, ", "écris ma fiche, ", "ouvre mon cours, ", "dis‑moi quoi revoir ", "et lance un vol de 25 minutes."],
-    dits: ["12 jours, c’est noté.", "Tes tâches sont là.", "Ta fiche est prête.", "Ton cours est ouvert.", "8 cartes à revoir.", "Bon vol."],
-    alts: ["Compte à rebours : partiel de droit, 12 jours", "Tâches de révision", "Fiche de droit civil", "Tes cours, chapitre 1", "Révisions : 8 cartes à revoir", "Vol Paris Lyon, 25 minutes de focus"],
+    phrase: ["Mon partiel de droit est dans 12 jours : ", "ajoute le compte à rebours, ", "note mes tâches, ", "écris ma fiche, ", "ouvre mon cours, ", "dis‑moi quoi revoir ", "et lance une marée de 25 minutes."],
+    dits: ["12 jours, c’est noté.", "Tes tâches sont là.", "Ta fiche est prête.", "Ton cours est ouvert.", "8 cartes à revoir.", "La mer monte."],
+    alts: ["Compte à rebours : partiel de droit, 12 jours", "Tâches de révision", "Fiche de droit civil", "Tes cours, chapitre 1", "Révisions : 8 cartes à revoir", "Marée de focus, 25 minutes"],
     bilan: "Une phrase. Six widgets prêts.",
     suite: "Et ce n’est pas tout.", suiteTexte: "Parle-lui comme à un ami. Il agit dans ton tableau, puis te dit ce qu’il a fait.",
     cartes: [
@@ -34,9 +34,9 @@ const TXT = {
   },
   en: {
     guillemets: ["“", "”"], titre: "Your AI assistant.", moi: "I’m Zvi.",
-    phrase: ["My law midterm is in 12 days: ", "add the countdown, ", "write down my tasks, ", "write my summary, ", "open my class, ", "tell me what to review ", "and start a 25-minute flight."],
-    dits: ["12 days, got it.", "Your tasks are in.", "Your summary is ready.", "Your class is open.", "8 cards to review.", "Have a good flight."],
-    alts: ["Countdown: law midterm, 12 days", "Study tasks", "Civil law summary", "Your classes, chapter 1", "Review: 8 cards due", "Paris to Lyon flight, 25 minutes of focus"],
+    phrase: ["My law midterm is in 12 days: ", "add the countdown, ", "write down my tasks, ", "write my summary, ", "open my class, ", "tell me what to review ", "and start a 25-minute tide."],
+    dits: ["12 days, got it.", "Your tasks are in.", "Your summary is ready.", "Your class is open.", "8 cards to review.", "The sea is rising."],
+    alts: ["Countdown: law midterm, 12 days", "Study tasks", "Civil law summary", "Your classes, chapter 1", "Review: 8 cards due", "Focus tide, 25 minutes"],
     bilan: "One sentence. Six widgets ready.",
     suite: "And that’s not all.", suiteTexte: "Talk to him like a friend. He works on your board, then tells you what he did.",
     cartes: [
@@ -64,7 +64,7 @@ const Perso = ({ forme, pixel, expression, vivant }: { forme: Forme; pixel: numb
   <Zvi forme={forme} couleur={COULEUR_DE[forme]} pixel={pixel} expression={expression} vivant={vivant} />;
 
 // Les six widgets, dans l'ordre de la phrase, et la couleur de la mer à chaque étape (la première : avant tout widget).
-const WIDGETS = [["compte", "s-minimal-compte"], ["taches", "s-glow-taches"], ["notes", "s-glass-notes"], ["cahier", "s-glow-cahier"], ["revisions", "s-glow-revisions"], ["vol", "s-pixel-vol"]];
+const WIDGETS = [["compte", "s-minimal-compte"], ["taches", "s-glow-taches"], ["notes", "s-glass-notes"], ["cahier", "s-glow-cahier"], ["revisions", "s-glow-revisions"], ["maree", "s-pixel-maree"]];
 const MERS = [0, 1, 1, 0, 3, 2, 4];
 const DEPART = 0.33, PAS = 0.095, debut = (k: number) => DEPART + k * PAS;
 

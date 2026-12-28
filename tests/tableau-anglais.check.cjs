@@ -128,7 +128,7 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
       await page.close();
     }
 
-    // Les textes dessinés (canvas), que dash/anglais.js ne voit pas : la vague d'ouverture et la carte de nuit du Vol de focus.
+    // Les textes dessinés (canvas), que dash/anglais.js ne voit pas : la vague d'ouverture.
     if (fait('dessins')) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
       page.setDefaultTimeout(20000);
@@ -144,15 +144,6 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
       const vague = await page.evaluate(() => [...dessine]);
       for (const [en, fr] of [['My dashboard', 'Mon tableau de bord'], ['Tasks', 'Tâches'], ['Classes', 'Cours']]) assert.ok(vague.includes(en) && !vague.includes(fr), `vague d’ouverture : « ${en} », pas « ${fr} »`);
       assert.match(await page.locator('[data-widget=compte] .body').innerText(), /12 days/, 'compte à rebours : pas de « J-12 »');
-      await page.evaluate(async () => {
-        const { Nuit } = await import('./dash/vol-nuit.js'), boite = document.createElement('div');
-        boite.style.cssText = 'position:fixed;inset:0'; document.body.append(boite); dessine.clear();
-        window.carte = new Nuit(boite, { route: { city: 'Athènes', at: [23.73, 37.98] }, total: 1500, endAt: Date.now() + 75e4, signal: new AbortController().signal, zNow: () => 0 });
-      });
-      await page.waitForFunction(() => dessine.has('Athens') && dessine.has('Italy') && [...dessine].some(t => t.endsWith(' Sea')));
-      const noms = await page.evaluate(() => [...dessine]);
-      for (const fr of ['Athènes', 'Italie', 'Londres', 'Grèce', 'Mer Méditerranée']) assert.ok(!noms.includes(fr), `${fr} : en anglais sur la carte`);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/en-carte-vol.png` });
       await page.close();
     }
 

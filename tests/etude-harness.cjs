@@ -24,6 +24,14 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
 const preflight = route => route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
 const eq = (req, k) => new URL(req.url()).searchParams.get(k)?.replace(/^eq\./, '');
 
+// Le fichier d'un envoi : supabase-js l'enveloppe dans un formulaire.
+function corpsEnvoye(req) {
+  const b = req.postDataBuffer(), limite = /boundary=(.+)$/.exec(req.headers()['content-type'] ?? '')?.[1];
+  if (!limite || !b) return b;
+  const debut = b.indexOf('\r\n\r\n', b.indexOf('name=""')) + 4;
+  return b.subarray(debut, b.indexOf(`\r\n--${limite}`, debut));
+}
+
 let stamp = 0;
 function course(subject, title, chapters) {
   const id = randomUUID();
@@ -83,7 +91,7 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     return req.url().endsWith('/study_answer') ? json(route, 200, studyAnswer(db, req.postDataJSON())) : json(route, 200, []);
   });
   // L'IA : la grille de prix, le solde, les résultats gardés et la fonction serveur, simulés (une carte par phrase, et une sans source).
-  await table('ia_prix', route => json(route, 200, ['cartes', 'resume'].map(type => ({ type, caracteres_par_credit: 4000, credits_min: 1, credits_max: 10, caracteres_max: db.iaMax ?? 40000 }))));
+  await table('ia_prix', route => json(route, 200, ['cartes', 'resume', 'fiche', 'photo'].map(type => ({ type, caracteres_par_credit: 4000, credits_min: 1, credits_max: 10, caracteres_max: db.iaMax ?? 40000 }))));
   await table('ia_portefeuilles', route => json(route, 200, { solde: db.ia ?? 10, decouverte_donnee: true }));
   await table('ia_travaux', (route, req) => json(route, 200, (db.iaJobs ?? []).filter(j => j.type === eq(req, 'type') && j.cle === eq(req, 'cle')).slice(-1)));
   await context.route(`${SUPABASE}/functions/v1/ia`, route => {
@@ -92,13 +100,22 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     (db.iaCalls ??= []).push(b);
     if (db.iaRefus) return json(route, 409, db.iaRefus);
     const phrases = b.texte.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.length >= 20).slice(0, 9);
-    const resultat = { cartes: [...phrases.map((x, i) => ({ question: `Que dit le cours ? (${i + 1})`, reponse: x, source: { citation: x, debut: b.texte.indexOf(x), longueur: x.length } })), { question: 'Sans source ?', reponse: 'Inventée', source: null }] };
+    const resultat = db.iaResultats?.[b.type] ? [db.iaResultats[b.type]].flat()[(db.iaCalls.filter(x => x.type === b.type).length - 1) % [db.iaResultats[b.type]].flat().length] : { cartes: [...phrases.map((x, i) => ({ question: `Que dit le cours ? (${i + 1})`, reponse: x, source: { citation: x, debut: b.texte.indexOf(x), longueur: x.length } })), { question: 'Sans source ?', reponse: 'Inventée', source: null }] };
     db.ia = (db.ia ?? 10) - 1;
     (db.iaJobs ??= []).push({ id: b.travail, type: b.type, cle: b.cle ?? null, etat: 'reussi', resultat, created_at: new Date().toISOString() });
     return json(route, 200, { ok: true, travail: b.travail, credits: 1, solde: db.ia, resultat });
   });
   await table('study_courses', (route, req) => {
-    if (req.method() === 'GET') return json(route, 200, db.courses);
+    if (req.method() === 'GET' || req.method() === 'HEAD') {
+      const id = eq(req, 'id'), lus = id ? db.courses.filter(c => c.id === id) : db.courses;
+      if (/pgrst\.object/.test(req.headers().accept)) return json(route, lus.length === 1 ? 200 : 406, lus[0] ?? { code: 'PGRST116', message: 'absent' });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { ...CORS, 'access-control-expose-headers': 'content-range', 'content-range': `0-${lus.length}/${lus.length}` }, body: JSON.stringify(lus) });
+    }
+    if (req.method() === 'PATCH') {
+      if (db.failCourses) return json(route, 500, { message: 'panne' });
+      Object.assign(db.courses.find(c => c.id === eq(req, 'id')) ?? {}, req.postDataJSON());
+      return route.fulfill({ status: 204, headers: CORS });
+    }
     if (req.method() === 'DELETE') { const id = eq(req, 'id'); db.courses = db.courses.filter(c => c.id !== id); db.links = db.links.filter(l => l.course_id !== id); return route.fulfill({ status: 204, headers: CORS }); }
     if (req.method() === 'POST') { db.courses.push(...[req.postDataJSON()].flat().map(c => ({ created_at: new Date().toISOString(), ...c }))); return route.fulfill({ status: 201, headers: CORS }); }
     return route.fulfill({ status: 204, headers: CORS });
@@ -123,6 +140,9 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     if (req.method() === 'DELETE') db.cards = db.cards.filter(c => c.id !== id);
     return route.fulfill({ status: 204, headers: CORS });
   });
+  // Le plan en vigueur vient de renzvi_plan (db.plan) ; il doit exister dans la grille des plans.
+  await table('abonnements', route => json(route, 200, []));
+  await table('plans', route => json(route, 200, [['gratuit', 'Gratuit', 0], ['pro', 'Pro', 799], ['worker', 'Worker', 1499]].map(([id, nom, prix]) => ({ id, nom, prix_mensuel_ttc_centimes: prix }))));
   await table('study_reviews', route => json(route, 200, []));
   await table('study_links', (route, req) => {
     if (db.noLinks) return json(route, 404, { code: '42P01', message: 'relation "public.study_links" does not exist' });
@@ -145,9 +165,9 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     if (req.method() === 'GET') return json(route, 200, db.marks.filter(m => m.course_id === eq(req, 'course_id')).sort((x, y) => x.page - y.page || x.pos - y.pos));
     if (db.failMarks) return json(route, 500, { message: 'panne' });
     if (req.method() === 'POST') {
-      const row = { id: randomUUID(), surligne: false, souligne: false, color: 'jaune', note: null, created_at: new Date().toISOString(), ...req.postDataJSON() };
-      db.marks.push(row);
-      return json(route, 201, row);
+      const neuves = [req.postDataJSON()].flat().map(m => ({ id: randomUUID(), surligne: false, souligne: false, color: 'jaune', note: null, created_at: new Date().toISOString(), ...m }));
+      db.marks.push(...neuves);
+      return json(route, 201, /pgrst\.object/.test(req.headers().accept) ? neuves[0] : neuves);
     }
     const m = db.marks.find(x => x.id === eq(req, 'id'));
     if (req.method() === 'PATCH') { if (m) Object.assign(m, req.postDataJSON()); return route.fulfill({ status: 204, headers: CORS }); }
@@ -166,7 +186,7 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     const req = route.request();
     if (req.method() === 'OPTIONS') return preflight(route);
     const key = decodeURIComponent(new URL(req.url()).pathname.replace(/^\/storage\/v1\/object\/(authenticated\/)?/, ''));
-    if (req.method() !== 'GET') { db.files[key] = req.postDataBuffer(); return json(route, 200, { Key: key }); }
+    if (req.method() !== 'GET') { db.files[key] = corpsEnvoye(req); return json(route, 200, { Key: key }); }
     return db.files[key] ? route.fulfill({ status: 200, headers: CORS, body: db.files[key] }) : json(route, 404, { message: 'absent' });
   });
   const page = await context.newPage();

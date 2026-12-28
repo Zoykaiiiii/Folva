@@ -121,6 +121,29 @@ async function cartesLoad(sb) {
 }
 const cartesChanged = () => document.dispatchEvent(new CustomEvent('renzvi:cartes'));
 
+// Fait faire des cartes par l'IA et les range. part : { texte, position, cle } ; deja : les cartes du paquet. Rend
+// { data } ou { message }, et le solde restant si l'IA a travaillé.
+async function cartesParIA(sb, { c, deck, part, deja }) {
+  const cles = new Set(deja.map(k => cartesKey(k.front, k.back)));
+  const neuves = res => listOf(res?.cartes).filter(k => k.source && k.question && k.reponse && !cles.has(cartesKey(k.question.slice(0, CARTES.front), k.reponse.slice(0, CARTES.back))));
+  // Déjà payé mais jamais rangé (connexion coupée) : on reprend ce résultat, sans rien débiter.
+  const avant = await iaPrecedent(sb, 'cartes', part.cle).catch(() => null);
+  let cartes = avant ? neuves(avant.resultat) : [], solde;
+  if (!cartes.length || cartes.length < listOf(avant.resultat?.cartes).filter(k => k.source).length) {
+    const r = await iaDemander(sb, { travail: crypto.randomUUID(), type: 'cartes', texte: part.texte, cle: part.cle });
+    if (!r.ok) return { message: r.message };
+    solde = r.solde;
+    cartes = neuves(r.resultat); // une carte dont la source n'est pas dans le cours n'est jamais gardée
+  }
+  if (!cartes.length) return { solde, message: 'L’IA n’a rien trouvé de nouveau à demander ici. Essaie un autre chapitre.' };
+  const { data, error } = await sb.from('study_cards').insert(cartes.map(k => {
+    const p = part.position(k.source.debut);
+    return { deck, kind: 'qa', front: k.question.slice(0, CARTES.front), back: k.reponse.slice(0, CARTES.back), holes: [], course_id: c.id, ...(p && { src_page: p.page, src_offset: p.offset, src_length: Math.max(1, Math.min(5000, k.source.longueur)) }) };
+  })).select(CARTES_FIELDS);
+  if (error) return { solde, message: /limite/.test(error.message ?? '') ? `Tu as atteint la limite de ${CARTES.cards} cartes.` : 'Tes cartes sont prêtes, mais pas rangées. Vérifie ta connexion et réessaie : tu ne paieras pas deux fois.' };
+  return { solde, data: listOf(data) };
+}
+
 // Les traits d'une carte (colonne holes) : sur la réponse pour une question/réponse, sur la phrase pour une carte à trous,
 // où ils sont aussi les mots masqués.
 const cartesTexte = card => card.kind === 'trou' ? card.front : card.back;
@@ -405,38 +428,22 @@ function cartesWidget({ body, meta, data, save, sb, user, open, quitter }) {
 
   async function creer() {
     if (travail || !choix.infos?.essai && window.renzviVerrou?.('L’IA')) return;
-    const { cours: c, parts, i } = choix, part = parts[i], ici = choix, nom = nomPaquet(c);
-    const cles = new Set(duDeck(nom).map(k => cartesKey(k.front, k.back)));
-    const neuves = res => listOf(res?.cartes).filter(k => k.source && k.question && k.reponse && !cles.has(cartesKey(k.question.slice(0, CARTES.front), k.reponse.slice(0, CARTES.back))));
+    const { cours: c, parts, i } = choix, ici = choix, paquetIA = nomPaquet(c);
     travail = true;
     say('');
     draw();
-    const fin = texte => { travail = false; if (gone) return; if (mode === 'creer' && choix === ici) draw(); say(texte); };
-    // Déjà payé mais jamais rangé (connexion coupée) : on reprend ce résultat, sans rien débiter.
-    const avant = await iaPrecedent(sb, 'cartes', part.cle).catch(() => null);
-    let cartes = avant ? neuves(avant.resultat) : [];
-    if (!cartes.length || cartes.length < listOf(avant.resultat?.cartes).filter(k => k.source).length) {
-      const r = await iaDemander(sb, { travail: crypto.randomUUID(), type: 'cartes', texte: part.texte, cle: part.cle });
-      if (!r.ok) return fin(r.message);
-      if (ici.infos?.essai) ici.infos.essai = false;
-      else if (ici.infos) ici.infos.solde = r.solde;
-      cartes = neuves(r.resultat); // une carte dont la source n'est pas dans le cours n'est jamais gardée
-    }
-    if (!cartes.length) return fin('L’IA n’a rien trouvé de nouveau à demander ici. Essaie un autre chapitre.');
-    const { data, error } = await sb.from('study_cards').insert(cartes.map(k => {
-      const p = part.position(k.source.debut);
-      return { deck: nom, kind: 'qa', front: k.question.slice(0, CARTES.front), back: k.reponse.slice(0, CARTES.back), holes: [], course_id: c.id, ...(p && { src_page: p.page, src_offset: p.offset, src_length: Math.max(1, Math.min(5000, k.source.longueur)) }) };
-    })).select(CARTES_FIELDS);
-    if (error) return fin(cards.length + cartes.length > CARTES.cards ? `Tu as atteint la limite de ${CARTES.cards} cartes.` : 'Tes cartes sont prêtes, mais pas rangées. Vérifie ta connexion et réessaie : tu ne paieras pas deux fois.');
+    const r = await cartesParIA(sb, { c, deck: paquetIA, part: parts[i], deja: duDeck(paquetIA) });
     travail = false;
+    if (r.solde !== undefined && ici.infos) { if (ici.infos.essai) ici.infos.essai = false; else ici.infos.solde = r.solde; }
+    if (!r.data) { if (gone) return; if (mode === 'creer' && choix === ici) draw(); return say(r.message); }
     if (!gone && mode === 'creer' && choix === ici) {
-      cards.push(...listOf(data).filter(k => !carte(k.id)));
+      cards.push(...r.data.filter(k => !carte(k.id)));
       choix = null;
-      save({ deck: deck = nom });
+      save({ deck: deck = paquetIA });
       seance = null;
-      commencer(nom, listOf(data).map(k => k.id));
+      commencer(paquetIA, r.data.map(k => k.id));
       setMode('seance');
-      say(`${plural(cartes.length, 'carte')} créée${cartes.length > 1 ? 's' : ''}. Relis-les : l’IA peut se tromper.`);
+      say(`${plural(r.data.length, 'carte')} créée${r.data.length > 1 ? 's' : ''}. Relis-les : l’IA peut se tromper.`);
       view.querySelector('.fc-recto')?.focus({ preventScroll: true });
     }
     cartesChanged();

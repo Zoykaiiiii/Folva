@@ -126,12 +126,12 @@
     },
     vol(ctx) {
       return {
-        etat: () => { const dur = parseInt(ctx.body.querySelector('.vol-time output')?.textContent, 10) || 25; return { dur, route: ROUTES.find(r => dur <= r.upTo) || ROUTES[0], go: ctx.body.querySelector('.vol-go') }; },
-        // Pas de bouton sur la face (comme la maquette) : un clic sur la carte fait décoller.
+        etat: () => ({ dur: ctx.body.querySelector('.maree-boite strong')?.textContent || '25 min', go: ctx.body.querySelector('.vol-go') }),
+        // Un clic sur la carte lance la session.
         clic: s => s.go?.click(),
-        pixel: s => [px(...L, (put, W) => { for (let x = 4; x < W - 4; x += 2) { const t = (x - 4) / (W - 8), y = Math.round(18 - Math.sin(t * Math.PI) * 13); put(x, y, t < .55 ? GRIS[2] : GRIS[0]); } const p = 4 + Math.round(.55 * (W - 8)), q = Math.round(18 - Math.sin(.55 * Math.PI) * 13) - 1; [[0, 0], [1, 0], [2, 0], [3, 0], [-1, 0], [1, -1], [1, -2], [1, 1], [1, 2], [-1, -1], [-1, 1], [4, 0]].forEach(([x, y]) => put(p + x, q + y, OR)); [[4, 18], [W - 5, 18]].forEach(([x, y]) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put(x + i, y + j, GRIS[3]); }); }), big(`PAR→${s.route.code}`), tag(`Vol RZ${100 + s.dur}`, `${s.dur} min`)],
-        glow: s => { const l = div('t-route'); l.append(div('', 'PAR'), div('t-pointilles'), div('', s.route.code)); return [div('t-ligne', `Paris  ·  ${s.dur} min  ·  ${s.route.city}`), l, div('t-foot', `Vol de focus · RZ ${100 + s.dur}`), bouton('Décoller', () => s.go?.click())]; },
-        minimal: (s, w, h) => [div('t-ttl', 'Vol de focus'), div('t-k t-sous2', `RZ ${100 + s.dur} · ${s.dur} min`), svg(w, h, `<path d="M${w - 150} ${h - 18} A110 110 0 0 1 ${w - 20} ${h - 114}" fill="none" stroke="rgb(255 255 255/.07)" stroke-width="14" stroke-linecap="round"/><path d="M${w - 150} ${h - 18} A110 110 0 0 1 ${w - 98} ${h - 90}" fill="none" stroke="${B}" stroke-width="14" stroke-linecap="round"/>`), div('t-trajet', `PAR → ${s.route.code}`), bouton('Décoller', () => s.go?.click())],
+        pixel: (s, w, h) => [px(w, h, (put, W, H) => { for (let x = 0; x < W; x++) { const c = Math.round(H * .3 + Math.sin(x * .26) * 2.2 + Math.sin(x * .11 + 2) * 1.6); for (let y = c; y < H - 11; y++) put(x, y, y - c < 2 ? OR : y - c < 5 ? GRIS[2] : y - c < 9 ? GRIS[1] : GRIS[0]); } }), big(s.dur), tag('Marée', 'focus')],
+        glow: s => [folvaMaree.carte(['#3f86d8', '#6fb4ee', '#e9f7ff', '#1c5fae', '#13478a']), g('t-labl', 'Marée de focus', 'opacity:.9'), g('', s.dur, 'left:18px;top:40px;font-size:34px;font-weight:700;letter-spacing:-.03em'), bouton('Commencer', () => s.go?.click())],
+        minimal: s => [folvaMaree.carte(), div('t-ttl', 'Marée de focus'), div('t-k t-sous2', s.dur), bouton('Commencer', () => s.go?.click())],
       };
     },
     cahier(ctx) {
@@ -678,7 +678,7 @@
   const ICO = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', flag: '<path d="M4 22V4M4 4h12l-2 4 2 4H4"/>',
-    plane: '<path d="M2 16l20-8-6 14-3-6z"/>', book: '<path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h13"/>', check: '<path d="M4 12l5 5L20 6"/>',
+    vague: '<path d="M2 9c3.3 0 3.3-3 6.7-3S12 9 15.3 9 18.7 6 22 6M2 14c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3M2 19c3.3 0 3.3-3 6.7-3s3.3 3 6.6 3 3.4-3 6.7-3"/>', book: '<path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 002 2h13"/>', check: '<path d="M4 12l5 5L20 6"/>',
     cards: '<rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h11a3 3 0 013 3v11"/>', loop: '<path d="M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3"/>',
     pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 2-3 4M12 17h.01"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -707,8 +707,7 @@
       const p = Math.min(60, s.jours) / 60;
       return [lab('flag', court(s.titre, w > 300 ? 32 : 14)), gros(s.jours, 'j'), g('t-k', s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:20px;top:94px'), caps(remplir(6, 1 - p), ton(p), 'left:18px;right:18px;bottom:18px;height:30px')];
     },
-    vol: (s, w, h) => [svg(w, h, `<g stroke="#232428" stroke-width="10" stroke-linecap="round" fill="none"><path d="M${w * .54} -10V${h + 10}M${w * .71} -10V${h + 10}M${w * .88} -10V${h + 10}M${w * .43} ${h * .24}H${w + 10}M${w * .43} ${h * .6}H${w + 10}M${w * .43} ${h * .9}H${w + 10}"/></g><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:var(--ev)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" filter="blur(3px)"/><path d="M${w * .71} ${h + 10}V${h * .6}H${w * .88}V${h * .24}" fill="none" style="stroke:color-mix(in srgb,var(--ev) 55%,#fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M${w * .71} ${h * .7}l-9 16 9-5 9 5z" fill="#fff"/>`),
-      lab('plane', 'Vol de focus'), gros(s.route.code, '', 'font-size:40px'), g('t-k', `depuis Paris · RZ ${100 + s.dur}`, 'left:20px;top:100px'), g('e-pied', `${s.dur} min`, 'left:20px;bottom:16px')],
+    vol: s => [folvaMaree.carte(['#13509f', '#2280d3', '#a9dbf3', '#0c2f66', '#071a3a']), lab('vague', 'Marée de focus'), gros(s.dur, '', 'font-size:40px')],
     cahier: (s, w, h, ctx) => {
       const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click(), 't-go e-pill');
       return [lab('book', 'Cours'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, Word, Excel ou photo' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
@@ -833,16 +832,29 @@
 
   // Une carte plus petite que le dessin prévu : on dessine à la taille minimale, puis on réduit le tout d'un bloc.
   // Textes, boutons et formes gardent leurs places : rien ne se chevauche, quelle que soit la taille (Damien, 24 déc. 2026).
-  const cadrer = (node, [mw, mh]) => {
-    node.style.cssText = '';
-    const { offsetWidth: w, offsetHeight: h } = node; // taille de mise en page : une animation (scale) ne la fausse pas
+  const mesurer = node => ({ w: node.offsetWidth, h: node.offsetHeight, rayon: parseFloat(getComputedStyle(node).borderTopLeftRadius) }); // taille de mise en page : une animation (scale) ne la fausse pas
+  const cadrer = (node, [mw, mh], { w, h, rayon }) => {
     if (!w || !h) return null;
     const k = Math.min(1, w / mw, h / mh);
     if (k === 1) return [w, h];
     const W = Math.round(w / k), H = Math.round(h / k);
-    node.style.cssText = `inset:0 auto auto 0;width:${W}px;height:${H}px;transform:scale(${w / W},${h / H});transform-origin:0 0;border-radius:${parseFloat(getComputedStyle(node).borderTopLeftRadius) / k}px`;
+    node.style.cssText = `inset:0 auto auto 0;width:${W}px;height:${H}px;transform:scale(${w / W},${h / H});transform-origin:0 0;border-radius:${rayon / k}px`;
     return [W, H];
   };
+  // Toutes les cartes à redessiner passent ensemble : on les remet à leur taille, on les lit toutes, puis on les dessine.
+  // Lire puis dessiner carte par carte refaisait la mise en page de toute la page à chaque carte (1,9 s à l'ouverture sur téléphone).
+  // Une carte : { node, preparer() (faux : rien à dessiner), lire(), dessiner(taille, lu) }. Une carte en panne n'arrête pas les autres.
+  const attente = new Set();
+  let image = 0;
+  const essayer = f => { try { return f(); } catch (e) { reportError(e); } };
+  const redessiner = () => {
+    image = 0;
+    const cartes = [...attente].filter(c => { if (c.node.style.cssText) c.node.style.cssText = ''; return essayer(c.preparer); });
+    attente.clear();
+    const lues = cartes.map(c => essayer(() => { const taille = mesurer(c.node); return taille.w && taille.h ? [taille, c.lire()] : null; }));
+    cartes.forEach((c, i) => lues[i] && essayer(() => c.dessiner(...lues[i])));
+  };
+  const prevoir = carte => { attente.add(carte); image ||= requestAnimationFrame(redessiner); };
   const MIN_BONJOUR = [300, 170], MIN_CARTE = [165, 165];
 
   // Bonjour n'est pas un widget monté : le dashboard le passe en carte de la grille en Pixel, et cette face le dessine.
@@ -856,14 +868,12 @@
     banner.append(node);
     let germe = 7;
     const alea = () => (germe = (germe * 16807) % 2147483647) / 2147483647;
-    const dessiner = () => {
+    const dessiner = place => {
       const now = new Date(), bilan = document.getElementById('bonjour-bilan')?.textContent ?? '';
       const taches = /(\d+) tâches? à faire/.exec(bilan)?.[1];
       const enTitre = d => folvaLocale === 'fr-FR' ? d.charAt(0) + d.slice(1).toLowerCase() : d.toLowerCase().replace(/\b[a-z]/g, l => l.toUpperCase()); // Ven 25 déc / Fri, Dec 25
       const date = now.toLocaleDateString(folvaLocale, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase();
       germe = 7;
-      const place = cadrer(node, MIN_BONJOUR);
-      if (!place) return;
       const [w, h] = place;
       if (theme() === 'glow') {
         // Glow : le soleil suit l'heure sur un arc (6 h à gauche, 22 h à droite).
@@ -907,14 +917,16 @@
         [[8, 4], [16, 3], [22, 6]].forEach(([x, y]) => { for (let i = 0; i < 5; i++) put(x + i, y, GRIS[0]); for (let i = 1; i < 4; i++) put(x + i, y - 1, GRIS[0]); });
       }), big(now.toLocaleTimeString(folvaLocale, { hour: '2-digit', minute: '2-digit' })), tag(date, taches ? `${taches} tâche${taches > 1 ? 's' : ''}` : document.getElementById('title-bonjour')?.textContent.replace(/\.$/, '') ?? ''));
     };
-    dessiner();
-    const horloge = setInterval(dessiner, 20000);
-    const obs = new MutationObserver(dessiner);
+    const carte = { node, preparer: () => true, lire() {}, dessiner: taille => dessiner(cadrer(node, MIN_BONJOUR, taille)) };
+    const plus_tard = () => prevoir(carte);
+    plus_tard();
+    const horloge = setInterval(plus_tard, 20000);
+    const obs = new MutationObserver(plus_tard);
     obs.observe(document.getElementById('bonjour-bilan'), { childList: true, characterData: true, subtree: true });
-    const taille = new ResizeObserver(() => dessiner());
+    const taille = new ResizeObserver(plus_tard);
     taille.observe(node);
     taille.observe(banner);
-    bonjourStop = () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); };
+    bonjourStop = () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); attente.delete(carte); };
   };
 
   // Chill et Quotidien dans les quatre styles. Canvas validé par Damien le 24 déc. 2026 (maquette/widgets-dessines/gen.cjs) :
@@ -1556,7 +1568,7 @@
     const pied = (t, fn) => { const b = bouton(t, fn); b.style.cssText = 'left:auto;right:14px;top:auto;bottom:14px;transform:none'; return b; };
     const COMPACT = {
       compte: [200, (s, w, h, ctx, T) => [T.titre('Compte à rebours', 'flag'), sous(T, 'Aucune date', 44), pied('Ajouter', () => ctx.open())], { si: s => !s, sauf: ['ev', 'pixel'] }],
-      vol: [250, (s, w, h, ctx, T) => [T.titre('Vol de focus', 'plane'), gros(T, `PAR → ${s.route.code}`, 22), sous(T, `${s.dur} min · RZ ${100 + s.dur}`, 72), pied('Décoller', () => s.go?.click())], { sauf: ['ev'] }],
+      vol: [250, (s, w, h, ctx, T) => [...(T.rayon ? [folvaMaree.carte()] : []), T.titre('Marée de focus', 'vague'), gros(T, s.dur), pied('Commencer', () => s.go?.click())], { sauf: ['ev'] }],
       cahier: [300, (s, w, h, ctx, T) => [T.titre('Cours', 'book'), g('', s.vide ? 'Importe ton premier cours' : s.titre, `left:18px;right:14px;top:42px;font:700 15px/19px ${T.police};letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden`),
         pied(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click())], { sauf: ['ev'] }],
       semaine: [250, (s, w, h, ctx, T) => {
@@ -1631,20 +1643,24 @@
     if (!def || !face) return;
     const node = document.createElement('div');
     node.className = 't-face';
-    let prevu = 0;
-    const dessiner = () => {
-      prevu = 0;
-      const t = theme(), d = dessinDe(t), dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
+    let dessin;
+    const preparer = () => {
+      const t = theme(), d = dessinDe(t);
+      dessin = def[d] ?? (d === 'ev' ? def.minimal : undefined);
       // Pas de dessin pour ce thème : la face se cache, le widget montre son contenu habituel.
       node.hidden = !THEMES.includes(t) || !dessin;
-      if (node.hidden) return node.replaceChildren();
-      const vraie = def.vraie?.(), place = cadrer(node, vraie ? [1, 1] : MIN_CARTE);
-      if (!place) return;
+      if (node.hidden) { node.replaceChildren(); return false; }
+      return true;
+    };
+    const lire = () => { const vraie = def.vraie?.(); return { vraie, etat: vraie ? null : def.etat() }; };
+    const dessiner = (taille, { vraie, etat }) => {
+      const place = cadrer(node, vraie ? [1, 1] : MIN_CARTE, taille);
       if (vraie) { if (node.firstChild !== vraie) node.replaceChildren(vraie); return; }
-      node.replaceChildren(...dessin(def.etat(), ...place));
+      node.replaceChildren(...dessin(etat, ...place));
       vitrer(node);
     };
-    const plus_tard = () => { if (!prevu) prevu = requestAnimationFrame(dessiner); };
+    const carte = { node, preparer, lire, dessiner };
+    const plus_tard = () => prevoir(carte);
     face(node, plus_tard);
     if (def.clic) node.addEventListener('click', e => { if (!e.target.closest('button,a')) { e.stopPropagation(); def.clic(def.etat()); } }, true);
     const horloge = def.tick && setInterval(plus_tard, def.tick);
@@ -1658,7 +1674,7 @@
     for (const n of def.voir?.() ?? []) obs.observe(n, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
     vivantes.add(plus_tard);
     plus_tard();
-    return () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); if (def.evenement) document.removeEventListener(def.evenement, plus_tard); vivantes.delete(plus_tard); cancelAnimationFrame(prevu); };
+    return () => { clearInterval(horloge); obs.disconnect(); taille.disconnect(); if (def.evenement) document.removeEventListener(def.evenement, plus_tard); vivantes.delete(plus_tard); attente.delete(carte); };
   };
   // Changer de thème redessine toutes les faces.
   new MutationObserver(() => vivantes.forEach(f => f())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modele', 'data-theme', 'data-accent'] });

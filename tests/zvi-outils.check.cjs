@@ -640,17 +640,17 @@ const planner = {
     await send('Quelles tâches j’ai à faire aujourd’hui ?');
     assert.match(await last().innerText(), /aucune tâche prévue aujourd’hui/);
     await send('ouvre le vol focus');
-    assert.match(await last().innerText(), /Vol de focus.*ouvert/);
+    assert.match(await last().innerText(), /Marée de focus.*ouvert/);
     assert.equal(await page.locator('#bar-mode-name').textContent(), 'Chill');
     assert.equal(await page.locator('#flight').isVisible(), false, 'ouvrir le widget garde le vol à l’arrêt');
     await send('lance 25 min');
     await page.locator('#flight-run').waitFor();
-    assert.match(await page.locator('#flight-clock').textContent(), /^(?:25:00|24:\d{2})$/);
+    assert.match(await page.locator('#flight-clock').textContent(), /^25 min$/);
     assert.equal(await page.evaluate(id => JSON.parse(sessionStorage.getItem('renzvi:vol:'+id)).minutes, cibleOwner),25);
     await page.locator('#flight-cancel').click();
     await page.locator('#flight-cancel').click();
     await page.locator('#flight').waitFor({state:'hidden'});
-    assert.match(await last().innerText(), /Vol de 25 minutes démarré/);
+    assert.match(await last().innerText(), /Marée de 25 minutes démarrée/);
 
     await send('Réécris ma note avec ce texte : Première version.');
     assert.match(await last().innerText(), /Note réécrite et enregistrée/);

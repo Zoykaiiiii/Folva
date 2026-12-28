@@ -49,7 +49,7 @@ const { start } = require('./demo.cjs');
   try {
     const viewport = { width: 1280, height: 800 };
     const { page, context } = await startDashboard('sidebar', { viewport });
-    const notes = favorite(page, /^Notes/), flight = favorite(page, /^Vol de focus/);
+    const notes = favorite(page, /^Notes/), flight = favorite(page, /^Marée de focus/);
     const initial = await card(page, 'notes').boundingBox();
     await notes.focus();
     await page.keyboard.press('Enter');
@@ -122,7 +122,7 @@ const { start } = require('./demo.cjs');
       assert.ok(bounds.top >= bounds.header && bounds.bottom <= bounds.controls, `the card clears the mobile controls: ${JSON.stringify(bounds)}`);
       assert.equal(await card(phone, 'heure').evaluate(box => getComputedStyle(box, '::after').animationName), reducedMotion === 'reduce' ? 'none' : 'favorite-ring');
       await phone.locator('#bar-toggle').tap();
-      await favorite(phone, /^Vol de focus/).tap();
+      await favorite(phone, /^Marée de focus/).tap();
       await found(phone, 'vol');
       assert.match(await activePage(phone), /Focus/);
       await phone.locator('#bar-toggle').tap();
@@ -145,7 +145,7 @@ const { start } = require('./demo.cjs');
     if (process.env.VIDEO) {
       const recording = await startDashboard('recording', { viewport, recordVideo: { dir: process.env.VIDEO, size: viewport } });
       await recording.page.locator('#bar-toggle').click();
-      const shortcut = favorite(recording.page, /^Vol de focus/);
+      const shortcut = favorite(recording.page, /^Marée de focus/);
       await shortcut.hover();
       await recording.page.waitForTimeout(500);
       await shortcut.click();

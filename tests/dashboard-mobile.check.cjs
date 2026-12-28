@@ -105,7 +105,7 @@ async function fits(card, selectors) {
         });
         assert.equal(noteLayout.display !== 'none', width >= 390, JSON.stringify(noteLayout));
         if (width >= 390) assert.equal(await cahier.locator('.cahier-livre-liste li').innerText(), 'Revoir le transport passif');
-        await fits(vol, ['.boarding', '.bstub svg', '.bfields', '.vol-time', '.vol-go']);
+        await fits(vol, ['.maree-boite', '.vol-time', '.vol-go']);
         await fits(focus, ['.week-total', '.focus-history-open']);
         await vol.scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => scrollY > 0 && document.querySelector('#board').scrollTop === 0));
@@ -122,7 +122,7 @@ async function fits(card, selectors) {
 
       if (process.env.SHOTS && width === 390 && locale === 'fr') {
         await page.evaluate(() => document.fonts.ready);
-        for (const [card, name] of [[cahier, 'cahier'], [vol, 'vol-focus'], [focus, 'temps-focus']]) {
+        for (const [card, name] of [[cahier, 'cahier'], [vol, 'maree-focus'], [focus, 'temps-focus']]) {
           await card.evaluate(n => n.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
           await card.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
         }
@@ -136,13 +136,10 @@ async function fits(card, selectors) {
 
       if (mobile) {
         await cahier.locator('.cahier-add').click();
-        const dialog = page.locator('.cahier-import-dialog');
-        await dialog.waitFor();
-        assert.equal(await dialog.locator('input[type=text]:visible').count(), 1);
-        assert.equal(await dialog.locator('input[accept*="pdf"]').count(), 1);
-        assert.ok(await dialog.locator('button[type=submit]').isVisible());
-        assert.ok(await dialog.evaluate(n => n.scrollHeight <= n.clientHeight + 1));
-        await dialog.locator('.cahier-actions button:not([type=submit])').click();
+        await page.locator('.ajout-doc').waitFor();
+        assert.equal(await page.locator('.ajout-rang input[accept*="pdf"]').count(), 1);
+        assert.ok(await page.locator('.carnet-pane').evaluate(n => n.scrollWidth <= n.clientWidth + 1));
+        await page.locator('.carnet-close').click();
         assert.equal(await cahier.locator('.cahier-livre-titre').innerText(), chapter);
         await cahier.locator('.cahier-livre-open').click();
         await cahier.and(page.locator('.cahier-open')).waitFor();
@@ -154,10 +151,11 @@ async function fits(card, selectors) {
         assert.ok(selected.startsWith(excerpt));
         if (engine === chromium) {
           await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-          await page.keyboard.press('Control+c');
+          await page.keyboard.press('ControlOrMeta+c');
           assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim().split("\n")[0], excerpt);
         }
-        await page.keyboard.press('Escape');
+        // De la page à la matière, à l'étagère, puis au tableau.
+        for (let i = 0; i < 5 && await page.locator('.cahier-open').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
         await page.locator('.pg-dot').nth(1).tap();
         const notes = page.locator('[data-widget=notes] textarea');
         await notes.fill('Une note');

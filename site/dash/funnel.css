@@ -91,7 +91,7 @@ body.funnel-ouvert{overflow:hidden}
 .fn-place{margin-top:14px;flex:none}
 .fn-vue{position:relative;height:clamp(180px,28vh,236px);border-radius:22px;overflow:hidden;background:#f2f2f0 center/cover;box-shadow:0 0 0 1px rgb(0 0 0/.06)}
 .fn-vue[hidden]{display:none}
-.fv-tableau{position:absolute;transform-origin:0 0}
+.fv-tableau{position:absolute;transform-origin:0 0;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .fv-tableau>.widget{position:absolute;box-sizing:border-box;margin:0;min-width:0;min-height:0;max-width:none;max-height:none;overflow:hidden}
 .fv-tableau #saved{display:none}
 .fv-vide{position:absolute;inset:12px;margin:0;display:grid;place-items:center;border-radius:14px;background:rgb(255 255 255/.78);color:#111;font-size:15px;line-height:1.35;font-weight:600;text-align:center}
@@ -114,21 +114,16 @@ body.funnel-ouvert{overflow:hidden}
 .fn-vignette.plus svg{width:26px;height:26px}
 .fn-vignette:disabled{opacity:.6}
 .fn-note{margin:10px 0 0;font-size:13px;color:#b3261e}
-.funnel:is([data-etape=fond],[data-etape=widgets]) .fn-pix{clip-path:inset(60px 0 0 0)}
 
-/* Pixels : bande du bas, derrière les boutons seulement, jamais derrière le texte des questions. */
-.fn-pix{position:fixed;left:50%;bottom:0;width:min(440px,100%);height:150px;transform:translateX(-50%);pointer-events:none;z-index:0}
-.fn-pix i{position:absolute;width:calc(100% / 40 - 2px);aspect-ratio:1;border-radius:1.5px;background:#dcdcd9;
-  transition:left .8s cubic-bezier(.2,.7,.2,1),top .8s cubic-bezier(.2,.7,.2,1),opacity .6s,background .5s}
-.fn-pix i[data-ton="1"]{background:#c9c9c6}.fn-pix i[data-ton="2"]{background:#ececea}
-.fn-pix i[data-vif]{background:#111}
-.fn-pix i.range{background:#d9d9d6}
-.fn-sombre .fn-pix i{background:#26272b}.fn-sombre .fn-pix i.range{background:#2e3034}.fn-sombre .fn-pix i[data-vif]{background:#7be495}
-/* PC : la question à gauche, le tableau en direct à droite. Pas de pixels ici : le tableau prend leur place. */
+/* La vague : en bas, derrière les boutons seulement, jamais derrière le texte des questions. */
+.fn-pix{position:fixed;left:0;bottom:0;width:100%;height:150px;pointer-events:none;z-index:0}
+.fn-pix canvas{position:absolute;left:0;bottom:0;display:block;max-width:none;image-rendering:pixelated}
+/* PC : la question à gauche, le tableau en direct à droite. La vague reste sous la question. */
 @media (max-width:1023px){.fn-widgets .fn-etape{display:none}.fn-widgets .fn-q{margin-top:16px}.fn-widgets .fn-sous{margin-top:4px}.fn-widgets .fn-bas{padding-top:16px;gap:0}}
 @media (min-width:1024px){
   .funnel{justify-content:flex-start}
-  .fn-pix{display:none}
+  .fn-pix{width:50%;height:min(200px,20vh)}
+  .funnel[data-etape=accueil] .fn-pix{width:100%;height:34vh}
   .fn-page{width:50%;justify-content:center}
   .fn-ecran{max-width:580px;padding:32px 40px}
   .fn-etape{margin-top:clamp(28px,11vh,120px)}
@@ -167,7 +162,7 @@ body.funnel-ouvert{overflow:hidden}
 .fn-page{flex-direction:column}
 .fn-ecran:not(.fn-accueil){padding-bottom:8px}
 @media (min-width:1024px){.fn-page{align-items:center}.fn-ecran{width:100%;box-sizing:border-box}.fn-langue{margin:0 0 14px 22px}}
-@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li{animation:none;opacity:1}.fn-pix i,.fn-tuile{transition:none}}
+@media (prefers-reduced-motion:reduce){.fn-ecran,.fn-ajouts li{animation:none;opacity:1}.fv-tableau,.fn-tuile{transition:none}}
 
 /* Les offres, juste avant l'ouverture du tableau (dash/offres.js). */
 .funnel[data-etape=offres] :is(.fn-pix,.fn-vue){display:none}

@@ -274,7 +274,7 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
       const {type,cible} = etape.action, item = etape.element;
       const messages = {tache_creer:`Task “${item?.titre}” added.`, tache_modifier:'Task updated.',tache_cocher:'Task status updated.',
         tache_supprimer:'Task deleted.', notes_creer:'Note saved.',notes_ajouter:'Text saved in Notes.',notes_modifier:'Note updated.',
-        note_reecrire:'Note updated.',note_supprimer:'Note deleted.',widget_ouvrir:cible === 'vol' ? 'Focus Flight opened.' : 'Widget opened.',
+        note_reecrire:'Note updated.',note_supprimer:'Note deleted.',widget_ouvrir:cible === 'vol' ? 'Focus tide opened.' : 'Widget opened.',
         mail_ouvrir:'Mail opened.',compte_ajouter:`Countdown “${item?.titre}” added for ${item?.date}.`,
         compte_modifier:`Countdown “${item?.titre}” moved to ${item?.date}.`,tache_vers_compte:`“${item?.titre}” moved to Countdowns for ${item?.date}.`,
         agenda_ajouter:`“${item?.titre}” added to your calendar.`, agenda_modifier:`“${item?.titre}” updated in your calendar.`,

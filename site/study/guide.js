@@ -79,10 +79,10 @@ function guideWidget({ body, meta, data, save, sb }) {
         button('ghost', "Essayer avec un cours d'exemple", () => { if (!open(folvaLocale === 'fr-FR' ? GUIDE_EXEMPLE : GUIDE_EXAMPLE)) say('Ajoute d’abord le widget Cours à cette page.', true); }),
         el('p', 'zone', "Le cours d'exemple est nommé « Exemple » : supprime-le quand tu veux."),
       ]),
-      step(2, 'Vérifie tes chapitres', done.cours && flags.chapitres, now === 1, [
-        el('p', 'zone', 'Dans ton cours, regarde la liste des chapitres. Si un titre est faux, corrige-le avec « ··· », puis « Modifier les chapitres ».'),
+      step(2, 'Vérifie tes pages', done.cours && flags.chapitres, now === 1, [
+        el('p', 'zone', 'Dans ton cours, ouvre la liste des pages. Si un titre est faux, corrige-le avec « ··· », puis « Modifier les pages ».'),
         button('ghost', 'Voir mes cours', () => goTo('cahier')),
-        button('primary', 'Mes chapitres sont bons', () => { flags.chapitres = true; persist(); draw(); }),
+        button('primary', 'Mes pages sont bonnes', () => { flags.chapitres = true; persist(); draw(); }),
       ]),
       step(3, 'Crée tes premières cartes', done.cartes, now === 2, [
         el('p', 'zone', 'Dans Flashcards, choisis ton cours : l’IA fait les cartes. Le coût en crédits est affiché avant de lancer.'),

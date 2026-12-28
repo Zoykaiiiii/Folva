@@ -32,7 +32,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     const card = page.locator('[data-widget=vol]');
     const surface = () => card.evaluate(el => getComputedStyle(el).backgroundColor);
     await page.reload();
-    await card.locator('.boarding').waitFor();
+    await card.locator('.maree-boite').waitFor();
     await page.locator('#wall .on').waitFor({ state: 'attached' });
     const classic = await surface();
     const studyCards = () => page.locator('#board [data-widget=cahier]').evaluateAll(cards => cards.map(el => {
@@ -109,7 +109,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
           if (id === 'noir-mat-m4' || widget !== 'cahier') assert.equal(background, color, widget);
         }
         const palette = await card.evaluate(el => [
-          getComputedStyle(el).color, getComputedStyle(el.querySelector('.bfields dt')).color,
+          getComputedStyle(el).color, getComputedStyle(el.querySelector('.meta')).color,
         ]);
         const [r,g,b,a = 1] = color.match(/[\d.]+/g).map(Number);
         const background = luminance([r,g,b].map(v => v * a + 255 * (1-a)));
@@ -121,7 +121,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
       assert.equal(db.rows.ecran.look.poliFlou, 7);
       assert.deepEqual(db.rows.ecran.sizes, { vol: 's', taches: 'l' });
       await page.reload();
-      await card.locator('.boarding').waitFor();
+      await card.locator('.maree-boite').waitFor();
       assert.equal(await surface(), color);
       assert.equal(await draft.inputValue(), 'Brouillon de tâche');
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
@@ -176,7 +176,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     assert.equal(await page.locator('.screen-tools #saved').evaluate(n => getComputedStyle(n).clipPath), 'inset(50%)');
     assert.equal(db.rows.ecran.bonjour, false);
     await page.reload();
-    await card.locator('.boarding').waitFor();
+    await card.locator('.maree-boite').waitFor();
     assert.equal(await greeting.isVisible(), false);
     await chooseGreeting();
     await page.locator('#cat-view .stage .bonjour-bilan').waitFor();

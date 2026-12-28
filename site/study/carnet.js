@@ -1,13 +1,15 @@
-// Carnet : la vue agrandie de Cours (cahier.js), refaite le 23 déc. 2026 d'après la maquette validée par Damien. Même widget,
-// même lecteur : ce fichier pose autour l'étagère (etagere.js), les chapitres en onglets, la trousse de feutres, la page,
-// et un menu « ··· » pour le reste. Fermer rend le widget compact tel qu'il était.
+// Carnet : la vue agrandie de Cours (cahier.js), refaite le 27 déc. 2026 d'après la maquette « Version A » validée par Damien.
+// L'étagère (etagere.js, un cahier par matière), puis la matière (ses chapitres et leurs pages), puis la page en plein écran :
+// quatre onglets Cours, Fiche, Cartes, Notes (fiche.js), le nom de la page qui ouvre la liste des pages, et une barre noire sur
+// la sélection. Ajouter une page : ajout.js. Dans la base, une ligne de study_courses est un chapitre, « subject » est sa
+// matière et « chapters » la liste de ses pages.
 // Annotations (table study_annotations) : surligner, souligner, noter un passage. Elles ne modifient jamais le fichier
 // importé : elles visent le texte extrait par page + position + longueur et gardent le texte cité. Si ce texte ne se
 // retrouve plus là (ni une seule fois ailleurs dans la page), l'annotation est dite « introuvable », jamais déplacée au hasard.
 // Elles sont peintes avec l'API CSS Highlight : le texte du cours reste un seul nœud, la sélection et la copie du
 // navigateur ne changent pas. Sans cette API (vieux navigateurs), les annotations restent listées dans la marge.
-// Utilise el, button, plural, listOf (dashboard.html), cahierChapterAt, cahierFold (cahier.js), cartesLoad, cartesWidget (cartes.js),
-// revisionsQueue (revisions.js), papTrousse, papMots, papTrait (papeterie.js), cahierEtagere (etagere.js).
+// Utilise el, button, plural, listOf (dashboard.html), cahierChapterAt, cahierFold (cahier.js), cartesLoad (cartes.js),
+// papTrait (papeterie.js), cahierEtagere, cahierMatiere (etagere.js), cahierFiche, cahierPageCartes (fiche.js), cahierAjout (ajout.js).
 const CARNET = { quote: 2000, note: 4000, signet: 80, colors: [['jaune', 'jaune'], ['vert', 'vert'], ['bleu', 'bleu'], ['rose', 'rose']] };
 
 // Le passage du lecteur en (page, position, longueur) → un Range dans son bloc de texte ; null s'il n'est pas affiché.
@@ -53,18 +55,14 @@ function carnetScroll(reader, page, pos) {
 window.cahierCarnet = function cahierCarnet(api) {
   const { box, body, view, sb } = api;
   let open = false, tab = 'cours', marks = [], marksFor = null, marksState = 'idle', lastColor = 'jaune', textes = null;
-  let draft = null, barCtx = null, back = null, keepTop = null, sheet = null, selTimer = 0, gone = false;
-  let rev = null; // { course, state, decks } : les paquets liés à ce cours
+  let draft = null, barCtx = null, keepTop = null, selTimer = 0, gone = false;
   let chapNotes = new Map(), chapNotesFor = null; // notes de chapitre (study_notes)
-  let cache = false; // « Cacher le surligné »
-  const vus = new Set(); // annotations dévoilées pendant que le surligné est caché
   const touch = matchMedia('(pointer:coarse)');
-  let footerSelection = null;
-  let marginOn = false;
+  let livre = null; // la matière ouverte (cahierLivre)
 
   // --- Cadre -----------------------------------------------------------------------------------------------------
-  // En haut : retour, titre, Réviser, « ··· », fermer. À gauche : les chapitres en onglets, puis la trousse. Au milieu : la
-  // page. Tout le reste (recherche, notes, signet, texte, gestion du cours) est dans le menu « ··· ».
+  // En haut : retour, nom de la page, onglets, « ··· », fermer. Au milieu : la page. En bas : l'action de l'onglet.
+  // Le reste (recherche, signet, texte, gestion du chapitre) est dans le menu « ··· ».
   const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
   const ICONS = {
     signet: '<path d="M4.500 2.500h7v11L8 10.800 4.500 13.500z"/>',
@@ -77,6 +75,7 @@ window.cahierCarnet = function cahierCarnet(api) {
     plus: '<circle cx="3.500" cy="8" r=".800"/><circle cx="8" cy="8" r=".800"/><circle cx="12.500" cy="8" r=".800"/>',
     expliquer: '<path d="M8 2.200l1.500 4.300 4.300 1.500-4.300 1.500L8 13.800l-1.500-4.300L2.200 8l4.300-1.500z"/>',
     ajouter: '<path d="M8 3v10M3 8h10"/>',
+    bas: '<path d="M4 6l4 4 4-4"/>',
   };
   const iconBtn = (cls, d, label, onClick) => {
     const b = button(`carnet-icon ${cls}`.trim(), '', onClick);
@@ -92,18 +91,17 @@ window.cahierCarnet = function cahierCarnet(api) {
     return b;
   };
   const top = el('header', 'carnet-top pap-tete');
-  const backBtn = papIcone('carnet-back', 'retour', 'Retour à tes cours', () => setTab(tab === 'revisions' ? 'cours' : 'etagere'));
-  const name = el('h3', 'carnet-name');
+  const backBtn = papIcone('carnet-back', 'retour', 'Retour à tes cours', () => retour());
+  const name = el('h3', 'carnet-name', 'Cours');
+  const pageNom = Object.assign(el('span'), { translate: false }), pageBtn = button('carnet-page-btn', '', () => setPages(pages.hidden));
+  pageBtn.append(pageNom);
+  pageBtn.insertAdjacentHTML('beforeend', icon(ICONS.bas));
+  pageBtn.setAttribute('aria-expanded', 'false');
   const status = el('span', 'carnet-status');
   status.setAttribute('role', 'status');
-  const reviseBtn = button('pap-btn fort carnet-reviser', 'Réviser', () => {
-    const dus = rev?.decks.filter(d => d.due || d.fresh) ?? [];
-    if (dus.length === 1) openReview(dus[0].name, false, reviseBtn);
-    else setTab('revisions');
-  });
   const moreBtn = papIcone('carnet-more-btn', 'plus', 'Plus d’actions', () => setMenu(menu.hidden));
   moreBtn.setAttribute('aria-expanded', 'false');
-  const closeBtn = papIcone('carnet-close', 'fermer', 'Fermer', () => api.close());
+  const closeBtn = papIcone('carnet-close', 'fermer', 'Fermer', () => { if (tab !== 'ajout' || ajout.peutQuitter()) api.close(); });
   const find = Object.assign(el('input', 'carnet-find'), { type: 'search', placeholder: 'Chercher dans le cours', ariaLabel: 'Chercher dans le cours', autocomplete: 'off', maxLength: 80 });
   find.oninput = () => { if (tab !== 'cours') setTab('cours'); api.search(find.value); };
   find.onkeydown = e => { if (e.key === 'Escape' && !find.value) { e.stopPropagation(); setFind(false); moreBtn.focus(); } };
@@ -118,7 +116,7 @@ window.cahierCarnet = function cahierCarnet(api) {
   // --- Le texte : police, taille, interligne, couleur de la page. Gardé sur cet appareil. ----------------------------
   const LOOK_KEY = 'renzvi:carnet-look';
   const LOOK0 = { police: 'editoriale', taille: 20, interligne: 1.65, papier: 'blanc' };
-  const PAPIERS = [['blanc', 'Blanc', '#ffffff'], ['creme', 'Crème', '#fbf8f1'], ['gris', 'Gris', '#f1f2f4'], ['rose', 'Rose', '#fbf3f0'], ['vert', 'Vert d’eau', '#f0f6ef'], ['bleu', 'Bleu ciel', '#eff4fa'], ['nuit', 'Nuit', '#1b1c1f']];
+  const PAPIERS = [['blanc', 'Du thème', '#ffffff'], ['creme', 'Crème', '#fbf8f1'], ['gris', 'Gris', '#f1f2f4'], ['rose', 'Rose', '#fbf3f0'], ['vert', 'Vert d’eau', '#f0f6ef'], ['bleu', 'Bleu ciel', '#eff4fa'], ['nuit', 'Nuit', '#1b1c1f']];
   const POLICES = [['editoriale', 'Du thème'], ['sans', 'Sans empattement']];
   const INTERLIGNES = [[1.45, 'Serré'], [1.65, 'Normal'], [1.85, 'Aéré']];
   const clampN = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d;
@@ -170,11 +168,12 @@ window.cahierCarnet = function cahierCarnet(api) {
   applyLook(false);
 
   // --- Le menu « ··· » ------------------------------------------------------------------------------------------------
-  const menu = el('div', 'carnet-menu carnet-papier');
+  const menu = el('div', 'carnet-menu');
   menu.hidden = true;
   menu.setAttribute('role', 'group');
   menu.ariaLabel = 'Plus d’actions';
   function setMenu(on) {
+    if (on) setPages(false);
     menu.hidden = !on;
     moreBtn.setAttribute('aria-expanded', on);
     if (on) { drawMenu(); menu.querySelector('button')?.focus(); }
@@ -184,7 +183,6 @@ window.cahierCarnet = function cahierCarnet(api) {
     const item = (text, fn, cls = '') => button(`carnet-menu-btn ${cls}`.trim(), text, fn);
     const lu = tab === 'cours' && !!api.course()?.text_chars;
     const items = [];
-    if (!reviseBtn.hidden && !reviseBtn.offsetParent) items.push(item(reviseBtn.textContent, () => { setMenu(false); reviseBtn.click(); }));
     if (lu) items.push(
       item('Chercher dans le cours', () => { setMenu(false); setFind(true); }),
       item(signetHere() ? 'Retirer le signet d’ici' : 'Poser un signet ici', () => { setMenu(false); toggleSignet(); }),
@@ -195,92 +193,88 @@ window.cahierCarnet = function cahierCarnet(api) {
     menu.replaceChildren(...items);
   }
   const acts = el('div', 'carnet-acts');
-  acts.append(status, reviseBtn, moreBtn, closeBtn, menu);
-  // En haut : le texte du cours ou ses notes. À gauche : tes cours.
-  const onglets = el('div', 'carnet-onglets'), ongletCours = button('carnet-onglet', 'Texte', () => setTab('cours')), ongletNotes = button('carnet-onglet', 'Notes', () => setTab('notes'));
+  acts.append(status, moreBtn, closeBtn, menu);
+
+  // La liste des pages du chapitre, sous le nom de la page.
+  const pages = el('div', 'carnet-pages');
+  pages.hidden = true;
+  pages.setAttribute('role', 'group');
+  pages.ariaLabel = 'Pages du chapitre';
+  function setPages(on) {
+    pages.hidden = !on;
+    pageBtn.setAttribute('aria-expanded', on);
+    if (!on) return;
+    setMenu(false);
+    const c = api.course();
+    const plus = labelBtn('carnet-page', ICONS.ajouter, 'Ajouter une page', () => { setPages(false); ajouter({ course: c }); });
+    pages.replaceChildren(...c.chapters.map((ch, i) => {
+      const b = button('carnet-page', '', () => { setPages(false); if (i !== api.chapter()) allerPage(i); });
+      b.append(Object.assign(el('span', '', ch.title), { translate: false }));
+      if (i === api.chapter()) b.setAttribute('aria-current', 'true');
+      return b;
+    }), plus);
+    (pages.querySelector('[aria-current]') ?? plus).focus();
+  }
+
+  const onglets = el('div', 'carnet-onglets');
   onglets.setAttribute('role', 'group');
   onglets.ariaLabel = 'Afficher';
-  onglets.append(ongletCours, ongletNotes);
-  top.append(backBtn, name, onglets, find, acts);
+  const ONGLETS = [['cours', 'Cours'], ['fiche', 'Fiche'], ['cartes', 'Cartes'], ['notes', 'Notes']];
+  const PAGE = new Set(ONGLETS.map(([k]) => k));
+  onglets.append(...ONGLETS.map(([k, t]) => Object.assign(button('carnet-onglet', t, () => setTab(k)), { value: k })));
+  top.append(backBtn, name, pageBtn, pages, find, onglets, acts);
 
-  const side = el('nav', 'carnet-side');
-  side.ariaLabel = 'Tes cours et leurs chapitres';
-  const resume = button('pap-lien carnet-resume', '', () => { const b = back; back = null; if (b) api.reveal({ page: b.page, offset: b.pos, length: 0 }); });
-  const chapters = el('ol', 'carnet-chapters');
-  side.append(resume, chapters);
+  const margin = el('form', 'carnet-note'); // la note en cours d'écriture
+  const pane = el('div', 'carnet-pane'), pied = el('div', 'carnet-pied');
 
-  // L'étagère : tes cours en cahiers (etagere.js).
-  const rayon = cahierEtagere({ ...api, cartes: chargerCartes, ouvrir: (id, chapitre) => {
+  // L'étagère (tes cahiers) et la matière ouverte.
+  const rayon = cahierEtagere({ ...api, cartes: () => cartesLoad(sb), importer: choix => ajouter({ choix }),
+    ouvrirLivre: cle => { livre = cle; setTab('matiere'); backBtn.focus({ preventScroll: true }); },
+    ouvrir: (id, page) => { ouvrirPage(id, page); backBtn.focus({ preventScroll: true }); } });
+  const matiere = cahierMatiere({ ...api, pane, ouvrir: ouvrirPage, ajouter,
+    ranger: c => { ouvrirPage(c.id); api.modifier('matiere'); } });
+  function ouvrirPage(id, page) {
     if (id !== api.course()?.id) api.openCourse(id);
-    if (chapitre != null && chapitre !== api.chapter()) api.openChapter(chapitre);
-    back = null;
+    if (page != null && page !== api.chapter()) api.openChapter(page);
+    keepTop = null;
     setTab('cours');
-    backBtn.focus({ preventScroll: true });
-  } });
+  }
+  function allerPage(i) { keepTop = null; api.openChapter(i); dessinerOnglet(); }
 
-  const margin = el('aside', 'carnet-margin carnet-papier');
-  margin.ariaLabel = 'Mes notes sur ce chapitre';
-  const pane = el('div', 'carnet-pane carnet-papier');
-  view.classList.add('carnet-papier');
-  // La trousse, sous les chapitres. Un feutre en main : passer sur le texte le surligne. Aucun feutre : on sélectionne
-  // comme d'habitude, et la barre propose copier, souligner, noter…
-  const foot = el('div', 'carnet-foot');
-  const oeil = button('pap-btn carnet-oeil', 'Cacher le surligné', () => {
-    cache = !cache;
-    vus.clear();
-    oeil.textContent = cache ? 'Tout montrer' : 'Cacher le surligné';
-    oeil.classList.toggle('fort', cache);
-    oeil.setAttribute('aria-pressed', cache);
-    hideBar();
-    paint();
-  });
-  oeil.setAttribute('aria-pressed', 'false');
-  const trousse = papTrousse({
-    stylo: null, // aucun feutre en main à l'ouverture : sélectionner propose tout le menu
-    change: k => { box.dataset.stylo = k ?? ''; hideBar(); },
-    appui: k => { const s = tab === 'cours' && (footerSelection ?? api.selection()); if (!s) return false; passer(s, k); return true; },
-  });
-  box.dataset.stylo = trousse.stylo ?? '';
-  foot.append(oeil, trousse.node);
-  const selectionTools = el('div', 'carnet-foot-tools');
-  selectionTools.setAttribute('role', 'group');
-  selectionTools.ariaLabel = 'Annoter le passage';
-  selectionTools.hidden = true;
-  const highlight = labelBtn('carnet-tool', ICONS.surligner, 'Surligner', () => {
-    if (footerSelection) style({ sel: footerSelection }, 'surligne');
-  });
-  const underline = labelBtn('carnet-tool', ICONS.souligner, 'Souligner', () => {
-    if (footerSelection) style({ sel: footerSelection }, 'souligne');
-  });
-  const annotate = labelBtn('carnet-tool', ICONS.note, 'Note', () => {
-    if (!footerSelection) return;
-    noteFromSel(footerSelection);
-    getSelection()?.removeAllRanges();
-    hideBar();
-  });
-  const bold = labelBtn('carnet-tool', ICONS.gras, 'Gras', () => {
-    if (footerSelection) style({ sel: footerSelection }, 'gras');
-  });
-  selectionTools.append(highlight, bold, underline, annotate);
-  selectionTools.addEventListener('pointerdown', e => {
-    if (!e.target.closest('button')) return;
-    // Lit les derniers offsets des poignées avant que le bouton puisse prendre le focus.
-    footerSelection = api.selection() ?? footerSelection;
-    e.preventDefault();
-  });
-  foot.append(selectionTools);
+  // La page ouverte, telle que la fiche et les cartes en ont besoin.
+  async function passage() {
+    const c = api.course(), i = api.chapter(), ch = c?.chapters[i];
+    if (!ch) return null;
+    const { pages: textes } = await api.loadText(c);
+    // Le chargement remet les pages en ordre : on relit celle qui est ouverte.
+    const la = c.chapters.findIndex(x => x.id === ch.id), k = la < 0 ? i : la;
+    return { c, i: k, ch: c.chapters[k], ...iaChapitre(textes, cahierSlices(textes, c.chapters[k], c.chapters[k + 1])), textes,
+      ici: onglet => !gone && open && api.course() === c && api.chapter() === k && (!onglet || onglet === tab) };
+  }
+  const vues = { sb, pane, pied, tell, passage, figure: api.figure, surligner: surlignerFiche, aller: id => id === tab ? dessinerOnglet() : setTab(id) };
+  const fiche = cahierFiche(vues), cartes = cahierPageCartes(vues);
+  const ajout = cahierAjout({ pane, pied, api, sb, quitter: () => setTab(ajoutDepuis) });
+  let ajoutDepuis = 'etagere';
+  function ajouter(quoi) {
+    if (tab !== 'ajout') ajoutDepuis = tab;
+    setTab('ajout');
+    ajout.ouvrir(quoi);
+  }
+
   const bar = el('div', 'carnet-bar');
   bar.setAttribute('role', 'toolbar');
   bar.ariaLabel = 'Annoter le passage';
   bar.hidden = true;
-  // Un appui sur la barre ne doit pas effacer la sélection du texte.
-  bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
-  const layer = el('div', 'carnet-layer');
-  const parts = [top, side, rayon.node, margin, pane, foot, bar, layer];
+  // Un appui sur la barre ne doit pas effacer la sélection du texte ; au doigt, les poignées ont pu bouger depuis.
+  bar.addEventListener('pointerdown', e => {
+    if (!e.target.closest('button')) return;
+    if (barCtx?.sel) barCtx.sel = api.selection() ?? barCtx.sel;
+    e.preventDefault();
+  });
+  const parts = [top, rayon.node, pane, pied, margin, bar];
   for (const n of parts) n.hidden = true;
-  view.before(top, side);
-  view.after(rayon.node, pane, bar, margin, layer);
-  body.append(foot);
+  view.before(top);
+  view.after(rayon.node, pane, pied, margin, bar);
 
   let statusTimer;
   function tell(text, bad = false) {
@@ -294,19 +288,35 @@ window.cahierCarnet = function cahierCarnet(api) {
   const here = m => chapterOf(m) === api.chapter();
   const posOf = m => m.at ?? m.pos;
 
-  function layout() { box.classList.toggle('carnet-margin-on', open && marginOn && tab === 'cours'); }
+  // Retour : la page mène à sa matière, la matière à l'étagère.
+  function retour() {
+    if (tab === 'ajout') return ajout.retour();
+    if (PAGE.has(tab)) { livre = cahierLivre(api.course()); return setTab('matiere'); }
+    setTab('etagere');
+  }
   function setTab(id) {
     if (id === tab) return;
+    if (tab === 'ajout') ajout.vider();
     const r = reader();
     if (tab === 'cours' && r) keepTop = carnetTop(r);
     tab = id;
-    if (id !== 'cours') { marginOn = false; setFind(false); }
+    if (id !== 'cours') { draft = null; setFind(false); }
     setMenu(false);
+    setPages(false);
     hideBar();
     sync();
-    if (id === 'etagere') { rayon.dessiner(); return; }
-    if (id === 'cours') { const r2 = reader(); if (r2 && keepTop) carnetScroll(r2, keepTop.page, keepTop.pos); paint(); }
-    if (id === 'revisions') loadRev();
+    dessinerOnglet();
+  }
+  // Le contenu de l'onglet ouvert (l'ajout de page se dessine lui-même).
+  function dessinerOnglet() {
+    cartes.arreter();
+    if (tab !== 'ajout') { pane.replaceChildren(); pied.replaceChildren(); pane.scrollTop = 0; }
+    if (tab === 'etagere') return rayon.dessiner();
+    if (tab === 'matiere') return matiere.dessiner(livre);
+    if (tab === 'cours') { const r = reader(); if (r && keepTop) carnetScroll(r, keepTop.page, keepTop.pos); paint(); fiche.sousLeCours(); }
+    if (tab === 'fiche') fiche.dessiner();
+    if (tab === 'cartes') cartes.dessiner();
+    if (tab === 'notes') drawNotes();
   }
 
   // --- Annotations : chargement et repérage dans le texte ---------------------------------------------------------
@@ -326,7 +336,6 @@ window.cahierCarnet = function cahierCarnet(api) {
     marksFor = c.id;
     marks = [];
     textes = null;
-    vus.clear();
     marksState = 'loading';
     if (!garderBrouillon) draft = null;
     drawMargin();
@@ -358,11 +367,10 @@ window.cahierCarnet = function cahierCarnet(api) {
   function refresh() {
     paint();
     drawMargin();
-    drawChapters();
     if (tab === 'notes') drawNotes();
   }
 
-  const HL = ['carnet-souligne', 'carnet-gras', 'carnet-note', ...Object.keys(PAP_COULEURS).flatMap(c => [`carnet-${c}`, `carnet-cache-${c}`])];
+  const HL = ['carnet-souligne', 'carnet-gras', 'carnet-note', ...Object.keys(PAP_COULEURS).map(c => `carnet-${c}`)];
   function paint() {
     if (!window.CSS?.highlights || !window.Highlight) return;
     for (const n of HL) CSS.highlights.delete(n);
@@ -372,8 +380,7 @@ window.cahierCarnet = function cahierCarnet(api) {
     const pose = (nom, page, pos, length) => { const range = carnetRange(r, page, pos, length); if (range) (groups[nom] ??= []).push(range); };
     for (const m of marks) {
       if (m.kind !== 'passage' || m.lost || !here(m)) continue;
-      if (m.surligne && cache && !vus.has(m.id)) pose(`carnet-cache-${papCouleur(m.color)}`, m.page, posOf(m), m.length);
-      else if (m.surligne) (fluo[m.page] ??= []).push(m);
+      if (m.surligne) (fluo[m.page] ??= []).push(m);
       if (m.souligne) pose('carnet-souligne', m.page, posOf(m), m.length);
       if (m.gras) pose('carnet-gras', m.page, posOf(m), m.length);
       if (!m.surligne && !m.souligne && !m.gras) pose('carnet-note', m.page, posOf(m), m.length);
@@ -435,7 +442,12 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (!m) {
       if (tooLong(ctx.sel)) return;
       const made = await insert({ ...fromSel(ctx.sel), [field]: true, color: lastColor });
-      if (made) { getSelection()?.removeAllRanges(); hideBar(); }
+      if (!made) return;
+      getSelection()?.removeAllRanges();
+      hideBar();
+      // Une couleur passée sur un passage déjà surligné prend sa place ; un mot en gras, souligné ou noté reste.
+      const fin = posOf(made) + made.length;
+      if (field === 'surligne') for (const x of marks.filter(x => x !== made && x.id !== made.id && x.kind === 'passage' && !x.lost && x.page === made.page && x.surligne && !x.gras && !x.souligne && !x.note && posOf(x) >= posOf(made) && posOf(x) + x.length <= fin)) await remove(x, true);
       return;
     }
     const next = field !== 'surligne' ? { [field]: !m[field] } : m.surligne && (!color || m.color === color) ? { surligne: false } : { surligne: true, color: color ?? lastColor };
@@ -445,106 +457,66 @@ window.cahierCarnet = function cahierCarnet(api) {
     hideBar();
   }
 
-  // --- Les feutres ------------------------------------------------------------------------------------------------
-  // Pose le feutre k (ou la gomme) sur un passage, arrondi au mot entier. Ce qui est dessous sans note est remplacé.
-  async function passer(sel, k) {
-    getSelection()?.removeAllRanges();
-    hideBar();
-    if (marksState === 'loading') await charge; // un trait passé dès l'ouverture n'est pas perdu
-    if (marksState !== 'ready' || !textes) { tell('Les annotations ne sont pas disponibles pour le moment.', true); return; }
-    const page = textes[sel.page] ?? '', bornes = papMots(page, sel.offset, sel.offset + sel.length);
-    if (!bornes) return;
-    const [a, b] = bornes;
-    const dessous = marks.filter(m => m.kind === 'passage' && m.surligne && !m.lost && m.page === sel.page && posOf(m) < b && posOf(m) + m.length > a);
-    if (k === 'gomme') {
-      for (const m of dessous) await (m.note || m.souligne || m.gras ? patch(m, { surligne: false }) : remove(m));
-      return;
-    }
-    const s = { page: sel.page, offset: a, length: b - a, text: page.slice(a, b) };
-    if (tooLong(s)) return;
-    lastColor = k;
-    const m = exact(s);
-    if (m ? !await patch(m, { surligne: true, color: k }) : !await insert({ ...fromSel(s), surligne: true, color: k })) return;
-    for (const x of dessous) if (x !== m && posOf(x) >= a && posOf(x) + x.length <= b && !x.note && !x.souligne && !x.gras) await remove(x, true);
-    montrerMenu(s);
-  }
-  let trace = null;
-  // À la souris : la sélection du navigateur, prise au relâchement (un double-clic surligne un mot).
-  const onUp = e => {
-    if (!open || tab !== 'cours' || cache || !trousse.stylo || e.pointerType === 'touch' || e.button || !e.target.closest?.('.cahier-open')) return;
-    if (e.target.closest('.carnet-foot,.carnet-top,.carnet-side,.carnet-margin,.carnet-bar')) return;
-    setTimeout(() => { const s = api.selection(); if (s) passer(s, trousse.stylo); });
-  };
-  document.addEventListener('pointerup', onUp);
-  // Au doigt : glisser de côté surligne, glisser de haut en bas fait défiler (touch-action: pan-y).
-  const doigtBas = e => {
-    if (e.pointerType !== 'touch' || !e.isPrimary || !open || tab !== 'cours' || cache || !trousse.stylo || !e.target.closest('.cahier-block')) return;
-    const p = carnetCaret(e.clientX, e.clientY);
-    trace = p && { id: e.pointerId, a: p, b: p, x: e.clientX, bouge: false };
-  };
-  const doigtBouge = e => {
-    if (trace?.id !== e.pointerId) return;
-    trace.bouge ||= Math.abs(e.clientX - trace.x) > 8;
-    const p = carnetCaret(e.clientX, e.clientY);
-    if (!trace.bouge || p?.page !== trace.a.page) return;
-    trace.b = p;
-    const r = reader(), from = Math.min(trace.a.pos, p.pos), n = Math.abs(p.pos - trace.a.pos), range = n && r && carnetRange(r, p.page, from, n);
-    if (range && window.Highlight) CSS.highlights.set('carnet-trace', new Highlight(range));
-  };
-  const doigtHaut = e => {
-    if (trace?.id !== e.pointerId) return;
-    const { a, b, bouge } = trace;
-    trace = null;
-    window.CSS?.highlights?.delete('carnet-trace');
-    if (e.type === 'pointerup' && bouge && a.pos !== b.pos) passer({ page: a.page, offset: Math.min(a.pos, b.pos), length: Math.abs(a.pos - b.pos) }, trousse.stylo);
-  };
-  view.addEventListener('pointerdown', doigtBas);
-  view.addEventListener('pointermove', doigtBouge);
-  view.addEventListener('pointerup', doigtHaut);
-  view.addEventListener('pointercancel', doigtHaut);
-
-  // Le passage qu'on vient de surligner garde le menu sous la main (au doigt : un appui dessus l'ouvre).
-  function montrerMenu(s) {
-    const r = reader(), m = exact(s), range = m && !touch.matches && r && carnetRange(r, s.page, s.offset, s.length);
-    if (range) showBar({ mark: m }, range.getBoundingClientRect());
+  // Les passages importants trouvés par l'IA, posés l'un après l'autre sous les yeux, comme au feutre. Ce que la personne a
+  // déjà surligné ou noté reste tel quel.
+  async function surlignerFiche(p, passages) {
+    await charge;
+    if (marksState !== 'ready' || !p.ici()) return;
+    const neufs = passages.flatMap(({ debut, longueur, couleur }) => {
+      const ou = p.position(debut), quote = ou && p.textes[ou.page].slice(ou.offset, ou.offset + longueur);
+      if (!quote || quote !== p.texte.slice(debut, debut + longueur)) return [];
+      if (marks.some(m => m.kind === 'passage' && !m.lost && m.page === ou.page && posOf(m) < ou.offset + longueur && posOf(m) + m.length > ou.offset)) return [];
+      return [{ course_id: p.c.id, kind: 'passage', page: ou.page, pos: ou.offset, length: longueur, quote, surligne: true, color: papCouleur(couleur) }];
+    });
+    if (!neufs.length) return;
+    const { data, error } = await sb.from('study_annotations').insert(neufs).select(champs());
+    if (error) return tell('Ta fiche est prête, mais le surlignage du cours n’a pas été gardé.', true);
+    if (gone || api.course() !== p.c) return;
+    const r = reader();
+    if (tab === 'cours' && p.ici() && r && window.Highlight && !papCalme()) {
+      for (const m of listOf(data)) {
+        const depart = performance.now();
+        for (let k = 0; k < 1 && p.ici('cours');) {
+          await new Promise(requestAnimationFrame);
+          k = Math.min(1, (performance.now() - depart) / 260);
+          const range = carnetRange(r, m.page, m.pos, Math.max(1, Math.round(m.length * k)));
+          if (range) CSS.highlights.set('carnet-trace-' + m.color, new Highlight(range));
+        }
+        marks.push(m);
+        CSS.highlights.delete('carnet-trace-' + m.color);
+        paint();
+      }
+      await new Promise(ok => setTimeout(ok, 700)); // le temps de voir la page surlignée
+    } else marks.push(...listOf(data));
+    marks.sort((a, b) => a.page - b.page || a.pos - b.pos);
+    refresh();
   }
 
   // --- Barre d'outils de la sélection (ou d'une annotation existante) -----------------------------------------------
   function hideBar() {
     bar.hidden = true;
     barCtx = null;
-    footerSelection = null;
-    selectionTools.hidden = true;
-    foot.classList.remove('carnet-foot-selecting');
-  }
-  function showFooter(sel) {
-    bar.hidden = true;
-    barCtx = null;
-    footerSelection = sel;
-    const mark = exact(sel);
-    highlight.setAttribute('aria-pressed', !!mark?.surligne);
-    underline.setAttribute('aria-pressed', !!mark?.souligne);
-    bold.setAttribute('aria-pressed', !!mark?.gras);
-    bold.hidden = !avecGras;
-    annotate.ariaLabel = mark?.note ? 'Modifier la note' : 'Ajouter une note';
-    foot.classList.add('carnet-foot-selecting');
-    selectionTools.hidden = false;
   }
   function showBar(ctx, rect) {
     barCtx = ctx;
-    const m = ctx.mark ?? (ctx.sel && exact(ctx.sel));
-    const tool = (d, label, onClick, name) => { const b = labelBtn('carnet-tool', d, label, onClick); if (name) b.ariaLabel = name; return b; };
-    const text = ctx.sel?.text ?? m?.quote ?? '';
-    const copy = tool(ICONS.copier, 'Copier', async () => {
-      try { await navigator.clipboard.writeText(text); tell('Copié'); } catch { tell('La copie est bloquée par le navigateur : utilise Ctrl + C.', true); }
-      hideBar();
-    });
-    const gras = tool(ICONS.gras, 'Gras', () => style(ctx, 'gras'));
+    const m = ctx.mark ?? exact(ctx.sel);
+    const tool = (label, onClick, name) => { const b = button('carnet-tool', label, onClick); if (name) b.ariaLabel = name; return b; };
+    const gras = tool('Gras', () => style(ctx, 'gras'));
     gras.setAttribute('aria-pressed', !!m?.gras);
     gras.hidden = !avecGras;
-    const ul = tool(ICONS.souligner, 'Souligner', () => style(ctx, 'souligne'));
+    const ul = tool('Souligner', () => style(ctx, 'souligne'));
     ul.setAttribute('aria-pressed', !!m?.souligne);
-    const noteBtn = tool(ICONS.note, 'Note', () => { noteFromSel(ctx.sel, m); hideBar(); }, m?.note ? 'Modifier la note' : 'Ajouter une note');
+    const copy = tool('Copier', async () => {
+      try { await navigator.clipboard.writeText(ctx.sel?.text ?? m?.quote ?? ''); tell('Copié'); } catch { tell('La copie est bloquée par le navigateur : utilise Ctrl + C.', true); }
+      hideBar();
+    });
+    const suite = el('div', 'carnet-extra'), plus = tool('', () => { suite.hidden = !suite.hidden; plus.setAttribute('aria-expanded', !suite.hidden); if (rect) place(rect); }, 'Plus');
+    plus.classList.add('carnet-plus');
+    plus.innerHTML = icon(ICONS.plus);
+    plus.setAttribute('aria-expanded', 'false');
+    suite.hidden = true;
+    suite.append(gras, ul, copy);
+    const noteBtn = tool('Note', () => { noteFromSel(ctx.sel, m); hideBar(); }, m?.note ? 'Modifier la note' : 'Ajouter une note');
     const dots = el('span', 'carnet-dots');
     dots.setAttribute('role', 'group');
     dots.ariaLabel = 'Couleur du surlignage';
@@ -555,10 +527,9 @@ window.cahierCarnet = function cahierCarnet(api) {
       d.setAttribute('aria-pressed', !!m?.surligne && m.color === id);
       dots.append(d);
     }
-    const fin = ctx.sel ? tool(ICONS.expliquer, 'Expliquer', () => { hideBar(); api.explain(); }, 'Expliquer ce passage avec l’IA')
-      : button('carnet-tool cahier-danger', 'Supprimer', async () => { await remove(m); hideBar(); });
-    const items = [dots, gras, ul, noteBtn, copy, fin];
-    bar.replaceChildren(...items);
+    const fin = ctx.sel ? tool('Expliquer', () => { hideBar(); api.explain(); }, 'Expliquer ce passage avec l’IA')
+      : tool('Supprimer', async () => { await remove(m); hideBar(); });
+    bar.replaceChildren(dots, noteBtn, fin, plus, suite);
     bar.hidden = false;
     place(rect);
   }
@@ -566,7 +537,8 @@ window.cahierCarnet = function cahierCarnet(api) {
   function place(rect, n = bar, haut = !touch.matches) {
     const w = n.offsetWidth, h = n.offsetHeight;
     const above = rect.top - h - 10, below = rect.bottom + 10;
-    const y = (haut && above > 8) || below + h > innerHeight - 8 ? Math.max(8, above) : below;
+    const bas = innerHeight - 8 - (touch.matches ? 70 : 0); // au doigt, les onglets sont en bas
+    const y = (haut && above > 8) || below + h > bas ? Math.max(8, above) : below;
     const x = Math.round(Math.max(8, Math.min(innerWidth - w - 8, rect.left + rect.width / 2 - w / 2)));
     n.style.left = `${x}px`;
     n.style.top = `${Math.round(y)}px`;
@@ -578,16 +550,13 @@ window.cahierCarnet = function cahierCarnet(api) {
   const onSelection = () => {
     clearTimeout(selTimer);
     selTimer = setTimeout(() => {
-      if (!open || tab !== 'cours' || sheet) return;
+      if (!open || tab !== 'cours') return;
       const s = api.selection();
       const sel = getSelection();
       if (s && sel?.rangeCount) {
-        if (trousse.stylo && !touch.matches) return; // le feutre s'en charge au relâchement
-        if (touch.matches) showFooter(s);
-        else showBar({ sel: s }, sel.getRangeAt(0).getBoundingClientRect());
+        showBar({ sel: s }, sel.getRangeAt(0).getBoundingClientRect());
         return;
       }
-      if (footerSelection) hideBar();
       if (barCtx?.sel && !bar.contains(document.activeElement)) hideBar();
     }, 160);
   };
@@ -601,14 +570,13 @@ window.cahierCarnet = function cahierCarnet(api) {
     const hit = marks.filter(m => m.kind === 'passage' && !m.lost && m.page === p.page && p.pos >= posOf(m) && p.pos <= posOf(m) + m.length)
       .map(m => ({ m, range: carnetRange(r, m.page, posOf(m), m.length) }))
       .find(x => x.range && [...x.range.getClientRects()].some(b => e.clientX >= b.left - 2 && e.clientX <= b.right + 2 && e.clientY >= b.top - 2 && e.clientY <= b.bottom + 2));
-    if (hit && cache && hit.m.surligne) { vus.has(hit.m.id) ? vus.delete(hit.m.id) : vus.add(hit.m.id); paint(); return; }
-    if (hit && trousse.stylo === 'gomme' && hit.m.surligne) { passer({ page: hit.m.page, offset: posOf(hit.m), length: hit.m.length }, 'gomme'); return; }
     if (hit) showBar({ mark: hit.m }, hit.range.getBoundingClientRect()); else hideBar();
   };
   view.addEventListener('click', onClick);
   const onDown = e => {
     const t = e.target;
     if (!menu.hidden && !menu.contains(t) && !moreBtn.contains(t)) setMenu(false);
+    if (!pages.hidden && !pages.contains(t) && !pageBtn.contains(t)) setPages(false);
     if (barCtx?.mark && !bar.contains(e.target) && !e.target.closest?.('.cahier-block')) hideBar();
   };
   document.addEventListener('pointerdown', onDown);
@@ -620,10 +588,8 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (draft?.text.trim() && draft.text !== (draft.mark?.note ?? '') && (draft.mark ?? null) !== (mark ?? null)) {
       tell('Enregistre ou annule d’abord la note en cours.', true);
     } else draft = { mark: mark ?? null, sel: mark ? null : sel, text: mark?.note ?? '' };
-    marginOn = true;
-    layout();
     drawMargin();
-    margin.querySelector('.carnet-draft textarea')?.focus();
+    margin.querySelector('textarea')?.focus();
   }
   // « Note » sur un passage neuf : le passage entre tout de suite dans « Mes notes », le commentaire est facultatif.
   async function noteFromSel(sel, m) {
@@ -640,10 +606,8 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (!ch) return;
     if (draft?.text.trim() && !draft.chapitre && draft.text !== (draft.mark?.note ?? '')) { tell('Enregistre ou annule d’abord la note en cours.', true); return; }
     draft = { chapitre: true, course: c.id, chapter: ch.id, text: (chapNotesFor === c.id && chapNotes.get(ch.id)) || '' };
-    marginOn = true;
-    layout();
     drawMargin();
-    margin.querySelector('.carnet-draft textarea')?.focus();
+    margin.querySelector('textarea')?.focus();
   }
   async function saveChapNote(d, text) {
     if (!api.user?.id) { tell(FAIL, true); return false; }
@@ -661,7 +625,7 @@ window.cahierCarnet = function cahierCarnet(api) {
   async function saveDraft() {
     const d = draft, text = d.text.trim().slice(0, CARNET.note);
     if (d.chapitre) {
-      if (await saveChapNote(d, text) && draft === d) { draft = null; drawMargin(); }
+      if (await saveChapNote(d, text) && draft === d) { draft = null; refresh(); }
       return;
     }
     if (!text && !d.mark) { tell('Écris ta note avant de l’enregistrer.', true); return; }
@@ -673,124 +637,25 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (ok && draft === d) { draft = null; getSelection()?.removeAllRanges(); drawMargin(); }
   }
   function goTo(m) {
-    const r = reader();
-    if (r && tab === 'cours' && !back) { const t = carnetTop(r); if (t && (api.chapter() !== chapterOf(m))) back = t; }
-    else if (tab !== 'cours' && keepTop && !back && api.chapter() !== chapterOf(m)) back = keepTop;
-    if (tab !== 'cours') { tab = 'cours'; keepTop = null; }
-    marginOn = false;
+    keepTop = null;
+    if (tab !== 'cours') setTab('cours');
     api.reveal({ page: m.page, offset: posOf(m), length: m.length });
   }
 
-  function markItem(m, withChapter) {
-    const li = el('li', 'carnet-mark');
-    li.dataset.color = m.surligne ? m.color : '';
-    if (m.kind === 'signet') {
-      const c = api.course();
-      const go = button('carnet-go', '', () => goTo(m));
-      go.append(el('strong', '', c?.chapters[chapterOf(m)]?.title ?? 'Chapitre'), el('span', '', m.lost ? 'Endroit introuvable dans le cours actuel' : `${m.quote}…`));
-      go.disabled = m.lost;
-      go.ariaLabel = `Aller au signet : ${c?.chapters[chapterOf(m)]?.title ?? ''}, ${m.quote}`;
-      const x = button('link', 'Retirer', () => remove(m));
-      x.ariaLabel = `Retirer le signet ${m.quote}`;
-      li.append(go, x);
-      return li;
-    }
-    const h = el('p', 'carnet-mark-h');
-    h.innerHTML = icon(ICONS.signet);
-    h.append(el('strong', '', withChapter ? api.course()?.chapters[chapterOf(m)]?.title ?? '' : headingOf(m)));
-    li.append(h);
-    const q = el('blockquote', 'carnet-quote', `« ${m.quote} »`);
-    if (m.souligne) q.classList.add('souligne');
-    li.append(q);
-    if (m.note) li.append(el('p', 'carnet-notetext', m.note));
-    if (m.lost) li.append(el('p', 'carnet-lost', 'Passage introuvable dans le cours actuel : l’annotation est gardée, mais plus affichée dans le texte.'));
-    const row = el('div', 'carnet-markacts');
-    if (!m.lost) {
-      const see = button('link', 'Voir le passage', () => goTo(m));
-      see.ariaLabel = `Voir le passage : ${m.quote.slice(0, 60)}`;
-      row.append(see);
-    }
-    const edit = button('link', m.note ? 'Modifier la note' : 'Ajouter une note', () => { if (tab !== 'cours') goTo(m); startNote(null, m); });
-    const del = button('link', 'Supprimer', () => remove(m));
-    del.ariaLabel = `Supprimer l'annotation : ${m.quote.slice(0, 60)}`;
-    row.append(edit, del);
-    li.append(row);
-    return li;
-  }
-
-  // Le sous-titre du cours sous lequel tombe un passage (sinon le titre du chapitre) : le nom de la note dans la marge.
-  function headingOf(m) {
-    const r = reader();
-    let h = null;
-    for (const b of r ? r.querySelectorAll('.cahier-block') : []) {
-      const page = +b.dataset.page, start = +b.dataset.start;
-      if (page > m.page || (page === m.page && start > posOf(m))) break;
-      if (b.classList.contains('cahier-sous-titre')) h = b.textContent.trim();
-    }
-    return h ?? api.course()?.chapters[chapterOf(m)]?.title ?? 'Passage';
-  }
-  function chapItem(text) {
-    const li = el('li', 'carnet-mark carnet-chapnote');
-    const h = el('p', 'carnet-mark-h');
-    h.innerHTML = icon(ICONS.signet);
-    h.append(el('strong', '', 'Note du chapitre'));
-    const row = el('div', 'carnet-markacts');
-    row.append(button('link', 'Modifier', () => startChapNote()));
-    li.append(h, el('p', 'carnet-notetext', text), row);
-    return li;
-  }
+  // Le panneau pour écrire une note : le passage cité, puis le texte.
   function drawMargin() {
-    const c = api.course();
-    const hadKey = margin.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-    const items = [];
-    const head = el('div', 'carnet-mhead');
-    const titles = el('div', '');
-    titles.append(el('h2', 'carnet-mtitle', 'Mes notes'), el('p', 'carnet-msub', 'Liées à ce chapitre'));
-    const hide = iconBtn('carnet-mclose', ICONS.fermer, 'Masquer mes notes', () => { marginOn = false; layout(); ongletNotes.focus(); });
-    head.append(titles, hide);
-    items.push(head);
-    if (draft) {
-      const f = el('form', 'carnet-draft');
-      const area = Object.assign(el('textarea', ''), { maxLength: CARNET.note, value: draft.text, placeholder: draft.chapitre ? 'Ta note sur ce chapitre' : 'Ta note sur ce passage', ariaLabel: draft.chapitre ? 'Note sur ce chapitre' : 'Note sur le passage cité' });
-      area.dataset.key = 'brouillon';
-      area.oninput = () => { draft.text = area.value; };
-      const save = Object.assign(el('button', 'primary', 'Enregistrer la note'), { type: 'submit' });
-      const cancel = button('ghost', 'Annuler', () => { draft = null; drawMargin(); });
-      const row = el('div', 'carnet-draftacts');
-      row.append(save, cancel);
-      if (!draft.chapitre) f.append(el('blockquote', 'carnet-quote', `« ${draft.mark?.quote ?? draft.sel.text} »`));
-      f.append(area, row);
-      f.onsubmit = e => { e.preventDefault(); saveDraft(); };
-      items.push(f);
-    }
-    const ch = c?.chapters[api.chapter()];
-    const chapText = ch && chapNotesFor === c.id ? chapNotes.get(ch.id) : null;
-    if (marksState === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes notes…'));
-    else if (marksState === 'error') {
-      items.push(el('p', 'carnet-hint bad system-message', 'Tes notes n’ont pas pu se charger. Le cours reste lisible.'), button('ghost system-message', 'Réessayer', () => c && loadMarks(c)));
-    } else {
-      const mine = marks.filter(m => m.kind === 'passage' && here(m));
-      const ul = el('ul', 'carnet-marks');
-      if (chapText && !draft?.chapitre) ul.append(chapItem(chapText));
-      ul.append(...mine.map(m => markItem(m)));
-      if (ul.children.length) items.push(ul);
-      else if (!draft) items.push(el('p', 'carnet-hint', 'Rien ici pour l’instant. Sélectionne un passage, puis « Note ».'));
-      const signets = marks.filter(m => m.kind === 'signet');
-      if (signets.length) {
-        items.push(el('h3', 'carnet-mh3', 'Signets'));
-        const sl = el('ul', 'carnet-marks carnet-signets');
-        sl.append(...signets.map(m => markItem(m)));
-        items.push(sl);
-      }
-      if (marks.some(m => m.kind === 'passage')) items.push(button('link carnet-toutes', 'Toutes les notes du cours', () => setTab('notes')));
-    }
-    const foot = el('div', 'carnet-mfoot');
-    const add = labelBtn('carnet-add', ICONS.ajouter, 'Ajouter une note', () => { const s = api.selection(); if (s) noteFromSel(s); else startChapNote(); });
-    add.hidden = !!draft || marksState !== 'ready';
-    foot.append(add);
-    items.push(foot);
-    margin.replaceChildren(...items);
-    if (hadKey) margin.querySelector(`[data-key="${hadKey}"]`)?.focus();
+    margin.hidden = !open || !draft;
+    if (margin.hidden) return margin.replaceChildren();
+    const area = Object.assign(el('textarea', ''), { maxLength: CARNET.note, value: draft.text, placeholder: draft.chapitre ? 'Ta note sur cette page' : 'Ta note sur ce passage', ariaLabel: draft.chapitre ? 'Note sur cette page' : 'Note sur le passage cité' });
+    const ici = margin.contains(document.activeElement);
+    area.oninput = () => { draft.text = area.value; };
+    const save = Object.assign(el('button', 'pap-btn fort', 'Enregistrer la note'), { type: 'submit' }), row = el('div', 'carnet-draftacts');
+    row.append(save, button('pap-btn', 'Annuler', () => { draft = null; drawMargin(); }));
+    const m = draft.mark, items = [];
+    if (!draft.chapitre) { const q = el('p', 'carnet-cite'); q.translate = false; papTexte(q, (m?.quote ?? draft.sel.text).slice(0, 160), m?.surligne ? [[0, Math.min(160, m.quote.length), m.color]] : []); items.push(q); }
+    margin.replaceChildren(...items, area, row);
+    margin.onsubmit = e => { e.preventDefault(); saveDraft(); };
+    if (ici) area.focus();
   }
 
   // --- Signets : des endroits gardés exprès, à distinguer de la reprise automatique de la lecture ---------------------
@@ -818,167 +683,65 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (await insert({ kind: 'signet', page: t.page, pos: t.pos, length: 0, quote })) tell('Signet ajouté');
   }
 
-  // --- « Mes notes » : toutes les notes du cours, avec de quoi revenir à leur passage -------------------------
-  async function drawNotes() {
-    const c = api.course();
-    if (!c) return;
-    const noted = marks.filter(m => m.kind === 'passage' && m.note), plain = marks.filter(m => m.kind === 'passage' && !m.note);
-    const items = [el('h2', 'carnet-h', 'Notes')];
-    if (marksState === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes notes…'));
-    else if (marksState === 'error') items.push(el('p', 'carnet-hint bad system-message', 'Tes notes n’ont pas pu se charger.'), button('ghost system-message', 'Réessayer', () => loadMarks(c)));
+  // --- « Mes notes » : celles de la page ouverte, à côté de leur passage ----------------------------------------------
+  function drawNotes() {
+    const c = api.course(), ch = c?.chapters[api.chapter()];
+    if (!ch) return;
+    const items = [el('h2', 'page-titre', 'Mes notes')];
+    pied.replaceChildren();
+    if (marksState === 'loading') items.push(el('p', 'page-sous system-message', 'Chargement de tes notes…'));
+    else if (marksState === 'error') items.push(el('p', 'page-sous system-message', 'Tes notes n’ont pas pu se charger.'), button('pap-btn system-message', 'Réessayer', () => loadMarks(c)));
     else {
-      if (noted.length) { const ul = el('ul', 'carnet-marks'); ul.append(...noted.map(m => markItem(m, true))); items.push(ul); }
-      else items.push(el('p', 'carnet-hint', 'Aucune note pour ce cours. Sélectionne un passage du texte, puis « Note ».'));
-      if (plain.length) {
-        items.push(el('h3', 'carnet-h3', 'Passages marqués'));
-        const ul = el('ul', 'carnet-marks');
-        ul.append(...plain.map(m => markItem(m, true)));
-        items.push(ul);
+      const ligne = (cite, corps, ...actes) => {
+        const li = el('li', 'page-note'), droite = el('div'), bas = el('div', 'page-note-actes');
+        bas.append(...actes);
+        droite.append(...(corps ? [Object.assign(el('p', '', corps), { translate: false })] : []), bas);
+        li.append(cite, droite);
+        return li;
+      };
+      const liste = el('ul', 'page-notes'), page = chapNotesFor === c.id && chapNotes.get(ch.id);
+      if (page) liste.append(ligne(el('b', '', 'Sur toute la page'), page, button('pap-lien', 'Modifier', startChapNote)));
+      // Les passages notés, et ceux qu'on ne voit nulle part ailleurs : gardés sans couleur, ou perdus dans le texte.
+      for (const m of marks.filter(x => x.kind === 'passage' && here(x) && (x.note || x.lost || (!x.surligne && !x.souligne && !x.gras)))) {
+        const cite = button('page-cite', '', () => goTo(m)), q = el('span');
+        cite.disabled = m.lost;
+        cite.translate = false;
+        cite.ariaLabel = `Voir le passage : ${m.quote.slice(0, 60)}`;
+        papTexte(q, m.quote, m.surligne ? [[0, m.quote.length, m.color]] : []);
+        cite.append(q);
+        const li = ligne(cite, m.note, button('pap-lien', m.note ? 'Modifier' : 'Écrire une note', () => startNote(null, m)), button('pap-lien', 'Supprimer', () => remove(m)));
+        if (m.lost) li.lastChild.prepend(el('p', 'page-perdu', 'Ce passage n’est plus dans le cours.'));
+        liste.append(li);
       }
-    }
-    if (marksState === 'ready') items.splice(1, 0, button('pap-btn carnet-note-plus', 'Écrire une note', () => { setTab('cours'); startChapNote(); }));
-    const chapNotes = el('div', 'carnet-chapnotes');
-    items.push(chapNotes);
-    pane.replaceChildren(...items);
-    const { data } = await sb.from('study_notes').select('chapter_id,body').eq('course_id', c.id);
-    if (gone || tab !== 'notes' || api.course() !== c || !listOf(data).length) return;
-    chapNotes.append(el('h3', 'carnet-h3', 'Notes de chapitre'), ...listOf(data).map(n => {
-      const d = el('div', 'carnet-mark'), i = c.chapters.findIndex(ch => ch.id === n.chapter_id);
-      d.append(el('p', 'carnet-where', c.chapters[i]?.title ?? 'Chapitre retiré'), el('p', 'carnet-notetext', n.body));
-      if (i >= 0) d.append(button('link', 'Ouvrir le chapitre', () => { keepTop = null; api.openChapter(i); setTab('cours'); }));
-      return d;
-    }));
-  }
-
-  function chargerCartes() { return cartesLoad(sb); }
-  // --- « Réviser » : les paquets réellement liés à ce cours, révisés avec l'outil existant -------------------
-  async function loadRev() {
-    const c = api.course();
-    if (!c) return;
-    rev = { course: c.id, state: 'loading', decks: [] };
-    drawRev();
-    try {
-      const [cards, links] = await Promise.all([cartesLoad(sb), sb.from('study_links').select('chapter_id,deck').eq('course_id', c.id)]);
-      if (gone || api.course() !== c) return;
-      const map = new Map();
-      const deck = n => map.get(n) ?? map.set(n, { name: n, born: 0, chapters: [] }).get(n);
-      for (const x of cards) if (x.course_id === c.id) deck(x.deck).born++;
-      for (const l of listOf(links.data)) { const ch = c.chapters.find(k => k.id === l.chapter_id); if (ch) deck(l.deck).chapters.push(ch.title); }
-      rev = { course: c.id, state: 'ready', decks: [...map.values()].map(d => {
-        const mine = cards.filter(x => x.deck === d.name), q = revisionsQueue(mine);
-        return { ...d, total: mine.length, due: q.due, fresh: q.fresh };
-      }).filter(d => d.total).sort((a, b) => b.due - a.due || a.name.localeCompare(b.name, 'fr')) };
-    } catch { if (gone) return; if (api.course() !== c) return; rev = { course: c.id, state: 'error', decks: [] }; }
-    drawRev();
-  }
-  function drawRev() {
-    const c = api.course(), n = rev.decks.reduce((s, d) => s + d.due + d.fresh, 0);
-    reviseBtn.hidden = tab !== 'cours' || !rev.decks.length;
-    reviseBtn.replaceChildren('Réviser', ...(n ? [el('span', 'carnet-reviser-n', ` ${plural(n, 'carte')}`)] : []));
-    if (tab !== 'revisions' || !c) return;
-    const items = [el('h2', 'carnet-h', 'Révisions'), el('p', 'carnet-sub', `${c.subject} — ${c.title}`)];
-    if (rev.state === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes cartes…'));
-    else if (rev.state === 'error') items.push(el('p', 'carnet-hint bad system-message', 'Tes cartes n’ont pas pu se charger.'), button('ghost system-message', 'Réessayer', loadRev));
-    else if (!rev.decks.length) items.push(el('p', 'carnet-hint', 'Ce cours n’a pas encore de cartes. Ouvre Flashcards et choisis-le.'));
-    else {
-      const ul = el('ul', 'carnet-decks');
-      for (const d of rev.decks) {
-        const li = el('li', 'carnet-deck'), info = el('div', 'carnet-deckinfo');
-        const from = [d.born ? `${plural(d.born, 'carte')} créée${d.born > 1 ? 's' : ''} depuis ce cours` : '', d.chapters.length ? `associé à ${d.chapters.map(t => `« ${t} »`).join(', ')}` : ''].filter(Boolean).join(' · ');
-        info.append(el('strong', '', d.name), el('span', '', `${plural(d.total, 'carte')} · ${d.due ? `${d.due} à revoir` : 'rien à revoir aujourd’hui'}${d.fresh ? ` · ${plural(d.fresh, 'nouvelle')}` : ''}`), el('small', '', from));
-        const go = button(d.due || d.fresh ? 'primary' : 'ghost', d.due || d.fresh ? 'Réviser' : 'S’entraîner', e => openReview(d.name, !(d.due || d.fresh), e.currentTarget));
-        go.ariaLabel = `${d.due || d.fresh ? 'Réviser' : 'S’entraîner sur'} le paquet ${d.name}`;
-        li.append(info, go);
-        ul.append(li);
-      }
-      items.push(ul);
+      const signets = marks.filter(m => m.kind === 'signet' && here(m));
+      for (const m of signets) { const b = button('page-cite', '', () => goTo(m)); b.disabled = m.lost; b.append(Object.assign(el('span', '', `${m.quote}…`), { translate: false })); liste.append(ligne(b, null, el('span', '', 'Signet'), button('pap-lien', 'Retirer', () => remove(m)))); }
+      if (liste.children.length) items.push(liste);
+      else items.push(el('p', 'page-sous', 'Sélectionne un passage du cours, puis « Note ».'));
+      pied.replaceChildren(button('pap-btn fort page-go', 'Écrire une note', startChapNote));
     }
     pane.replaceChildren(...items);
   }
-  // La révision s'ouvre par-dessus le carnet et se referme sur lui : même cours, même chapitre, même endroit.
-  function openReview(deck, libre, from) {
-    const s = el('section', 'carnet-sheet');
-    s.setAttribute('role', 'dialog');
-    s.setAttribute('aria-modal', 'true');
-    s.ariaLabel = `${libre ? 'S’entraîner' : 'Réviser'} · ${deck}`;
-    for (const n of [top, side, view, pane, margin, foot]) n.inert = true;
-    layer.append(s);
-    sheet = { node: s, from, cleanup: null };
-    try { sheet.cleanup = cartesWidget({ body: s, meta: el('p'), sb, data: { deck, libre }, save() {}, quitter: () => closeSheet() }) ?? null; }
-    catch (e) { console.error(e); s.replaceChildren(el('p', 'msg', 'La révision n’a pas pu s’ouvrir.'), button('pap-btn', 'Retour au cours', () => closeSheet())); }
-    s.tabIndex = -1;
-    s.focus({ preventScroll: true });
-  }
-  function closeSheet(refocus = true) {
-    if (!sheet) return;
-    const s = sheet;
-    sheet = null;
-    try { s.cleanup?.(); } catch (e) { console.error(e); }
-    s.node.remove();
-    for (const n of [top, side, view, pane, margin, foot]) n.inert = false;
-    loadRev();
-    if (refocus) (s.from?.isConnected ? s.from : backBtn).focus();
-  }
-  // « Revoir dans le cours » depuis une carte : la révision se ferme, le Cahier montre le passage.
-  const onRevoir = () => { if (open && sheet) { closeSheet(false); setTab('cours'); } };
-  document.addEventListener('renzvi:revoir', onRevoir);
 
   // --- Synchronisation avec le Cahier --------------------------------------------------------------------------------
   function sync() {
     if (!open) return;
     const c = api.course();
-    if (!c && tab !== 'etagere') { setTab('etagere'); return; }
-    const etagere = tab === 'etagere';
+    if (!c && PAGE.has(tab)) { setTab('etagere'); return; }
+    const etagere = tab === 'etagere', page = PAGE.has(tab);
     box.dataset.vue = tab;
-    name.textContent = etagere ? 'Cours' : tab === 'revisions' ? `Réviser · ${c.title}` : c.title;
+    name.hidden = !etagere;
     backBtn.hidden = etagere;
-    backBtn.ariaLabel = tab === 'revisions' ? 'Retour au texte' : 'Retour à tes cours';
-    onglets.hidden = tab !== 'cours' && tab !== 'notes';
-    ongletCours.setAttribute('aria-pressed', tab === 'cours');
-    ongletNotes.setAttribute('aria-pressed', tab === 'notes');
-    moreBtn.hidden = etagere;
+    backBtn.ariaLabel = page ? 'Retour aux chapitres' : tab === 'ajout' ? 'Retour' : 'Retour à tes cours';
+    pageBtn.hidden = onglets.hidden = moreBtn.hidden = !page;
+    for (const b of onglets.children) b.setAttribute('aria-pressed', b.value === tab);
     rayon.node.hidden = !etagere;
-    foot.hidden = view.hidden = tab !== 'cours';
-    side.hidden = onglets.hidden;
-    pane.hidden = tab !== 'notes' && tab !== 'revisions';
-    layout();
-    if (etagere) { reviseBtn.hidden = true; return; }
-    resume.hidden = !back;
-    if (back) resume.textContent = 'Reprendre où tu en étais';
-    drawChapters();
+    view.hidden = tab !== 'cours';
+    pane.hidden = etagere || tab === 'cours';
+    pied.hidden = etagere || tab === 'matiere';
+    drawMargin();
+    if (!page) return;
+    pageNom.textContent = c.chapters[api.chapter()]?.title ?? c.title;
     if (marksFor !== c.id) charge = loadMarks(c);
-    if (rev?.course !== c.id) loadRev(); else drawRev();
-    if (tab === 'notes') drawNotes();
-  }
-  function drawChapters() {
-    const c = api.course(), notes = marks.filter(m => m.kind === 'passage' && m.note).length + (chapNotesFor === c?.id ? chapNotes.size : 0);
-    ongletNotes.textContent = notes ? `Notes (${notes})` : 'Notes';
-    const had = chapters.contains(document.activeElement) ? document.activeElement.dataset.i : null, haut = chapters.scrollTop;
-    const lignes = (c?.text_chars && c.chapters.length > 1 ? c.chapters : []).map((ch, i) => {
-      const li = el('li'), n = marks.filter(m => m.kind === 'passage' && chapterOf(m) === i).length;
-      const b = button('carnet-chapter', ch.title, () => { if (i === api.chapter() && tab === 'cours') return; back = null; if (i !== api.chapter()) { keepTop = null; api.openChapter(i); } setTab('cours'); });
-      if (n) b.ariaLabel = `${ch.title}, ${plural(n, 'annotation')}`;
-      b.dataset.i = i;
-      if (i === api.chapter()) b.setAttribute('aria-current', 'true');
-      li.append(b);
-      return li;
-    });
-    // Tes cours, comme des intercalaires ; les chapitres du cours ouvert sont juste dessous.
-    chapters.replaceChildren(...api.courses().flatMap(x => {
-      const li = el('li', 'carnet-cours-li'), b = button('carnet-cours', x.title, () => { if (x.id === c?.id) return; back = keepTop = null; api.openCourse(x.id); });
-      if (x.id === c?.id) b.setAttribute('aria-current', 'true');
-      li.append(b);
-      return x.id === c?.id ? [li, ...lignes] : [li];
-    }));
-    chapters.scrollTop = haut;
-    if (had != null) chapters.querySelector(`[data-i="${had}"]`)?.focus({ preventScroll: true });
-    // Le chapitre ouvert reste visible dans la liste, sans faire bouger la page.
-    const li = (chapters.querySelector('.carnet-chapter[aria-current]') ?? chapters.querySelector('[aria-current]'))?.parentElement;
-    if (li?.offsetParent) {
-      const a = li.getBoundingClientRect(), z = chapters.getBoundingClientRect();
-      if (a.top < z.top || a.bottom > z.bottom) chapters.scrollTop += a.top - z.top - 60;
-      if (a.left < z.left || a.right > z.right) chapters.scrollLeft += a.left - z.left - 20;
-    }
   }
 
   const onScroll = () => { if (barCtx) hideBar(); };
@@ -994,12 +757,14 @@ window.cahierCarnet = function cahierCarnet(api) {
       if (!open) return;
       r.addEventListener('scroll', onScroll, { passive: true });
       if (document.activeElement !== find) find.value = '';
-      const c = api.course(), suite = c?.text_chars && c.chapters[api.chapter() + 1];
-      if (suite) r.append(button('pap-btn carnet-suite', `Chapitre suivant : ${suite.title}`, () => { back = null; api.openChapter(api.chapter() + 1); }));
+      const c = api.course(), suite = c?.chapters[api.chapter() + 1];
+      if (suite) r.append(button('pap-btn carnet-suite', `Page suivante : ${suite.title}`, () => allerPage(api.chapter() + 1)));
       paint();
-      drawMargin();
+      if (tab === 'cours') fiche.sousLeCours();
     },
     sync,
+    ajouter,
+    enAjout: () => open && tab === 'ajout',
     open(on, vue = 'cours') {
       const r = reader(), keep = r && carnetTop(r), atTop = r && r.scrollTop < 4;
       open = on;
@@ -1009,12 +774,11 @@ window.cahierCarnet = function cahierCarnet(api) {
       if (on) {
         look = readLook();
         applyLook(false);
-        marksFor = rev = null;
-        tab = vue; marginOn = false;
+        marksFor = null;
+        tab = vue;
       }
-      else { closeSheet(false); setMenu(false); setFind(false); hideBar(); view.hidden = false; back = null; delete box.dataset.vue; }
-      layout();
-      if (on) { sync(); if (tab === 'etagere') rayon.dessiner(); }
+      else { ajout.vider(); cartes.arreter(); setMenu(false); setPages(false); setFind(false); hideBar(); draft = null; margin.hidden = true; view.hidden = false; delete box.dataset.vue; }
+      if (on) { keepTop = null; sync(); dessinerOnglet(); }
       paint();
       // La mise en page a changé : on retrouve le même endroit du texte, pas le même nombre de pixels.
       const r2 = reader();
@@ -1025,12 +789,11 @@ window.cahierCarnet = function cahierCarnet(api) {
     // Échap : ferme d'abord ce qui est ouvert par-dessus (menu, barre, révision, panneaux flottants).
     escape() {
       if (!menu.hidden) { setMenu(false); moreBtn.focus(); return true; }
-      if (sheet) { closeSheet(); return true; }
-      if (footerSelection) { getSelection()?.removeAllRanges(); hideBar(); return true; }
-      if (!bar.hidden) { hideBar(); return true; }
-      if (marginOn) { marginOn = false; layout(); ongletNotes.focus(); return true; }
+      if (!pages.hidden) { setPages(false); pageBtn.focus(); return true; }
+      if (!bar.hidden) { getSelection()?.removeAllRanges(); hideBar(); return true; }
+      if (draft) { if (draft.text.trim() === (draft.mark?.note ?? '')) { draft = null; drawMargin(); } else tell('Enregistre ou annule d’abord la note en cours.', true); return true; }
       if (findOn) { setFind(false); moreBtn.focus(); return true; }
-      if (tab !== 'etagere') { setTab(tab === 'cours' ? 'etagere' : 'cours'); return true; }
+      if (tab !== 'etagere') { retour(); return true; }
       return false;
     },
     destroy() {
@@ -1040,9 +803,7 @@ window.cahierCarnet = function cahierCarnet(api) {
       if (window.CSS?.highlights) for (const n of HL) CSS.highlights.delete(n);
       document.removeEventListener('selectionchange', onSelection);
       document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('renzvi:revoir', onRevoir);
       removeEventListener('resize', onResize);
-      document.removeEventListener('pointerup', onUp);
       view.removeEventListener('click', onClick);
     },
   };

@@ -15,11 +15,16 @@ const IA_MESSAGES = {
   ia_desactivee: "L'IA est en pause pour le moment. Tes cours et tes cartes restent disponibles.",
   fournisseur: "La génération n'a pas abouti. Tes crédits t'ont été rendus.",
   deja_en_cours: 'Cette génération est déjà en cours.',
-  reseau: "La demande n'est pas partie. Vérifie ta connexion : rien n'a été débité.",
+  aucune_carte: "L’IA n’a rien trouvé à demander dans ce passage. Rien n’a été débité : essaie un autre chapitre.",
+  fiche_vide: 'L’IA n’a rien trouvé d’assez sûr pour une fiche. Rien n’a été débité : essaie avec une page plus longue.',
+  photo_illisible: 'L’IA n’a pas réussi à lire cette photo. Rien n’a été débité : reprends-la bien à plat, avec de la lumière.',
+  reseau: "La connexion a coupé. Vérifie-la, puis réessaie.",
 };
 function iaMessage(r) {
+  // Sans date de recharge, c'est un Gratuit dont l'essai n'a pas pu être donné : le nombre d'essais par jour est limité.
+  if (r.raison === 'solde_insuffisant' && r.recharge_le === null && !r.solde) return 'Les essais gratuits de l’IA sont tous pris pour aujourd’hui. Reviens demain, ou passe à Pro.';
   if (r.raison === 'solde_insuffisant') return `Il te faut ${plural(r.credits, 'crédit')}, tu en as ${r.solde}.${r.recharge_le ? ` Tes crédits reviennent le ${new Date(r.recharge_le).toLocaleDateString(folvaLocale, { day: 'numeric', month: 'long' })}.` : ''}`;
-  if (r.raison === 'texte_trop_long') return `Ce passage est trop long pour l'IA (${r.max} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
+  if (r.raison === 'texte_trop_long') return `Ce passage est trop long pour l'IA (${r.max} caractères au plus). Coupe-le avec « Modifier les pages ».`;
   return IA_MESSAGES[r.raison] ?? "La demande n'a pas abouti.";
 }
 
@@ -47,11 +52,20 @@ async function iaDemander(sb, corps, signal, utilisateurAttendu) {
   const { data } = await sb.auth.getSession();
   const jeton = data?.session?.access_token;
   if (!jeton || (utilisateurAttendu && data.session.user.id !== utilisateurAttendu)) return { ok: false, raison: 'session', message: IA_MESSAGES.session };
-  try {
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/ia`, { method: 'POST', signal, headers: { authorization: `Bearer ${jeton}`, apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
-    const j = await r.json().catch(() => ({ ok: false, raison: r.status === 401 ? 'session' : 'fournisseur' }));
-    return j.ok ? j : { ...j, message: iaMessage(j) };
-  } catch { return { ok: false, raison: 'reseau', message: IA_MESSAGES.reseau }; }
+  // Une coupure peut arriver après le débit. On redemande alors le même travail : le serveur rend le résultat gardé sans
+  // débiter deux fois, ou dit qu'il est encore en cours. Il s'arrête à 30 secondes par essai.
+  let coupe = false;
+  for (let essai = 0; essai < 12; essai++) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/ia`, { method: 'POST', signal, headers: { authorization: `Bearer ${jeton}`, apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      const j = await r.json().catch(() => ({ ok: false, raison: r.status === 401 ? 'session' : 'fournisseur' }));
+      if (j.ok) return j;
+      if (!coupe || j.raison !== 'deja_en_cours') return { ...j, message: iaMessage(j) };
+    } catch { if (signal?.aborted || (coupe && essai > 2)) break; coupe = true; }
+    await new Promise(ok => setTimeout(ok, 3000));
+    if (signal?.aborted) break;
+  }
+  return { ok: false, raison: 'reseau', message: IA_MESSAGES.reseau };
 }
 
 // Le texte d'un chapitre envoyé à l'IA, et de quoi retrouver la page et la position d'une citation.
@@ -101,7 +115,7 @@ function iaPanneau(ctx) {
       const b = button(deja ? 'link' : 'primary', `${deja ? 'Régénérer' : nom} · ${plural(cout.credits, 'crédit')}`, () => lancer(type, cout));
       b.disabled = cout.trop;
       actions.append(b);
-      if (cout.trop) status.textContent = `Ce chapitre est trop long pour l'IA (${cout.max.toLocaleString(folvaLocale)} caractères au plus). Coupe-le avec « Modifier les chapitres ».`;
+      if (cout.trop) status.textContent = `Ce chapitre est trop long pour l'IA (${cout.max.toLocaleString(folvaLocale)} caractères au plus). Coupe-le avec « Modifier les pages ».`;
     }
   }
 

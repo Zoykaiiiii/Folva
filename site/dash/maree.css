@@ -1,0 +1,52 @@
+/* La Marée de focus (dash/maree.js) : l'écran de session et sa carte. L'écran garde ses couleurs quel que soit le thème. */
+body:has(#flight:not([hidden])) #dashboard-entrance{display:none}
+#flight{--accent:#fff;font-family:var(--sans)}
+#flight:focus-within :focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0a0a0b}
+
+.flight-view{position:absolute;inset:0;overflow:hidden;background:#fff}
+.flight-view canvas{position:absolute;left:0;top:0;max-width:none;image-rendering:pixelated}
+
+/* L'heure est dessinée dans la mer ; celle-ci reste pour les lecteurs d'écran, et se montre si le dessin est impossible. */
+.flight-run{position:absolute;inset:0}
+#flight-clock{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(72px,18vw,200px);font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#071a3a}
+.flight-view:has(canvas)~.flight-run #flight-clock{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.flight-boutons{position:absolute;z-index:1;left:0;right:0;bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px));display:flex;justify-content:center;gap:10px}
+.flight-boutons button{height:44px;padding:0 22px;border:0;border-radius:22px;background:#0a0a0b;box-shadow:0 0 0 1px rgba(255,255,255,.22);color:#fff;font:500 15px var(--sans);white-space:nowrap;cursor:pointer;transition:background-color .18s,scale .14s}
+.flight-boutons button:hover:not(:disabled){background:#26262a}
+.flight-boutons button:active:not(:disabled){scale:.97}
+/* Pendant le trajet entre la carte et l'écran, le tableau se voit autour de la mer. */
+#flight[data-trajet],#flight[data-trajet]::backdrop{background:none}
+#flight[data-trajet] .flight-boutons{visibility:hidden}
+
+/* Marée haute : le message au milieu de l'eau. */
+#flight .flight-end{position:relative;z-index:1;place-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(520px,100%);text-align:center}
+#flight .flight-end h2{font-size:clamp(40px,7vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.035em}
+#flight .flight-end p{color:#dcecfa;font-size:17px}
+#flight .flight-end .primary{margin-top:22px;padding:0 24px;border-radius:22px}
+
+/* La carte du widget */
+.maree-boite{position:relative;height:var(--maree-h,150px);overflow:hidden;border-radius:16px;background:#fff;color:#071a3a;box-shadow:inset 0 0 0 1px rgba(7,26,58,.1)}
+.maree-boite strong{position:absolute;left:18px;top:14px;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.maree-carte{position:absolute;left:0;right:0;bottom:0;width:100%;height:52%;image-rendering:pixelated;pointer-events:none}
+
+/* La session en petit : la mer dans la carte, à la place de son contenu. En personnalisant le tableau, la carte se déplace comme les autres. */
+.widget:not(.zoomed):has(>.maree-vive)>:is(.head,.body,.t-face){visibility:hidden}
+.maree-vive{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:0;border:0;border-radius:inherit;overflow:hidden;background:none;color:#fff;font:700 15px var(--sans);cursor:pointer}
+.maree-vive:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 6px #0a0a0b}
+.maree-vive canvas{position:absolute;left:0;top:0;max-width:none;image-rendering:pixelated}
+.maree-vive strong{font-size:40px;color:var(--ink);font-variant-numeric:tabular-nums}
+.maree-vive canvas~strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.maree-fin{position:relative;z-index:1;display:grid;gap:4px;padding:0 14px;text-align:center;font-size:14px;font-weight:500}
+.maree-fin b{font-size:26px;line-height:1.1;letter-spacing:-.03em}
+.zoomed>.maree-vive{display:none}
+.customizing .maree-vive{pointer-events:none}
+
+/* Chaque style a ses couleurs (palettes dans maree.js). Pixel : un filet entre les cases, comme ses autres dessins. */
+:root[data-modele=minimal] :is(#flight,.flight-view){background-color:#0d0d0f}
+:root[data-modele=glow] :is(#flight,.flight-view){background-color:#081238}
+:root[data-modele=pixel] :is(#flight,.flight-view){background-color:#e8e8e5}
+:root[data-modele] #flight[data-trajet]{background:none}
+:root:is([data-modele=minimal],[data-modele=glow]) #flight-clock{color:#fff}
+:root[data-modele=pixel] :is(.maree-fin,.maree-vive strong,#flight .flight-end,#flight .flight-end p){color:#1a1a1a}
+:root[data-modele=pixel] :is(.flight-view,.maree-vive):has(canvas)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#e8e8e5 1px,transparent 1px),linear-gradient(#e8e8e5 1px,transparent 1px);background-size:var(--case) var(--case);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.flight-boutons button{transition:none}}

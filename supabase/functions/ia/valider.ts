@@ -8,8 +8,8 @@ const replier = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLower
 const court = (v: unknown, max: number) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
 // La position de la citation dans le texte (pour « revoir dans le cours »), ou null si elle n'y est pas.
-export function retrouver(texte: string, citation: unknown): { debut: number; longueur: number } | null {
-  if (typeof citation !== 'string' || citation.trim().length < 8) return null;
+export function retrouver(texte: string, citation: unknown, min = 8): { debut: number; longueur: number } | null {
+  if (typeof citation !== 'string' || citation.trim().length < min) return null;
   const c = replier(citation);
   // Le texte replié n'a plus la même longueur : on cherche sur une copie où chaque caractère garde sa position.
   const carte: number[] = [];
@@ -75,6 +75,35 @@ export function valider(type: string, brute: unknown, texte: string, avecImage =
     if (!Array.isArray(s.cartes)) throw new SortieInvalide('cartes absentes');
     const cartes = s.cartes.slice(0, 10).map((c: Record<string, unknown>) => ({ question: court(c?.question, 300), reponse: court(c?.reponse, 600), source: source(c?.citation) })).filter(c => c.question && c.reponse);
     return { cartes };
+  }
+  if (type === 'fiche') {
+    // Une ligne sans sa source dans le cours n'entre pas dans la fiche : elle s'apprend par cœur.
+    const mots = (v: unknown, dans: string) => Array.isArray(v) ? v.map(m => court(m, 80)).filter(m => m.length > 1 && dans.includes(m)).slice(0, 2) : [];
+    const phrase = (v: unknown, max: number) => {
+      const o = (v ?? {}) as Record<string, unknown>, t = court(o.texte, max), src = source(o.citation);
+      return t && src ? { texte: t, mots: mots(o.mots, t), source: src } : null;
+    };
+    const liste = (v: unknown) => Array.isArray(v) ? v as Record<string, unknown>[] : [];
+    const definitions = liste(s.definitions).map(d => ({ mot: court(d?.mot, 60), sens: court(d?.sens, 200), source: source(d?.citation) })).filter(d => d.mot && d.sens && d.source).slice(0, 6);
+    const c = (s.chiffre ?? {}) as Record<string, unknown>, valeur = court(c.valeur, 16), src = source(c.citation);
+    const chiffre = valeur && src && replier(src.citation).includes(replier(valeur)) ? { valeur, texte: court(c.texte, 120), source: src } : null;
+    const couleurs: Record<string, string> = { definition: 'jaune', chiffre: 'rose', idee: 'vert', piege: 'bleu' };
+    const passages: { debut: number; longueur: number; couleur: string }[] = [];
+    for (const p of liste(s.passages)) {
+      const r = retrouver(texte, p?.citation, 3), couleur = couleurs[String(p?.genre)];
+      if (!r || !couleur || r.longueur > 160 || passages.some(x => x.debut < r.debut + r.longueur && r.debut < x.debut + x.longueur)) continue;
+      passages.push({ ...r, couleur });
+    }
+    return { idee: phrase(s.idee, 220), definitions, chiffre, piege: phrase(s.piege, 260), passages: passages.slice(0, 12).sort((a, b) => a.debut - b.debut) };
+  }
+  if (type === 'photo') {
+    const lu = typeof s.texte === 'string' ? s.texte.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12_000) : '';
+    const doutes = (Array.isArray(s.doutes) ? s.doutes : []).map(d => ({ lu: typeof d?.lu === 'string' ? d.lu.trim().slice(0, 60) : '',
+      propositions: [...new Set((Array.isArray(d?.propositions) ? d.propositions : []).map((x: unknown) => court(x, 60)).filter(Boolean))].slice(0, 3) as string[] }))
+      .filter((d, i, tous) => d.lu && lu.includes(d.lu) && d.propositions.some(x => x !== d.lu) && tous.findIndex(x => x.lu === d.lu) === i).slice(0, 8);
+    const schemas = (Array.isArray(s.schemas) ? s.schemas : []).map(x => x?.cadre)
+      .filter(c => Array.isArray(c) && c.length === 4 && c.every(n => Number.isFinite(n) && n >= 0 && n <= 1000) && c[2] - c[0] >= 60 && c[3] - c[1] >= 60).slice(0, 3);
+    return { titre: court(s.titre, 80), texte: lu, doutes, schemas: schemas.map(cadre => ({ cadre })) };
   }
   if (type === 'resume') {
     if (!Array.isArray(s.points)) throw new SortieInvalide('points absents');

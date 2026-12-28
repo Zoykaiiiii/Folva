@@ -501,7 +501,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
   const pathOf = (course, name) => `${user.id}/${course.id}/${name}`;
   const originalName = course => course.kind === 'pdf' ? 'original.pdf' : 'original.txt';
   let courses = [], state = 'loading', mode = 'read', chapterIndex = 0, query = '';
-  let gone = false, job = null, importDialog = null, saveTimer, searchTimer, lastPick = null, armed = null, lastSel = null, explainSel = null;
+  let gone = false, saveTimer, searchTimer, lastPick = null, armed = null, lastSel = null, explainSel = null;
   const texts = new Map();
   const readerPages = new WeakMap();
   let pdfOriginal, watchFigures;
@@ -634,10 +634,10 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
   note.setAttribute('role', 'status');
   const tools = el('div', 'cahier-tools');
   const subjectBtn = button('link', renzviT('editCourseSubject'), () => { mode = 'subject'; draw(); });
-  const editBtn = button('link', 'Modifier les chapitres', () => { mode = mode === 'edit' ? 'read' : 'edit'; draw(); });
+  const editBtn = button('link', 'Modifier les pages', () => { mode = mode === 'edit' ? 'read' : 'edit'; draw(); });
   const originalBtn = button('link', "Télécharger l'original", downloadOriginal);
-  const removeBtn = button('link cahier-danger', 'Supprimer ce cours', removeCourse);
-  const iaBtn = button('link', 'IA : cartes et résumé du chapitre', () => { if (mode !== 'ia' && window.renzviVerrou?.('L’IA')) return; mode = mode === 'ia' ? 'read' : 'ia'; say(''); draw(); });
+  const removeBtn = button('link cahier-danger', 'Supprimer ce chapitre', removeCourse);
+  const iaBtn = button('link', 'IA : cartes et résumé', () => { if (mode !== 'ia' && window.renzviVerrou?.('L’IA')) return; mode = mode === 'ia' ? 'read' : 'ia'; say(''); draw(); });
   // Une page d'un PDF devient un schéma à légendes cachées (widget Schémas, en préparation).
   const schemaBtn = button('link', 'Faire un schéma de cette page', () => {
     const c = course(), reader = view.querySelector('.cahier-text');
@@ -673,8 +673,9 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     reveal: r => reveal(r, true),
     search: text => { search.value = text; search.oninput(); },
     tools: () => [iaBtn, schemaBtn, editBtn, subjectBtn, originalBtn, removeBtn],
-    lecture: c => at[c.id] ?? null, marques: livreMarks,
-    importer: choix => openImport({ choix }),
+    lecture: c => at[c.id] ?? null, marques: c => { livreData.delete(c.id); return livreMarks(c); },
+    modifier: () => { mode = 'subject'; draw(); },
+    lire, place, ajouterPages, creerChapitre, figure,
     explain: () => { if (!lastSel || window.renzviVerrou?.('L’IA')) return; explainSel = lastSel; mode = 'explain'; draw(); },
     close: closeReader,
   }) ?? null;
@@ -730,7 +731,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     focusOpen();
   }
   const onKey = e => {
-    if (e.key !== 'Escape' || importDialog?.open || !box.classList.contains('cahier-open')) return;
+    if (e.key !== 'Escape' || !box.classList.contains('cahier-open')) return;
     if (e.target.closest?.('dialog[open], #renzvi-chat')) return;
     e.stopPropagation();
     if (!carnet?.escape()) closeReader();
@@ -780,17 +781,25 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     openCourse(current, false);
   }
 
+  // Le texte change quand on ajoute une page : le repère évite de relire l'ancien, gardé par le navigateur.
+  async function fichierTexte(c) {
+    const { data: blob, error } = await store.download(pathOf(c, 'texte.json'), { cacheNonce: `${c.page_count}-${c.text_chars}` });
+    if (error || !blob) throw new Error('texte absent');
+    return blob;
+  }
+  function texteDe(data) {
+    const pages = listOf(data?.pages).filter(p => typeof p === 'string');
+    if (!pages.length) throw new Error('texte vide');
+    const images = listOf(data?.images).filter(i => /^data:image\/(?:webp|png|jpeg);base64,/.test(i?.src) && Number.isInteger(i.offset));
+    // pdf : le nombre de pages de l'original. Les pages ajoutées ensuite n'y sont pas.
+    return { pages, folded: null, drive: data?.drive, images, pdf: Number.isInteger(data?.pdf) ? data.pdf : pages.length };
+  }
   function loadText(c) {
     if (texts.has(c.id)) return texts.get(c.id);
     const promise = (async () => {
-      const { data: blob, error } = await store.download(pathOf(c, 'texte.json'));
-      if (error || !blob) throw new Error('texte absent');
-      const data = JSON.parse(await blob.text());
-      const pages = listOf(data?.pages).filter(p => typeof p === 'string');
-      if (!pages.length) throw new Error('texte vide');
-      c.chapters = cahierTidy(c.chapters, pages);
-      const images = listOf(data?.images).filter(i => /^data:image\/(?:webp|png|jpeg);base64,/.test(i?.src) && Number.isInteger(i.offset));
-      return { pages, folded: null, drive: data?.drive, images };
+      const texte = texteDe(JSON.parse(await (await fichierTexte(c)).text()));
+      c.chapters = cahierTidy(c.chapters, texte.pages);
+      return texte;
     })();
     texts.set(c.id, promise);
     promise.catch(() => texts.delete(c.id));
@@ -887,6 +896,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
   function draw() {
     const c = course();
     const ready = state === 'ready';
+    box.dataset.mode = mode;
     if (pdfOriginal && pdfOriginal.course !== c?.id) fermerPdf();
     watchFigures?.disconnect();
     watchFigures = null;
@@ -918,8 +928,10 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     chapterPick.replaceChildren(...c.chapters.map((ch, i) => Object.assign(el('option', '', ch.title), { value: i, selected: i === chapterIndex })));
     prev.disabled = chapterIndex === 0;
     next.disabled = chapterIndex === c.chapters.length - 1;
-    editBtn.textContent = mode === 'edit' ? 'Terminer les chapitres' : 'Modifier les chapitres';
-    editBtn.hidden = iaBtn.hidden = nav.hidden = !c.text_chars;
+    editBtn.textContent = mode === 'edit' ? 'Terminer les pages' : 'Modifier les pages';
+    editBtn.hidden = nav.hidden = !c.text_chars;
+    // « Faire ma fiche » et « Faire mes cartes » l'ont remplacé ; il reste pour qui a le widget Quiz.
+    iaBtn.hidden = !c.text_chars || !WIDGETS.some(w => w.id === 'quiz');
     schemaBtn.hidden = c.kind !== 'pdf' || !c.text_chars || !WIDGETS.some(w => w.id === 'schemas');
     prev.hidden = next.hidden = !c.text_chars || c.chapters.length < 2;
     meta.textContent = c.text_chars ? `Chapitre ${chapterIndex + 1} / ${c.chapters.length}` : '';
@@ -930,18 +942,9 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       setLivre(true);
       meta.textContent = count;
     };
-    if (!c.text_chars) {
-      showPreview();
-      return drawReader(c, { pages: Array.from({ length: c.page_count }, () => '') }).then(reader => {
-        if (!reader?.isConnected) return;
-        loadText(c).then(text => {
-          const source = cahierDriveSource(text.drive);
-          if (source && reader.isConnected) reader.prepend(source);
-        }, () => {});
-      });
-    }
     view.replaceChildren(el('p', 'empty system-message', 'Ouverture du cours…'));
-    loadText(c).then(text => {
+    // Un scan reste lisible même si son texte, vide, ne se charge pas : ses pages sont dans l'original.
+    loadText(c).catch(e => { if (c.text_chars || c.kind !== 'pdf') throw e; return { pages: Array.from({ length: c.page_count }, () => ''), images: [], pdf: c.page_count }; }).then(text => {
       if (gone || course() !== c || mode === 'subject') return;
       if (query) drawResults(c, text); else drawReader(c, text);
       showPreview(text);
@@ -959,8 +962,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     readerPages.set(reader, text.pages);
     reader.tabIndex = 0;
     reader.ariaLabel = `Texte du chapitre ${ch.title}`;
-    if (c.text_chars) reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
-    else reader.append(el('p', 'cahier-alert', "Ce cours est une image : ses pages s’affichent ci-dessous, sans texte à surligner ni cartes."));
+    reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
     const source = cahierDriveSource(text.drive);
     if (source) reader.append(source);
     const parts = cahierSlices(text.pages, ch, c.chapters[chapterIndex + 1]);
@@ -969,19 +971,22 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     // « Chapitre 1 La cellule » répète aussi le titre « La cellule » : la ligne est retirée de la même façon.
     const ligne = line && cahierFold(line[1].replace(/^#+\s*/, '').replace(/\s+/g, ' ').trim()), titre = cahierFold(ch.title);
     if (ligne && (ligne === titre || (ligne.endsWith(titre) && /^(chapitre|partie|chap\.?)?\s*[\divxlc]+[\s.):—–-]*$/.test(ligne.slice(0, -titre.length).trim())))) first.start += line[0].length;
-    const readerParts = [...parts];
-    if (c.kind === 'pdf') {
+    const readerParts = [...parts], nbPdf = c.kind === 'pdf' ? text.pdf : 0;
+    {
+      // Les pages sans texte : un scan (dans l'original), ou une photo gardée telle quelle.
       const next = c.chapters[chapterIndex + 1];
       const last = next ? next.page - (next.offset === 0 ? 1 : 0) : text.pages.length - 1;
       for (let p = ch.page; p <= last; p++) {
-        if (!text.pages[p].trim() && !parts.some(s => s.page === p)) readerParts.push({ page: p, start: 0, end: 0 });
+        if (!text.pages[p].trim() && !parts.some(s => s.page === p) && (p < nbPdf || text.images?.some(i => i.page === p))) readerParts.push({ page: p, start: 0, end: 0 });
       }
       readerParts.sort((a, b) => a.page - b.page);
     }
+    const lisible = parts.some(s => text.pages[s.page].slice(s.start, s.end).trim());
+    if (!lisible && readerParts.length) reader.append(el('p', 'cahier-alert', 'Cette page est une image, sans texte à surligner ni cartes.'));
     watchFigures?.disconnect();
     const pending = new Set();
     let rendering = false;
-    const observer = watchFigures = c.kind === 'pdf' ? new IntersectionObserver(entries => {
+    const observer = watchFigures = readerParts.some(s => s.page < nbPdf) ? new IntersectionObserver(entries => {
       for (const entry of entries) {
         if (entry.isIntersecting) pending.add(entry.target);
         else pending.delete(entry.target);
@@ -1026,20 +1031,31 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         deadline = performance.now() + 12;
       }
       const pageText = text.pages[s.page];
-      const region = el('section', 'cahier-portion');
-      const loadingPage = observer && !pageText.trim() ? el('p', 'zone', 'Chargement de la page…') : null;
+      const region = el('section', 'cahier-portion'), dansPdf = observer && s.page < nbPdf;
+      const loadingPage = dansPdf && !pageText.trim() ? el('p', 'zone', 'Chargement de la page…') : null;
       let planches;
-      if (observer) {
+      if (dansPdf) {
         const heading = el('div', 'cahier-page-row');
         heading.append(el('span', 'cahier-page', `Page ${s.page + 1}`), lienPage(c, s.page, pageText, reader));
         region.append(heading);
         if (loadingPage) region.append(loadingPage);
       }
-      const blocks = [];
+      const blocks = [], groupes = new Map();
+      // Un schéma se pose à côté du paragraphe dont il parle.
+      const illustrer = (block, figure) => {
+        if (!groupes.has(block)) {
+          const row = el('div', 'cahier-illustre');
+          const rail = el('div', 'cahier-figures');
+          block.before(row);
+          row.append(rail, block);
+          groupes.set(block, rail);
+        }
+        groupes.get(block).append(figure);
+      };
       for (const b of cahierSousTitres(pageText, s.start, s.end)) {
         const contents = pageText.slice(b.start, b.end);
         // Un paragraphe par bloc quand une figure ou une formule doit se poser au bon endroit.
-        const parBloc = !b.titre && (observer || text.images?.length);
+        const parBloc = !b.titre && (dansPdf || text.images?.length);
         for (const m of b.titre ? [{ start: 0, end: contents.length }] : tableauxDans(contents)) {
           if (m.table) { region.append(tableauVue(contents.slice(m.start, m.end), s.page, b.start + m.start)); continue; }
           const morceau = contents.slice(m.start, m.end);
@@ -1047,7 +1063,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
           let begin = 0;
           for (const end of [...cuts, morceau.length]) {
             if (end <= begin) continue;
-            const block = el('div', b.titre ? 'cahier-block cahier-sous-titre' : 'cahier-block', morceau.slice(begin, end));
+            const block = el('div', b.titre ? 'cahier-block cahier-sous-titre' : 'cahier-block', cuts.length ? morceau.slice(begin, end).trimEnd() : morceau.slice(begin, end));
             block.translate = false;
             Object.assign(block.dataset, { page: s.page, start: b.start + m.start + begin });
             begin = end;
@@ -1058,17 +1074,20 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
         }
       }
       for (const i of text.images ?? []) {
-        if (i.page !== s.page || i.offset < s.start || i.offset >= s.end) continue;
+        if (i.page !== s.page || (s.end > s.start && (i.offset < s.start || i.offset >= s.end))) continue;
         const thumb = button('cahier-figure-thumb', '', () => cahierVisionneuse({ image: i.src, label: 'Illustration du cours', reader, origine: thumb, panneau: box, source: c.title }));
         thumb.ariaLabel = 'Agrandir : illustration du cours';
         thumb.append(Object.assign(el('img'), { src: i.src, alt: '', decoding: 'async', width: i.width, height: i.height }));
         const figure = el('figure', 'cahier-figure');
         figure.append(thumb);
         const pres = [...region.querySelectorAll('.cahier-block')].findLast(a => +a.dataset.start <= i.offset);
-        if (pres) (pres.closest('.cahier-tableau') ?? pres).after(figure); else region.prepend(figure);
+        if (i.pleinePage) region.prepend(figure);
+        else if (pres?.closest('.cahier-tableau')) pres.closest('.cahier-tableau').after(figure);
+        else if (pres || blocks[0]) illustrer(pres && !pres.classList.contains('cahier-sous-titre') ? pres : blocks.find(b => !pres || +b.dataset.start > +pres.dataset.start) ?? pres, figure);
+        else region.prepend(figure);
       }
       batch.append(region);
-      if (!observer) continue;
+      if (!dansPdf) continue;
       region.afficherFigures = async () => {
         try {
           const { figures, page } = await pagePdf(c, s.page, pageText, attendreLectureCalme);
@@ -1077,7 +1096,6 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
           const lienOriginal = await lienPdfOriginal(c, s.page);
           if (!reader.isConnected || observer !== watchFigures) return;
           loadingPage?.remove();
-          const groupes = new Map();
           for (const f of figures) {
             if (cahierChapterAt(c.chapters, s.page, f.offset) !== chapterIndex) continue;
             const block = blocks.find(a => +a.dataset.start <= f.offset && f.offset < +a.dataset.start + a.textContent.length) ?? blocks.findLast(a => +a.dataset.start <= f.offset) ?? blocks[0];
@@ -1120,14 +1138,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
               continue;
             }
             if (!block) { region.append(figure); continue; }
-            if (!groupes.has(block)) {
-              const row = el('div', 'cahier-illustre');
-              const rail = el('div', 'cahier-figures');
-              block.before(row);
-              row.append(block, rail);
-              groupes.set(block, rail);
-            }
-            groupes.get(block).append(figure);
+            illustrer(block, figure);
           }
         } catch {
           if (loadingPage) loadingPage.textContent = 'Aperçu indisponible. Tu peux ouvrir la page originale.';
@@ -1136,7 +1147,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
       observer.observe(region);
     }
     reader.append(batch);
-    if (c.text_chars && !parts.some(s => text.pages[s.page].slice(s.start, s.end).trim())) reader.append(el('p', 'empty', 'Ce chapitre est vide.'));
+    if (!lisible && !readerParts.length) reader.append(el('p', 'empty', 'Cette page est vide.'));
     const items = [reader];
     if (mode === 'edit') items.unshift(chapterEditor(c, text));
     const back = () => { mode = 'read'; explainSel = null; draw(); };
@@ -1247,30 +1258,30 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
 
   function chapterEditor(c, text) {
     const panel = el('div', 'cahier-edit');
-    const cut = button('ghost', 'Nouveau chapitre ici', async () => {
+    const cut = button('ghost', 'Nouvelle page ici', async () => {
       const pos = selectionPos() ?? lastPick;
-      if (!pos) { say('Touche ou sélectionne dans le texte l’endroit où le chapitre commence, puis réessaie.', true); return; }
+      if (!pos) { say('Touche ou sélectionne dans le texte l’endroit où la page commence, puis réessaie.', true); return; }
       const line = text.pages[pos.page].slice(pos.offset).split('\n')[0].trim();
       const id = crypto.randomUUID();
-      const chapters = cahierTidy([...c.chapters, { id, title: line || 'Nouveau chapitre', ...pos }], text.pages);
-      if (chapters.length === c.chapters.length) { say('Un chapitre commence déjà à cet endroit.', true); return; }
+      const chapters = cahierTidy([...c.chapters, { id, title: line || 'Nouvelle page', ...pos }], text.pages);
+      if (chapters.length === c.chapters.length) { say('Une page commence déjà à cet endroit.', true); return; }
       if (await saveChapters(c, chapters)) { lastPick = null; chapterIndex = Math.max(0, chapters.findIndex(ch => ch.id === id)); draw(); }
     });
     cut.disabled = c.chapters.length >= CAHIER.chapters;
     const list = el('ul', 'rows cahier-chapters');
-    list.ariaLabel = 'Chapitres';
+    list.ariaLabel = 'Pages';
     c.chapters.forEach((ch, i) => {
       const li = el('li', 'row');
-      const title = Object.assign(el('input', 'cahier-rename'), { type: 'text', value: ch.title, maxLength: CAHIER.chapterTitle, ariaLabel: `Titre du chapitre ${i + 1}`, autocomplete: 'off' });
+      const title = Object.assign(el('input', 'cahier-rename'), { type: 'text', value: ch.title, maxLength: CAHIER.chapterTitle, ariaLabel: `Titre de la page ${i + 1}`, autocomplete: 'off' });
       title.onchange = async () => {
         const chapters = c.chapters.map(x => x.id === ch.id ? { ...x, title: title.value } : x);
         if (await saveChapters(c, cahierTidy(chapters, text.pages))) chapterPick.options[i].textContent = c.chapters[i].title;
       };
-      // Retirer un chapitre ne retire aucun texte : il rejoint le chapitre d'avant.
+      // Retirer une page ne retire aucun texte : il rejoint la page d'avant.
       const remove = button('x', '×', async () => {
         if (await saveChapters(c, cahierTidy(c.chapters.filter(x => x.id !== ch.id), text.pages))) { chapterIndex = Math.min(chapterIndex, c.chapters.length - 1); draw(); }
       });
-      remove.ariaLabel = `Retirer le chapitre ${ch.title}, son texte rejoint le précédent`;
+      remove.ariaLabel = `Retirer la page ${ch.title}, son texte rejoint la précédente`;
       remove.hidden = c.chapters.length < 2;
       li.append(title, remove);
       list.append(li);
@@ -1281,30 +1292,34 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
 
   function subjectEditor(c) {
     const form = el('form', 'cahier-edit cahier-subject-editor');
-    const label = el('label', 'cahier-field', renzviT('courseSubject'));
-    const input = Object.assign(el('input'), { type: 'text', maxLength: CAHIER.subject, autocomplete: 'off',
-      value: c.subject === CAHIER_UNCLASSIFIED ? '' : c.subject, placeholder: renzviT('unclassified') });
-    label.append(input);
+    const champ = (nom, max, value, placeholder) => {
+      const label = el('label', 'cahier-field', nom), input = Object.assign(el('input'), { type: 'text', maxLength: max, autocomplete: 'off', value, placeholder });
+      label.append(input);
+      form.append(label);
+      return input;
+    };
+    const nom = champ('Nom du chapitre', CAHIER.title, c.title, '');
+    const matiere = champ(renzviT('courseSubject'), CAHIER.subject, c.subject === CAHIER_UNCLASSIFIED ? '' : c.subject, renzviT('unclassified'));
     const actions = el('div', 'cahier-actions');
     const submit = Object.assign(el('button', 'primary', renzviT('save')), { type: 'submit' });
     const done = () => { mode = 'read'; say(''); draw(); };
     actions.append(submit, button('ghost', renzviT('cancel'), done));
-    form.append(label, actions);
+    form.append(actions);
     form.onsubmit = async e => {
       e.preventDefault();
       if (submit.disabled) return;
-      const subject = input.value.trim() || CAHIER_UNCLASSIFIED;
-      if (subject === c.subject) return done();
+      const subject = matiere.value.trim() || CAHIER_UNCLASSIFIED, title = nom.value.trim() || c.title;
+      if (subject === c.subject && title === c.title) return done();
       submit.disabled = true;
-      const { error } = await sb.from('study_courses').update({ subject, updated_at: new Date().toISOString() }).eq('id', c.id);
+      const { error } = await sb.from('study_courses').update({ subject, title, updated_at: new Date().toISOString() }).eq('id', c.id);
       if (gone) return;
       submit.disabled = false;
       if (error) return say(renzviT('importSaveError'), true);
-      c.subject = subject;
+      Object.assign(c, { subject, title });
       if (course() === c) done();
       document.dispatchEvent(new CustomEvent('renzvi:cours', { detail: { classified: c } }));
     };
-    queueMicrotask(() => input.focus({ preventScroll: true }));
+    queueMicrotask(() => (c.subject === CAHIER_UNCLASSIFIED ? matiere : nom).focus({ preventScroll: true }));
     return form;
   }
 
@@ -1319,308 +1334,158 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     const changed = e.detail?.classified;
     const c = changed && courses.find(x => x.id === changed.id);
     if (!c || c === changed) return;
-    c.subject = changed.subject;
+    Object.assign(c, { subject: changed.subject, title: changed.title });
     draw();
   };
   document.addEventListener('renzvi:cours', onClassified);
 
-  function closeImport() {
-    if (!importDialog) return;
-    importDialog.close();
-    importDialog.remove();
-    importDialog = null;
-  }
-
+  // --- Ajouter des pages (écrans : ajout.js) ---------------------------------------------------------------------------
   function openImport(preset = {}) {
-    if (importDialog?.open) return;
-    closeImport();
-    const dialog = importDialog = el('dialog', 'glass cahier-import-dialog');
-    const heading = Object.assign(el('h2', '', renzviT('importCourse')), { tabIndex: -1, autofocus: true });
-    dialog.ariaLabel = heading.textContent;
-    const form = el('form', 'cahier-import');
-    form.noValidate = true;
-    const title = Object.assign(el('input'), { type: 'text', maxLength: CAHIER.title, autocomplete: 'off', value: preset.title ?? '', required: true });
-    const label = el('label', 'cahier-field', renzviT('courseName'));
-    label.append(title);
+    expand(true, 'etagere');
+    if (box.classList.contains('cahier-open')) carnet?.ajouter(preset);
+  }
+  async function offre() {
+    const { data } = await sb.rpc('renzvi_plan');
+    return CAHIER.pdfPages[data] ? data : 'gratuit';
+  }
+  // Reste-t-il de la place pour un chapitre de plus ? Le serveur a le dernier mot (study_course_quota).
+  async function place() {
+    const limit = CAHIER_LIMITS[await offre()];
+    if (!Number.isFinite(limit)) return;
+    const { count } = await sb.from('study_courses').select('id', { count: 'exact', head: true });
+    if (count >= limit) throw cahierUserError(renzviT('importQuota', limit));
+  }
+  // Lit un fichier, un PDF de Google Drive ou un texte collé. Rien n'est enregistré ici.
+  async function lire({ fichiers = [], texte, drive }, dire, signal) {
+    let f = fichiers[0];
+    const colle = texte?.trim() ?? '', type = drive ? 'pdf' : f ? fichierType(f) : 'texte', isPdf = type === 'pdf' || type === 'photo';
+    if (!f && !drive && !colle) throw cahierUserError(renzviT('textRequired'));
+    if (type === 'ancien') throw cahierUserError(renzviT('fichierAncien'));
+    if (!type) throw cahierUserError(renzviT('pdfRequired'));
+    if (fichiers.length > 1 && fichiers.some(x => fichierType(x) !== 'photo')) throw cahierUserError(renzviT('unSeulFichier'));
+    const max = type === 'texte' || type === 'csv' ? CAHIER.textBytes : CAHIER.pdfBytes;
+    const peser = x => { if (x.size > max) throw cahierUserError(renzviT(max === CAHIER.textBytes ? 'textTooLarge' : 'pdfTooLarge', max / 1048576)); };
+    if (type !== 'photo' && f) peser(f);
+    if (drive) f = await drive.download(signal).catch(e => { throw e?.drive || signal.aborted ? e : cahierUserError(renzviT('driveUnavailable')); });
+    if (type === 'photo') f = await fichierPhotos(fichiers);
+    let original = f ?? new Blob([colle], { type: 'text/plain' });
+    peser(original);
+    const plan = await offre();
+    signal.throwIfAborted();
+    let dernier = -Infinity;
+    const read = isPdf ? await cahierReadPdf(f, (n, total) => {
+      const now = performance.now();
+      if (n !== total && now - dernier < 100) return;
+      dernier = now;
+      dire(renzviT('importProgress', n, total));
+    }, signal, CAHIER.pdfPages[plan]) : await FICHIER_LECTEURS[type](original);
+    const chars = read.pages.reduce((n, p) => n + p.trim().length, 0);
+    // Un scan n'a presque pas de texte : au mieux des numéros de page.
+    const usable = isPdf ? chars >= 20 * read.pages.length : chars > 0;
+    if (!isPdf && !usable) throw cahierUserError(renzviT('emptyText'));
+    // Le stockage ne garde que PDF et texte : d'un fichier Word ou Excel, on garde le texte lu.
+    const converti = !isPdf && type !== 'texte';
+    if (converti) original = new Blob([read.pages.join('\n')], { type: 'text/plain' });
+    const nom = type === 'photo' ? '' : drive?.name ?? f?.name ?? '';
+    return {
+      pages: read.pages, images: read.images ?? [], chars: usable ? chars : 0, pdf: read.pdf, original, drive: drive ? { url: cahierDriveUrl(drive.url) } : undefined,
+      titre: nom.replace(/\.[a-z0-9]{2,5}$/i, '').trim().slice(0, CAHIER.title), fichier: ((f?.name || 'texte-colle.txt') + (converti ? '.txt' : '')).slice(-200),
+      entrees: usable ? cahierGuess(read.pages, read.outline) : [{ title: 'Tout le cours', page: 0, offset: 0 }],
+    };
+  }
+  const poids = lu => lu.chars ?? lu.pages.reduce((n, p) => n + p.trim().length, 0);
+  const texteJson = objet => {
+    const blob = new Blob([JSON.stringify(objet)], { type: 'application/json' });
+    if (blob.size > CAHIER.pdfBytes) throw cahierUserError('C’est trop lourd pour un seul chapitre. Ajoute moins de pages à la fois.');
+    return blob;
+  };
+  // Une page seule porte le nom de ce qu'on a ajouté, pas « Tout le cours ».
+  const nommer = (entrees, titre) => entrees.map(e => ({ id: crypto.randomUUID(), title: (e.title === 'Tout le cours' && titre ? titre : e.title).slice(0, CAHIER.chapterTitle), page: e.page, offset: e.offset }));
 
-    const file = Object.assign(el('input'), { type: 'file', hidden: true });
-    const choose = button('ghost cahier-file', '', () => file.click());
-    const chooseLabel = el('span');
-    const tuileFichier = el('span', 'integ-tile');
-    tuileFichier.append(window.renzviIcone('fichier'));
-    choose.append(tuileFichier, chooseLabel);
-    const drive = button('ghost cahier-file cahier-drive', '', chooseDrive);
-    drive.title = renzviT('chooseDrive');
-    drive.append(window.folvaInteg?.logo('drive') ?? cahierDriveIcon(), el('span', '', drive.title), ...(window.folvaInteg ? [window.folvaInteg.etiquetteWorker()] : []));
-    const choices = el('div', 'cahier-source-buttons');
-    choices.append(choose, drive);
-    const chosen = el('span', 'cahier-chosen');
-    const fileRow = el('div', 'cahier-filerow');
-    fileRow.setAttribute('aria-live', 'polite');
-    fileRow.append(chosen);
-    const source = el('div', 'cahier-source');
-    const uid = crypto.randomUUID();
-    const feedback = (key, role) => {
-      const p = el('p', 'cahier-import-feedback');
-      p.id = `cahier-import-${key}-${uid}`;
-      p.setAttribute('role', role);
-      return p;
+  function arriver(c, index) {
+    at[c.id] = { chapter: c.chapters[index].id, y: 0 };
+    openCourse(c.id);
+    carnet?.vue('cours');
+    document.dispatchEvent(new CustomEvent('renzvi:cours'));
+  }
+  async function creerChapitre({ subject, title }, lu) {
+    await place();
+    const chars = poids(lu), original = lu.original ?? new Blob([lu.pages.join('\n\n')], { type: 'text/plain' }), pdf = original.type === 'application/pdf' || !!lu.pdf;
+    const c = {
+      id: crypto.randomUUID(), subject: subject.slice(0, CAHIER.subject), title: title.slice(0, CAHIER.title), kind: pdf ? 'pdf' : 'texte',
+      file_name: lu.fichier ?? 'cours.txt', file_size: original.size, page_count: lu.pages.length, text_chars: chars, chapters: nommer(lu.entrees, lu.titre || title),
     };
-    const titleError = feedback('nom', 'alert'), sourceError = feedback('source', 'alert'), status = feedback('status', 'status');
-    title.setAttribute('aria-describedby', titleError.id);
-    choose.setAttribute('aria-describedby', sourceError.id);
-    drive.setAttribute('aria-describedby', sourceError.id);
-    const progress = Object.assign(el('progress', 'cahier-progress'), { hidden: true, max: 1, value: 0, ariaLabel: renzviT('importing') });
-    const submit = Object.assign(el('button', 'primary', renzviT('import')), { type: 'submit' });
-    const cancel = button('ghost', renzviT('cancel'), () => {
-      if (cancel.disabled) return;
-      if (job) { job.abort(); return; }
-      selecting?.abort();
-      closeImport();
-    });
-    dialog.oncancel = e => { e.preventDefault(); cancel.click(); };
-    dialog.onclose = () => {
-      if (dialog.open) return;
-      selecting?.abort();
-      if (!cancel.disabled) job?.abort();
-    };
-    const actions = el('div', 'cahier-actions');
-    actions.append(submit, cancel);
-    let isText = false, paste = null, selectedDrive = null, selecting = null, picker = null;
-    const config = Object.fromEntries(['client-id', 'api-key', 'project-number'].map(key => [key,
-      document.querySelector(`meta[name="flowzvi-drive-${key}"]`)?.content]));
-    const configured = Object.values(config).every(Boolean);
-    const toggle = button('link cahier-import-toggle', '', () => setSource(!isText, true));
-    const clear = (control, message) => { control?.removeAttribute('aria-invalid'); message.textContent = ''; };
-    const report = (message, text, control) => {
-      message.textContent = text;
-      message.classList.add('msg');
-      control?.setAttribute('aria-invalid', 'true');
-      control?.focus();
-    };
-    function showFile() {
-      const name = selectedDrive?.name ?? (file.files.length > 1 ? renzviT('fichiersChoisis', file.files.length) : file.files[0]?.name ?? '');
-      fileRow.hidden = !name;
-      chosen.title = chosen.textContent = name;
-      fileRow.replaceChildren(selectedDrive ? cahierDriveIcon() : window.renzviIcone('fichier'), chosen);
-      if (selectedDrive) fileRow.append(el('span', 'visually-hidden', renzviT('driveSource')));
-      chooseLabel.textContent = renzviT(isText ? 'chooseText' : 'choosePdf');
-      drive.toggleAttribute('data-selected', Boolean(selectedDrive));
-      if (!title.value.trim() && name) {
-        title.value = (selectedDrive?.name ?? file.files[0].name).replace(/\.[a-z0-9]{2,5}$/i, '').trim().slice(0, CAHIER.title);
-        if (title.value) clear(title, titleError);
+    const files = [pathOf(c, originalName(c)), pathOf(c, 'texte.json')];
+    const contenu = { v: 1, pages: lu.pages, drive: lu.drive, images: lu.images.length ? lu.images : undefined }, blob = texteJson(contenu);
+    let error = (await store.upload(files[0], original, { contentType: pdf ? 'application/pdf' : 'text/plain', upsert: false })).error;
+    if (!error) error = (await store.upload(files[1], blob, { contentType: 'application/json', upsert: false })).error;
+    if (!error) error = (await sb.from('study_courses').insert(c)).error;
+    if (error) {
+      await store.remove(files);
+      throw cahierUserError(error.code === 'P0001' && error.message === 'study_course_quota' ? renzviT('importQuota', Number(error.details)) : renzviT('importSaveError'));
+    }
+    if (gone) return;
+    courses.push(c);
+    texts.set(c.id, Promise.resolve(texteDe(contenu)));
+    if (lu.pdf) { pdfDuCours(c, original, lu.pdf); lu.pdf = null; }
+    arriver(c, 0);
+  }
+  // Ajoute des pages à la fin d'un chapitre. Ce qui existe ne bouge pas : notes, surlignages et cartes gardent leur place.
+  async function ajouterPages(c, lu) {
+    const { data: ligne, error } = await sb.from('study_courses').select('chapters,page_count,text_chars').eq('id', c.id).single();
+    if (error || !ligne) throw cahierUserError(renzviT('importSaveError'));
+    const max = CAHIER.pdfPages[await offre()], base = ligne.page_count, total = base + lu.pages.length;
+    if (total > max) throw cahierUserError(`Un chapitre garde ${max} pages au plus avec ton offre. Range la suite dans un nouveau chapitre.`);
+    const avant = await fichierTexte({ id: c.id, page_count: base, text_chars: ligne.text_chars }).catch(() => { throw cahierUserError(renzviT('importSaveError')); });
+    const brut = JSON.parse(await avant.text()), pages = listOf(brut.pages);
+    // Moins de pages dans le fichier que dans la base : c'est une vieille copie. L'écraser perdrait des pages. L'inverse vient
+    // d'un ajout interrompu : ces pages en trop n'ont jamais été montrées.
+    if (pages.length < base) throw cahierUserError('Ce chapitre a changé sur un autre appareil. Recharge la page, puis réessaie.');
+    pages.length = base;
+    const anciennes = listOf(ligne.chapters).length ? listOf(ligne.chapters) : c.chapters;
+    let neuves = nommer(lu.entrees, lu.titre || `Page ${anciennes.length + 1}`).map((k, i) => /^Page \d+$/.test(k.title) ? { ...k, title: `Page ${anciennes.length + i + 1}` } : k);
+    if (anciennes.length + neuves.length > CAHIER.chapters) neuves = neuves.slice(0, 1);
+    if (anciennes.length >= CAHIER.chapters) throw cahierUserError(`Un chapitre garde ${CAHIER.chapters} pages au plus avec ton offre. Range la suite dans un nouveau chapitre.`);
+    // L'original d'un PDF ajouté n'est pas gardé : ses schémas sont repris en images.
+    const images = [...lu.images];
+    if (lu.pdf) {
+      const pdf = await lu.pdf.task.promise;
+      for (const [page, texte] of lu.pages.entries()) {
+        const p = await pdf.getPage(page + 1);
+        try { for (const f of (await cahierFigures(p, lu.pdf.lib, texte)).figures) if (!f.formule) images.push({ page, offset: Math.min(f.offset, Math.max(0, texte.length - 1)), src: f.src, width: f.width, height: f.height, pleinePage: f.pleinePage }); }
+        finally { p.cleanup(); }
       }
     }
-    async function prepareDrive() {
-      drive.disabled = true;
-      try {
-        const api = await import('./drive-picker.js');
-        await api.preparePicker();
-        picker = api;
-      } catch {
-        if (dialog.open && !isText) report(sourceError, renzviT('driveUnavailable'));
-      } finally { if (!job && !selecting) drive.disabled = false; }
+    const contenu = { ...brut, pages: [...pages, ...lu.pages], pdf: c.kind === 'pdf' ? brut.pdf ?? base : undefined,
+      images: [...listOf(brut.images).filter(i => i.page < base), ...images.map(i => ({ ...i, page: i.page + base }))] };
+    const chapters = [...anciennes, ...neuves.map(e => ({ ...e, page: e.page + base }))], blob = texteJson(contenu), chemin = pathOf(c, 'texte.json');
+    const champs = { chapters, page_count: total, text_chars: ligne.text_chars + poids(lu) };
+    if ((await store.upload(chemin, blob, { contentType: 'application/json', upsert: true })).error) throw cahierUserError(renzviT('importSaveError'));
+    if ((await sb.from('study_courses').update({ ...champs, updated_at: new Date().toISOString() }).eq('id', c.id)).error) {
+      await store.upload(chemin, avant, { contentType: 'application/json', upsert: true });
+      throw cahierUserError(renzviT('importSaveError'));
     }
-    async function chooseDrive() {
-      if (window.renzviVerrouWorker?.('Google Drive')) return;
-      if (!configured) return report(sourceError, renzviT('driveNotConfigured'), drive);
-      if (!picker) return void prepareDrive();
-      selecting = new AbortController();
-      const signal = selecting.signal;
-      const panel = {
-        suspend() {
-          // Picker monte sa propre fenêtre en dehors du dialog natif.
-          dialog.close();
-          dialog.hidden = true;
-          dialog.show();
-        },
-        resume() {
-          if (signal.aborted || gone || !dialog.open || !dialog.isConnected) return;
-          dialog.close();
-          dialog.hidden = false;
-          dialog.showModal();
-        },
-      };
-      for (const control of [drive, choose, submit, toggle]) control.disabled = true;
-      status.classList.remove('msg');
-      status.textContent = renzviT('driveOpening');
-      try {
-        const result = await picker.pickPdf({ clientId: config['client-id'], apiKey: config['api-key'],
-          projectNumber: config['project-number'], locale: document.documentElement.lang.split('-')[0] }, signal, panel, CAHIER.pdfBytes);
-        if (!result || signal.aborted || !dialog.open) return;
-        file.value = '';
-        selectedDrive = result;
-        clear(choose, sourceError);
-        clear(drive, sourceError);
-        showFile();
-      } catch (error) {
-        if (!signal.aborted && dialog.open) report(sourceError, renzviT(...(error?.drive ?? ['driveUnavailable'])), drive);
-      } finally {
-        selecting = null;
-        if (dialog.open && !dialog.hidden) {
-          status.textContent = '';
-          for (const control of [drive, choose, submit, toggle]) control.disabled = false;
-          if (!signal.aborted) drive.focus({ preventScroll: true });
-        }
-      }
+    lu.pdf?.task.destroy().catch(() => {});
+    lu.pdf = null;
+    if (gone) return;
+    Object.assign(c, champs);
+    const texte = texteDe(contenu);
+    c.chapters = cahierTidy(chapters, texte.pages);
+    texts.set(c.id, Promise.resolve(texte));
+    arriver(c, Math.max(0, c.chapters.findIndex(ch => ch.id === neuves[0].id)));
+  }
+  // Le schéma d'une page du chapitre, pour sa fiche : une image du cours, sinon la première figure du PDF.
+  async function figure({ c, i, ch }) {
+    const t = await loadText(c), parts = cahierSlices(t.pages, ch, c.chapters[i + 1]);
+    const ici = f => !f.pleinePage && parts.some(s => s.page === f.page && f.offset >= s.start && f.offset < s.end);
+    const image = t.images.find(ici);
+    if (image || c.kind !== 'pdf') return image ?? null;
+    for (const { page } of parts.slice(0, 3)) {
+      if (page >= t.pdf) break;
+      const f = (await pagePdf(c, page, t.pages[page])).figures.find(x => !x.formule && ici({ ...x, page }));
+      if (f) return f;
     }
-    function setSource(text, focus = false) {
-      isText = text;
-      file.value = '';
-      selectedDrive = null;
-      drive.hidden = text;
-      file.accept = text ? '.txt,.md,text/plain,text/markdown' : FICHIERS.accept;
-      file.multiple = !text; // plusieurs photos forment un seul cours
-      showFile();
-      clear(choose, sourceError);
-      clear(drive, sourceError);
-      clear(paste, sourceError);
-      status.textContent = '';
-      toggle.textContent = renzviT(text ? 'importPdf' : 'pasteText');
-      if (text && !paste) {
-        paste = Object.assign(el('textarea', 'cahier-paste'), { ariaLabel: renzviT('courseText'),
-          placeholder: renzviT('courseText'), maxLength: CAHIER.textBytes / 2, value: preset.text ?? '' });
-        paste.setAttribute('aria-describedby', sourceError.id);
-        paste.oninput = () => clear(paste, sourceError);
-      }
-      source.replaceChildren(...(text ? [paste] : []), choices, fileRow, file, sourceError);
-      if (focus) (text ? paste : choose).focus({ preventScroll: true });
-    }
-    form.append(label, titleError, source, actions, progress, status, toggle);
-    dialog.append(heading, form);
-    setSource(Boolean(preset.text) || preset.choix === 'texte');
-    title.oninput = () => clear(title, titleError);
-    file.onchange = () => {
-      if (file.files[0]) selectedDrive = null;
-      showFile();
-      clear(choose, sourceError);
-      clear(drive, sourceError);
-    };
-    const setBusy = busy => {
-      submit.textContent = renzviT(busy ? 'importing' : 'import');
-      for (const input of [submit, title, file, choose, drive, toggle, paste].filter(Boolean)) input.disabled = busy;
-      if (!busy) { cancel.disabled = false; progress.hidden = true; }
-    };
-    form.onsubmit = async e => {
-      e.preventDefault();
-      if (job || selecting) return;
-      let f = file.files[0];
-      const pasted = isText ? paste.value.trim() : '', name = title.value.trim();
-      const photos = [...file.files], type = selectedDrive ? 'pdf' : f ? fichierType(f) : 'texte';
-      const isPdf = type === 'pdf' || type === 'photo', field = selectedDrive ? drive : f || !isText ? choose : paste;
-      status.textContent = '';
-      status.classList.remove('msg');
-      clear(title, titleError);
-      clear(choose, sourceError);
-      clear(drive, sourceError);
-      clear(paste, sourceError);
-      if (!name) return report(titleError, renzviT('courseNameRequired'), title);
-      if (!f && !pasted && !selectedDrive) return report(sourceError, renzviT(isText ? 'textRequired' : 'pdfRequired'), field);
-      if (type === 'ancien') return report(sourceError, renzviT('fichierAncien'), choose);
-      if (!type || (isText && f && type !== 'texte')) return report(sourceError, renzviT(isText ? 'textFileType' : 'pdfRequired'), choose);
-      if (photos.length > 1 && photos.some(p => fichierType(p) !== 'photo')) return report(sourceError, renzviT('unSeulFichier'), choose);
-      const max = type === 'texte' || type === 'csv' ? CAHIER.textBytes : CAHIER.pdfBytes;
-      if (type !== 'photo' && f?.size > max) return report(sourceError, renzviT(max === CAHIER.textBytes ? 'textTooLarge' : 'pdfTooLarge', max / 1048576), field);
-
-      job = new AbortController();
-      const signal = job.signal;
-      setBusy(true);
-      let saving = false;
-      let downloading = false;
-      let importedPdf;
-      try {
-        const { data: plan } = await sb.rpc('renzvi_plan');
-        const limit = CAHIER_LIMITS[plan];
-        if (Number.isFinite(limit)) {
-          const { count } = await sb.from('study_courses').select('id', { count: 'exact', head: true });
-          signal.throwIfAborted();
-          if (count >= limit) return report(status, renzviT('importQuota', limit));
-        }
-        signal.throwIfAborted();
-        if (selectedDrive) {
-          downloading = true;
-          status.textContent = renzviT('driveDownloading');
-          f = await selectedDrive.download(signal);
-          downloading = false;
-        }
-        if (type === 'photo') f = await fichierPhotos(photos);
-        let original = f ?? new Blob([pasted], { type: 'text/plain' });
-        if (original.size > max) return report(sourceError, renzviT(max === CAHIER.textBytes ? 'textTooLarge' : 'pdfTooLarge', max / 1048576), field);
-        let lastProgress = -Infinity;
-        const read = isPdf
-          ? await cahierReadPdf(f, (n, total) => {
-            const now = performance.now();
-            if (n !== total && now - lastProgress < 100) return;
-            lastProgress = now;
-            progress.hidden = false;
-            progress.max = total;
-            progress.value = n;
-            status.textContent = renzviT('importProgress', n, total);
-          }, signal, CAHIER.pdfPages[plan])
-          : await FICHIER_LECTEURS[type](original);
-        // Le stockage ne garde que PDF et texte : d'un fichier Word ou Excel, on garde le texte lu.
-        const converti = !isPdf && type !== 'texte';
-        if (converti) original = new Blob([read.pages.join('\n')], { type: 'text/plain' });
-        importedPdf = read.pdf;
-        signal.throwIfAborted();
-        const chars = read.pages.reduce((n, p) => n + p.trim().length, 0);
-        // Un scan n'a presque pas de texte : au mieux des numéros de page.
-        const usable = isPdf ? chars >= 20 * read.pages.length : chars > 0;
-        if (!isPdf && !usable) throw cahierUserError(renzviT('emptyText'));
-        const c = {
-          id: crypto.randomUUID(), subject: preset.subject?.trim().slice(0, CAHIER.subject) || CAHIER_UNCLASSIFIED,
-          title: name.slice(0, CAHIER.title),
-          kind: isPdf ? 'pdf' : 'texte', file_name: ((f?.name || 'texte-colle.txt') + (converti ? '.txt' : '')).slice(-200), file_size: original.size,
-          page_count: read.pages.length, text_chars: usable ? chars : 0,
-          chapters: usable ? cahierGuess(read.pages, read.outline) : [{ id: crypto.randomUUID(), title: 'Tout le cours', page: 0, offset: 0 }],
-        };
-        saving = true;
-        status.textContent = renzviT('importSaving');
-        cancel.disabled = true; // l'envoi est court : l'interrompre laisserait des fichiers sans cours
-        const files = [pathOf(c, originalName(c)), pathOf(c, 'texte.json')];
-        const driveSource = selectedDrive ? { url: cahierDriveUrl(selectedDrive.url) } : undefined;
-        let error = (await store.upload(files[0], original, { contentType: isPdf ? 'application/pdf' : 'text/plain', upsert: false })).error;
-        if (!error) error = (await store.upload(files[1], new Blob([JSON.stringify({ v: 1, pages: read.pages, drive: driveSource, images: read.images?.length ? read.images : undefined })], { type: 'application/json' }), { contentType: 'application/json', upsert: false })).error;
-        if (!error) error = (await sb.from('study_courses').insert(c)).error;
-        if (error) {
-          await store.remove(files);
-          throw cahierUserError(error.code === 'P0001' && error.message === 'study_course_quota'
-            ? renzviT('importQuota', Number(error.details)) : renzviT('importSaveError'));
-        }
-        if (gone) return;
-        closeImport();
-        courses.push(c);
-        texts.set(c.id, Promise.resolve({ pages: read.pages, folded: null, drive: driveSource, images: read.images }));
-        if (importedPdf) {
-          pdfDuCours(c, original, importedPdf);
-          importedPdf = null;
-        }
-        openCourse(c.id);
-        expand(true);
-        document.dispatchEvent(new CustomEvent('renzvi:cours'));
-        say(usable && c.chapters.length > 1 ? renzviT('importedChapters', c.chapters.length) : '');
-      } catch (err) {
-        if (gone) return;
-        if (err?.name === 'AbortError' || signal.aborted) status.textContent = renzviT('importCancelled');
-        else {
-          if (!err?.user && !downloading) console.error(err);
-          const message = err?.drive ? renzviT(...err.drive) : err?.user ? err.message
-            : renzviT(downloading ? 'driveUnavailable' : saving ? 'importSaveError' : isPdf ? 'pdfUnreadable' : type === 'texte' ? 'textUnreadable' : 'fichierIllisible');
-          if (downloading) status.textContent = '';
-          setBusy(false);
-          report(saving ? status : sourceError, message, saving ? null : field);
-        }
-      } finally {
-        importedPdf?.task.destroy().catch(() => {});
-        job = null;
-        if (dialog.open) setBusy(false);
-      }
-    };
-    box.append(dialog);
-    dialog.showModal();
-    if (configured) void prepareDrive();
-    if (preset.choix === 'pdf') file.click();
-    if (preset.choix === 'drive') drive.focus({ preventScroll: true });
+    return null;
   }
 
   async function downloadOriginal() {
@@ -1642,11 +1507,11 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     if (armed !== c.id) {
       armed = c.id;
       removeBtn.textContent = `Supprimer « ${c.title.slice(0, 40)} » ? Appuie encore`;
-      setTimeout(() => { if (armed === c.id) { armed = null; removeBtn.textContent = 'Supprimer ce cours'; } }, 4000);
+      setTimeout(() => { if (armed === c.id) { armed = null; removeBtn.textContent = 'Supprimer ce chapitre'; } }, 4000);
       return;
     }
     armed = null;
-    removeBtn.textContent = 'Supprimer ce cours';
+    removeBtn.textContent = 'Supprimer ce chapitre';
     removeBtn.disabled = true;
     const { error } = await sb.from('study_courses').delete().eq('id', c.id);
     removeBtn.disabled = false;
@@ -1666,11 +1531,11 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
   const onRevoir = e => {
     const d = e.detail;
     if ((d.reader && d.reader !== box) || (!d.reader && box.closest('[inert]'))) return;
-    if (state !== 'ready' || importDialog?.open) return;
+    if (state !== 'ready') return;
     const c = courses.find(x => x.id === d.course);
     if (!c) { d.found ||= 'absent'; return; }
     d.found = true;
-    if (job) return;
+    if (carnet?.enAjout()) { say('Termine d’abord la page que tu ajoutes.'); return; }
     mode = 'read';
     current = c.id;
     query = search.value = '';
@@ -1701,7 +1566,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
 
   const onZvi = ({ detail }) => {
     if (apercu || box.dataset.widget !== 'cahier' || state !== 'ready') return;
-    if (job || importDialog?.open) { detail.message = 'Termine l’import en cours avant d’ouvrir un autre cours.'; return; }
+    if (carnet?.enAjout()) { detail.message = 'Termine l’import en cours avant d’ouvrir un autre cours.'; return; }
     const replier = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
     const chercher = (liste, nom) => {
       const texte = replier(nom);
@@ -1718,17 +1583,19 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     if (detail.chapitre) {
       const candidats = trouves.flatMap(c => c.chapters.map(ch => ({ ...ch, cours: c })));
       const chapitres = chercher(candidats, detail.chapitre);
-      if (chapitres.length !== 1) {
-        detail.message = chapitres.length ? 'Plusieurs chapitres correspondent. Précise le cours et le chapitre.' : 'Je ne trouve pas ce chapitre dans tes cours.';
+      // « Ouvre le chapitre L'ADN » : dans Folva, c'est le nom du cours, et ses pages sont dedans.
+      const entiers = chapitres.length ? [] : chercher(trouves, detail.chapitre);
+      if (chapitres.length !== 1 && entiers.length !== 1) {
+        detail.message = chapitres.length || entiers.length ? 'Plusieurs chapitres correspondent. Précise le cours et le chapitre.' : 'Je ne trouve pas ce chapitre dans tes cours.';
         return;
       }
       chapitre = chapitres[0];
-      trouves = [chapitre.cours];
+      trouves = [chapitre?.cours ?? entiers[0]];
     }
     if (trouves.length !== 1) { detail.message = 'Précise le cours à ouvrir.'; return; }
     const c = trouves[0];
     detail.cible = c.id;
-    if (chapitre) detail.chapitre = chapitre.id;
+    if (detail.chapitre) detail.chapitre = chapitre?.id;
     if (detail.resoudre) { detail.ok = true; return; }
     if (box.closest('[inert]')) { detail.message = 'Ferme la vue agrandie avant d’ouvrir le cours.'; return; }
     openCourse(c.id, !chapitre);
@@ -1774,7 +1641,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
 
   // « Depuis un cours » (Flashcards) : l'étagère s'ouvre.
   const onEtagere = ({ detail }) => {
-    if (apercu || box.dataset.widget !== 'cahier' || state !== 'ready' || importDialog?.open) return;
+    if (apercu || box.dataset.widget !== 'cahier' || state !== 'ready') return;
     if (!box.isConnected || box.closest('[inert],[hidden]')) return;
     detail.ok = true;
     expand(true, 'etagere');
@@ -1800,8 +1667,6 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu }) {
     watchFigures?.disconnect();
     box.querySelector('.cahier-visionneuse[open]')?.close();
     fermerPdf();
-    job?.abort();
-    closeImport();
     clearTimeout(searchTimer);
     expand(false);
     clearTimeout(saveTimer);

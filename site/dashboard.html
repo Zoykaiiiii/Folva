@@ -34,9 +34,11 @@
 <link rel="stylesheet" href="study/cahier.css">
 <link rel="stylesheet" href="study/carnet.css">
 <link rel="stylesheet" href="study/etagere.css">
+<link rel="stylesheet" href="study/ajout.css">
+<link rel="stylesheet" href="study/fiche.css">
 <link rel="stylesheet" href="study/cartes.css">
 <link rel="stylesheet" href="dash/dash.css">
-<link rel="stylesheet" href="dash/vol.css">
+<link rel="stylesheet" href="dash/maree.css">
 <link rel="stylesheet" href="dash/agrandi.css">
 <link rel="stylesheet" href="dash/spotlight.css">
 <link rel="stylesheet" href="dash/pixelcard.css">
@@ -373,8 +375,6 @@ body.has-wall :is(.hello,.custom) #saved:not(:empty),body.has-wall #saved.bad{ba
   content:"";position:absolute;z-index:-1;inset:-8px -12px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);
   background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine);pointer-events:none
 }
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .bstub svg{fill:currentColor}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet) .notes{background:var(--poli-read)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -764,7 +764,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   .sound span{width:76px;font-size:13px}
   .pl-cover{width:56px;height:56px}
   .head{flex-wrap:wrap}
-  .broute{font-size:clamp(1.6em,11cqi,2.2em)}
   .add.stack :is(input[type=date],.date-with-calendar){flex:1 1 100%}
   .row:has(.host){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
   .row:has(.host) .grow{padding-bottom:0}
@@ -783,7 +782,7 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   .pl-cover{width:120px;height:120px}
   .pl-head{gap:20px}
   [data-widget=vol] .body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center;column-gap:32px}
-  [data-widget=vol] .body>:first-child{grid-row:span 2}
+  [data-widget=vol] .body>:first-child{grid-row:span 2;--maree-h:240px}
   [data-widget=vol] .vol-go{justify-self:start}
   [data-widget=vol] .vol-said{grid-column:2}
   [data-widget=respiration] .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:32px}
@@ -801,21 +800,7 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   [data-widget=lecture] .rows{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Carte d'embarquement : la même dans le widget et dans la scène 3D, sa taille suit font-size. */
-.boarding{display:grid;grid-template-columns:72fr 28fr;border-radius:1em;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--rule);font-size:var(--boarding-size,14px);line-height:1.3;overflow:hidden}
-.bmain{min-width:0;padding:1em 1.15em}
-.bstub{display:flex;flex-direction:column;justify-content:space-between;gap:.5em;min-width:0;padding:1em .9em;border-left:.15em dashed var(--edge);background:var(--tint)}
-.blabel{font-size:.8em;color:var(--slate)}
-.broute{margin-top:.15em;font-size:2.2em;line-height:1.1;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-.bcity{font-size:.86em;color:var(--slate)}
-.bfields{display:flex;flex-wrap:wrap;gap:.3em 1.3em;margin-top:.7em}
-.bfields div{min-width:0}
-.bfields dt{font-size:.75em;color:var(--slate)}
-.bfields dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.bstub svg{display:block;width:100%;height:3em}
-.bstub p{font-size:.8em;font-weight:600;text-align:center;white-space:nowrap}
 .vol-time{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;font-weight:500}
-.vol-time output{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--slate);font-variant-numeric:tabular-nums}
 /* Compteur de minutes : trois chiffres qui roulent, et + / − (on peut les maintenir). */
 .dial{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--edge);border-radius:14px;background:var(--field);outline:none}
 .dial:focus-visible{box-shadow:0 0 0 2px var(--accent)}
@@ -837,41 +822,21 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   [data-widget=vol]>.body .vol-time{flex-wrap:wrap;gap:8px}
   [data-widget=vol]>.body .dial-pm button{width:44px;height:44px}
   [data-widget=vol]>.body .vol-go{height:auto;min-height:44px}
-  [data-widget=vol]>.body .boarding{grid-template-columns:minmax(0,72fr) minmax(0,28fr)}
-  [data-widget=vol]>.body .broute{font-size:clamp(23px,9cqi,31px)}
-  [data-widget=vol]>.body .bmain{padding-inline:clamp(10px,4cqi,16px)}
-  [data-widget=vol]>.body .bfields{gap:.35em .8em}
 }
 
-/* Le vol : plein écran, au-dessus de tout. */
-#flight{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--flight-bg);color:#fff;overflow:hidden;--flight-bg:#0e1116;--flight-muted:#b4b8c0;--flight-btn:#f4f5f7;--flight-btn-hover:#dcdfe4;--flight-btn-ink:#0e1116;--flight-line:rgba(255,255,255,.4);--flight-off:rgba(255,255,255,.12);--flight-off-ink:#a3a8b1}
-#flight::backdrop{background:#0e1116}
+/* La Marée de focus : plein écran, au-dessus de tout. Le reste est dans dash/maree.css. */
+#flight{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:#fff;color:#fff;overflow:hidden;--flight-bg:#071a3a;--flight-muted:#b4b8c0;--flight-btn:#f4f5f7;--flight-btn-hover:#dcdfe4;--flight-btn-ink:#0e1116;--flight-line:rgba(255,255,255,.4);--flight-off:rgba(255,255,255,.12);--flight-off-ink:#a3a8b1}
+#flight::backdrop{background:#fff}
 #flight h2,#flight p{letter-spacing:-.008em}
-.flight-end{grid-area:1/1;align-self:end;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(720px,100%);text-align:center}
-.flight-end{position:relative;animation:flight-in .6s ease-out}
-.flight-end.quick{animation:none} /* « Vol annulé » : net dès la première image du retour (350 ms) */
-.flight-end h2{font-size:32px;line-height:1.15;font-weight:500}
-.flight-end .primary{margin-top:16px}
 @keyframes flight-in{from{opacity:0;transform:translateY(16px)}}
-#flight :focus-visible{outline-color:#fff}
-@media (min-aspect-ratio:1/1){
-  .flight-end{width:100%;display:grid;grid-template-columns:1fr auto;align-items:end;justify-items:start;gap:2px 16px;text-align:left}
-  .flight-end button{grid-area:1/2/3/3;align-self:end}
-  .flight-end .primary{margin:0}
-  .flight-end h2{font-size:24px}
-}
-/* L'embarquement, les places et les vues du vol : dash/vol.css. */
-/* Le vol est toujours sur fond sombre, quel que soit le thème : ses boutons ont leurs propres couleurs (--flight-*),
-   pas l'encre du thème (en thème sombre, elle est claire : texte clair sur bouton blanc). Le billet garde celles du thème.
+/* Les boutons de cet écran ont leurs propres couleurs (--flight-*), pas l'encre du thème (en thème sombre, elle est claire).
    Désactivé : fond gris et texte lisible, jamais tout le bouton en transparence. */
 #flight .ghost{background:none;border-color:var(--flight-line);color:#fff;height:44px}
 #flight .ghost:hover:not(:disabled){background:rgba(255,255,255,.08)}
 #flight .primary{background:var(--flight-btn);color:var(--flight-btn-ink);height:44px}
 #flight .primary:hover:not(:disabled){background:var(--flight-btn-hover)}
 #flight :is(.primary,.ghost):disabled{background:var(--flight-off);border-color:transparent;color:var(--flight-off-ink);cursor:default;transform:none;opacity:1}
-.flight-alert{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:var(--flight-bg);text-align:center}
-.flight-alert h2{font-size:32px;line-height:1.15;font-weight:500}
-.flight-alert p,.flight-end p{color:var(--flight-muted)}
+.flight-end p{color:var(--flight-muted)}
 
 .icon{display:inline-flex;align-items:center;gap:6px}
 .icon svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round}
@@ -1337,28 +1302,17 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
   <p class="credit" id="credit" hidden></p>
 </main>
 
-<section id="flight" role="dialog" aria-modal="true" aria-label="Vol de focus" hidden>
-  <div class="flight-view" id="flight-view" hidden>
-    <div class="flight-hole"><div class="flight-shade" role="slider" tabindex="0" aria-label="Store du hublot" aria-orientation="vertical" aria-valuemin="8" aria-valuemax="100"></div></div>
-  </div>
-  <div id="flight-seats" hidden></div>
-  <div class="cockpit" id="flight-run" hidden>
-    <div class="flight-top">
-      <button id="flight-cancel" type="button">Arrêter le vol</button>
-      <button id="flight-change" type="button"><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 7a7 7 0 0 1 12.5-2.5L16 6M16 2v4h-4M16 11a7 7 0 0 1-12.5 2.5L2 12M2 16v-4h4"/></svg><span></span></button>
+<section id="flight" role="dialog" aria-modal="true" aria-label="Marée de focus" hidden>
+  <div class="flight-view" id="flight-view"></div>
+  <div class="flight-run" id="flight-run" hidden>
+    <strong id="flight-clock" role="timer" translate="no"></strong>
+    <div class="flight-boutons">
+      <button id="flight-petit" type="button"></button>
+      <button id="flight-cancel" type="button"></button>
     </div>
-    <div class="flight-bottom">
-      <p><span id="flight-clock-label"></span><strong id="flight-clock" role="timer" aria-labelledby="flight-clock-label flight-clock" translate="no"></strong></p>
-      <p><span id="flight-far-label"></span><strong id="flight-far" translate="no"></strong></p>
-    </div>
-  </div>
-  <div class="flight-alert" id="flight-alert" role="alert" hidden>
-    <h2 id="flight-alert-title"></h2>
-    <p>Reviens, sinon le vol est annulé dans <span id="flight-alert-left"></span> s.</p>
-    <button class="primary" id="flight-back" type="button">Reprendre le vol</button>
   </div>
   <div class="flight-end system-message" id="flight-end" hidden>
-    <h2 id="flight-end-title"></h2>
+    <h2 id="flight-end-title">Marée haute</h2>
     <p id="flight-end-text"></p>
     <button class="primary" id="flight-close" type="button">Fermer</button>
   </div>
@@ -1400,6 +1354,8 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/strings.js"></script>
 <script src="study/papeterie.js"></script>
 <script src="study/etagere.js"></script>
+<script src="study/fiche.js"></script>
+<script src="study/ajout.js"></script>
 <script src="study/carnet.js"></script>
 <script src="study/cahier.js"></script>
 <script src="study/fichiers.js"></script>
@@ -1414,6 +1370,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
 <script src="dash/agenda-ciel.js"></script>
+<script src="dash/maree.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/objectif.js"></script>
 <script src="dash/mer.js"></script>
@@ -1580,18 +1537,6 @@ const WIDGET_MODELS = {
 };
 const MAX_SCREEN_PAGES = 6, MAX_PAGE_NAME = 24, FAV_MAX = 8, FIRST_PAGE = { id: 'p1', name: 'Mon écran' };
 const MIN_FLIGHT = 5, MAX_FLIGHT = 180, FLIGHT_GRACE = 10000, CANCEL_CONFIRM = 3000;
-// Une durée donne une destination : plus le vol est long, plus on va loin. Ce sont des repères, pas de vrais horaires.
-const ROUTES = [
-  { upTo: 20, code: 'NTE', city: 'Nantes', at: [-1.55, 47.22] }, { upTo: 30, code: 'LYS', city: 'Lyon', at: [4.84, 45.76] },
-  { upTo: 50, code: 'GVA', city: 'Genève', at: [6.14, 46.2] }, { upTo: 75, code: 'FCO', city: 'Rome', at: [12.5, 41.9] },
-  { upTo: 105, code: 'LIS', city: 'Lisbonne', at: [-9.14, 38.72] }, { upTo: 150, code: 'ATH', city: 'Athènes', at: [23.73, 37.98] },
-  { upTo: MAX_FLIGHT, code: 'IST', city: 'Istanbul', at: [28.98, 41.01] },
-];
-// De Paris à la destination, à vol d'oiseau, en km.
-function flightKm({ at }) {
-  const r = Math.PI / 180, [x, y] = [2.35, 48.86];
-  return Math.acos(Math.sin(y * r) * Math.sin(at[1] * r) + Math.cos(y * r) * Math.cos(at[1] * r) * Math.cos((x - at[0]) * r)) * 6371;
-}
 const WALLPAPERS = [
   // Fonds peints : générés par code (maquette/fonds-peints/gen.html), sans image source ni droits à citer.
   { id: 'lagune', name: 'Lagune', file: 'peint-lagune.jpg' },
@@ -1666,147 +1611,153 @@ const clockLabel = ms => {
   return (total >= 3600 ? [Math.floor(total / 3600), ...parts] : parts).join(':');
 };
 
-function boardingPass(ticket) {
-  const pass = el('div', 'boarding');
-  const main = el('div', 'bmain');
-  const fields = el('dl', 'bfields');
-  for (const [label, value] of [['passenger', ticket.passenger], ['duration', durationLabel(ticket.minutes)], ['flight', ticket.number]]) {
-    const field = el('div');
-    field.append(el('dt', '', renzviT(label)), el('dd', '', value));
-    fields.append(field);
-  }
-  main.append(el('p', 'blabel', renzviT('boardingPass')), el('p', 'broute', `PAR → ${ticket.route.code}`), el('p', 'bcity', `Paris → ${ticket.route.city}`), fields);
-  const stub = el('div', 'bstub');
-  // Code-barres purement décoratif, tiré du numéro de vol pour rester le même d'un affichage à l'autre.
-  let x = 0, seed = ticket.minutes * 7 + 3, bars = '';
-  while (x < 64) {
-    seed = (seed * 31 + 11) % 97;
-    const width = 1 + seed % 3;
-    bars += `<rect x="${x}" width="${width}" height="24"/>`;
-    x += width + 1 + (seed >> 2) % 2;
-  }
-  stub.innerHTML = `<svg viewBox="0 0 64 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
-  stub.append(el('p', '', ticket.number));
-  pass.append(main, stub);
-  return pass;
-}
-
 const REDUCED_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Le store du hublot : on le descend ou le remonte à la main (souris, doigt), ou au clavier, jusqu'à fermer le hublot.
-// Sa position est gardée sur l'appareil.
-(() => {
-  const shade = document.querySelector('.flight-shade'), view = $('flight-view');
-  const MIN = 8, MAX = 100;
-  let at = 15, from = null;
-  try { const v = Number(localStorage.getItem('renzvi:store')); if (v >= MIN && v <= MAX) at = v; } catch { /* stockage bloqué : position par défaut */ }
-  function set(v, keep = true) {
-    at = Math.round(Math.min(MAX, Math.max(MIN, v)));
-    view.style.setProperty('--shade', `${at}%`);
-    shade.setAttribute('aria-valuenow', at);
-    shade.setAttribute('aria-valuetext', at >= MAX - 2 ? 'Fermé' : at <= MIN + 2 ? 'Ouvert' : `Baissé à ${at} %`);
-    view.dataset.store = at; // dessiné par dash/vol-cabine.js
-    if (keep) try { localStorage.setItem('renzvi:store', String(at)); } catch { /* pas grave : il reste en place pour ce vol */ }
-  }
-  set(at, false);
-  shade.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    from = { y: e.clientY, at, h: shade.parentNode.getBoundingClientRect().height || 1 };
-    try { shade.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché : le glisser s'arrêtera au relâché */ }
-    shade.classList.add('held');
-  });
-  shade.addEventListener('pointermove', e => { if (from) set(from.at + (e.clientY - from.y) / from.h * 100, false); });
-  const drop = () => { if (!from) return; from = null; shade.classList.remove('held'); set(at); };
-  shade.addEventListener('pointerup', drop);
-  shade.addEventListener('pointercancel', drop);
-  shade.addEventListener('keydown', e => {
-    const step = { ArrowDown: 5, ArrowUp: -5, PageDown: 25, PageUp: -25 }[e.key];
-    if (step) set(at + step);
-    else if (e.key === 'Home') set(MIN);
-    else if (e.key === 'End') set(MAX);
-    else return;
-    e.preventDefault();
-  });
-})();
-
-// Le vol : on déchire le billet, on choisit sa place (dash/vol-embarquement.js), « Bon vol », puis la cabine (dash/vol-cabine.js) et le compte à rebours.
+// La Marée de focus (dash/maree.js) : la mer monte pendant la session. « flight » reste le nom interne, comme le widget « vol ».
 function readFlight(key) {
   try {
     const flight = JSON.parse(sessionStorage.getItem(key));
     if (Number.isInteger(flight?.minutes) && flight.minutes >= MIN_FLIGHT && flight.minutes <= MAX_FLIGHT &&
-        /^[1-7][ACDF]$/.test(flight.seat) && Number.isSafeInteger(flight.endAt) &&
-        typeof flight.fullscreen === 'boolean' && typeof flight.landed === 'boolean' &&
+        Number.isSafeInteger(flight.endAt) &&
+        typeof flight.landed === 'boolean' &&
         (flight.stoppedAt === undefined || Number.isSafeInteger(flight.stoppedAt)) &&
         (flight.leftAt === null || Number.isFinite(flight.leftAt))) return flight;
   } catch { /* Le stockage peut être indisponible dans un navigateur privé. */ }
   return null;
 }
 
-function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, key, resumed, departDirect) {
-  const box = $('flight');
+// La session en cours, en grand ou en petit : { agrandir(), arreter() }, sinon null.
+let seance = null;
+function startFlight(minutes, onFinished, returnFocus, onCancelled, key, resumed) {
+  const box = $('flight'), vue = $('flight-view');
+  if (seance) { seance.agrandir(); return false; }
   if (!box.hidden) return false;
+  const widget = returnFocus.closest('.widget');
+  widget.querySelector('.maree-vive')?.remove();
   const pageTitle = document.title;
-  const page = [document.querySelector('header'), $('app'), $('renzvi-chat')].filter(part => part && !part.inert);
-  const scrollAt = scrollY;
-  const visuals = new AbortController();
-  let minutes = ticket.minutes, route = ticket.route, total = minutes * 60000;
-  let seat, endAt, leftAt = resumed?.leftAt ?? null, ticker, wakeLock = null, fullscreen = false, flying = false, confirmTimer, ended = false, leaving = false;
+  if (resumed) minutes = resumed.minutes;
+  const total = minutes * 60000;
+  // Après un rechargement, la session reprend en petit : le navigateur n'accepte le plein écran qu'au clic.
+  let petit = Boolean(resumed), page = [], scrollAt = 0, petite = null, sens = 0;
+  let endAt, leftAt = resumed?.leftAt ?? null, ticker, wakeLock = null, fullscreen = false, flying = false, confirmTimer, ended = false, leaving = false;
   const keepAwake = () => navigator.wakeLock?.request('screen').then(lock => { wakeLock = lock; }, () => {});
 
   function remember(landed = false, stoppedAt) {
     if (!key) return;
-    try { sessionStorage.setItem(key, JSON.stringify({ minutes, seat, endAt, leftAt, fullscreen, landed, stoppedAt })); } catch {}
+    try { sessionStorage.setItem(key, JSON.stringify({ minutes, endAt, leftAt, landed, stoppedAt })); } catch {}
   }
   const forget = () => {
     if (key && readFlight(key)?.endAt === endAt) try { sessionStorage.removeItem(key); } catch {}
   };
   const depart = () => { leftAt ??= Date.now(); remember(); };
-  const show = part => {
-    for (const id of ['flight-run', 'flight-end']) $(id).hidden = id !== part;
-    $('flight-alert').hidden = true;
-  };
-  const away = () => document.hidden || (fullscreen && !document.fullscreenElement);
+  const show = part => { for (const id of ['flight-run', 'flight-end']) $(id).hidden = id !== part; };
 
-  // La vue du vol est un plus : si elle ne se charge pas, le compte à rebours marche quand même.
-  let vue = null;
-  const chargerVue = () => import('./dash/vol-cabine.js').then(({ Cabine }) => visuals.signal.aborted ? null : vue ??= new Cabine($('flight-view'), visuals.signal)).catch(() => null);
+  // La mer est un plus : si elle ne peut pas se dessiner, l'heure s'affiche en texte et le compte à rebours marche quand même.
+  let mer = null;
+  const lire = () => ({ reste: endAt - Date.now(), total });
+  const cadre = () => { const c = widget.isConnected && !document.hidden && widget.getBoundingClientRect(); return c && c.width && c.bottom > 0 && c.top < innerHeight ? c : null; };
+
+  // En grand : l'écran couvre le tableau, qui ne répond plus.
+  function couvrir() {
+    page = [document.querySelector('header'), $('app'), $('renzvi-chat')].filter(part => part && !part.inert);
+    scrollAt = scrollY;
+    for (const part of page) part.inert = true;
+    box.hidden = false;
+    // Doit partir tout de suite : le navigateur n'accepte le plein écran que dans la foulée du clic.
+    // L'iPhone ne propose pas le plein écran aux pages web : l'écran y est seulement couvert.
+    return (box.requestFullscreen ? box.requestFullscreen().then(() => true, () => false) : Promise.resolve(false)).then(oui => {
+      fullscreen = oui && !petit && !leaving;
+      if (oui && !fullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
+  }
+  function decouvrir(focus) {
+    mer?.arret();
+    mer = null;
+    box.hidden = true;
+    for (const part of page) part.inert = false;
+    // Sortir du plein écran peut faire défiler la page : on la remet où elle était.
+    if (Math.abs(scrollY - scrollAt) > 1) scrollTo({ top: scrollAt, behavior: 'instant' });
+    focus?.focus({ preventScroll: true });
+  }
+  // La mer passe de la carte à l'écran, ou l'inverse. Carte hors de vue ou mouvement réduit : sans trajet.
+  async function trajet(c, versPetit) {
+    if (!c || REDUCED_MOTION()) return;
+    const moi = ++sens, carte = { left: `${c.left}px`, top: `${c.top}px`, width: `${c.width}px`, height: `${c.height}px`, borderRadius: getComputedStyle(widget).borderRadius };
+    const ecran = { left: '0px', top: '0px', width: '100%', height: '100%', borderRadius: '0px' };
+    box.dataset.trajet = '';
+    const a = vue.animate(versPetit ? [ecran, carte] : [carte, ecran], { duration: versPetit ? 420 : 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    await Promise.race([a.finished.catch(() => {}), new Promise(ok => setTimeout(ok, 1000))]); // filet : une animation peut rester figée dans un onglet caché
+    return () => { a.cancel(); if (moi === sens) delete box.dataset.trajet; };
+  }
+
+  // En petit : la même mer dans la carte du widget, par-dessus son contenu habituel. Un clic l'agrandit.
+  function poserPetite() {
+    petite = button('maree-vive', '', () => agrandir());
+    petite.append(el('strong'));
+    widget.append(petite);
+    mer = folvaMaree.ouvrir(petite, lire, { petite: true });
+  }
+  let bouge = false;
+  async function reduire() {
+    if (petit || ended || bouge) return;
+    petit = bouge = true;
+    fullscreen = false;
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    if (Math.abs(scrollY - scrollAt) > 1) scrollTo({ top: scrollAt, behavior: 'instant' });
+    const fini = await trajet(cadre(), true);
+    decouvrir();
+    fini?.();
+    bouge = false;
+    poserPetite();
+    petite.focus({ preventScroll: true });
+    if (ended) petite.remove(); else tick();
+  }
+  async function agrandir() {
+    if (ended) return petite?.remove();
+    if (!petit || bouge) return;
+    petit = false; bouge = true;
+    const c = cadre();
+    mer?.arret();
+    petite.remove();
+    couvrir();
+    mer = folvaMaree.ouvrir(vue, lire);
+    show('flight-run');
+    tick();
+    $('flight-petit').focus();
+    (await trajet(c, false))?.();
+    bouge = false;
+  }
   function tick() {
     if (!flying) return;
     const now = Date.now();
     const previousAway = leftAt;
-    if (away()) leftAt ??= now;
+    if (document.hidden) leftAt ??= now;
     // Vérifié même au retour : un onglet en arrière-plan peut ne se réveiller qu'une fois le délai dépassé.
     if (leftAt !== null && now - leftAt >= FLIGHT_GRACE) return finish(false, true);
-    if (!away()) leftAt = null;
+    if (!document.hidden) leftAt = null;
     if (previousAway !== leftAt) remember();
-    $('flight-alert').hidden = leftAt === null;
-    if (leftAt !== null) {
-      $('flight-alert-title').textContent = document.hidden ? 'Tu as quitté le vol' : 'Tu as quitté le plein écran';
-      $('flight-alert-left').textContent = Math.ceil((FLIGHT_GRACE - (now - leftAt)) / 1000);
-      $('flight-back').hidden = document.hidden || !box.requestFullscreen;
-    }
     const remaining = endAt - now;
     if (remaining <= 0) return finish(true);
-    const time = clockLabel(remaining);
+    const [nombre, unite] = folvaMaree.affiche(remaining), time = `${nombre} ${unite.toLowerCase()}`;
     if ($('flight-clock').textContent !== time) {
       $('flight-clock').textContent = time;
-      document.title = `${time} — ${route.city}`;
-      $('flight-far').textContent = `${(Math.round(flightKm(route) * remaining / total / 5) * 5).toLocaleString(document.documentElement.lang || 'fr')} km`;
+      document.title = `${time} — ${renzviT('focusFlight')}`;
     }
-    // Le téléphone rend ce verrou dès qu'on quitte l'onglet : sans ça, l'écran s'éteint au retour et le vol s'annule tout seul.
+    if (petit && petite && petite.dataset.temps !== time) {
+      petite.dataset.temps = time;
+      petite.querySelector('strong').textContent = time;
+      petite.ariaLabel = `${renzviT('openFlight')}, ${time}`;
+    }
+    // Le téléphone rend ce verrou dès qu'on quitte l'onglet : sans ça, l'écran s'éteint au retour et la session s'arrête toute seule.
     if (!document.hidden && wakeLock?.released) { wakeLock = null; keepAwake(); }
   }
-  // Une seule fin par vol, même avec des clics répétés ou un réveil tardif de l'onglet.
+  // Une seule fin par session, même avec des clics répétés ou un réveil tardif de l'onglet.
   function finish(landed, interrupted = false) {
     if (ended) return;
     ended = true;
     const stoppedAt = landed ? endAt : Math.min(endAt, resumed?.stoppedAt ?? leftAt ?? Date.now());
     const seconds = Math.max(0, Math.floor((stoppedAt - (endAt - total)) / 1000));
-    if (landed) {
-      $('flight-clock').textContent = clockLabel(0);
-    }
-    vue?.figer();
+    mer?.fin();
     flying = false;
     clearInterval(ticker);
     clearTimeout(confirmTimer);
@@ -1814,24 +1765,38 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     removeEventListener('visibilitychange', tick);
     removeEventListener('pagehide', depart);
     removeEventListener('pageshow', tick);
-    document.removeEventListener('fullscreenchange', tick);
+    document.removeEventListener('fullscreenchange', sortiePleinEcran);
+    seance = null;
     wakeLock?.release().catch(() => {});
     document.title = pageTitle;
-    $('flight-end-title').textContent = landed ? `Atterri à ${route.city}` : 'Vol annulé';
     const focused = seconds < 60 ? `${seconds} s` : focusDurationLabel(seconds / 60);
     const kept = seconds ? `Temps de focus enregistré (${focused}).` : '';
-    $('flight-end-text').textContent = landed ? `${focused} de focus. Bien joué.` : kept;
-    $('flight-close').hidden = !landed;
-    $('flight-end').classList.toggle('quick', !landed);
-    show('flight-end');
+    const bravo = `${focused} de focus. Bien joué.`;
+    if (landed && !petit) {
+      $('flight-end-text').textContent = bravo;
+      show('flight-end');
+    }
     if (seconds) {
       remember(landed, landed ? undefined : stoppedAt);
       Promise.resolve(onFinished(seconds, endAt, stoppedAt, landed)).then(saved => { if (saved) forget(); });
     } else forget();
     // Annulé : retour au dashboard ; le message reste dans le widget.
     if (!landed) {
-      const why = interrupted ? 'Vol annulé, tu l’as quitté plus de 10 secondes.' : 'Vol annulé.';
-      return close(kept ? `${why} ${kept}` : why);
+      const why = interrupted ? 'Session arrêtée, tu l’as quittée plus de 10 secondes.' : 'Session arrêtée.';
+      const message = kept ? `${why} ${kept}` : why;
+      if (!petit) return close(message);
+      mer?.arret();
+      petite?.remove();
+      return onCancelled?.(message);
+    }
+    // Finie en petit : la carte le dit, sans prendre tout l'écran. Un clic rend la carte habituelle.
+    if (petit) {
+      const mot = el('span', 'maree-fin');
+      mot.append(el('b', '', 'Marée haute'), el('span', '', bravo));
+      petite?.querySelector('strong').replaceWith(mot);
+      petite?.removeAttribute('aria-label');
+      if (!cadre()) document.dispatchEvent(new CustomEvent('renzvi:avis', { detail: `Marée haute. ${bravo}` }));
+      return;
     }
     $('flight-close').focus();
   }
@@ -1841,22 +1806,17 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
   function close(message) {
     if (leaving) return;
     leaving = true;
-    // Tant que le navigateur n'a pas fini de quitter le plein écran, rien hors du vol ne peut prendre le focus.
+    // Tant que le navigateur n'a pas fini de quitter le plein écran, rien hors de cet écran ne peut prendre le focus.
     const exited = document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : Promise.resolve();
     wakeLock?.release().catch(() => {});
     let fade = null, gone = false;
     const done = () => {
       if (gone) return;
       gone = true;
-      visuals.abort();
-      $('flight-seats').replaceChildren();
-      $('flight-seats').hidden = $('flight-view').hidden = true;
-      box.hidden = true;
+      decouvrir();
       fade?.cancel();
-      for (const part of page) part.inert = false;
       if (message) onCancelled?.(message);
       exited.then(() => {
-        // Sortir du plein écran peut faire défiler la page : on la remet où elle était.
         if (Math.abs(scrollY - scrollAt) > 1) scrollTo({ top: scrollAt, behavior: 'instant' });
         if (returnFocus.isConnected && !document.querySelector('#flight:not([hidden])')) returnFocus.focus({ preventScroll: true });
       });
@@ -1867,19 +1827,15 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     setTimeout(done, 800); // filet : une animation peut rester figée si l'onglet passe en arrière-plan entre-temps
   }
 
-  for (const part of page) part.inert = true;
-  $('flight-run').hidden = $('flight-end').hidden = $('flight-alert').hidden = true;
-  $('flight-seats').hidden = $('flight-view').hidden = true;
-  box.hidden = false;
-  // Doit partir tout de suite : le navigateur n'accepte le plein écran que dans la foulée du clic.
-  const entered = resumed ? Boolean(resumed.fullscreen && box.requestFullscreen) : box.requestFullscreen ? box.requestFullscreen().then(() => true, () => false) : Promise.resolve(false);
+  function sortiePleinEcran() { if (fullscreen && !document.fullscreenElement) reduire(); } // Échap : la session continue en petit
+  seance = { agrandir, arreter: () => finish(false) };
+  $('flight-run').hidden = $('flight-end').hidden = true;
+  const entered = petit ? Promise.resolve() : couvrir();
   $('flight-close').onclick = () => close();
   $('flight-cancel').disabled = false;
-  $('flight-back').onclick = () => box.requestFullscreen?.().catch(() => {});
-  $('flight-clock-label').textContent = renzviT('timeLeft');
-  $('flight-far-label').textContent = renzviT('distanceLeft');
-  $('flight-change').lastElementChild.textContent = renzviT('changeView');
-  $('flight-change').onclick = () => { vue?.changer().catch(() => {}); };
+  $('flight-petit').textContent = renzviT('shrinkFlight');
+  $('flight-petit').onclick = () => reduire();
+  $('flight-clock').textContent = '';
   $('flight-cancel').textContent = renzviT('cancelFlight');
   $('flight-cancel').onclick = () => {
     if (ended) return;
@@ -1888,64 +1844,21 @@ function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, k
     confirmTimer = setTimeout(() => { confirmTimer = null; $('flight-cancel').textContent = renzviT('cancelFlight'); }, CANCEL_CONFIRM);
   };
   return (async () => {
-    // shortcut: l'iPhone ne propose pas le plein écran aux pages web : l'écran y est couvert et seule la sortie de l'appli annule le vol.
-    fullscreen = await entered;
+    await entered;
     keepAwake();
-    let choice = resumed ?? departDirect, page = null;
-    if (!choice) {
-      const etapes = await import('./dash/vol-embarquement.js').catch(() => null);
-      if (!etapes) choice = { minutes, seat: '3A' }; // hors ligne : on décolle sans l'embarquement
-      else {
-        const duree = await etapes.dechirer($('flight-seats'), ticket);
-        if (!duree) return close();
-        setTimeout(chargerVue, 1300); // la cabine se prépare pendant qu'on choisit sa place, une fois l'avion posé
-        const place = await etapes.asseoir($('flight-seats'));
-        if (!place) return close();
-        choice = { minutes: duree, seat: place.seat };
-        const prenom = ticket.name;
-        page = await etapes.bonVol(box, {
-          ...place, titre: prenom ? renzviT('goodFlightName', prenom) : renzviT('goodFlight'),
-          trajet: renzviT('flightTrip', ROUTES.find(r => duree <= r.upTo).city, durationLabel(duree)),
-        });
-      }
-    }
-    const decoller = async () => {
-      $('flight-seats').replaceChildren();
-      $('flight-seats').hidden = true;
-      minutes = choice.minutes;
-      seat = choice.seat;
-      route = ROUTES.find(r => minutes <= r.upTo);
-      total = minutes * 60000;
-      if (minutes !== ticket.minutes) onDuration?.(minutes);
-      endAt = resumed?.endAt ?? Date.now() + total;
-      if (!resumed) remember();
-      $('flight-view').hidden = false;
-      $('flight-clock').textContent = '';
-      box.ariaLabel = renzviT('focusFlight');
-      if (resumed?.landed) return finish(true);
-      if (resumed?.stoppedAt !== undefined) return finish(false, leftAt !== null);
-      flying = true;
-      show('flight-run');
-      $('flight-cancel').focus();
-      addEventListener('visibilitychange', tick);
-      addEventListener('pagehide', depart);
-      addEventListener('pageshow', tick);
-      document.addEventListener('fullscreenchange', tick);
-      ticker = setInterval(tick, 250);
-      tick();
-      if (!flying) return;
-      const pret = chargerVue().then(v => {
-        if (!v || !flying) return;
-        v.decoller({ seat, route, endAt, total: total / 1000, nom: renzviT('flightRouteSeat', route.city, seat), arrivee: Boolean(page) });
-        return v.pret;
-      });
-      // « Bon vol » reste affiché le temps que les images arrivent, une seconde au plus.
-      if (page) await Promise.race([pret, new Promise(r => setTimeout(r, 1000))]);
-    };
-    // La même transition que le changement de mode : la cabine s'ouvre en pixels depuis le milieu.
-    if (page && window.folvaPixelMode) await window.folvaPixelMode(decoller, page, box, () => vue?.image());
-    else await decoller();
-    page?.remove();
+    endAt = resumed?.endAt ?? Date.now() + total;
+    if (!resumed) remember();
+    if (petit) poserPetite(); else mer = folvaMaree.ouvrir(vue, lire, { neuve: true });
+    if (resumed?.landed) return finish(true);
+    if (resumed?.stoppedAt !== undefined) return finish(false, leftAt !== null);
+    flying = true;
+    if (!petit) { show('flight-run'); $('flight-cancel').focus(); }
+    addEventListener('visibilitychange', tick);
+    addEventListener('pagehide', depart);
+    addEventListener('pageshow', tick);
+    document.addEventListener('fullscreenchange', sortiePleinEcran);
+    ticker = setInterval(tick, 250);
+    tick();
     return flying;
   })();
 }
@@ -2214,7 +2127,7 @@ const WIDGETS = [
     render: guideWidget,
   },
   {
-    id: 'vol', title: renzviT('focusFlight'), desc: 'Déchire ton ticket et décolle en plein écran.',
+    id: 'vol', title: renzviT('focusFlight'), desc: 'La mer monte pendant que tu travailles, en grand ou dans sa carte.',
     render({ body, meta, data, save, flush, user, apercu }) {
       const key = apercu ? null : `renzvi:vol:${user.id}`;
       let lastFlight = data?.lastFlight ?? data?.lastLanding;
@@ -2225,34 +2138,24 @@ const WIDGETS = [
       let minutes = sameDay && Number.isFinite(data?.minutes) ? data.minutes : 0;
       let flights = sameDay && Number.isFinite(data?.flights) ? data.flights : 0;
       let log = focusLog(data);
-      const slot = el('div');
+      const boite = el('div', 'maree-boite'), output = el('strong');
+      boite.append(output, folvaMaree.carte());
       const label = el('div', 'vol-time');
-      const output = el('output');
-      const title = el('div', '', renzviT('flightDuration'));
-      title.append(output);
       const persist = () => save({ length, day, minutes, flights, log, lastFlight });
-      const ticket = () => ({
-        minutes: length,
-        route: ROUTES.find(r => length <= r.upTo),
-        number: `RZ ${100 + length}`,
-        passenger: firstName(user) || 'Toi',
-        name: firstName(user),
-      });
       function draw() {
         output.textContent = durationLabel(length);
-        slot.replaceChildren(boardingPass(ticket()));
         meta.textContent = renzviT('flightToday', flights === 1 ? renzviT('oneFlight') : renzviT('flightCount', flights), focusDurationLabel(minutes));
       }
       const makeDial = () => minuteDial({ value: length, min: MIN_FLIGHT, max: MAX_FLIGHT, step: 5, label: renzviT('flightDurationMinutes'), onInput: v => { length = v; draw(); }, onCommit: persist });
       let dial = makeDial();
-      label.append(title, dial);
+      label.append(el('div', '', renzviT('flightDuration')), dial);
       // Après une annulation : le dire ici, au retour sur le dashboard (effacé au prochain départ).
       const said = el('p', 'vol-said');
       said.setAttribute('role', 'status');
       const go = button('primary vol-go', renzviT('takeOff'), () => launch());
-      function launch(resumed, departDirect) {
+      function launch(resumed) {
         said.textContent = '';
-        return startFlight(ticket(), (seconds, endAt, stoppedAt, landed) => {
+        return startFlight(length, (seconds, endAt, stoppedAt, landed) => {
           if (endAt === lastFlight) return flush?.() ?? true;
           lastFlight = endAt;
           const today = dayKey(new Date()), flightDay = dayKey(new Date(stoppedAt));
@@ -2263,17 +2166,23 @@ const WIDGETS = [
           persist();
           draw();
           return flush?.() ?? true;
-        }, go, chosen => { length = chosen; dial.replaceWith(dial = makeDial()); persist(); draw(); }, message => { said.textContent = message; }, key, resumed, departDirect);
+        }, go, message => {
+          said.textContent = message;
+          // Les cartes des styles ne montrent pas ce texte : la notice du tableau le dit à sa place.
+          if (!said.offsetParent) document.dispatchEvent(new CustomEvent('renzvi:avis', { detail: message }));
+        }, key, resumed);
       }
       if (!apercu) body.addEventListener('renzvi:vol-demarrer', ({ detail }) => {
         const { minutes } = detail;
-        if (!Number.isInteger(minutes) || minutes < MIN_FLIGHT || minutes > MAX_FLIGHT || !$('flight').hidden) return;
-        detail.depart = launch(null, { minutes, seat: '1A' });
+        if (!Number.isInteger(minutes) || minutes < MIN_FLIGHT || minutes > MAX_FLIGHT || seance || !$('flight').hidden) return;
+        if (minutes !== length) { length = minutes; dial.replaceWith(dial = makeDial()); persist(); draw(); }
+        detail.depart = launch();
       });
       draw();
-      body.append(slot, label, go, said);
+      body.append(boite, label, go, said);
       const resumed = key && readFlight(key);
       if (resumed) launch(resumed);
+      if (!apercu) return () => seance?.arreter(); // widget retiré : la session s'arrête, son temps est gardé
     },
   },
   {
@@ -2535,7 +2444,7 @@ const WIDGETS = [
     render: ctx => window.renzviMinuteur(ctx),
   },
   {
-    id: 'semaine', title: renzviT('focusTime'), desc: 'Tes minutes de la semaine, vols et minuteur réunis.',
+    id: 'semaine', title: renzviT('focusTime'), desc: 'Tes minutes de la semaine, marées et minuteur réunis.',
     render: ctx => focusHistoryWidget(ctx),
   },
   {
@@ -3397,7 +3306,7 @@ WIDGETS.push(
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
 // Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas.
 // En Gratuit, il reste les widgets simples (Damien, 24 déc. 2026) : Bonjour, Heure, Tâches, Notes, Minuteur, Compte à rebours,
-// Vol focus, Cours et Flashcards, plus le Guide qui explique ces deux-là.
+// Marée de focus, Cours et Flashcards, plus le Guide qui explique ces deux-là.
 const GRATUITS = new Set(['heure', 'taches', 'notes', 'minuteur', 'compte', 'vol', 'cahier', 'cartes', 'guide']);
 const PAYANT = new Set(WIDGETS.map(w => w.id).filter(id => !GRATUITS.has(id)));
 // Ceux-là ne sont jamais posés d'office par un mode, même avec Pro : on les choisit dans le catalogue.
@@ -3411,9 +3320,9 @@ const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
 // Trois objectifs de l'année avec Pro et Worker, tous modes confondus ; aucun en Gratuit (Damien, 24 déc. 2026). Un objectif par widget.
 const OBJECTIFS_MAX = 3;
 const PLANS = {
-  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} cours importé, PDF de ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Vol focus', 'Thèmes et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 38 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} cours importés, PDF jusqu’à ${CAHIER.pdfPages.pro} pages`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
-  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'PDF jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
+  gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} chapitre de cours, ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Marée de focus', 'Thèmes et fonds d’écran'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 38 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} chapitres de cours, ${CAHIER.pdfPages.pro} pages chacun`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'Chapitres jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
 // Tant que le plan n'est pas lu, rien n'est retiré de l'écran : un abonné ne doit pas voir passer des cadenas.
@@ -3637,7 +3546,7 @@ if (!sb) {
       return { ok: false, message: 'Ouvre le widget de cet espace pour modifier son contenu.' };
     }
     if (action.type.startsWith('widget_')) {
-      if (action.type === 'widget_ouvrir' && /^(?:le )?vol (?:de )?focus$/.test(nom(action.cible))) action.cible = 'vol';
+      if (action.type === 'widget_ouvrir' && /^(?:l[ea] )?(?:vol|maree) (?:de )?focus$/.test(nom(action.cible))) action.cible = 'vol';
       const candidats = identifier(WIDGETS, action.cible, 'title');
       if (candidats.length !== 1) return { ok: false, message: candidats.length ? 'Plusieurs widgets correspondent. Précise le nom.' : 'Ce widget est introuvable dans le catalogue.' };
       const id = action.cible = candidats[0].id;
@@ -3653,7 +3562,7 @@ if (!sb) {
       action.cible = cours.cible;
       if (cours.chapitre) action.chapitre = cours.chapitre;
     }
-    if (action.type === 'vol_demarrer' && !mounted.has('vol')) return { ok: false, message: 'Ajoute le Vol de focus à ton tableau.' };
+    if (action.type === 'vol_demarrer' && !mounted.has('vol')) return { ok: false, message: 'Ajoute la Marée de focus à ton tableau.' };
     if (action.type.startsWith('focus_') && !mounted.has('minuteur')) return { ok: false, message: 'Ajoute le Minuteur focus à ton tableau.' };
     return { ok: true, action };
   }
@@ -3705,12 +3614,12 @@ if (!sb) {
       return { ok: cours.ok, message: cours.message };
     }
     if (type === 'vol_demarrer') {
-      if (!await goFav('vol')) return { ok: false, message: 'Le Vol de focus est indisponible.' };
+      if (!await goFav('vol')) return { ok: false, message: 'La Marée de focus est indisponible.' };
       const detail = { minutes: args.minutes };
       mounted.get('vol')?.box.querySelector('.body')?.dispatchEvent(new CustomEvent('renzvi:vol-demarrer', { detail }));
       return await detail.depart
-        ? { ok: true, message: 'Vol de ' + args.minutes + ' minutes démarré, place 1A.' }
-        : { ok: false, message: 'Le vol n’a pas pu démarrer. Vérifie qu’aucun vol n’est déjà ouvert.' };
+        ? { ok: true, message: 'Marée de ' + args.minutes + ' minutes démarrée.' }
+        : { ok: false, message: 'La marée n’a pas pu démarrer. Vérifie qu’aucune session n’est déjà ouverte.' };
     }
     if (type.startsWith('focus_')) {
       const live = mounted.has('minuteur') && window.renzviMinuteurLive?.();
@@ -3933,6 +3842,7 @@ if (!sb) {
     const tick = () => { if (noticeHold()) retraitTimer = setTimeout(tick, 1000); else { noticeBox.hidden = true; retraits.length = 0; } };
     if (text) retraitTimer = setTimeout(tick, 8000);
   }
+  document.addEventListener('renzvi:avis', e => notice(e.detail, false));
 
   // Ces widgets ont déjà leur propre grande vue.
   const OWN_ZOOM = ['cahier', 'vol', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre'];
@@ -5835,7 +5745,7 @@ if (!sb) {
         if (courte) return 'À quelle action correspond cette date ?';
         if (destination === 'compte') return 'Quel événement veux-tu mettre dans Compte à rebours ?';
       }
-      const vol = /^(?:lance|demarre) (?:un |le )?vol (?:de )?(\d{1,3}) minutes?$/.exec(direct);
+      const vol = /^(?:lance|demarre) (?:une? |l[ea] )?(?:vol|maree) (?:de focus )?(?:de )?(\d{1,3}) minutes?$/.exec(direct);
       const volCourt = dernieres.some(e => e.etat === 'fait' && e.action.type === 'widget_ouvrir' && e.action.cible === 'vol')
         && /^(?:lance|demarre) (\d{1,3})\s*(?:min|minutes?)$/.exec(direct);
       const masse = /^(?:supprime|efface) toutes (?:mes notes|les notes du (widget(?: notes)?|cahier))$/.exec(direct);
@@ -5852,11 +5762,11 @@ if (!sb) {
         action = {type:'tache_vers_compte', cible:referent, date:dateZvi(suite,jour,repere)?.date};
       } else if (/^(?:ouvre (?:le )?(?:mail|courrier)|open (?:the )?mail)$/.test(direct)) {
         action = {type:'mail_ouvrir'};
-      } else if (/^(?:(?:tu peux|peux-tu|can you|please) )?(?:ouvr(?:ir|e) (?:le )?vol (?:de )?focus|open (?:the )?focus flight)(?: (?:stp|svp|please))?$/.test(direct)) {
+      } else if (/^(?:(?:tu peux|peux-tu|can you|please) )?(?:ouvr(?:ir|e) (?:l[ea] )?(?:vol|maree) (?:de )?focus|open (?:the )?focus (?:flight|tide))(?: (?:stp|svp|please))?$/.test(direct)) {
         action = { type: 'widget_ouvrir', cible: 'vol' };
       } else if (vol || volCourt) {
         const minutes = Number((vol || volCourt)[1]);
-        if (minutes < 5 || minutes > 180) return 'Choisis une durée entre 5 et 180 minutes pour ton vol.';
+        if (minutes < 5 || minutes > 180) return 'Choisis une durée entre 5 et 180 minutes pour ta marée.';
         action = { type: 'vol_demarrer', minutes };
       } else if (/^(?:supprime|efface) cette note$/.test(direct)) {
         action = { type: 'note_supprimer' };
@@ -5895,7 +5805,7 @@ if (!sb) {
         ? [{ widget, id:item.id, titre: titre.slice(0, 140), ...(dateCompteValide(date) && {date}) }] : [];
     })).slice(0, 6);
     const contexte = !image && JSON.stringify({
-      jour, fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, page: pageName(currentPage), lecture,
+      jour, ...(folvaLocale !== 'fr-FR' && { langue: 'en' }), fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, page: pageName(currentPage), lecture,
       segments, actions_precedentes: plansZvi.flatMap(p => p.plan.contexte()).slice(-10).map(e => ({...e, action: Object.fromEntries(Object.entries(e.action).filter(([k]) => k !== 'extrait')
         .map(([k,v]) => [k, typeof v === 'string' ? v.slice(0, 140) : v]))})),
       elements_du_tableau: trouves,
@@ -6779,25 +6689,27 @@ if (!sb) {
     const sources = ['TikTok', 'Instagram', 'YouTube', 'Un ami', 'Google', 'Autre'];
     return { role: mot(p.role), buts: listOf(p.buts).filter(b => mot(b) && b in PLAN_BUTS).slice(0, 4), detail: mot(p.detail), source: sources.includes(p.source) ? p.source : null };
   }
-  // La première page (Damien, 27 déc. 2026, maquette/funnel-dispositions) : les widgets cochés dans le funnel, ou ceux conseillés
-  // au profil avec « Passer ». Une disposition par nombre de cartes, en [colonne, rangée, largeur, hauteur] sur 12 × 12 :
-  // la page est toujours pleine et la première place est la grande.
-  const PLACES = {
-    1: [[0, 0, 12, 12]], 2: [[0, 0, 7, 12], [7, 0, 5, 12]], 3: [[0, 0, 7, 12], [7, 0, 5, 6], [7, 6, 5, 6]],
-    4: [[0, 0, 7, 7], [7, 0, 5, 6], [0, 7, 7, 5], [7, 6, 5, 6]], 5: [[0, 0, 7, 7], [7, 0, 5, 6], [7, 6, 5, 6], [0, 7, 4, 5], [4, 7, 3, 5]],
-    6: [[0, 0, 7, 7], [7, 0, 5, 4], [7, 4, 5, 4], [7, 8, 5, 4], [0, 7, 4, 5], [4, 7, 3, 5]],
-    7: [[4, 0, 8, 8], [0, 0, 4, 4], [0, 4, 4, 4], [0, 8, 4, 4], [8, 8, 4, 4], [4, 8, 2, 4], [6, 8, 2, 4]],
-    8: [[0, 0, 6, 8], [6, 0, 6, 4], [6, 4, 3, 4], [9, 4, 3, 4], [0, 8, 3, 4], [3, 8, 3, 4], [6, 8, 3, 4], [9, 8, 3, 4]],
-    9: [[0, 0, 5, 8], [5, 0, 4, 4], [5, 4, 4, 4], [9, 0, 3, 4], [9, 4, 3, 4], [0, 8, 3, 4], [3, 8, 3, 4], [6, 8, 3, 4], [9, 8, 3, 4]],
-  };
-  // La grande place va au premier de cette liste (les dessins qui grandissent bien), puis les plus larges aux suivants.
-  const EN_GRAND = ['cahier', 'heure', 'minuteur', 'vol', 'bonjour', 'cartes', 'compte', 'taches', 'notes'];
-  const EN_LARGE = ['bonjour', 'taches', 'cartes', 'vol', 'notes', 'cahier', 'heure', 'compte', 'minuteur'];
+  // La première page : les widgets cochés dans le funnel, ou ceux conseillés au profil avec « Passer ».
+  // Damien, 28 déc. 2026 (maquette/funnel-2) : chaque carte garde sa taille, le même écart partout et le bloc au milieu ;
+  // on ajoute des cartes, on ne les étire jamais pour remplir la page. Places en [colonne, rangée, largeur, hauteur] sur 12 × 12.
+  const ORDRE = ['bonjour', 'compte', 'taches', 'cahier', 'minuteur', 'notes', 'cartes', 'heure', 'vol'];
   function rangerPage(types) {
-    const choix = EN_LARGE.filter(t => types.includes(t));
-    if (!choix.length) return {};
-    const [grande, ...autres] = PLACES[choix.length], tete = EN_GRAND.find(t => choix.includes(t));
-    return { [tete]: grande, ...Object.fromEntries(choix.filter(t => t !== tete).map((t, i) => [t, autres[i]])) };
+    const l = ORDRE.filter(t => types.includes(t)), n = l.length, d = {}, sans = l.filter(t => t !== 'cahier');
+    const poser = (ids, cols, w, c0, r0) => ids.forEach((t, i) => { d[t] = [c0 + i % cols * w, r0 + Math.floor(i / cols) * 4, w, 4]; });
+    if (n === 9) { // Cours sur deux étages, et une dernière rangée avec deux petites cartes
+      d.cahier = [0, 0, 4, 8];
+      poser(['bonjour', 'compte', 'taches', 'cartes'], 2, 4, 4, 0);
+      poser(['vol', 'notes'], 2, 4, 0, 8);
+      poser(['minuteur', 'heure'], 2, 2, 8, 8);
+    } else if (n === 8) poser(l, 4, 3, 0, 2);
+    else if (n === 7) { poser(l.slice(0, 3), 3, 4, 0, 2); poser(l.slice(3), 4, 3, 0, 6); }
+    else if (n === 6) poser(l, 3, 4, 0, 2);
+    else if (n === 5 && sans.length === 4) { d.cahier = [0, 2, 4, 8]; poser(sans, 2, 4, 4, 2); }
+    else if (n === 5) { poser(l.slice(0, 3), 3, 4, 0, 2); poser(l.slice(3), 2, 4, 2, 6); }
+    else if (n === 4) poser(l, 2, 4, 2, 2);
+    else if (n === 3 && sans.length === 2) { d.cahier = [2, 2, 4, 8]; poser(sans, 1, 4, 6, 2); }
+    else poser(l, 3, 4, 6 - 2 * n, 4);
+    return d;
   }
   const CONSEIL = {
     exams: ['bonjour', 'taches', 'cartes', 'cahier', 'compte', 'minuteur', 'vol'], orga: ['bonjour', 'taches', 'notes', 'cahier', 'heure', 'minuteur', 'vol'],
