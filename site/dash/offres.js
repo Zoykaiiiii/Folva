@@ -1,4 +1,4 @@
-// Dernier écran du funnel : « Tu pars avec quelle offre ? » (maquette/funnel-offres, validée par Damien le 24 déc. 2026).
+// Les trois offres : dernier écran du funnel (maquette/funnel-offres, validée par Damien le 24 déc. 2026) et cadenas du tableau (#paywall).
 // PC (≥ 1024 px) : trois cartes côte à côte, qui se lèvent sous la souris. Téléphone : une seule ouverte, les boutons en bas.
 // La mer de pixels vient de dash/mer.js, construit depuis la landing : cd prototype && npm run build:mer.
 (() => {
@@ -14,7 +14,7 @@
   const ZVI = ['.....vv', '.....vv', '.....s', 'x..xxxxxx..x', 'xxxxxxxxxxxx', '.xxxxxxxxxx', '.xxkxxxxkxx', '.xkxkxxkxkx', '.xxxxxxxxxx', '.xxxwwwwxxx', '.xxxwwwwxxx', '..xxwwwwxx', '..ss....ss', '.', '...gggggg'];
   const COUL = { k: '#1b1b1d', v: '#ffd43b', g: '#a3a6ae', x: '#7be495', s: '#3fb765', w: '#d9f8e1' };
   const el = (tag, cls = '', html = '') => { const n = document.createElement(tag); n.className = cls; n.innerHTML = html; return n; };
-  const euros = c => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: c ? 2 : 0 });
+  const euros = (c, locale) => (c / 100).toLocaleString(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: c ? 2 : 0 });
   const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { creerMer, animer, houle, freine, doux } = window.folvaMer;
 
@@ -65,10 +65,12 @@
 
   // plans : PLANS du tableau ; ouvert : la vente est ouverte ; payer(bouton, offre, annuel, note) ouvre Whop ; entrer(bouton, offre) continue.
   // abonne : l'offre déjà payée ; attente : payée, pas encore confirmée. Rend { ecran, fermer }.
-  window.folvaOffres = ({ plans, ouvert, payer, entrer, abonne, attente }) => {
+  // Depuis le tableau : actuel, l'offre du compte ; vise, celle mise en avant ; locale, pour écrire les prix.
+  window.folvaOffres = ({ plans, ouvert, payer, entrer, abonne, attente, actuel, vise = 'pro', locale = 'fr-FR' }) => {
     if (abonne || attente) return dejaPris({ plans, abonne, entrer });
     const pc = matchMedia('(min-width:1024px)');
-    let annuel = true, choix = 'pro', arrets = [];
+    const prix = c => euros(c, locale), paye = actuel && actuel !== 'gratuit';
+    let annuel = true, choix = vise, arrets = [];
     const ecran = el('div', 'of', `<div class="of-haut"><div><h1 class="fn-q" tabindex="-1">Tu pars avec quelle offre&nbsp;?</h1><p class="fn-sous">Ton tableau est prêt dans les trois cas.${ouvert ? '' : ' Pro et Worker ouvrent bientôt.'}</p></div>
       <div class="of-rythme" role="group" aria-label="Paiement"><button type="button">Annuel <b>−20&nbsp;%</b></button><button type="button">Mensuel</button></div></div>
       <div class="of-cartes"></div><div class="of-bas"></div><p class="of-note" role="status">${ouvert ? 'Pro et Worker : abonnement renouvelé chaque mois ou chaque année, jusqu’à ce que tu résilies. Paiement par Whop. <a href="legal.html#cgv" target="_blank" rel="noopener">Conditions de vente</a>' : 'Prix TTC. Rien n’est débité aujourd’hui.'}</p>`);
@@ -87,11 +89,11 @@
       rythme.forEach((b, k) => b.setAttribute('aria-pressed', String(annuel === !k)));
       Object.entries(OFFRES).forEach(([id, o], k) => {
         const plan = plans[id], deplie = grand || id === choix, titre = grand ? 'h2' : 'b';
-        const c = el(grand ? 'article' : 'button', `of-carte${id === 'pro' ? ' voulue' : ''}`);
+        const c = el(grand ? 'article' : 'button', `of-carte${id === (paye ? actuel : 'pro') ? ' voulue' : ''}`);
         c.dataset.offre = id;
-        c.innerHTML = `<span class="of-tete"><${titre}>${plan.nom}${id === 'pro' ? ' <i>Recommandé</i>' : ''}</${titre}><span class="of-prix">${euros(plan.prix && annuel ? Math.round(parAn(id) / 12) : plan.prix)}<small>${plan.prix ? '/ mois' : 'pour toujours'}</small></span></span>
-          <span class="of-total">${!plan.prix ? '' : annuel ? `${euros(parAn(id))} TTC, une fois par an` : 'TTC, chaque mois'}</span><span class="of-tag">${o.tag}</span>`;
-        if (grand) c.append(prendre(id, ouvert ? id === 'pro' : id === 'gratuit'));
+        c.innerHTML = `<span class="of-tete"><${titre}>${plan.nom}${paye ? (id === actuel ? ' <i>Ton offre</i>' : '') : id === 'pro' ? ' <i>Recommandé</i>' : ''}</${titre}><span class="of-prix">${prix(plan.prix && annuel ? Math.round(parAn(id) / 12) : plan.prix)}<small>${plan.prix ? '/ mois' : 'pour toujours'}</small></span></span>
+          <span class="of-total">${!plan.prix ? '' : annuel ? `${prix(parAn(id))} TTC, une fois par an` : 'TTC, chaque mois'}</span><span class="of-tag">${o.tag}</span>`;
+        if (grand && !paye) c.append(prendre(id, ouvert ? id === vise : id === 'gratuit'));
         if (deplie) {
           // Sur téléphone la carte est un bouton : que des span dedans.
           const [ul, li] = grand ? ['ul', 'li'] : ['span', 'span'];
@@ -110,8 +112,8 @@
         zone.append(c);
         if (deplie) arrets.push(mer(c.lastChild, o, k, grand));
       });
-      if (!grand) {
-        if (ouvert && choix !== 'gratuit') bas.append(prendre(choix, true, ` · ${annuel ? `${euros(parAn(choix))} / an` : `${euros(plans[choix].prix)} / mois`}`));
+      if (!grand && !paye) {
+        if (ouvert && choix !== 'gratuit') bas.append(prendre(choix, true, ` · ${annuel ? `${prix(parAn(choix))} / an` : `${prix(plans[choix].prix)} / mois`}`));
         bas.append(prendre('gratuit', choix === 'gratuit' || !ouvert));
       }
     }

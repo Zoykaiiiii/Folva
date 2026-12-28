@@ -41,7 +41,6 @@
 <link rel="stylesheet" href="dash/maree.css">
 <link rel="stylesheet" href="dash/agrandi.css">
 <link rel="stylesheet" href="dash/spotlight.css">
-<link rel="stylesheet" href="dash/pixelcard.css">
 <link rel="stylesheet" href="quotidien/quotidien.css">
 <link rel="stylesheet" href="dash/integration.css">
 <link rel="stylesheet" href="dash/notes-notion.css">
@@ -440,31 +439,6 @@ dialog h2{font-size:18px;line-height:1.3}
 dialog .actions{justify-content:flex-end}
 
 /* Le catalogue : la liste rangée par catégories à gauche, l'aperçu à droite. Rien n'est ajouté sans le bouton de l'aperçu. */
-/* Paywall : les trois plans, chacun sur une PixelCard (dash/pixelcard.js). Ouvert par le badge du plan ou un cadenas. */
-dialog.pw{width:min(980px,100vw - 24px);max-height:calc(100dvh - 24px)}
-.pw-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
-.pw-head > div{flex:1}
-.pw-head p{margin-top:4px;color:var(--slate);font-size:14px;line-height:20px}
-.pw-rythme{display:flex;gap:4px;width:fit-content;margin:0 auto 20px;padding:4px;border-radius:99px;background:var(--tint)}
-.pw-rythme button{min-height:40px;padding:0 18px;border:0;border-radius:99px;background:none;color:var(--slate);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.pw-rythme button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.pw-facture{min-height:18px;margin-top:4px;color:var(--slate);font-size:13px;line-height:18px}
-.pw-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media (max-width:760px){.pw-plans{grid-template-columns:1fr}}
-.pw-card.pixel-card{display:flex;flex-direction:column;align-items:stretch;place-items:stretch;width:auto;height:auto;padding:24px}
-.pw-card.pw-pro{box-shadow:var(--pixel-card-shadow),0 0 0 2px var(--accent)}
-.pw-card h3{font-size:16px;line-height:22px}
-.pw-tag{margin-top:2px;color:var(--slate);font-size:13px;line-height:18px}
-.pw-prix{margin-top:16px;font-size:32px;line-height:36px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.pw-lancement{margin-top:4px;font-size:12px;line-height:16px;font-weight:500}
-.pw-prix small{margin-left:4px;color:var(--slate);font-size:13px;font-weight:500;letter-spacing:0}
-.pw-card ul{flex:1;display:grid;align-content:start;gap:8px;margin:20px 0 24px;padding:0;list-style:none;font-size:14px;line-height:20px}
-.pw-card li{display:flex;gap:8px}
-.pw-card li svg{flex:none;width:16px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pw-card .primary,.pw-card .ghost,.pw-now{width:100%;min-height:44px}
-.pw-now{display:grid;place-items:center;border-radius:var(--r-control);background:var(--tint);font-size:14px;font-weight:600}
-.pw-note{margin-top:16px;color:var(--slate);font-size:13px;line-height:18px;text-align:center}
-.pw-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .cat-lock{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 8px;border-radius:var(--pill);background:var(--tint);font-size:11px;line-height:16px;font-weight:600;vertical-align:2px}
 /* Widget réservé à Pro, gardé à sa place avec ses données. */
 .widget[data-verrou]>.body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
@@ -1337,16 +1311,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 </dialog>
 <dialog id="courrier-dialog" aria-labelledby="courrier-title"><div id="courrier-root"></div></dialog>
 <dialog class="glass pw" id="paywall" aria-labelledby="pw-title">
-  <div class="pw-head">
-    <div>
-      <h2 id="pw-title">Choisis ton plan</h2>
-      <p id="pw-why"></p>
-    </div>
-    <form method="dialog"><button class="x" aria-label="Fermer les plans">×</button></form>
-  </div>
-  <div class="pw-rythme" id="pw-rythme" role="group" aria-label="Paiement"><button type="button" data-rythme="an">Annuel <b>−20&nbsp;%</b></button><button type="button" data-rythme="mois">Mensuel</button></div>
-  <div class="pw-plans" id="pw-plans"></div>
-  <p class="pw-note" id="pw-note" role="status"></p>
+  <form method="dialog"><button class="x" aria-label="Fermer les offres">×</button></form>
 </dialog>
 <p class="col msg blocked" id="blocked" role="alert" hidden></p>
 <noscript><p class="col msg blocked">Active JavaScript pour ouvrir ton écran.</p></noscript>
@@ -1395,7 +1360,6 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/integration.js"></script>
 <script src="dash/lock.js"></script>
 <script src="dash/spotlight.js"></script>
-<script src="dash/pixelcard.js"></script>
 <script src="dash/select.js"></script>
 <script src="dash/calendar.js"></script>
 <script src="dash/polices.js"></script>
@@ -7050,7 +7014,7 @@ if (!sb) {
   }
 
   // La page de paiement (prototype/app/[lang]/paiement) prépare la commande et affiche le formulaire Whop.
-  function openWhop(button, plan, annuel = pwAnnuel, note = $('pw-note')) {
+  function openWhop(button, plan, annuel, note) {
     button.disabled = true;
     note.textContent = renzviT('whopOpening');
     const langue = localStorage.getItem('renzvi:language');
@@ -7058,63 +7022,33 @@ if (!sb) {
   }
 
   $('plan-plans').onclick = () => openPaywall();
-  let pixels = [];
-  // Annuel d'abord, et repris à chaque ouverture (Damien, 24 déc. 2026) : 20 % de moins, comme sur /tarifs.
-  let pwAnnuel = true;
-  const euros = (centimes, decimales = 2) => (centimes / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR', minimumFractionDigits: decimales });
+  // Les mêmes cartes que le funnel et /tarifs (dash/offres.js). Annuel d'abord, à chaque ouverture (Damien, 24 déc. 2026).
+  let rangerOffres = null;
   function openPaywall(raison, offre = 'Pro') {
-    pwAnnuel = true;
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
     $('add-dialog').close();
     $('settings').close();
-    $('pw-why').textContent = raison ? `${raison} fait partie de ${offre}.` : 'Prix TTC. Tu résilies quand tu veux et tu gardes ton offre jusqu’à la fin de la période payée.';
-    $('pw-note').replaceChildren();
-    if (WHOP_ON && planActuel === 'gratuit') {
-      const cgv = el('a', '', renzviT('whopTerms'));
-      cgv.href = 'legal.html#cgv';
-      cgv.target = '_blank';
-      $('pw-note').append(renzviT('whopNote'), ' ', cgv, '.');
-    }
-    $('paywall').showModal();
-    dessinerPlans();
-  }
-  function dessinerPlans() {
-    for (const p of pixels) p.destroy();
-    for (const b of $('pw-rythme').children) b.setAttribute('aria-pressed', (b.dataset.rythme === 'an') === pwAnnuel);
-    const check = '<svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 10.5l3.200 3.200L13 7"/></svg>';
-    const cards = Object.entries(PLANS).map(([id, plan]) => {
-      const card = el('article', `pw-card pw-${id}`);
-      card.setAttribute('aria-labelledby', `pw-${id}-nom`);
-      const nom = el('h3', '', plan.nom);
-      nom.id = `pw-${id}-nom`;
-      const an = Math.round(plan.prix * .96) * 10; // 12 mois à -20 %, au dixième d'euro
-      const prix = el('p', 'pw-prix', euros(pwAnnuel ? Math.round(an / 12) : plan.prix, plan.prix ? 2 : 0));
-      prix.append(el('small', '', plan.prix ? 'TTC / mois' : 'pour toujours'));
-      const facture = !plan.prix ? '' : pwAnnuel ? `${euros(an)} TTC, payés une fois par an` : 'Payé chaque mois';
-      const list = el('ul');
-      for (const f of plan.inclus) { const li = el('li'); li.innerHTML = check; li.append(el('span', '', f)); list.append(li); }
-      card.append(nom, el('p', 'pw-tag', plan.tag), prix, el('p', 'pw-facture', facture), ...(plan.lancement ? [el('p', 'pw-lancement', pwAnnuel ? 'Prix de lancement, jusqu’au 28 février 2027' : plan.lancement)] : []), list);
-      if (id === planActuel) card.append(el('p', 'pw-now', 'Ton plan actuel'));
-      else if (id !== 'gratuit' && WHOP_ON && planActuel === 'gratuit') {
-        const checkout = button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => openWhop(checkout, id));
-        card.append(checkout);
-      }
-      else if (id !== 'gratuit' && WHOP_ON) card.append(el('p', 'pw-now', renzviT('whopChange')));
-      else if (id !== 'gratuit') card.append(button(id === 'pro' ? 'primary' : 'ghost', `Choisir ${plan.nom}`, () => { $('pw-note').textContent = "Le paiement n'est pas encore ouvert : rien n'est débité."; }));
-      return card;
+    const paywall = $('paywall');
+    rangerOffres?.();
+    paywall.querySelector('.of')?.remove();
+    const { ecran, fermer } = window.folvaOffres({
+      plans: PLANS, ouvert: WHOP_ON, actuel: planActuel, locale: folvaLocale,
+      vise: !raison && planActuel === 'worker' ? 'worker' : offre.toLowerCase(),
+      payer: openWhop, entrer: () => paywall.close(),
     });
-    $('pw-plans').replaceChildren(...cards);
-    const css = getComputedStyle(document.documentElement), theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    const accent = css.getPropertyValue('--accent').trim() || undefined;
-    pixels = cards.map((card, i) => window.pixelCard?.(card, { theme, gap: 6, speed: 30, opacity: 0.35, fade: 0.7, radius: 20, noFocus: true, introDelay: i * 120, ...(card.classList.contains('pw-pro') && accent ? { colors: [accent], glowColor: accent } : {}) })).filter(Boolean);
+    rangerOffres = fermer;
+    const titre = ecran.querySelector('.fn-q'), pourquoi = ecran.querySelector('.fn-sous'), note = ecran.querySelector('.of-note');
+    titre.id = 'pw-title';
+    titre.textContent = 'Choisis ton offre';
+    pourquoi.id = 'pw-why';
+    pourquoi.textContent = raison ? `${raison} fait partie de ${offre}.` : 'Prix TTC. Tu résilies quand tu veux et tu gardes ton offre jusqu’à la fin de la période payée.';
+    note.id = 'pw-note';
+    if (planActuel !== 'gratuit') note.textContent = renzviT('whopChange');
+    paywall.append(ecran);
+    if (!paywall.open) paywall.showModal();
+    paywall.scrollTop = 0;
   }
-  $('pw-rythme').onclick = e => {
-    const b = e.target.closest('button');
-    if (!b || (b.dataset.rythme === 'an') === pwAnnuel) return;
-    pwAnnuel = !pwAnnuel;
-    dessinerPlans();
-  };
-  $('paywall').addEventListener('close', () => { for (const p of pixels) p.destroy(); pixels = []; });
+  $('paywall').addEventListener('close', () => { rangerOffres?.(); rangerOffres = null; });
   window.renzviVerrou = verrou; // pour le Cahier (study/cahier.js) : l'IA est réservée à Pro
 
   // La lumière de la carte (SpotlightCard) : posée à l'ouverture, aux couleurs du thème et de l'accent du moment,

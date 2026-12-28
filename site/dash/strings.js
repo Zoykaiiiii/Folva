@@ -1,7 +1,5 @@
 // Libellés partagés du tableau et de Study. La langue suit celle du document.
 const RENZVI_STRINGS = {
-  whopNote: ['Paiement sécurisé par Whop, renouvelé automatiquement jusqu’à ta résiliation. En payant, tu acceptes les', 'Secure payment by Whop. Renews automatically until you cancel. By paying, you accept the', 'Pago seguro con Whop. Se renueva automáticamente hasta que canceles. Al pagar, aceptas las'],
-  whopTerms: ['conditions de vente', 'terms of sale', 'condiciones de venta'],
   whopOpening: ['Ouverture du paiement…', 'Opening checkout…', 'Abriendo el pago…'],
   whopUnavailable: ['Paiement indisponible. Réessaie dans un instant.', 'Checkout is unavailable. Try again shortly.', 'El pago no está disponible. Inténtalo de nuevo en breve.'],
   whopPending: ['En attente de confirmation par Whop.', 'Waiting for confirmation from Whop.', 'Esperando la confirmación de Whop.'],

@@ -7,8 +7,8 @@ body.funnel-ouvert{overflow:hidden}
 .fn-ecran{flex:1;display:flex;flex-direction:column;padding:22px 22px max(28px,env(safe-area-inset-bottom));animation:fn-entre .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes fn-entre{from{opacity:0;transform:translateY(10px)}}
 .fn-ecran:focus,.fn-ecran h1:focus{outline:none}
-:where(.funnel) button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:0}
-.funnel button:focus-visible,.fn-champ-l:focus-within{outline:2px solid #111;outline-offset:3px}
+:where(.funnel,.pw) button{font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;min-height:0}
+:is(.funnel,.pw) button:focus-visible,.fn-champ-l:focus-within{outline:2px solid #111;outline-offset:3px}
 .funnel .fn-champ:focus,.funnel .fn-champ:focus-visible{outline:none}
 .fn-sombre button:focus-visible{outline-color:#fff}
 
@@ -240,3 +240,21 @@ body.funnel-ouvert{overflow:hidden}
 @media (min-width:1024px) and (max-height:820px){.fn-offres{padding-top:18px;padding-bottom:14px}.of-cartes{margin-top:22px}.of-carte{min-height:500px;padding-top:20px}.of-liste{margin-top:12px;gap:7px}.of-note{margin-top:14px}}
 @media (min-width:1024px) and (hover:hover){.of-carte:is(:hover,:focus-within){transform:translateY(-14px);box-shadow:0 30px 50px -22px rgb(0 0 0/.32)}}
 @media (prefers-reduced-motion:reduce){.of-carte,.of-noyade h1{transition:none}}
+
+/* Les mêmes offres dans le tableau, derrière chaque cadenas (#paywall). Toujours blanc, comme le funnel et /tarifs. */
+dialog.glass.pw{width:min(1200px,100vw - 32px);max-width:none;max-height:calc(100dvh - 24px);padding:22px 22px 14px;border:0;border-radius:32px;background:#fff;color:#111;-webkit-backdrop-filter:none;backdrop-filter:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.pw :is(h1,h2){font-family:inherit}
+.pw .fn-q:focus{outline:none}
+.pw>form{position:sticky;top:0;z-index:3;display:flex;justify-content:flex-end;height:0}
+.pw .x{width:44px;height:44px;border-radius:22px;background:#f2f2f0;color:#111;font-size:20px}
+@media (max-width:1023px){
+  dialog.glass.pw{width:min(480px,100vw - 16px);max-height:calc(100dvh - 16px);padding-bottom:0;border-radius:28px}
+  .pw .of-note{padding-bottom:16px}
+  .pw .fn-q{padding-right:56px}
+}
+@media (min-width:1024px){
+  dialog.glass.pw{padding:28px 32px 20px}
+  .pw .of-haut{gap:14px}.pw .of-haut .fn-q{font-size:38px}
+  .pw .of-cartes{margin-top:24px}.pw .of-carte{min-height:min(520px,62vh)}.pw .of-note{margin-top:16px}
+}
