@@ -6,6 +6,9 @@
 .zs-piste { position: relative; height: 720vh; }
 .zs-scene { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .zs-scene > .zs-mer { z-index: 3; }
+/* Sous la barre du haut (64 px), l'eau se fond dans le blanc par un bleu d'écume. Opacité : ZviScene.tsx, seulement quand l'eau touche la barre. */
+.zs-fondu { position: absolute; inset: 0 0 auto; z-index: 3; height: 250px; pointer-events: none; opacity: 0;
+  background: linear-gradient(#fff 64px, rgb(232 245 254 / .94) 90px, rgb(178 220 248 / .72) 130px, rgb(120 190 240 / .34) 185px, rgb(86 174 234 / 0)); }
 .fz .zs-titre { position: absolute; left: 0; right: 0; top: 34%; margin: 0; text-align: center; font-size: clamp(40px, 10vw, 150px); line-height: 1; white-space: nowrap; }
 .zs-travail { position: absolute; inset: 0; z-index: 2; visibility: hidden; }
 /* --u : la largeur d'une case du petit tableau, réduite pour tenir en largeur et en hauteur. */

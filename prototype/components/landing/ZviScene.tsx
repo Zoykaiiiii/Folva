@@ -69,7 +69,7 @@ const MERS = [0, 1, 1, 0, 3, 2, 4];
 const DEPART = 0.33, PAS = 0.095, debut = (k: number) => DEPART + k * PAS;
 
 function Vague({ t }: { t: Textes }) {
-  const piste = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null);
+  const piste = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null), fondu = useRef<HTMLDivElement>(null);
   const titre = useRef<HTMLHeadingElement>(null), travail = useRef<HTMLDivElement>(null), phrase = useRef<HTMLParagraphElement>(null), bento = useRef<HTMLDivElement>(null), zvi = useRef<HTMLDivElement>(null);
   const [tel, setTel] = useState(false);
   const [humeur, setHumeur] = useState<Expression>("idle");
@@ -104,12 +104,13 @@ function Vague({ t }: { t: Textes }) {
     const image = (temps: number, dt: number) => {
       const r = piste.current!.getBoundingClientRect(), cible = calme ? 0.91 : borne(-r.top, 0, r.height - H);
       p += (cible - p) * (calme ? 1 : 1 - Math.exp(-dt / 0.09)); // la scène suit le défilement en douceur
-      const base = niveau() * H, calmer = Math.min(1, 0.55 + Math.abs(p - 0.2) * 0.6);
+      const n = niveau(), base = n * H, calmer = Math.min(1, 0.55 + Math.abs(p - 0.2) * 0.6);
       const bosses = centres.map((x, k) => [x, Math.sin(Math.PI * borne(p, debut(k) - 0.02, debut(k) + 0.075)) * H * (petit ? 0.035 : 0.13)]).filter((b) => b[1] > 0);
       const crete = (x: number) => bosses.reduce((h, [cx, b]) => h + b * Math.exp(-(((x - cx) / (L * (petit ? 0.3 : 0.1))) ** 2)), base + houle(x / cs, temps) * cs * calmer);
       const e = Math.min(6, Math.max(0, (p - DEPART) / PAS + 1)), i = Math.floor(e);
       mer.peindre(temps, dt, crete, MERS[i], MERS[Math.min(6, i + 1)], doux(borne(e - i, 0.72, 1)));
 
+      fondu.current!.style.opacity = borne(n, 0.84, 0.98).toFixed(3);
       if (!calme) titre.current!.style.visibility = p < 0.21 ? "visible" : "hidden";
       travail.current!.style.visibility = p > 0.205 ? "visible" : "hidden";
       let etape = -1;
@@ -170,6 +171,7 @@ function Vague({ t }: { t: Textes }) {
           </div>
         </div>
         <canvas ref={toile} className="zs-mer" aria-hidden="true" />
+        <div ref={fondu} className="zs-fondu" aria-hidden="true" />
         <div ref={zvi} className="zs-zvi" aria-hidden="true">
           <Perso forme="original" pixel={tel ? 4 : 6} expression={humeur} />
           <p className="zs-bulle" data-visible={bulle.vue || undefined}>{bulle.texte < 0 ? t.moi : t.dits[bulle.texte]}</p>
