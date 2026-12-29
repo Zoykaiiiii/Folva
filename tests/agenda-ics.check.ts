@@ -88,7 +88,7 @@ test('Un agenda .ics devient des rendez-vous du widget, dans le fuseau de l’ut
 
 test('Seuls les liens https publics sont acceptés', () => {
   assert.equal(lienSur('webcal://calendar.google.com/calendar/ical/x/basic.ics')?.href, 'https://calendar.google.com/calendar/ical/x/basic.ics')
-  for (const mauvais of ['http://example.com/a.ics', 'https://127.0.0.1/a.ics', 'https://localhost/a.ics', 'https://[::1]/a.ics',
+  for (const mauvais of ['http://127.0.0.1/a.ics', 'https://127.0.0.1/a.ics', 'https://localhost/a.ics', 'https://[::1]/a.ics',
     'https://intranet/a.ics', 'https://user:pw@example.com/a.ics', 'https://example.com:8443/a.ics', 'file:///etc/passwd', 'https://x.internal/a', 42])
     assert.equal(lienSur(mauvais), null, String(mauvais))
 })
@@ -120,4 +120,18 @@ test('La fonction exige une session, refuse les autres sites et revérifie chaqu
   assert.equal(r.status, 502)
   assert.equal(appels.includes('https://127.0.0.1/secret'), false)
   assert.equal((await (await h(req({ ...corps, url: 'https://cal.example/autre.ics' }))).json()).status, 'injoignable')
+})
+
+test('un agenda abîmé ou en désordre reste lisible', () => {
+  const ev = (uid: string, jour: string, plus = '') => `BEGIN:VEVENT\r\nUID:${uid}\r\n${plus}DTSTART:${jour}T080000Z\r\nDTEND:${jour}T090000Z\r\nSUMMARY:${uid}\r\nEND:VEVENT`
+  const cal = (l: string[]) => `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${l.join('\r\n')}\r\nEND:VCALENDAR`
+  const lire = (l: string[]) => lireIcs(ICAL, cal(l), '2027-01-01', '2027-02-28', 'Europe/Paris')
+  assert.deepEqual(lire([ev('a', '20270104', 'LIGNE ABIMEE\r\n'), ev('b', 'nimporte'), ev('c', '20270105')]).rdv.map(r => r.t), ['a', 'c'])
+  assert.throws(() => lire([ev('b', 'nimporte')]))
+  // Plus de 300 rendez-vous, le plus proche écrit en dernier : il reste.
+  const beaucoup = lire([...Array.from({ length: 320 }, (_, i) => ev(`loin${i}`, '20270210')), ev('proche', '20270102')])
+  assert.equal(beaucoup.rdv.length, 300)
+  assert.equal(beaucoup.rdv[0].t, 'proche')
+  assert.equal(beaucoup.tronque, true)
+  assert.equal(lienSur('http://ade.univ.fr/cal.ics')?.href, 'https://ade.univ.fr/cal.ics')
 })

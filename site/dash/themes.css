@@ -163,9 +163,7 @@
 .t-face .t-barres {right:22px;bottom:20px;display:flex;gap:8px;align-items:flex-end}
 .t-face .t-barres i {width:13px;border-radius:7px}
 :root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) .widget[data-widget=minuteur] .t-go {left:50%;right:auto;transform:translateX(-50%);bottom:10px;background:#1c1c1f;color:#fff}
-:root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) .widget[data-widget=vol] .t-go {top:14px;bottom:auto}
 /* Carte étroite : le bouton en bas, il cachait la fin du titre. */
-@container widget (max-width:290px) {:root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) .widget[data-widget=vol] .t-go {top:auto;bottom:14px}}
 /* Petit widget : le bouton passe sous le chiffre. */
 @container widget (max-width:200px) {
   .t-face .t-go {min-height:40px;padding:0 12px;font-size:12px}

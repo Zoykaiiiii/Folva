@@ -705,6 +705,9 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 .pl-info.small{font-size:12px;color:var(--slate)}
 .player{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;background:var(--tint)}
 .player.yt{height:auto;aspect-ratio:16/9}
+.player.liste{height:352px}
+.widget.zoomed .player.liste{height:clamp(352px,calc(100dvh - 370px),640px)} /* agrandi : la liste des titres, pas seulement les trois premiers */
+.pl-head[hidden]{display:none}
 .pl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .pl-actions a{padding:6px 4px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .ring{display:block;width:132px;height:132px;margin:8px auto 0;transform:rotate(-90deg)}
@@ -775,17 +778,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 }
 
 .vol-time{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;font-weight:500}
-/* Compteur de minutes : trois chiffres qui roulent, et + / − (on peut les maintenir). */
-.dial{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--edge);border-radius:14px;background:var(--field);outline:none}
-.dial:focus-visible{box-shadow:0 0 0 2px var(--accent)}
-.dial-d{position:relative;display:grid;place-items:center;width:30px;height:40px;overflow:hidden;border:1px solid var(--edge);border-radius:9px;background:var(--paper);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.dial-d span{grid-area:1/1}
-.dial-pm{display:grid;gap:4px;margin-left:2px}
-.dial-pm button{display:grid;place-items:center;width:26px;height:18px;padding:0;border:1px solid var(--edge);border-radius:6px;background:none;color:var(--ink);font-size:14px;line-height:1;transition:transform var(--t-press,140ms) var(--ease),background-color .18s}
-.dial-pm button:hover:not(:disabled){background:var(--tint)}
-.dial-pm button:active:not(:disabled){transform:scale(.94)}
-.dial-pm button:disabled{opacity:.4;cursor:default}
-@media (pointer:coarse){.dial-pm button{width:36px;height:24px}}
 .vol-go{align-self:flex-start;margin-top:10px}
 .vol-said{margin-top:8px;font-size:13px;line-height:1.4;color:var(--slate)}
 .vol-said:empty{display:none}
@@ -794,7 +786,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   [data-widget=vol]>.head{flex-wrap:wrap}
   [data-widget=vol]>.head .meta{white-space:normal}
   [data-widget=vol]>.body .vol-time{flex-wrap:wrap;gap:8px}
-  [data-widget=vol]>.body .dial-pm button{width:44px;height:44px}
   [data-widget=vol]>.body .vol-go{height:auto;min-height:44px}
 }
 
@@ -1502,7 +1493,7 @@ const WIDGET_MODELS = {
   minuteur: [['cadran', 'Cadran'], ['horizontal', 'Horizontal'], ['compact', 'Compact']],
 };
 const MAX_SCREEN_PAGES = 6, MAX_PAGE_NAME = 24, FAV_MAX = 8, FIRST_PAGE = { id: 'p1', name: 'Mon écran' };
-const MIN_FLIGHT = 5, MAX_FLIGHT = 180, FLIGHT_GRACE = 10000, CANCEL_CONFIRM = 3000;
+const MIN_FLIGHT = 5, MAX_FLIGHT = 1440, FLIGHT_GRACE = 10000, CANCEL_CONFIRM = 3000;
 const WALLPAPERS = [
   // Fonds peints : générés par code (maquette/fonds-peints/gen.html), sans image source ni droits à citer.
   { id: 'lagune', name: 'Lagune', file: 'peint-lagune.jpg' },
@@ -1704,7 +1695,7 @@ function startFlight(minutes, onFinished, returnFocus, onCancelled, key, resumed
     if (previousAway !== leftAt) remember();
     const remaining = endAt - now;
     if (remaining <= 0) return finish(true);
-    const [nombre, unite] = folvaMaree.affiche(remaining), time = `${nombre} ${unite.toLowerCase()}`;
+    const [nombre, unite] = folvaMaree.affiche(remaining), time = unite ? `${nombre} ${unite.toLowerCase()}` : durationLabel(Math.ceil(remaining / 60000));
     if ($('flight-clock').textContent !== time) {
       $('flight-clock').textContent = time;
       document.title = `${time} — ${renzviT('focusFlight')}`;
@@ -1835,75 +1826,6 @@ function startFlight(minutes, onFinished, returnFocus, onCancelled, key, resumed
 // Remplissage des curseurs natifs (Chrome n'a pas de pseudo-élément pour la partie remplie).
 const fillRange = r => r.style.setProperty('--p', `${(Number(r.value) - Number(r.min || 0)) / ((Number(r.max || 100) - Number(r.min || 0)) || 1) * 100}%`);
 document.addEventListener('input', e => { if (e.target.type === 'range') fillRange(e.target); }, true);
-
-// Compteur de minutes à trois chiffres. Les chiffres qui changent roulent (vers le haut si on augmente).
-function minuteDial({ value, min, max, step, label, onInput, onCommit }) {
-  const dial = el('div', 'dial');
-  dial.tabIndex = 0;
-  dial.setAttribute('role', 'spinbutton');
-  dial.ariaLabel = label;
-  dial.ariaValueMin = min;
-  dial.ariaValueMax = max;
-  const digits = [0, 1, 2].map(() => { const d = el('span', 'dial-d'); d.setAttribute('aria-hidden', 'true'); d.append(el('span', '')); dial.append(d); return d; });
-  const pm = el('div', 'dial-pm');
-  const plus = button('', '+', null), minus = button('', '−', null);
-  plus.ariaLabel = `Ajouter ${step} minutes`;
-  minus.ariaLabel = `Retirer ${step} minutes`;
-  plus.tabIndex = minus.tabIndex = -1;
-  pm.append(plus, minus);
-  dial.append(pm);
-  let shown = String(value).padStart(3, '0');
-  digits.forEach((d, i) => { d.firstChild.textContent = shown[i]; });
-  function set(next, commit = true) {
-    next = Math.max(min, Math.min(max, next));
-    const up = next > value;
-    if (next === value) return;
-    value = next;
-    const text = String(value).padStart(3, '0');
-    digits.forEach((d, i) => {
-      if (text[i] === shown[i]) return;
-      const old = d.lastChild, now = el('span', '', text[i]);
-      d.append(now);
-      if (REDUCED_MOTION()) { d.replaceChildren(now); return; }
-      const dir = up ? 1 : -1, ease = 'cubic-bezier(.22,1,.36,1)';
-      now.animate([{ transform: `translateY(${dir * 100}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: ease });
-      old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-dir * 100}%)`, opacity: 0 }], { duration: 200, easing: ease, fill: 'forwards' }).finished.then(() => old.remove(), () => {});
-    });
-    shown = text;
-    mark();
-    onInput(value);
-    if (commit) onCommit(value);
-  }
-  function mark() {
-    dial.ariaValueNow = value;
-    dial.ariaValueText = durationLabel(value);
-    plus.disabled = value >= max;
-    minus.disabled = value <= min;
-  }
-  // Maintenir + ou − fait défiler, de plus en plus vite ; on enregistre en lâchant.
-  for (const [b, dir] of [[plus, 1], [minus, -1]]) {
-    let timer = null;
-    const stop = () => { if (timer == null) return; clearTimeout(timer); timer = null; onCommit(value); };
-    b.onpointerdown = e => {
-      if (e.button !== 0 || b.disabled) return;
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      let wait = 380;
-      const tick = () => { set(value + dir * step, false); wait = Math.max(60, wait * .8); timer = setTimeout(tick, wait); };
-      tick();
-    };
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
-    b.onclick = e => { if (e.detail === 0) set(value + dir * step); }; // clavier (Entrée/Espace sur le bouton)
-  }
-  dial.onkeydown = e => {
-    const next = { ArrowUp: value + step, ArrowRight: value + step, ArrowDown: value - step, ArrowLeft: value - step, PageUp: value + 30, PageDown: value - 30, Home: min, End: max }[e.key];
-    if (next == null) return;
-    e.preventDefault();
-    set(Math.round(next / step) * step || min);
-  };
-  mark();
-  return dial;
-}
 
 // Curseur en ligne : nom et valeur dans la piste, dix crans répartis, le trait glisse librement puis se pose sur le cran le plus proche.
 // Au-dessus du texte, le trait s'efface et ne garde que ses deux points, pour que le texte reste lisible.
@@ -2108,13 +2030,20 @@ const WIDGETS = [
       boite.append(output, folvaMaree.carte());
       const label = el('div', 'vol-time');
       const persist = () => save({ length, day, minutes, flights, log, lastFlight });
+      // Le même réglage deux fois : dans le widget, et sur sa carte (body.maree, montrée par dash/themes.js dans tous les styles).
+      const reglage = () => folvaMaree.molette({ valeur: length, min: MIN_FLIGHT, max: MAX_FLIGHT, nom: renzviT('flightDurationMinutes'), texte: durationLabel,
+        change: v => { length = v; draw(); for (const m of molettes) if (m.root.ariaValueNow !== String(v)) m.poser(v); }, fin: () => persist() });
+      const molettes = [reglage(), reglage()];
+      const carte = el('div', 'maree-reglage'), depart = button('t-go maree-go', renzviT('takeOff'), () => launch());
+      carte.append(folvaMaree.carte(), el('div', 't-ttl', 'Marée de focus'), molettes[1].root, depart);
+      body.maree = carte;
       function draw() {
         output.textContent = durationLabel(length);
+        // Plus la marée est longue, plus la mer est haute dans la carte.
+        carte.style.setProperty('--haut', (1 - Math.exp(-length / 75)).toFixed(3));
         meta.textContent = renzviT('flightToday', flights === 1 ? renzviT('oneFlight') : renzviT('flightCount', flights), focusDurationLabel(minutes));
       }
-      const makeDial = () => minuteDial({ value: length, min: MIN_FLIGHT, max: MAX_FLIGHT, step: 5, label: renzviT('flightDurationMinutes'), onInput: v => { length = v; draw(); }, onCommit: persist });
-      let dial = makeDial();
-      label.append(el('div', '', renzviT('flightDuration')), dial);
+      label.append(el('div', '', renzviT('flightDuration')), molettes[0].root);
       // Après une annulation : le dire ici, au retour sur le dashboard (effacé au prochain départ).
       const said = el('p', 'vol-said');
       said.setAttribute('role', 'status');
@@ -2132,7 +2061,7 @@ const WIDGETS = [
           persist();
           draw();
           return flush?.() ?? true;
-        }, go, message => {
+        }, depart.checkVisibility() ? depart : go, message => {
           said.textContent = message;
           // Les cartes des styles ne montrent pas ce texte : la notice du tableau le dit à sa place.
           if (!said.offsetParent) document.dispatchEvent(new CustomEvent('renzvi:avis', { detail: message }));
@@ -2141,7 +2070,7 @@ const WIDGETS = [
       if (!apercu) body.addEventListener('renzvi:vol-demarrer', ({ detail }) => {
         const { minutes } = detail;
         if (!Number.isInteger(minutes) || minutes < MIN_FLIGHT || minutes > MAX_FLIGHT || seance || !$('flight').hidden) return;
-        if (minutes !== length) { length = minutes; dial.replaceWith(dial = makeDial()); persist(); draw(); }
+        if (minutes !== length) { length = minutes; for (const m of molettes) m.poser(minutes); persist(); draw(); }
         detail.depart = launch();
       });
       draw();
@@ -2769,13 +2698,14 @@ const WIDGETS = [
         const text = String(raw ?? '').trim();
         let m = text.match(/^spotify:(playlist|album|track|episode|show|artist):([A-Za-z0-9]{22})$/);
         if (m) return { provider: 'spotify', kind: m[1], id: m[2] };
+        const lien = text.match(/https?:\/\/\S+/i)?.[0] ?? text; // sur téléphone, « Partager » copie parfois une phrase avec le lien
         let u;
-        try { u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return null; }
+        try { u = new URL(/^https?:\/\//i.test(lien) ? lien : `https://${lien}`); } catch { return null; }
         if (!/^https?:$/.test(u.protocol)) return null;
         const host = u.hostname.toLowerCase();
         let found = null;
         if (host === 'open.spotify.com') {
-          m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(playlist|album|track|episode|show|artist)\/([A-Za-z0-9]{22})\/?$/);
+          m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(?:user\/[^/]+\/)?(playlist|album|track|episode|show|artist)\/([A-Za-z0-9]{22})\/?$/);
           if (m) found = { provider: 'spotify', kind: m[1], id: m[2] };
         } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(host)) {
           const list = u.searchParams.get('list'), v = u.searchParams.get('v');
@@ -2787,20 +2717,21 @@ const WIDGETS = [
         }
         return valid(found) ? found : null;
       };
+      // Une pochette ne vient que des serveurs d'images du service, jamais d'une adresse quelconque (sert aussi à dash/themes.js).
+      // Spotify en change souvent : i.scdn.co, mosaic.scdn.co, image-cdn-fa.spotifycdn.com…
+      const HOTES = { spotify: /^[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com)$/, youtube: /^i\.ytimg\.com$/ };
+      window.folvaPochette = (service, brut) => {
+        try { const u = new URL(brut); return u.protocol === 'https:' && HOTES[service]?.test(u.hostname) ? u.href : null; } catch { return null; }
+      };
       const NAME = { spotify: 'Spotify', youtube: 'YouTube' };
       const embedUrl = c => c.provider === 'spotify' ? `https://open.spotify.com/embed/${c.kind}/${c.id}`
         : c.kind === 'playlist' ? `https://www.youtube-nocookie.com/embed/videoseries?list=${c.id}` : `https://www.youtube-nocookie.com/embed/${c.id}`;
       const openUrl = c => c.provider === 'spotify' ? `https://open.spotify.com/${c.kind}/${c.id}`
         : c.kind === 'playlist' ? `https://www.youtube.com/playlist?list=${c.id}` : `https://www.youtube.com/watch?v=${c.id}`;
 
-      // La pochette ne s'affiche que si elle vient du serveur d'images du service : jamais une adresse quelconque.
-      const THUMB_HOSTS = { spotify: ['i.scdn.co'], youtube: ['i.ytimg.com'] };
-      const safeThumb = (provider, raw) => {
-        try { const u = new URL(raw); return u.protocol === 'https:' && THUMB_HOSTS[provider].includes(u.hostname) ? u.href : null; } catch { return null; }
-      };
       const clean = d => {
         if (!valid(d)) return null;
-        const title = typeof d.title === 'string' ? d.title.trim().slice(0, 120) : '', thumb = safeThumb(d.provider, d.thumb);
+        const title = typeof d.title === 'string' ? d.title.trim().slice(0, 120) : '', thumb = window.folvaPochette(d.provider, d.thumb);
         return { provider: d.provider, kind: d.kind, id: d.id, ...(title && { title }), ...(thumb && { thumb }) };
       };
       // Au moment d'ajouter le lien (un geste volontaire), on demande son titre et sa pochette au service. Si ça échoue, le widget marche sans.
@@ -2822,7 +2753,18 @@ const WIDGETS = [
       const slot = el('div');
 
       let refreshCover;
-      const onCookies = () => { refreshCover?.(); drawFace(); };
+      const onCookies = () => { chercherPochette(); refreshCover?.(); drawFace(); };
+      // Lien ajouté quand Folva ne reconnaissait pas l'adresse des pochettes : on la redemande une fois.
+      let cherchee = !current || !!data?.thumb;
+      async function chercherPochette() {
+        if (cherchee || !window.flowzviPlaylistCovers?.()) return;
+        cherchee = true;
+        const avant = current, neuf = await lookup(avant);
+        if (current !== avant || !neuf.thumb) return;
+        current = neuf;
+        save(current);
+        if (!editing && !slot.querySelector('iframe')) draw(); else drawFace();
+      }
       // Face : la pochette (si elle est permise), sinon un vinyle dessiné ; « Écouter » ouvre le lecteur dans la vue agrandie.
       const faceNode = face && el('div', 'f-pl');
       function drawFace() {
@@ -2858,6 +2800,7 @@ const WIDGETS = [
           add.textContent = '…';
           current = await lookup(found);
           editing = false;
+          cherchee = true;
           save(current);
           draw();
         };
@@ -2877,6 +2820,8 @@ const WIDGETS = [
         const consent = el('div', 'pl-head');
         consent.append(cover, label);
         const why = el('p', 'pl-info small');
+        let frame = null;
+        const montrer = button('ghost', 'Afficher la pochette', () => window.folvaAccepterPochettes());
         function updateCover() {
           const allowed = current.thumb && window.flowzviPlaylistCovers?.();
           const old = consent.firstElementChild;
@@ -2886,6 +2831,7 @@ const WIDGETS = [
             image.src = current.thumb;
             old.replaceWith(image);
           } else if (!allowed && old !== cover) old.replaceWith(cover);
+          montrer.hidden = !window.folvaAccepterPochettes || window.flowzviPlaylistCovers() || !!frame;
           why.textContent = (allowed
             ? `La pochette vient de ${name}, qui reçoit ton adresse IP à son affichage. Le lecteur se charge à ta demande et peut utiliser des cookies.`
             : `Le lecteur est fourni par ${name} et rien n'est chargé avant ton clic. En le chargeant, ${name} reçoit ton adresse IP et peut utiliser ses cookies.`)
@@ -2894,15 +2840,14 @@ const WIDGETS = [
         updateCover();
         refreshCover = updateCover;
         const actions = el('div', 'pl-actions');
-        let frame = null;
         const load = button('primary', 'Charger le lecteur', () => {
-          frame = Object.assign(el('iframe', current.provider === 'youtube' ? 'player yt' : 'player'), {
+          frame = Object.assign(el('iframe', current.provider === 'youtube' ? 'player yt' : ['track', 'episode'].includes(current.kind) ? 'player' : 'player liste'), {
             src: embedUrl(current), ariaLabel: `Lecteur ${name}`, loading: 'lazy', allowFullscreen: true,
             referrerPolicy: 'strict-origin-when-cross-origin', // YouTube refuse de jouer (erreur 153) sans cet en-tête
             allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
           });
-          if (current.provider === 'spotify') frame.style.height = ['track', 'episode'].includes(current.kind) ? '152px' : '352px';
-          why.hidden = true;
+          if (current.provider === 'spotify') if (['track', 'episode'].includes(current.kind)) frame.style.height = '152px';
+          consent.hidden = why.hidden = montrer.hidden = true; // le lecteur montre déjà la pochette et le titre
           load.hidden = true;
           stop.hidden = false;
           slot.insertBefore(frame, actions);
@@ -2911,15 +2856,15 @@ const WIDGETS = [
         const stop = button('ghost', 'Arrêter le lecteur', () => {
           frame.remove();
           frame = null;
-          why.hidden = false;
-          load.hidden = false;
+          consent.hidden = why.hidden = load.hidden = false;
+          updateCover();
           stop.hidden = true;
           load.focus();
         });
         stop.hidden = true;
         const change = button('ghost', 'Changer', () => { editing = true; draw(); });
         const open = Object.assign(el('a', '', `Ouvrir sur ${name}`), { href: openUrl(current), target: '_blank', rel: 'noopener noreferrer' });
-        actions.append(load, stop, change, open);
+        actions.append(load, stop, montrer, change, open);
         slot.replaceChildren(consent, why, actions);
       }
 
@@ -2929,6 +2874,7 @@ const WIDGETS = [
         drawFace();
       }
       draw();
+      chercherPochette();
       body.append(note, slot);
       if (faceNode) face(faceNode, drawFace);
       window.addEventListener('flowzvi:cookies', onCookies);

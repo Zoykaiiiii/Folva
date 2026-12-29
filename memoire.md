@@ -1455,3 +1455,13 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - `tests/personnalisation.check.cjs` échouait déjà sans ces styles (320 px, petite taille).
 - **Noms affichés, corrigé par Damien le 28 déc. au soir** : « Classic » est le style en verre (identifiant `glass`, ex-« Glass ») ; le style blanc et noir à touche rouge (identifiant `nuit`) s'appelle « Nuit » (« Night » en anglais), nom choisi par Damien. Identifiants inchangés : ils sont enregistrés dans les comptes. Pendant environ deux heures ce soir-là, `glass` s'ouvrait en `nuit` : un compte qui a modifié son tableau à ce moment-là est resté en Nuit.
 - L'accueil, la page étudiante et la vidéo du haut montrent le style en verre, nommé Classic : la vidéo en ligne reste la bonne.
+
+### Marée de focus : molette du temps (29 déc. 2026)
+- La carte porte une molette (`folvaMaree.molette`, `site/dash/maree.js`) dans tous les styles : glisser, lancer, toucher un voisin, clavier. De 5 en 5 minutes, de 5 min à 24 h (`MAX_FLIGHT`). La mer de la carte monte avec le temps choisi. À partir de 60 minutes, le temps s'écrit en heures (« 1h05 »), sur la molette et pendant la marée.
+- La carte est un vrai nœud (`body.maree`, posé par `vraie` dans `themes.js`), plus un dessin par style. Seul « Commencer » lance la session.
+- Zvi reste limité à 180 minutes (vérifié aussi par la base). Test : `tests/maree-molette.check.cjs`.
+
+### Spotify, lien ICS, dictée (29 déc. 2026)
+- **Pochettes Spotify** : Spotify les sert maintenant depuis `*.spotifycdn.com` ; Folva n'acceptait que `i.scdn.co`, donc aucune pochette. `window.folvaPochette` (`dashboard.html`) est la seule règle, partagée avec `themes.js` et `classic.js`. Un lien ajouté avant récupère sa pochette tout seul. Bouton « Afficher la pochette » si les cookies de pochettes sont refusés. Lecteur agrandi plus haut.
+- **ICS** (`supabase/functions/agenda/handler.ts`, à redéployer) : un lien `http://` est lu en `https://`, une ligne ou un rendez-vous abîmé n'annule plus tout l'agenda, et au-delà de 300 rendez-vous ce sont les plus proches qui restent.
+- **Dictée et dépenses à la voix** : langue du micro = langue de la page (`folvaVoix`, `dash/anglais.js`). Ponctuation dite (« virgule », « à la ligne »…) et majuscules dans `dictee.js`. La qualité des mots dépend toujours du navigateur.

@@ -124,7 +124,7 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
     const attendre = ms => { clearTimeout(s.timer); s.timer = setTimeout(finir, ms); };
     s.pouls = setInterval(() => { vue.voix *= .72; }, 100); // la vague retombe entre deux mots
     // Android répète la phrase entière en mode continu (voir dictee.js) : là, une phrase par écoute.
-    Object.assign(s.rec, { lang: folvaLocale.slice(0, 5), continuous: !/Android/i.test(navigator.userAgent), interimResults: true, maxAlternatives: 1 });
+    Object.assign(s.rec, { lang: folvaVoix(), continuous: !/Android/i.test(navigator.userAgent), interimResults: true, maxAlternatives: 1 });
     s.rec.onspeechstart = () => { vue.voix = .6; };
     s.rec.onresult = e => {
       s.texte = Array.from(e.results).map(r => r[0].transcript).join(' ');

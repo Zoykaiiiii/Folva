@@ -20,6 +20,8 @@
   const ray = (cx, cy, r1, r2, a, c, e, p) => ln(...pol(cx, cy, r1, a), ...pol(cx, cy, r2, a), c, e, p);
   const arc = (cx, cy, r, a, b) => `M${pol(cx, cy, r, a).map(n1).join(' ')}A${n1(r)} ${n1(r)} 0 ${b - a > 180 ? 1 : 0} 1 ${pol(cx, cy, r, Math.min(b, a + 359.9)).map(n1).join(' ')}`;
   const lisse = p => p.map(([x, y], i) => { if (!i) return `M${n1(x)} ${n1(y)}`; const [u, v] = p[i - 1], m = (u + x) / 2; return `C${n1(m)} ${n1(v)} ${n1(m)} ${n1(y)} ${n1(x)} ${n1(y)}`; }).join('');
+  // La pochette au centre du vinyle. Un vrai <img> : lui seul sait cacher notre adresse au service.
+  const pochette = (cx, cy, r, src) => `<foreignObject x="${n1(cx - r)}" y="${n1(cy - r)}" width="${n1(r * 2)}" height="${n1(r * 2)}"><img src="${src.replace(/["&<]/g, c => `&#${c.charCodeAt()};`)}" alt="" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:50%"></foreignObject>`;
   const mot = (x, y, t, c = G, s = 12, p = '') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" font-size="${s}" fill="${c}" ${p}>${String(t).replace(/[&<>]/g, '')}</text>`;
 
   // ——— Textes ———
@@ -95,9 +97,9 @@
       masse(x, y, w, h, { on }) { const n = Math.max(5, Math.floor(w / 18)), e = (w + 3) / n, c = y + h / 2; return seq(n, i => { const v = Math.max(6, h * .5 * Math.sin(Math.PI * (i + .5) / n) * (.4 + .6 * Math.abs(Math.sin(i * 2.1 + .6)))); return re(x + i * e, c - v, e - 3, 2 * v, on ? i === Math.floor(n / 2) ? R : K : F); }); },
     },
     sillons: {
-      nuit(x, y, w, h) { const r = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2; return ci(cx, cy, r, K) + [.92, .84, .76, .68, .6, .52].map(q => vide(cx, cy, r * q, G, 1)).join('') + ci(cx, cy, r * .34, R) + ci(cx, cy, r * .05, P); },
-      trait(x, y, w, h) { const r = Math.min(w, h) / 2 - 5, cx = x + w / 2, cy = y + h / 2; return [1, .84, .68, .52].map((q, i) => vide(cx, cy, r * q, i ? L : K, i ? 1 : 1.4)).join('') + ci(cx, cy, 5, R); },
-      masse(x, y, w, h) { const r = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2; return ci(cx, cy, r, K) + ci(cx, cy, r * .4, R) + ci(cx, cy, r * .08, P); },
+      nuit(x, y, w, h, { src } = {}) { const r = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2; return ci(cx, cy, r, K) + [.92, .84, .76, .68, .6, .52].map(q => vide(cx, cy, r * q, G, 1)).join('') + (src ? pochette(cx, cy, r * .5, src) : ci(cx, cy, r * .34, R)) + ci(cx, cy, r * .05, P); },
+      trait(x, y, w, h, { src } = {}) { const r = Math.min(w, h) / 2 - 5, cx = x + w / 2, cy = y + h / 2; return [1, .84, .68, .52].map((q, i) => vide(cx, cy, r * q, i ? L : K, i ? 1 : 1.4)).join('') + (src ? pochette(cx, cy, r * .5, src) : '') + ci(cx, cy, 5, R); },
+      masse(x, y, w, h, { src } = {}) { const r = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2; return ci(cx, cy, r, K) + (src ? pochette(cx, cy, r * .6, src) : ci(cx, cy, r * .4, R)) + ci(cx, cy, r * .08, P); },
     },
     // Regarder au loin : des lettres de plus en plus petites, comme chez l'ophtalmo ; en Trait fin, l'horizon.
     loin: {
@@ -364,7 +366,6 @@
   const FICHES = {
     minuteur: s => ({ titre: 'Focus', gros: s.temps, sous: `sur ${s.dur} min`, d: ['anneau', { p: s.part }], centre: true, action: s.go && { t: s.label, fn: () => s.go.click() } }),
     compte: (s, ctx) => (s ? { titre: 'Compte à rebours', gros: String(s.jours), unite: s.jours > 1 ? 'jours' : 'jour', sous: s.titre, d: ['frise', { j: 0, dus: [Math.min(s.jours, 60)], n: Math.max(7, Math.min(60, s.jours)), dow: 0 }], fond: 'rouge', seul: true } : { titre: 'Compte à rebours', sous: 'Aucune date', action: ajout(ctx) }),
-    vol: s => ({ titre: 'Marée de focus', gros: s.dur.replace(/\s*min$/, ''), unite: 'min', d: ['vagues', {}], action: { t: 'Commencer', fn: () => s.go?.click() } }),
     cahier: (s, ctx) => ({ titre: 'Cours', nom: s.vide ? 'Importe ton premier cours' : s.titre, sous: s.vide ? '' : s.meta, d: ['livres', { n: parseInt(s.meta, 10) || 6, on: !s.vide }], action: { t: s.vide ? 'Importer' : 'Reprendre', fn: () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: () => ctx.open?.() }).click() } }),
     semaine: s => ({ titre: 'Temps de focus', gros: hm(s.total), sous: 'cette semaine', d: ['barres', { v: s.j, i: s.auj, noms: JOURS() }] }),
     taches: (s, ctx) => {
@@ -383,7 +384,7 @@
     raccourcis: (s, ctx) => ({ titre: 'Raccourcis', tuiles: [...items(ctx, 'raccourcis').filter(l => /^https?:\/\//.test(l.url || '')).slice(0, 7).map(l => ({ t: l.label || l.url, l: (l.label || l.url).trim()[0]?.toUpperCase() || '?', href: l.url })), { t: 'Ajouter un raccourci', court: 'Ajouter', ico: PLUS, fn: () => ctx.open?.() }] }),
     respiration: (s, ctx, def) => ({ titre: 'Respiration', gros: s.on ? s.mot || 'Respire' : 'Prêt ?', sous: s.duree, d: ['souffle', { on: s.on }], action: { t: s.on ? 'Arrêter' : 'Commencer', fn: () => def.clic() }, petitSans: true }),
     ambiance: (s, ctx, def, ico) => ({ titre: 'Ambiance', tuiles: s.sons.map(x => ({ t: x.n, ico: ico[x.n], on: x.on, fn: () => x.i?.click() })) }),
-    playlist: (s, ctx) => ({ titre: 'Playlist', nom: s.vide ? 'Ajoute ta musique' : s.titre || 'Ta playlist', d: ['sillons', {}], ...(s.vide && { action: ajout(ctx) }) }),
+    playlist: (s, ctx) => ({ titre: 'Playlist', nom: s.vide ? 'Ajoute ta musique' : s.titre || 'Ta playlist', d: ['sillons', { src: s.src }], ...(s.vide && { action: ajout(ctx) }) }),
     lecture: (s, ctx) => (s ? { titre: 'Lecture', gros: s.pages ? String(Math.round(s.page / s.pages * 100)) : `${s.page}`, unite: s.pages ? '%' : 'p.', sous: s.titre, d: ['regle', { p: s.pages ? s.page / s.pages : 0 }] } : { titre: 'Lecture', sous: 'Aucun livre', action: ajout(ctx) }),
     pause: () => ({ titre: 'Pause', gros: '20', unite: 's', sous: 'au loin', d: ['loin', {}] }),
     heure: () => { const d = new Date(); return { d: ['horloge', { h: d.getHours(), m: d.getMinutes(), s: d.getSeconds() }], centre: true, fond: 'inverse' }; },

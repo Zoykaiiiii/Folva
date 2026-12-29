@@ -28,25 +28,26 @@ test('Choix de cookies, pochettes et retrait dans un autre onglet', async t => {
   const db = server.bac('plein', 'cookies');
   db.rows.ecran.widgets = ['playlist'];
   db.rows.ecran.where.playlist = 'study';
-  db.rows.playlist = { provider: 'spotify', kind: 'playlist', id: '37i9dQZF1DX4sWSpwq3LiO', title: 'Piano', thumb: 'https://i.scdn.co/image/test' };
+  db.rows.playlist = { provider: 'spotify', kind: 'playlist', id: '37i9dQZF1DX4sWSpwq3LiO', title: 'Piano', thumb: 'https://image-cdn-fa.spotifycdn.com/image/test' };
   const dashboard = await context.newPage();
   let requests = 0;
-  await dashboard.route('https://i.scdn.co/**', route => {
+  await dashboard.route('https://image-cdn-fa.spotifycdn.com/**', route => {
     requests++;
     return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
   });
   await dashboard.goto(server.url + '/dashboard.html?profil=plein&bac=cookies');
   const playlist = dashboard.locator('[data-widget=playlist]');
   await playlist.locator('.pl-title').waitFor();
-  assert.equal(await playlist.locator('img').count(), 0);
+  assert.equal(await playlist.locator('img.pl-cover').count(), 0);
   assert.equal(requests, 0);
+  assert.equal(await playlist.getByRole('button', { name: 'Afficher la pochette' }).count(), 1, 'le widget propose d’accepter les pochettes');
 
   await page.goto(server.url + '/legal.html#navigateur');
   const settings = page.getByRole('button', { name: 'Modifier mes choix de cookies' });
   await settings.click();
   await banner.getByRole('button', { name: 'Tout accepter' }).click();
   assert.deepEqual(await stored(), { necessary: true, playlistCovers: true });
-  await playlist.locator('img').waitFor();
+  await playlist.locator('img.pl-cover').waitFor();
   await playlist.scrollIntoViewIfNeeded();
   await dashboard.waitForFunction(() => document.querySelector('.pl-cover').naturalWidth > 0);
   assert.equal(requests, 1);
@@ -65,7 +66,7 @@ test('Choix de cookies, pochettes et retrait dans un autre onglet', async t => {
   await covers.press('Space');
   await banner.getByRole('button', { name: 'Enregistrer' }).click();
   assert.deepEqual(await stored(), { necessary: true, playlistCovers: false });
-  await playlist.locator('img').waitFor({ state: 'detached' });
+  await playlist.locator('img.pl-cover').waitFor({ state: 'detached' });
   assert.ok(await settings.evaluate(el => el === document.activeElement));
   assert.deepEqual(errors, []);
 });

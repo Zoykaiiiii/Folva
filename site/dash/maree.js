@@ -30,13 +30,15 @@
     6: '01110 11000 11110 11011 11011 11011 01110', 7: '11111 00011 00110 00110 01100 01100 01100', 8: '01110 11011 11011 01110 11011 11011 01110',
     9: '01110 11011 11011 01111 00011 00011 01110', M: '10001 11011 10101 10101 10001 10001 10001', I: '01110 00100 00100 00100 00100 00100 01110',
     N: '10001 11001 11001 10101 10011 10011 10001', S: '01111 10000 10000 01110 00001 00001 11110', E: '11111 10000 10000 11110 10000 10000 11111',
-    C: '01111 10000 10000 10000 10000 10000 01111',
+    H: '11011 11011 11011 11111 11011 11011 11011', C: '01111 10000 10000 10000 10000 10000 01111',
   };
   const POISSON = ['1.11.', '.1111', '1.11.'], CHANGE = 20; // CHANGE : images pendant lesquelles une case de chiffre qui change va plus vite
   const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Ce qui s'affiche : les minutes, puis les secondes de la dernière minute (un chrono qui bouge sans cesse distrait).
-  const affiche = reste => reste > 60000 ? [String(Math.ceil(reste / 60000)), 'MIN'] : [String(Math.max(0, Math.ceil(reste / 1000))), 'SEC'];
+  // À partir d'une heure : « 1h », « 1h05 » (Damien, 29 déc. 2026).
+  const heures = m => `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+  // Ce qui s'affiche : les heures, les minutes, puis les secondes de la dernière minute (un chrono qui bouge sans cesse distrait).
+  const affiche = reste => reste > 59 * 60000 ? [heures(Math.ceil(reste / 60000)).toUpperCase(), ''] : reste > 60000 ? [String(Math.ceil(reste / 60000)), 'MIN'] : [String(Math.max(0, Math.ceil(reste / 1000))), 'SEC'];
 
   // Le dessin seul. Rend image(secondes, secondes depuis l'image d'avant, avancée de 0 à 1, texte ou null).
   // clair : le ciel reste transparent, la matière de la carte se voit derrière.
@@ -157,17 +159,23 @@
   }
 
   // La petite mer des cartes : trois vagues au bas de la carte, le reste transparent. Elle ne bouge que si la carte est à l'écran.
-  // teintes : vague du fond, vague du milieu, écume, eau, eau profonde.
-  function carte(teintes = ['#a9dbf3', '#56b0ea', '#e9f7ff', '#2280d3', '#13509f']) {
-    const cv = Object.assign(document.createElement('canvas'), { className: 'maree-carte' }), couleurs = teintes.map(rvb), t0 = performance.now();
+  // Teintes de chaque style : vague du fond, vague du milieu, écume, eau, eau profonde.
+  const BLEU = ['#a9dbf3', '#56b0ea', '#e9f7ff', '#2280d3', '#13509f'];
+  const EAUX = {
+    minimal: ['#13509f', '#2280d3', '#a9dbf3', '#0c2f66', '#071a3a'], glow: ['#3f86d8', '#6fb4ee', '#e9f7ff', '#1c5fae', '#13478a'], pixel: ['#cfcfcb', '#b9b9b5', '#e2a22e', '#a4a4a0', '#8a8a86'],
+    gris: ['#d5d5d8', '#b9b9c0', '#ffffff', '#74747c', '#404046'], grisNuit: ['#35353a', '#4a4a51', '#f5f5f2', '#28282c', '#1e1e21'],
+  };
+  const eaux = () => EAUX[modele()] ?? (['nuit', 'trait', 'masse'].includes(modele()) ? EAUX[document.documentElement.dataset.theme === 'dark' ? 'grisNuit' : 'gris'] : BLEU);
+  function carte() {
+    const cv = Object.assign(document.createElement('canvas'), { className: 'maree-carte' }), t0 = performance.now();
     cv.setAttribute('aria-hidden', 'true');
     const g = cv.getContext('2d');
     let faite = '', visible = false, enCours = false;
     const tracer = () => {
       const X = Math.ceil(cv.clientWidth / 5), Y = Math.ceil(cv.clientHeight / 5);
-      if (!X || !Y || (calme.matches && faite === `${X},${Y}`)) return;
-      if (faite !== `${X},${Y}`) { cv.width = X; cv.height = Y; faite = `${X},${Y}`; }
-      const img = g.createImageData(X, Y), t = calme.matches ? 6 : 6 + (performance.now() - t0) / 1000;
+      if (!X || !Y || (calme.matches && faite === `${X},${Y},${theme()}`)) return;
+      if (faite !== `${X},${Y},${theme()}`) { cv.width = X; cv.height = Y; faite = `${X},${Y},${theme()}`; }
+      const couleurs = eaux().map(rvb), img = g.createImageData(X, Y), t = calme.matches ? 6 : 6 + (performance.now() - t0) / 1000;
       for (let x = 0; x < X; x++) {
         const a = 4.5 + crete(x * 1.6, t, 1) * .6, b = 6.5 + crete(x * 1.5 + 20, t, 2.4) * .6, c = 9.5 + crete(x * 1.7 + 50, t, 4) * .6;
         for (let y = 0; y < Y; y++) {
@@ -190,5 +198,115 @@
     return cv;
   }
 
-  window.folvaMaree = { ouvrir, carte, affiche };
+  // La molette du temps : les minutes défilent sous le doigt, de 5 en 5, et s'arrêtent toujours sur un nombre.
+  // Glisser, lancer, toucher un voisin, défilement horizontal ou flèches du clavier. change(minutes) : à chaque nombre qui passe ; fin() : le choix est fait.
+  const PAS = 5, RANGS = 9;
+  function molette({ valeur, min, max, nom, texte, change, fin }) {
+    const root = Object.assign(document.createElement('div'), { className: 'molette', tabIndex: 0 });
+    root.setAttribute('role', 'spinbutton');
+    root.ariaLabel = nom;
+    root.ariaValueMin = min;
+    root.ariaValueMax = max;
+    const rangs = Array.from({ length: RANGS }, () => {
+      const n = document.createElement('span'), b = document.createElement('b'), u = document.createElement('small');
+      n.setAttribute('aria-hidden', 'true');
+      u.textContent = 'min';
+      n.append(b, u);
+      root.append(n);
+      return n;
+    });
+    const premier = min / PAS, dernier = max / PAS, tenir = i => Math.min(dernier, Math.max(premier, i));
+    const rang = v => tenir(Math.round(v / PAS));
+    let pos = rang(valeur), but = pos, ecart = 90, corps = 46, image = 0, geste = null, pause = 0;
+    function peindre() {
+      const centre = Math.round(pos);
+      for (let i = centre - 4; i <= centre + 4; i++) {
+        const n = rangs[((i % RANGS) + RANGS) % RANGS], d = i - pos, loin = Math.abs(d);
+        n.hidden = i < premier || i > dernier;
+        if (n.hidden) continue;
+        const m = i === rang(valeur) ? valeur : i * PAS, t = m < 60 ? String(m) : heures(m); // Zvi peut demander 12 minutes
+        if (n.firstChild.textContent !== t) n.firstChild.textContent = t;
+        // « 1h05 » est plus large que « 55 » : il rétrécit pour laisser voir ses voisins.
+        const serre = m < 60 ? 1 : Math.min(1, ecart / (corps * t.length * .62 * .75));
+        n.lastChild.style.opacity = m < 60 ? Math.max(0, 1 - loin * 2.5) : 0;
+        n.style.opacity = loin < 1 ? 1 - loin * .55 : Math.max(0, .45 - (loin - 1) * .2);
+        n.style.transform = `translate(-50%,-50%) translateX(${(d * ecart).toFixed(1)}px) scale(${(serre * Math.max(.46, 1 - loin * .54)).toFixed(3)})`;
+      }
+    }
+    function dire(i) {
+      if (i * PAS === valeur) return;
+      valeur = i * PAS;
+      marquer();
+      change(valeur);
+    }
+    function marquer() { root.ariaValueNow = valeur; root.ariaValueText = texte(valeur); }
+    function glisser() {
+      cancelAnimationFrame(image);
+      if (calme.matches || !root.isConnected) { pos = but; return peindre(); }
+      const duree = Math.abs(but - pos) > 2 ? 230 : 90;
+      let avant = performance.now();
+      image = requestAnimationFrame(function pas(t) {
+        pos += (but - pos) * (1 - Math.exp(-Math.max(0, t - avant) / duree));
+        avant = t;
+        if (Math.abs(but - pos) < .01) pos = but; else image = requestAnimationFrame(pas);
+        peindre();
+      });
+    }
+    // Le temps choisi compte tout de suite, même si les nombres finissent de défiler.
+    function choisir(i) { but = tenir(i); dire(but); fin(); glisser(); }
+    // Avant 5 minutes, la molette résiste au lieu de s'arrêter net.
+    const suivre = p => { cancelAnimationFrame(image); pos = p < premier ? premier - (premier - p) * .25 : p > dernier ? dernier : p; but = tenir(Math.round(pos)); dire(but); peindre(); };
+
+    root.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      e.stopPropagation(); // ni appui long du tableau, ni page qui glisse
+      cancelAnimationFrame(image);
+      geste = { id: e.pointerId, x: e.clientX, pos, bouge: false, traces: [[e.timeStamp, pos]] };
+    });
+    root.addEventListener('pointermove', e => {
+      if (geste?.id !== e.pointerId) return;
+      const dx = e.clientX - geste.x;
+      if (!geste.bouge) { if (Math.abs(dx) < 5) return; geste.bouge = true; root.setPointerCapture(e.pointerId); }
+      suivre(geste.pos - dx / ecart);
+      geste.traces.push([e.timeStamp, pos]);
+      if (geste.traces.length > 5) geste.traces.shift();
+    });
+    const lacher = e => {
+      if (geste?.id !== e.pointerId) return;
+      const { bouge, traces } = geste, [t0, p0] = traces[0];
+      geste = null;
+      if (bouge) {
+        const vite = e.type === 'pointerup' && e.timeStamp - traces.at(-1)[0] < 100 ? (pos - p0) / Math.max(16, e.timeStamp - t0) : 0;
+        return choisir(Math.round(pos + vite * 320));
+      }
+      if (e.type !== 'pointerup') return glisser();
+      const r = root.getBoundingClientRect();
+      choisir(but + Math.round((e.clientX - r.left - r.width / 2) / ecart)); // deux touches rapides comptent pour deux
+    };
+    root.addEventListener('pointerup', lacher);
+    root.addEventListener('pointercancel', lacher);
+    root.addEventListener('pointerleave', e => { if (geste && !geste.bouge) lacher(Object.assign(new PointerEvent('pointercancel', { pointerId: e.pointerId }))); });
+    root.addEventListener('wheel', e => {
+      const d = e.shiftKey ? e.deltaY || e.deltaX : e.deltaX;
+      if (!d || (!e.shiftKey && Math.abs(d) <= Math.abs(e.deltaY))) return; // le défilement vertical reste à la page
+      e.preventDefault();
+      e.stopPropagation();
+      suivre(pos + d / ecart);
+      clearTimeout(pause);
+      pause = setTimeout(() => choisir(Math.round(pos)), 120);
+    }, { passive: false });
+    root.addEventListener('keydown', e => {
+      const i = { ArrowUp: but + 1, ArrowRight: but + 1, ArrowDown: but - 1, ArrowLeft: but - 1, PageUp: but + 6, PageDown: but - 6, Home: premier, End: dernier }[e.key];
+      if (i == null || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      choisir(i);
+    });
+    new ResizeObserver(() => { if (root.clientWidth) { corps = parseFloat(getComputedStyle(rangs[0].firstChild).fontSize); ecart = Math.min(corps * 2.1, Math.max(58, root.clientWidth * .3)); peindre(); } }).observe(root);
+    marquer();
+    peindre();
+    return { root, poser(v) { valeur = v; but = rang(v); marquer(); glisser(); } };
+  }
+
+  window.folvaMaree = { ouvrir, carte, affiche, molette };
 })();

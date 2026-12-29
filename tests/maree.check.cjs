@@ -34,8 +34,8 @@ const MINUTES = 15;
   try {
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}`);
     // Les minutes, puis les secondes de la dernière minute ; jamais « 0 min » ni un temps négatif.
-    assert.deepEqual(await page.evaluate(() => [10800000, 1500000, 1499999, 60001, 60000, 1, 0, -5].map(r => folvaMaree.affiche(r).join(' '))),
-      ['180 MIN', '25 MIN', '25 MIN', '2 MIN', '60 SEC', '1 SEC', '0 SEC', '0 SEC']);
+    assert.deepEqual(await page.evaluate(() => [86400000, 10800000, 3900000, 3600000, 3540000, 1500000, 1499999, 60001, 60000, 1, 0, -5].map(r => folvaMaree.affiche(r).join(' '))),
+      ['24H ', '3H ', '1H05 ', '1H ', '59 MIN', '25 MIN', '25 MIN', '2 MIN', '60 SEC', '1 SEC', '0 SEC', '0 SEC']);
     const semaine = page.locator('.week-total'), avant = await semaine.innerText();
     await lancer();
     const { endAt } = await session(), debut = endAt - MINUTES * 60000;

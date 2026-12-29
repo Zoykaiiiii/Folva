@@ -1,6 +1,6 @@
 // Widget « Dictée » : appuie sur le micro (VoicePill, React Bits, construit par prototype/scripts/build-dictee.mjs),
 // parle, ton texte s'écrit dans la note. La voix devient du texte grâce à la reconnaissance vocale du navigateur
-// (Web Speech API, en français) : aucun service payant, aucune clé. Sur Chrome et Edge, l'audio est envoyé aux serveurs
+// (Web Speech API, dans la langue de la page) : aucun service payant, aucune clé. Sur Chrome et Edge, l'audio est envoyé aux serveurs
 // de Google ou Microsoft pour être transcrit ; Firefox et certains navigateurs intégrés n'ont pas cette fonction.
 // Pendant la dictée, le texte provisoire s'affiche à part ; il rejoint la note à la fin. Glisser vers la gauche annule :
 // rien n'est ajouté. La note est enregistrée comme le widget Notes (widget_state, 15 000 caractères au plus).
@@ -36,18 +36,36 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
     'no-speech': 'Je n’ai rien entendu. Rapproche-toi du micro et réessaie.',
   };
 
+  // Le navigateur écrit les mots, pas la ponctuation dite à voix haute : « virgule », « à la ligne »…
+  // « point » ne compte qu'en fin de phrase, et pas dans « un point », « à quel point », « au point ».
+  const DITS = {
+    fr: [[/ ?\bpoints? de suspension\b/gi, '…'], [/ ?\bpoint d.interrogation\b/gi, '\u00a0?'], [/ ?\bpoint d.exclamation\b/gi, '\u00a0!'], [/ ?\bpoint[- ]virgule\b/gi, '\u00a0;'], [/ ?\bdeux-points\b/gi, '\u00a0:'], [/(\d) virgule (?=\d)/gi, '$1,'],
+      [/ ?\bpoint final\b/gi, '.'], [/ ?\bvirgule\b/gi, ','], [/(?:^| )(?:à la ligne|nouvelle ligne|retour à la ligne)(?= |$)/gi, '\n'], [/(?:^| )nouveau paragraphe(?= |$)/gi, '\n\n'],
+      [/(?<!(?:^| )(?:un|le|ce|au|du|de|quel|tel|mon|ton|son|chaque|premier|dernier|bon|même|aucun|autre)) point$/i, '.']],
+    en: [[/ ?\bquestion mark\b/gi, '?'], [/ ?\bexclamation (?:mark|point)\b/gi, '!'], [/ ?\bsemicolon\b/gi, ';'], [/ ?\bcomma\b/gi, ','], [/ ?\bfull stop\b/gi, '.'], [/(?:^| )new line(?= |$)/gi, '\n'], [/(?:^| )new paragraph(?= |$)/gi, '\n\n'],
+      [/(?<!(?:^| )(?:a|the|this|that|per|each|every|trial|time|first|last)) period$/i, '.']],
+  };
+  const ponctuer = dit => (DITS[folvaVoix().slice(0, 2)] ?? []).reduce((t, [mot, signe]) => t.replace(mot, signe), dit.trim());
+  const propre = t => t.replace(/[^\S\n\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/ ([,.…])/g, '$1').replace(/^ | $/g, '');
+  // Une majuscule après un point ou à la ligne.
+  const majuscules = t => t.replace(/([.?!…]\s+|\n)(\p{Ll})/gu, (_, avant, l) => avant + l.toUpperCase());
+
   // Le texte d'une dictée rejoint la note, à la fin, séparé par une espace.
   function commit(words) {
-    words = words.replace(/\s+/g, ' ').trim();
+    words = propre(words);
     if (!words) return;
-    const before = text.replace(/\s+$/, '');
-    const next = (before ? `${before} ${words}` : words.charAt(0).toUpperCase() + words.slice(1)).slice(0, MAX_NOTES_LENGTH);
-    const added = next.length - (before ? before.length + 1 : 0);
+    const before = text.replace(/[^\S\n]+$/, '');
+    // Rien à séparer après un retour à la ligne, ni avant une ponctuation ; ce qui était déjà écrit ne change pas.
+    const joint = !before || before.endsWith('\n') || /^[\s,.…]/.test(words) ? '' : ' ';
+    const debut = !before || /[.?!…\n]$/.test(before);
+    words = majuscules(debut ? words.replace(/^\p{Ll}/u, l => l.toUpperCase()) : words);
+    const next = (before + joint + words).slice(0, MAX_NOTES_LENGTH);
+    const added = next.length - before.length - joint.length;
     text = area.value = next;
     save({ text });
     area.scrollTop = area.scrollHeight;
     if (added < words.length) say('La note est pleine : la fin de la dictée n’a pas pu être ajoutée.', true);
-    else say(`${plural(words.split(' ').length, 'mot')} ajouté${words.split(' ').length > 1 ? 's' : ''}.`);
+    else { const n = words.split(/\s+/).filter(m => /[\p{L}\d]/u.test(m)).length; if (n) say(`${plural(n, 'mot')} ajouté${n > 1 ? 's' : ''}.`); }
   }
   // Arrêter le bouton depuis le widget (la reconnaissance s'est arrêtée seule, ou une erreur) : le composant n'expose
   // pas de commande ; le désactiver l'arrête proprement (raison « disabled »), et on le réactive une fois l'arrêt reçu.
@@ -65,13 +83,13 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
   function start() {
     const s = { text: '', heard: '', cancelled: false, stopping: false, fatal: false, ended: false, added: false, timer: 0, rec: new SR() };
     session = s;
-    Object.assign(s.rec, { lang: folvaLocale, continuous: CONTINU, interimResults: true, maxAlternatives: 1 });
+    Object.assign(s.rec, { lang: folvaVoix(), continuous: CONTINU, interimResults: true, maxAlternatives: 1 });
     // Le texte de l'écoute en cours est reconstruit à chaque fois depuis tous les résultats : rien n'est compté deux fois.
     s.rec.onresult = e => {
       const all = Array.from(e.results);
-      s.text = all.filter(r => r.isFinal).map(r => r[0].transcript).join(' ');
-      s.heard = all.map(r => r[0].transcript).join(' ');
-      if (session === s) live.textContent = s.heard.replace(/\s+/g, ' ').trim();
+      s.text = all.filter(r => r.isFinal).map(r => ponctuer(r[0].transcript)).join(' ');
+      s.heard = all.map(r => ponctuer(r[0].transcript)).join(' ');
+      if (session === s) live.textContent = propre(s.heard);
     };
     s.rec.onerror = e => {
       if (e.error === 'aborted' || !FATALES.has(e.error)) return;
@@ -82,7 +100,7 @@ window.dicteeWidget = function dicteeWidget({ body, data, save }) {
     // Si la personne n'a pas arrêté, l'écoute repart : une pause ne coupe plus la dictée.
     s.rec.onend = () => {
       if (s.ended) return;
-      if (!s.cancelled && s.text.trim()) { commit(s.text); s.added = true; }
+      if (!s.cancelled && s.text) { commit(s.text); s.added = true; }
       s.text = s.heard = '';
       if (session === s && !s.stopping && !s.fatal && !s.cancelled) {
         try { s.rec.start(); live.textContent = ''; return; } catch {}

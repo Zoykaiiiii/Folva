@@ -29,6 +29,45 @@ body:has(#flight:not([hidden])) #dashboard-entrance{display:none}
 .maree-boite strong{position:absolute;left:18px;top:14px;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .maree-carte{position:absolute;left:0;right:0;bottom:0;width:100%;height:52%;image-rendering:pixelated;pointer-events:none}
 
+/* La molette du temps : le nombre choisi en grand au milieu, ses voisins qui s'effacent vers les bords. */
+.molette{position:relative;height:60px;overflow:hidden;outline:none;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.molette:active{cursor:grabbing}
+.molette span{position:absolute;left:50%;top:50%;white-space:nowrap;will-change:transform}
+.molette span[hidden]{display:none}
+.molette b{font-size:46px;line-height:56px;font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.molette small{position:absolute;left:calc(100% + 5px);bottom:9px;font-size:14px;font-weight:600;letter-spacing:0}
+.molette.molette:focus-visible{outline:none;box-shadow:none}
+.molette:focus-visible::after{content:"";position:absolute;left:50%;bottom:0;width:56px;height:3px;margin-left:-28px;border-radius:3px;background:currentColor}
+.vol-time .molette{flex:1;max-width:260px}
+.customizing .molette{pointer-events:none}
+
+/* La carte, au repos : titre, molette, « Commencer », et la mer qui monte avec le temps choisi. */
+.t-face>.maree-reglage{position:absolute;inset:0;pointer-events:auto;container:maree/size;overflow:hidden;border-radius:inherit}
+.maree-reglage .maree-carte{height:46%;transform:translateY(calc((1 - var(--haut)) * 42%));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.maree-reglage>.t-ttl{position:absolute}
+.maree-reglage .molette{position:absolute;left:0;right:0;top:calc(50% - 26px)}
+.t-face .maree-reglage .maree-go{top:14px;bottom:auto}
+:root:is([data-modele=nuit],[data-modele=trait],[data-modele=masse]) .t-face .maree-reglage .maree-go{background:var(--c-k);color:var(--c-p)}
+:root[data-modele=trait] .molette b{font-weight:300}
+@container maree (max-width:290px){
+  .maree-reglage .molette{top:calc(50% - 50px);height:74px}
+  .maree-reglage .molette span{top:28px}
+  .maree-reglage .molette small{left:50%;bottom:-11px;transform:translateX(-50%);font-size:12px}
+  .t-face .maree-reglage .maree-go{top:auto;bottom:14px;left:14px;right:14px}
+}
+/* Trop basse pour tout montrer : la molette et le bouton, sans titre. */
+@container maree (max-width:290px) and (max-height:150px){
+  .t-face .maree-reglage>.t-ttl,.maree-reglage .molette small{display:none}
+  .maree-reglage .molette{top:8px;height:56px}
+}
+@container maree (min-width:290px) and (min-height:250px){
+  .maree-reglage .molette{top:calc(50% - 72px);height:130px}
+  .maree-reglage .molette span{top:50px}
+  .maree-reglage .molette b{font-size:84px;line-height:100px}
+  .maree-reglage .molette small{left:50%;bottom:-16px;transform:translateX(-50%);font-size:18px}
+}
+
 /* La session en petit : la mer dans la carte, à la place de son contenu. En personnalisant le tableau, la carte se déplace comme les autres. */
 .widget:not(.zoomed):has(>.maree-vive)>:is(.head,.body,.t-face){visibility:hidden}
 .maree-vive{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:0;border:0;border-radius:inherit;overflow:hidden;background:none;color:#fff;font:700 15px var(--sans);cursor:pointer}
@@ -50,3 +89,4 @@ body:has(#flight:not([hidden])) #dashboard-entrance{display:none}
 :root[data-modele=pixel] :is(.maree-fin,.maree-vive strong,#flight .flight-end,#flight .flight-end p){color:#1a1a1a}
 :root[data-modele=pixel] :is(.flight-view,.maree-vive):has(canvas)::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#e8e8e5 1px,transparent 1px),linear-gradient(#e8e8e5 1px,transparent 1px);background-size:var(--case) var(--case);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.flight-boutons button{transition:none}}
+@media (prefers-reduced-motion:reduce){.maree-reglage .maree-carte{transition:none}}

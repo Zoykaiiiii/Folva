@@ -19,7 +19,7 @@ const ecart = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`)
 export function lienSur(brut: unknown): URL | null {
   if (typeof brut !== 'string' || brut.length > 2000) return null
   let url: URL
-  try { url = new URL(brut.trim().replace(/^webcals?:\/\//i, 'https://')) } catch { return null }
+  try { url = new URL(brut.trim().replace(/^(webcals?|http):\/\//i, 'https://')) } catch { return null }
   const hote = url.hostname.toLowerCase()
   if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return null
   if (!hote.includes('.') || /^[\d.]+$/.test(hote) || hote.startsWith('[') || /(^|\.)(localhost|local|internal|lan|home|arpa)$/.test(hote)) return null
@@ -44,7 +44,8 @@ function murale(y: number, mo: number, d: number, h: number, mi: number, tz: str
 }
 
 export function lireIcs(ICAL: Ical, texte: string, de: string, a: string, tz: string): { nom: string; rdv: Rdv[]; tronque: boolean } {
-  const cal = new ICAL.Component(ICAL.parse(texte))
+  // Une ligne abîmée (ni « ; » ni « : ») ferait refuser tout l'agenda : on l'enlève. La suite d'une ligne commence par une espace.
+  const cal = new ICAL.Component(ICAL.parse(texte.split(/\r?\n/).filter(l => /^[ \t]|[:;]/.test(l)).join('\r\n')))
   for (const z of cal.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(z)
   const nom = String(cal.getFirstPropertyValue('x-wr-calname') ?? '').trim().slice(0, 60)
   const enLocal = new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -60,7 +61,6 @@ export function lireIcs(ICAL: Ical, texte: string, de: string, a: string, tz: st
     return { jour: `${p.year}-${p.month}-${p.day}`, heure: `${p.hour}:${p.minute}` }
   }
   const out: Rdv[] = []
-  let tronque = false
   // deno-lint-ignore no-explicit-any
   const ajouter = (item: any, debut: any, fin: any) => {
     if (String(item.component.getFirstPropertyValue('status') ?? '').toUpperCase() === 'CANCELLED') return
@@ -79,16 +79,18 @@ export function lireIcs(ICAL: Ical, texte: string, de: string, a: string, tz: st
     if (ecart(r.d, r.f) > 60) r.f = plus(r.d, 60)
     if (lieu) r.lieu = lieu
     if (r.f < de || r.d > a) return
-    if (out.length >= MAX_RDV) { tronque = true; return }
     out.push(r)
   }
   const tous = cal.getAllSubcomponents('vevent')
   const uid = (v: Ical) => String(v.getFirstPropertyValue('uid') ?? '')
   const maitres = new Set(tous.filter((v: Ical) => !v.hasProperty('recurrence-id')).map(uid))
+  const deplaces = new Map<string, Ical[]>()
+  for (const v of tous) if (v.hasProperty('recurrence-id')) deplaces.set(uid(v), [...(deplaces.get(uid(v)) ?? []), v])
   const limite = ICAL.Time.fromDateString(plus(a, 1))
-  for (const v of tous) {
+  let illisibles = 0
+  for (const v of tous) try {
     if (v.hasProperty('recurrence-id') && maitres.has(uid(v))) continue // pris en compte par sa série
-    const ev = new ICAL.Event(v, { exceptions: tous.filter((x: Ical) => x !== v && x.hasProperty('recurrence-id') && uid(x) === uid(v)) })
+    const ev = new ICAL.Event(v, { exceptions: (deplaces.get(uid(v)) ?? []).filter(x => x !== v) })
     if (!ev.startDate) continue
     if (!ev.isRecurring()) { ajouter(ev, ev.startDate, ev.endDate); continue }
     const it = ev.iterator()
@@ -97,9 +99,11 @@ export function lireIcs(ICAL: Ical, texte: string, de: string, a: string, tz: st
       const o = ev.getOccurrenceDetails(k)
       ajouter(o.item, o.startDate, o.endDate)
     }
-  }
+  } catch { illisibles++ } // un rendez-vous mal écrit n'empêche pas les autres
+  if (illisibles && illisibles === tous.length) throw new Error('illisible')
   out.sort((x, y) => x.d.localeCompare(y.d) || (x.h1 ?? '').localeCompare(y.h1 ?? '') || x.t.localeCompare(y.t))
-  return { nom, rdv: out, tronque }
+  // Coupé après le tri : ce sont les plus proches qui restent, quel que soit l'ordre du fichier.
+  return { nom, rdv: out.slice(0, MAX_RDV), tronque: out.length > MAX_RDV }
 }
 
 // Télécharge en suivant au plus 3 redirections, chacune revérifiée ; coupe au-delà de 5 Mo.

@@ -128,6 +128,19 @@ const SANS = () => { window.SpeechRecognition = undefined; window.webkitSpeechRe
     await pill(page).click();
     await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.endsWith('sans fin presque'), null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .voice-pill').getAttribute('aria-pressed') === 'false');
+    // 5 ter. La ponctuation dite à voix haute, et la langue de la page (même traduite par le navigateur).
+    await area(page).fill('');
+    await pill(page).click();
+    await page.evaluate(() => window.__dire(['bonjour virgule voici un point important point', 'tu viens point d’interrogation', 'il a marqué deux points à la ligne', 'ça fait 3 virgule 5 à quel point']));
+    await pill(page).click();
+    await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.length > 20);
+    assert.equal(await area(page).inputValue(), 'Bonjour, voici un point important. Tu viens\u00a0? Il a marqué deux points\nÇa fait 3,5 à quel point');
+    await page.evaluate(() => { document.documentElement.lang = 'en'; });
+    await pill(page).click();
+    assert.equal(await page.evaluate(() => window.__sr.lang), 'en-US');
+    await page.evaluate(() => { window.__dire(['nice comma thanks period']); document.documentElement.lang = 'fr'; });
+    await pill(page).click();
+    await page.waitForFunction(() => document.querySelector('[data-widget=dictee] .dictee-text').value.endsWith(' nice, thanks.'));
     // 6. Écrire à la main reste possible, et tout revient après rechargement.
     await area(page).fill('Texte corrigé à la main.');
     await page.waitForTimeout(900);

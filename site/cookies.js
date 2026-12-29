@@ -11,6 +11,12 @@
 
   let prefs = read(), host, unmount, opener;
   window.flowzviPlaylistCovers = () => prefs?.playlistCovers === true;
+  // Bouton « Afficher la pochette » du widget Playlist : le même accord que dans le bandeau.
+  window.folvaAccepterPochettes = () => {
+    const next = { necessary: true, playlistCovers: true };
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+    apply(next);
+  };
 
   function close() {
     unmount?.();

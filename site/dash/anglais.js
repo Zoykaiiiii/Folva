@@ -11,6 +11,8 @@
   // Une autre langue choisie part de l'anglais, puis dash/language.js la traduit avec le navigateur.
   const langue = choix === 'fr' ? 'fr' : 'en';
   window.folvaLocale = langue === 'fr' ? 'fr-FR' : 'en-US-u-hc-h23';
+  // La langue parlée au micro : celle de la page telle qu'on la lit, même traduite par le navigateur (Damien, 29 déc. 2026).
+  window.folvaVoix = () => { const l = document.documentElement.lang.split('-')[0]; return { fr: 'fr-FR', en: 'en-US' }[l] ?? l; };
   window.folvaT = texte => texte;
   if (langue === 'fr') return;
   document.documentElement.lang = 'en';

@@ -530,19 +530,19 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await context.close();
   }
 
-  // Session de 3 h sur téléphone : le nombre le plus long tient dans l'écran.
+  // Session de 24 h sur téléphone : le nombre le plus long tient dans l'écran.
   {
     const { context, page, errors } = await openDashboard(browser, base, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }, { ecran: VOL_SCREEN });
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.maree-boite');
-    await page.locator('.vol-time .dial').press('End');
+    await page.locator('.vol-time .molette').press('End');
     await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
-    assert.equal(await page.textContent('#flight-clock'), '180 min');
+    assert.equal(await page.textContent('#flight-clock'), '24 h');
     await page.waitForTimeout(700);
     // Marge, en cases, entre les chiffres (bleu nuit sur le blanc) et chaque bord.
     const bords = await page.locator('#flight-view canvas').evaluate(cv => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let min = cv.width, max = 0; for (let y = 0; y < cv.height * .55; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4] < 20) { min = Math.min(min, x); max = Math.max(max, x); } return [min, cv.width - 1 - max]; });
-    assert.ok(bords[0] >= 2 && bords[1] >= 2 && bords[0] < 15, `180 tient dans l'écran (${bords})`);
+    assert.ok(bords[0] >= 2 && bords[1] >= 2 && bords[0] < 15, `24 h tient dans l'écran (${bords})`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await shot(page, 'maree-long');
     assert.deepEqual(errors, []);
@@ -556,7 +556,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.maree-boite');
-    await page.locator('.vol-time .dial').press('Home');
+    await page.locator('.vol-time .molette').press('Home');
     await page.getByRole('button', { name: 'Commencer' }).click();
     await page.waitForSelector('#flight-run:not([hidden])');
     assert.equal(await page.locator('#flight-view canvas').count(), 0);
@@ -606,7 +606,6 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await dial.getAttribute('aria-valuenow'), '90');
     assert.equal(await page.locator('.maree-boite strong').textContent(), '1 h 30');
     await dial.press('Home');
-    assert.equal(await page.getByRole('button', { name: 'Retirer 5 minutes' }).isDisabled(), true, 'pas sous 5 minutes');
     const go = page.getByRole('button', { name: 'Commencer' });
     await go.click();
     await page.waitForSelector('#flight-run:not([hidden])');

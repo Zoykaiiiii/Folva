@@ -57,6 +57,14 @@
     for (const [x, y, f] of cases.values()) { const g = f === OR ? Math.floor(((x * 90 + y * 40) % 3200 + 3200) % 3200 / 200) : f; groupes.set(g, `${groupes.get(g) ?? ''}M${x * 5} ${y * 5}h4v4h-4z`); }
     return svg(w, h, [...groupes].map(([g, d]) => (typeof g === 'number' ? `<path class="t-or" fill="${V}" style="animation-delay:${-(t0 + 3200 - g * 200) % 3200}ms" d="${d}"/>` : `<path fill="${AMBRES[g] ?? g}" d="${d}"/>`)).join(''));
   };
+  // La pochette en gros pixels : dessinée en 26 × 26, puis agrandie sans lissage, à la place de la trame.
+  const pochettePx = src => {
+    const c = Object.assign(document.createElement('canvas'), { width: 26, height: 26 }), im = Object.assign(new Image(), { referrerPolicy: 'no-referrer' });
+    c.style.cssText = 'position:absolute;left:15px;top:15px;width:130px;height:130px;image-rendering:pixelated';
+    im.onload = () => { const z = Math.min(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, (im.naturalWidth - z) / 2, (im.naturalHeight - z) / 2, z, z, 0, 0, 26, 26); };
+    im.src = src;
+    return c;
+  };
   const anneauPx = (put, cx, cy, r, part, on, off) => { for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const d = Math.hypot(x - cx, y - cy); if (d > r - 1.6 && d <= r) { const a = (Math.atan2(x - cx, -(y - cy)) + 2 * Math.PI) % (2 * Math.PI); put(x, y, a < 2 * Math.PI * part ? on : off); } } };
   let fid = 0;
   const anneau = (cx, cy, r, ep, part, coul, lum) => { const L = 2 * Math.PI * r, id = `fl${++fid}`; return `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgb(255 255 255/.13)" stroke-width="${ep}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${coul}" stroke-width="${ep}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})" filter="url(#${id})" opacity=".85"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${lum}" stroke-width="${ep * .6}" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - part)}" transform="rotate(-90 ${cx} ${cy})"/>`; };
@@ -124,16 +132,8 @@
         pixel: s => [px(...S, put => { const n = s ? Math.min(27, s.jours) : -1; for (let i = 0; i < 28; i++) { const x = 4 + (i % 7) * 3.5, y = 4 + Math.floor(i / 7) * 4, f = i === 0 ? GRIS[3] : i === n ? OR : i < n ? GRIS[1] : GRIS[0]; for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) put(x + a, y + b, f); } }), big(s ? `${s.jours}j` : '—'), tag(s ? 'Jours' : 'Compte', s ? s.titre : 'à ajouter')],
       };
     },
-    vol(ctx) {
-      return {
-        etat: () => ({ dur: ctx.body.querySelector('.maree-boite strong')?.textContent || '25 min', go: ctx.body.querySelector('.vol-go') }),
-        // Un clic sur la carte lance la session.
-        clic: s => s.go?.click(),
-        pixel: (s, w, h) => [px(w, h, (put, W, H) => { for (let x = 0; x < W; x++) { const c = Math.round(H * .3 + Math.sin(x * .26) * 2.2 + Math.sin(x * .11 + 2) * 1.6); for (let y = c; y < H - 11; y++) put(x, y, y - c < 2 ? OR : y - c < 5 ? GRIS[2] : y - c < 9 ? GRIS[1] : GRIS[0]); } }), big(s.dur), tag('Marée', 'focus')],
-        glow: s => [folvaMaree.carte(['#3f86d8', '#6fb4ee', '#e9f7ff', '#1c5fae', '#13478a']), g('t-labl', 'Marée de focus', 'opacity:.9'), g('', s.dur, 'left:18px;top:40px;font-size:34px;font-weight:700;letter-spacing:-.03em'), bouton('Commencer', () => s.go?.click())],
-        minimal: s => [folvaMaree.carte(), div('t-ttl', 'Marée de focus'), div('t-k t-sous2', s.dur), bouton('Commencer', () => s.go?.click())],
-      };
-    },
+    // Le réglage du temps est une vraie molette : la carte la montre telle quelle, dans tous les styles (dashboard.html, widget « vol »).
+    vol: ctx => ({ etat: () => null, vraie: () => ctx.body.maree, clic: () => {}, minimal: () => [], glow: () => [], pixel: () => [] }),
     cahier(ctx) {
       return {
         etat: () => { const vide = !!ctx.body.querySelector('.cahier-book-vide'), titre = ctx.body.querySelector('.cahier-livre-titre')?.textContent?.trim(); return { vide, titre: titre || 'Tes cours', meta: ctx.meta.textContent }; },
@@ -265,10 +265,10 @@
     },
     playlist(ctx) {
       return {
-        etat: () => { const vide = !!vrai(ctx, /^Ajouter$/) && !ctx.body.querySelector('iframe,img'); const titre = ctx.body.querySelector('h3,strong,.pl-title')?.textContent.trim(); return { vide, titre }; },
-        pixel: s => [px(...L, put => { trame(put, 3, 3, 26, 26, 2); [3, 5, 2, 6, 4, 3, 5, 2].forEach((h, i) => { for (let j = 0; j < h; j++) put(34 + i * 2, 20 - j, !s.vide && i < 5 ? OR : GRIS[1]); }); }),
+        etat: () => { const vide = !!vrai(ctx, /^Ajouter$/) && !ctx.body.querySelector('iframe,img'); const titre = ctx.body.querySelector('h3,strong,.pl-title')?.textContent.trim(), d = ctx.peer('playlist'); return { vide, titre, service: d?.provider, src: window.flowzviPlaylistCovers?.() && window.folvaPochette?.(d?.provider, d?.thumb) }; },
+        pixel: s => [px(...L, put => { if (!s.src) trame(put, 3, 3, 26, 26, 2); [3, 5, 2, 6, 4, 3, 5, 2].forEach((h, i) => { for (let j = 0; j < h; j++) put(34 + i * 2, 20 - j, !s.vide && i < 5 ? OR : GRIS[1]); }); }), ...(s.src ? [pochettePx(s.src)] : []),
           mono(s.vide ? 'Ta playlist' : court(s.titre || 'Ta playlist', 18), 'left:170px;top:18px;font-size:14px'),
-          mono(s.vide ? 'SPOTIFY OU YOUTUBE' : 'EN LECTURE', 'left:170px;top:38px;font-size:9px;color:#555'),
+          mono(s.vide ? 'SPOTIFY OU YOUTUBE' : (s.service ?? 'playlist').toUpperCase(), 'left:170px;top:38px;font-size:9px;color:#555'),
           ...(s.vide ? [bouton('Ajouter ▸', () => ctx.open())] : []), tag('Playlist', s.vide ? 'à ajouter' : 'prête')],
       };
     },
@@ -464,11 +464,9 @@
     playlist: (s, w, h, ctx) => {
       if (s.vide) return [g('t-lab', 'Playlist', 'color:#fed7aa'), g('', 'Ta playlist', 'left:20px;top:46px;font:700 20px var(--sans)'), g('', 'Spotify ou YouTube', 'left:20px;top:74px;font:400 12px var(--sans);opacity:.8'), ajouter(ctx)];
       const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .42), fs = w < 260 ? 14 : w < 340 ? 17 : 20;
-      const hote = { spotify: 'i.scdn.co', youtube: 'i.ytimg.com' }[d.provider];
-      let src = null;
-      try { const u = new URL(d.thumb); if (u.protocol === 'https:' && u.hostname === hote) src = u.href; } catch {}
+      const src = window.flowzviPlaylistCovers?.() && window.folvaPochette?.(d.provider, d.thumb);
       const cadre = g('', '', `left:16px;top:16px;width:${c}px;height:${c}px;border-radius:16px;overflow:hidden;background:linear-gradient(150deg,rgb(255 255 255/.28),rgb(255 255 255/.06));box-shadow:0 0 30px rgb(255 140 90/.55);display:flex;align-items:center;justify-content:center`);
-      if (src && window.flowzviPlaylistCovers?.()) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
+      if (src) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
       else cadre.append(Object.assign(svg(40, 40, '<path d="M15 30V10l18-4v20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="30" r="4.5" fill="#fff"/><circle cx="29" cy="26" r="4.5" fill="#fff"/>'), { style: 'width:40px;height:40px' }));
       return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 28}px;right:14px;top:50%;transform:translateY(-50%);font:700 ${fs}px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
     },
@@ -612,11 +610,9 @@
     playlist: (s, w, h, ctx) => {
       if (s.vide) return [ttl('Playlist'), k('Spotify ou YouTube', 'left:22px;top:46px'), ajouter(ctx)];
       const d = ctx.peer('playlist') ?? {}, c = Math.min(h - 32, w * .42), fs = w < 260 ? 14 : w < 340 ? 17 : 20;
-      const hote = { spotify: 'i.scdn.co', youtube: 'i.ytimg.com' }[d.provider];
-      let src = null;
-      try { const u = new URL(d.thumb); if (u.protocol === 'https:' && u.hostname === hote) src = u.href; } catch {}
+      const src = window.flowzviPlaylistCovers?.() && window.folvaPochette?.(d.provider, d.thumb);
       const cadre = g('', '', `left:16px;top:16px;width:${c}px;height:${c}px;border-radius:18px;overflow:hidden;background:#1c1c1f;display:flex;align-items:center;justify-content:center`);
-      if (src && window.flowzviPlaylistCovers?.()) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
+      if (src) { const im = Object.assign(document.createElement('img'), { src, alt: '', referrerPolicy: 'no-referrer' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; cadre.append(im); }
       else cadre.append(Object.assign(svg(40, 40, `<path d="M15 30V10l18-4v20" fill="none" stroke="${V}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="30" r="4.5" fill="${V}"/><circle cx="29" cy="26" r="4.5" fill="${V}"/>`), { style: 'width:40px;height:40px' }));
       return [cadre, g('', d.title || s.titre || 'Ta playlist', `left:${c + 28}px;right:14px;top:50%;transform:translateY(-50%);font:700 ${fs}px/1.2 var(--sans);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden`)];
     },
@@ -707,7 +703,6 @@
       const p = Math.min(60, s.jours) / 60;
       return [lab('flag', court(s.titre, w > 300 ? 32 : 14)), gros(s.jours, 'j'), g('t-k', s.jours > 1 ? 'jours restants' : s.jours ? 'demain' : "aujourd'hui", 'left:20px;top:94px'), caps(remplir(6, 1 - p), ton(p), 'left:18px;right:18px;bottom:18px;height:30px')];
     },
-    vol: s => [folvaMaree.carte(['#13509f', '#2280d3', '#a9dbf3', '#0c2f66', '#071a3a']), lab('vague', 'Marée de focus'), gros(s.dur, '', 'font-size:40px')],
     cahier: (s, w, h, ctx) => {
       const go = bouton(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click(), 't-go e-pill');
       return [lab('book', 'Cours'), g('e-titre', s.vide ? 'Importe ton premier cours' : court(s.titre, 26), 'left:20px;right:20px;top:50px'), g('t-k', s.vide ? 'PDF, Word, Excel ou photo' : court(s.meta || 'en cours', 28), 'left:20px;top:84px'),
@@ -1569,7 +1564,6 @@
     const pied = (t, fn) => { const b = bouton(t, fn); b.style.cssText = 'left:auto;right:14px;top:auto;bottom:14px;transform:none'; return b; };
     const COMPACT = {
       compte: [200, (s, w, h, ctx, T) => [T.titre('Compte à rebours', 'flag'), sous(T, 'Aucune date', 44), pied('Ajouter', () => ctx.open())], { si: s => !s, sauf: ['ev', 'pixel'] }],
-      vol: [250, (s, w, h, ctx, T) => [...(T.rayon ? [folvaMaree.carte()] : []), T.titre('Marée de focus', 'vague'), gros(T, s.dur), pied('Commencer', () => s.go?.click())], { sauf: ['ev'] }],
       cahier: [300, (s, w, h, ctx, T) => [T.titre('Cours', 'book'), g('', s.vide ? 'Importe ton premier cours' : s.titre, `left:18px;right:14px;top:42px;font:700 15px/19px ${T.police};letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden`),
         pied(s.vide ? 'Importer' : 'Reprendre', () => (ctx.body.querySelector('.cahier-livre-open') ?? { click: ctx.open }).click())], { sauf: ['ev'] }],
       semaine: [250, (s, w, h, ctx, T) => {
