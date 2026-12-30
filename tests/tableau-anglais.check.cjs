@@ -17,7 +17,7 @@ const RECETTES = require('../site/nutrition/recettes.json').recettes.map(r => r.
 const LOTS = { a: IDS.slice(0, 9), b: IDS.slice(9, 18), c: IDS.slice(18, 27), d: IDS.slice(27) };
 const FRANCAIS = /[éèêàùçôîû]|(^|[\s('’])(le|la|les|des|une|avec|pour|ton|tes|ta|mes|dans|sur|ou|par|et|du|de|au|un|jours|mois|heure|rien|cours|semaine|ce|pas|ajouter|ouvrir|reste|gratuit|ttc|réduire|replier)(?=[\s.,)’!?…]|$)/i;
 // Des noms propres et des villes, pas des oublis.
-const NOMS = /Léa( Martin)?|PAR ?→ ?\p{Lu}{3}|\bPAR\b|Provençal|Québec|Réunion|From Ardèche|From Franche-Comté/gu;
+const NOMS = /Léa( Martin)?|Inès|PAR ?→ ?\p{Lu}{3}|\bPAR\b|Provençal|Québec|Réunion|From Ardèche|From Franche-Comté/gu;
 
 const lire = () => {
   const vus = new Map(), ou = e => e.closest('[data-widget]')?.dataset.widget || e.closest('dialog,[id]')?.id || e.className;

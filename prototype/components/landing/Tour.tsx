@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Langue } from "@/lib/langue";
 import { COULEURS, lancer } from "./tour-pixels";
 import "./tour.css";
 
 // Deuxième partie de l'accueil (canvas « Landing : les 4 images », série D, choisie par Damien le 23 déc. 2026).
 // PC : une liste et un seul grand panneau dont le fond change pixel par pixel. Téléphone : quatre panneaux l'un sous l'autre.
-// Les widgets sont des photos des vrais widgets : site/landing/tour/.
+// Les widgets sont des photos des vrais widgets : site/landing/tour/ en français, site/landing/tour/en/ en anglais (outils/photos-accueil-en.cjs).
+const Dossier = createContext("/landing/tour/");
 type Etape = { id: "widgets" | "study" | "focus" | "perso"; titre: string; texte: string; alt: string };
 const STYLES = [["glass", "Classic"], ["minimal", "Minimal"], ["glow", "Glow"], ["pixel", "Pixel"]] as const;
 
@@ -16,7 +18,8 @@ const cote = (l: number, h: number, x?: number, y?: number) => ({ "--l": l, "--h
 /** Un widget ; `puis` : son état d'après, qui apparaît par-dessus. `pc` : trop petit pour le téléphone, donc absent. */
 function W({ nom, puis, l, h, x, y, rayon = 28, flotte, pc, className = "" }:
   { nom: string; puis?: string; l: number; h: number; x?: number; y?: number; rayon?: number; flotte?: number; pc?: boolean; className?: string }) {
-  const photo = (n: string, c?: string) => <img className={c} src={`/landing/tour/${n}.webp`} alt="" loading="lazy" />;
+  const dossier = useContext(Dossier);
+  const photo = (n: string, c?: string) => <img className={c} src={`${dossier}${n}.webp`} alt="" loading="lazy" />;
   return (
     <div className={`tw ${flotte === undefined ? "" : "tw-flotte"} ${pc ? "tw-pc" : ""} ${className}`} style={{ ...cote(l, h, x, y), "--r": rayon, "--d": `-${flotte ?? 0}s` } as CSSProperties}>
       {photo(nom)}{puis && photo(puis, "tw-apres")}
@@ -31,7 +34,7 @@ export function Pixels({ fond, taille, graine, murs, className }: { fond: () => 
   return <canvas ref={ref} className={className} data-murs={murs ? "" : undefined} aria-hidden="true" />;
 }
 
-export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[]; choixStyle: string }) {
+export default function Tour({ lang, etapes, choixStyle }: { lang: Langue; etapes: readonly Etape[]; choixStyle: string }) {
   const [actif, setActif] = useState(0), [style, setStyle] = useState(0);
   const piste = useRef<HTMLDivElement>(null), boite = useRef<HTMLDivElement>(null), choisi = useRef(false);
 
@@ -112,6 +115,7 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
   };
 
   return (
+    <Dossier value={lang === "en" ? "/landing/tour/en/" : "/landing/tour/"}>
     <div className="fz-tour-piste" ref={piste}>
     <div className="fz-tour" ref={boite}>
       <ol className="fz-tour-list">
@@ -144,5 +148,6 @@ export default function Tour({ etapes, choixStyle }: { etapes: readonly Etape[];
       </div>
     </div>
     </div>
+    </Dossier>
   );
 }

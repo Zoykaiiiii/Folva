@@ -3239,6 +3239,8 @@ folvaAnglais({
     '{0} son{1}': '{0} sound{0s}',
     '{0} image{1}': '{0} image{0s}',
     'Cours · {0}': 'Classes · {0}',
+    'Chapitre {0} / {1}': 'Chapter {0} / {1}',
+    'Cours · Chapitre {0} / {1}': 'Classes · Chapter {0} / {1}',
     'Étape {0} sur {1}': 'Step {0} of {1}',
     '{0} tâche{1}': '{0} task{0s}',
     'Cocher : {0}': 'Check: {0}',

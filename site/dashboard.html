@@ -6092,17 +6092,17 @@ if (!sb) {
       { id: 'c', n: 'pâtes', q: 2, u: 'paquet', c: 'Épicerie', ok: false }, { id: 'd', n: 'yaourts nature', c: 'Frais', ok: false },
     ] }),
     reste: () => ({ budget: 80000, exemple: [
-      { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: 'Marché' },
+      { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: window.folvaT?.('Marché') ?? 'Marché' },
       { id: 'b', montant_centimes: 800, devise: 'EUR', jour: exampleDay(-1), categorie: 'Cafés', libelle: 'Starbucks' },
       { id: 'c', montant_centimes: 1400, devise: 'EUR', jour: exampleDay(-2), categorie: 'Transport', libelle: 'Uber' },
     ] }),
     depenses: () => ({ exemple: [
-      { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: 'Marché' },
+      { id: 'a', montant_centimes: 4250, devise: 'EUR', jour: exampleDay(0), categorie: 'Courses', libelle: window.folvaT?.('Marché') ?? 'Marché' },
       { id: 'b', montant_centimes: 1290, devise: 'EUR', jour: exampleDay(-1), categorie: 'Restaurant', libelle: 'Déjeuner' },
       { id: 'c', montant_centimes: 3000, devise: 'EUR', jour: exampleDay(-2), categorie: 'Transport', libelle: 'Pass navigo' },
     ] }),
     voix: () => EXAMPLES.reste(),
-    jours: () => ({ exemple: [[0, 4250], [-1, 800], [-2, 9600], [-4, 1400], [-5, 5200], [-7, 2300], [-9, 700], [-10, 6100], [-13, 1900], [-15, 3400], [-18, 800], [-20, 4400], [-23, 1200]].map(([d, c], i) => ({ id: `j${i}`, montant_centimes: c, devise: 'EUR', jour: exampleDay(d), categorie: 'Courses', libelle: 'Marché' })) }),
+    jours: () => ({ exemple: [[0, 4250], [-1, 800], [-2, 9600], [-4, 1400], [-5, 5200], [-7, 2300], [-9, 700], [-10, 6100], [-13, 1900], [-15, 3400], [-18, 800], [-20, 4400], [-23, 1200]].map(([d, c], i) => ({ id: `j${i}`, montant_centimes: c, devise: 'EUR', jour: exampleDay(d), categorie: 'Courses', libelle: window.folvaT?.('Marché') ?? 'Marché' })) }),
     cagnotte: () => ({ nom: 'Lisbonne', but: 50000, mis: 34000, semaine: 4000 }),
     dettes: () => ({ dettes: [{ id: 'a', nom: 'Léa', cents: 2400 }, { id: 'b', nom: 'Hugo', cents: -1800 }, { id: 'c', nom: 'Inès', cents: 1200 }] }),
     abos: () => ({ items: [

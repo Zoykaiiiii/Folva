@@ -1491,3 +1491,9 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - L'heure s'écrit toujours en blanc : bande noire sur l'accueil, voile sombre sur la connexion, seulement dans l'app installée.
 - Une icône déjà installée est sans doute à supprimer puis remettre. Jamais vérifié sur un vrai iPhone. Test : `tests/plein-ecran.check.cjs`.
 - `tests/login.check.cjs` réparé (30 déc.) : 7 étapes sur 43 étaient en retard sur le site (Tâches séparées par mode, galerie d'ajout, nouveau funnel, compte Pro simulé, `ia_solde`, horloge du minuteur). `clock.fastForward` plutôt que `runFor` : `runFor` rejoue chaque image d'animation.
+
+### Accueil anglais : tableau en anglais, et tremblement de la scène de Zvi (30 déc. 2026, Claude)
+- La page anglaise montrait des photos et un film du tableau français. Cartes : `site/landing/tour/en/`, faites par `outils/photos-accueil-en.cjs`. Film : `LANGUE=en node video/hero-lp-v4/film.cjs accueil`, puis `site/landing/hero-dynamique-en{,-mobile}.mp4` et `.webp` (image à 5,4 s).
+- « Your AI assistant » tremblait sur téléphone : quand la barre d'adresse se replie, certains navigateurs changent la hauteur de la fenêtre et la scène se refaisait à chaque pas. `ZviScene.tsx` fige sa hauteur dès qu'elle approche. Reproduit en simulation seulement, jamais sur un vrai iPhone.
+- Tableau anglais : « Chapitre 1 / 2 » était resté en français (`anglais-textes.js`), et « Marché » dans l'exemple du widget vocal de la galerie.
+- Vu, pas corrigé : dans les deux films, un cadre blanc passe vers 27,5 s quand la marée se réduit. Test : `tests/landing-anglais.check.cjs`.

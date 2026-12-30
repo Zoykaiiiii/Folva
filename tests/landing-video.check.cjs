@@ -7,7 +7,7 @@ const BASE = process.env.URL_LP || 'http://localhost:3210', SHOTS = process.argv
   const browser = await chromium.launch({ channel: process.env.CANAL || 'chrome' }); // le Chromium de Playwright ne lit pas le H.264
   const ouvrir = async (options, lang = 'fr') => { const page = await browser.newPage(options), erreurs = []; page.setDefaultTimeout(12000); page.on('pageerror', e => erreurs.push(e.message)); await page.goto(`${BASE}/${lang}`, { waitUntil: 'load' }); return { page, erreurs }; };
   const t = page => page.evaluate(() => { const v = document.querySelector('.hv video'); return { t: v.currentTime, pause: v.paused, src: v.currentSrc.split('/').pop() }; });
-  for (const [nom, viewport, lang, fichier] of [['pc', { width: 1440, height: 1200 }, 'fr', 'hero-dynamique.mp4'], ['tel', { width: 390, height: 844 }, 'en', 'hero-dynamique-mobile.mp4']]) {
+  for (const [nom, viewport, lang, fichier] of [['pc', { width: 1440, height: 1200 }, 'fr', 'hero-dynamique.mp4'], ['tel', { width: 390, height: 844 }, 'en', 'hero-dynamique-en-mobile.mp4']]) {
     const { page, erreurs } = await ouvrir({ viewport }, lang), bouton = page.locator('.hv-bouton');
     await page.locator('.hv').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('.hv video').currentTime > .3, null, { timeout: 20000 });

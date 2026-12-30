@@ -1,5 +1,6 @@
 // Trois propositions de vidéo pour le haut de l'accueil (22 déc. 2026) : le VRAI dashboard de démo, thème Classic (identifiant glass), Zvi à sa vraie place.
 // Usage : NODE_PATH=~/pw/node_modules node video/hero-lp-v4/film.cjs posee|entre|dynamique|courte|calme|accueil|vol [apercu]
+// LANGUE=en : le même film, tableau et données en anglais, sortie en-<version>.mp4 (réglé pour « accueil »).
 // apercu : une image toutes les 0,5 s sur une planche, sans vidéo. Horloge figée : chaque image tombe pile à 1/30 s.
 // Seuls réglages propres au film : Zvi parle après 1 ou 3 s au lieu de 8, et peut enchaîner deux rappels sans attendre une heure.
 const { chromium } = require('playwright');
@@ -7,6 +8,7 @@ const { execFileSync, spawn } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path');
 const { start } = require('../../tests/demo.cjs');
 const [, , VERSION, APERCU] = process.argv;
+const EN = process.env.LANGUE === 'en', dire = (fr, en) => EN ? en : fr, NOM = `${EN ? 'en-' : ''}${VERSION}`;
 const W = 1440, H = 840, FPS = 30, SORTIE = 1920;
 const TRAJET = 24.9 * 6e4; // ms de session passées en accéléré
 const jour = n => new Date(new Date('2026-12-11T15:10:00').getTime() + n * 864e5).toLocaleDateString('sv');
@@ -14,7 +16,8 @@ const jour = n => new Date(new Date('2026-12-11T15:10:00').getTime() + n * 864e5
 const STUDY = { bonjour: [0, 0, 4, 3], minuteur: [4, 0, 2, 3], heure: [6, 0, 2, 3], taches: [8, 0, 4, 3], notes: [0, 3, 4, 3], semaine: [4, 3, 4, 3], compte: [8, 3, 4, 3], habitudes: [0, 6, 4, 3], vol: [4, 6, 4, 3], raccourcis: [8, 6, 4, 3] };
 const CHILL = { respiration: [0, 0, 4, 6], ambiance: [4, 0, 4, 3], lecture: [8, 0, 4, 3], bonjour: [4, 3, 4, 3], pause: [8, 3, 2, 3], cinq: [10, 3, 2, 3] };
 const range = m => ({ g: 2, k: 'dessin2', n: 1, d: Object.fromEntries(Object.entries(m).map(([id, [c, r, w, h]]) => [id, { p: 0, c, r, w, h }])) });
-const NOTE = 'Droit des contrats, chapitre 4\n— offre et acceptation : l’accord se forme à la rencontre\n— vices du consentement : erreur, dol, violence\n';
+const NOTE = dire('Droit des contrats, chapitre 4\n— offre et acceptation : l’accord se forme à la rencontre\n— vices du consentement : erreur, dol, violence\n',
+  'Contract law, chapter 4\n— offer and acceptance: the deal is made when they meet\n— what voids consent: mistake, fraud, duress\n');
 
 const CURSEUR = `
 #cur{position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;width:28px;height:28px;transform-origin:4px 3px}
@@ -31,15 +34,15 @@ dialog.mode-wheel[data-state=closing]::backdrop{animation:film-voile .16s ease b
 const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13.2-7.1.6 4.3 8.4-3.3 1.6-4.2-8.5L5 23.4z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 (async () => {
-  const demo = await start(0), bac = `hero4${VERSION}`, { rows } = demo.bac('plein', bac);
+  const demo = await start(0), bac = `hero4${EN ? 'en' : ''}${VERSION}`, { rows } = demo.bac('plein', bac);
   demo.bac('plein', bac).abonnement = { plan: 'worker', statut: 'actif' };
   Object.assign(rows, {
-    taches: { items: [{ id: 'a', text: 'Écrire mes notes de droit', done: false }, { id: 'c', text: 'Fiches de procédure civile', done: false }, { id: 'd', text: 'Appeler la scolarité', done: false }, { id: 'b', text: 'Envoyer le dossier de stage', done: true }, { id: 'e', text: 'Rendre le livre à la BU', done: true }] },
+    taches: { items: [{ id: 'a', text: dire('Écrire mes notes de droit', 'Write my law notes'), done: false }, { id: 'c', text: dire('Fiches de procédure civile', 'Civil procedure cards'), done: false }, { id: 'd', text: dire('Appeler la scolarité', 'Email my tutor'), done: false }, { id: 'b', text: dire('Envoyer le dossier de stage', 'Send the internship form'), done: true }, { id: 'e', text: dire('Rendre le livre à la BU', 'Return the library book'), done: true }] },
     notes: { text: NOTE },
     ambiance: { vol: { pluie: 0, vent: 0, feu: 0, cabine: 0, blanc: 0 }, master: 100 }, // rien d'allumé : on voit le son se mettre
-    compte: { items: [{ id: 'c1', title: 'Partiel civil', date: jour(12) }] },
+    compte: { items: [{ id: 'c1', title: dire('Partiel civil', 'Law midterm'), date: jour(12) }] },
     minuteur: { length: 25, day: jour(0), minutes: 50, log: Object.fromEntries([50, 100, 75, 50, 25, 75, 100].map((m, i) => [jour(-i), m])) },
-    habitudes: { items: [{ id: 'h', name: 'Lire', days: [0, -1, -2, -3, -5].map(jour) }, { id: 'i', name: 'Marcher', days: [-1, -2, -4].map(jour) }, { id: 'j', name: 'Réviser', days: [0, -1, -3, -4].map(jour) }] },
+    habitudes: { items: [{ id: 'h', name: dire('Lire', 'Read'), days: [0, -1, -2, -3, -5].map(jour) }, { id: 'i', name: dire('Marcher', 'Walk'), days: [-1, -2, -4].map(jour) }, { id: 'j', name: dire('Réviser', 'Study'), days: [0, -1, -3, -4].map(jour) }] },
   });
   Object.assign(rows.ecran, {
     wallpaper: 'lagune', look: { modele: 'glass', theme: 'light' },
@@ -48,8 +51,12 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     where: Object.fromEntries([...Object.keys(STUDY).map(id => [id, 'study']), ...Object.keys(CHILL).map(id => [id, 'chill'])]),
     vues: { v: 1, page: {}, places: { pages: { study: range(STUDY), chill: range(CHILL) } } },
   });
+  if (EN) {
+    rows.raccourcis = { items: [{ id: 'l1', label: 'Online classes', url: 'https://moodle.example.com/my-class' }, { id: 'l2', label: 'University library', url: 'https://library.example.com' }] };
+    rows.lecture = { book: { title: 'The Count of Monte Cristo', author: 'Alexandre Dumas', pages: 1200, page: 320 }, quotes: [{ id: 'q', text: 'Wait and hope.', book: 'The Count of Monte Cristo' }], finished: [] };
+  }
   const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); // sur la carte graphique du Mac, sinon des minutes de calcul
-  const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: W, height: H }, locale: dire('fr-FR', 'en-US') })).newPage();
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
   const cdp = await page.context().newCDPSession(page);
   const erreurs = []; page.on('pageerror', e => erreurs.push(e.message));
@@ -58,6 +65,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     if (vif === js) erreurs.push('délai de Zvi introuvable dans chat-ia.js');
     await r.fulfill({ response: rep, body: vif });
   });
+  if (EN) await page.addInitScript(() => localStorage.setItem('renzvi:language', 'en'));
   await page.addInitScript(() => { delete Element.prototype.requestFullscreen; }); // le film garde sa taille
   await page.addInitScript(k => { // l'échéance a déjà été dite ce matin : Zvi parle d'abord des tâches
     localStorage.setItem(`flowzvi:zvi-rappels:${k}`, JSON.stringify({ jour: '2026-12-11', vus: [{ cle: 'echeance', t: 480 }] }));
@@ -65,7 +73,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
   }, `demo-plein-${bac}`);
   // Premier passage à vide : images et scripts en cache, pour que l'entrée ne dure pas plus que dans la vraie vie.
   await page.clock.install({ time: new Date('2026-12-11T15:10:00') });
-  const adresse = `${demo.url}/dashboard.html?profil=plein&pages=1&bac=${bac}`;
+  const adresse = `${demo.url}/dashboard.html?profil=plein&pages=1&bac=${bac}${EN ? '&langue=auto' : ''}`;
   await page.goto(adresse); await page.waitForSelector('.chat-ia-launch .zvi');
   await page.clock.pauseAt(new Date('2026-12-11T15:12:00'));
   await page.goto(adresse, { waitUntil: 'load' });
@@ -78,7 +86,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
   // --- moteur image par image ---
   const dossier = path.join(__dirname, 'sorties'); fs.mkdirSync(dossier, { recursive: true });
   const FF = execFileSync('python3', ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())']).toString().trim();
-  const planche = [], mp4 = path.join(dossier, `${VERSION}.mp4`);
+  const planche = [], mp4 = path.join(dossier, `${NOM}.mp4`);
   const ff = APERCU ? null : spawn(FF, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', 'pipe:0',
     '-vf', `scale=${SORTIE}:1120:flags=lanczos`, '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
   // Une image du film = un seul tour de requestAnimationFrame, à l'heure exacte : l'horloge figée avance sinon par pas de 16 ms et le mouvement hoquette.
@@ -154,7 +162,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
     await jusqua('.fv-pixels'); ralenti = .6; if (sansMenu) cur = vu; muet = false; while (await page.locator('.fv-pixels').count()) await image(); ralenti = 1;
   };
   const BULLE = '.chat-ia-rappel';
-  const bulleFinie = () => page.locator(`${BULLE} button`, { hasText: 'Plus tard' }).evaluate(b => b.click()); // la bulle s'en va comme dans le produit, sans attendre ses 30 s
+  const bulleFinie = () => page.locator(`${BULLE} button`, { hasText: dire('Plus tard', 'Later') }).evaluate(b => b.click()); // la bulle s'en va comme dans le produit, sans attendre ses 30 s
   const fonduBlanc = async ms => { // la boucle repart du blanc de la page
     await page.evaluate(() => { const d = document.createElement('div'); d.id = 'fin'; d.setAttribute('popover', 'manual'); d.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;margin:0;border:0;background:#fff;opacity:0'; document.body.append(d); d.showPopover(); });
     for (let i = 1, k = Math.round(ms * FPS / 1000); i <= k; i++) { await page.evaluate(o => { document.getElementById('fin').style.opacity = o; }, lisse(i / k)); await image(); }
@@ -183,7 +191,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await entree(); await attendre(900);
       await jusqua(`${BULLE}[data-etat=fini]`); await attendre(1500);
       await ouvrir('notes', 1500); await attendre(900); await finNote();
-      await taper('— à revoir : la nullité', 2); await attendre(900);
+      await taper(dire('— à revoir : la nullité', '— to review: void deals'), 2); await attendre(900);
       await fermer(1200); await attendre(400);
       await aller({ x: W + 40, y: H * .5 }, 1100); await attendre(1200);
     },
@@ -191,10 +199,10 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await entree(); await attendre(300);
       await jusqua(`${BULLE}[data-etat=fini]`); await attendre(700);
       await ouvrir('notes', 900); await attendre(600); await finNote();
-      await taper('— à revoir : la nullité', 1); await attendre(500);
+      await taper(dire('— à revoir : la nullité', '— to review: void deals'), 1); await attendre(500);
       await fermer(700); await attendre(450);
       await aller('button[aria-label^="Cocher « Écrire mes notes"]', 700); await clic(); await attendre(500);
-      await oublier('reste'); await page.locator('.chat-ia-rappel button', { hasText: 'Plus tard' }).click().catch(() => {});
+      await oublier('reste'); await page.locator('.chat-ia-rappel button', { hasText: dire('Plus tard', 'Later') }).click().catch(() => {});
       await attendre(500); await jusqua(`${BULLE}[data-etat=fini]`); await attendre(500);
       await aller('.chat-ia-rappel button:has-text("Lancer 25 min")', 900); await clic();
       await aller({ x: W * .72, y: H * .8 }, 700); await attendre(1900);
@@ -203,7 +211,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       tempo = 1.6; cam = { x: W / 2, y: H / 2, z: 1.12 }; ralenti = .35; await entreePixels(); ralenti = 1; camera(W / 2, H / 2, 1, 700);
       await jusqua(BULLE); camera(W, H, 1.7, 700); await jusqua(`${BULLE}[data-etat=fini]`); await attendre(500);
       camera(W / 2, H / 2, 1, 600); await ouvrir('notes', 550); await attendre(350); await finNote();
-      await taper('— à revoir : la nullité', 2); await attendre(200);
+      await taper(dire('— à revoir : la nullité', '— to review: void deals'), 2); await attendre(200);
       await fermer(400); await attendre(150);
       camera(1150, 250, 1.6, 600); await aller('button[aria-label^="Cocher « Écrire mes notes"]', 550); await clic(); await attendre(250);
       camera(W / 2, H / 2, 1, 600); await changerMode('Chill'); await attendre(1000);
@@ -224,7 +232,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       await aller('button[aria-label^="Cocher « Écrire mes notes"]', 1000); await attendre(100); await clic(); await attendre(250);
       await bulleFinie(); await attendre(750);
       await changerMode('Chill'); await attendre(600);
-      await aller(`${w('ambiance')} .t-face >> role=button[name="Feu"]`, 750); await clic(); await attendre(1000);
+      await aller(`${w('ambiance')} .t-face >> role=button[name="${dire('Feu', 'Fire')}"]`, 750); await clic(); await attendre(1000);
       await changerMode('Study', true); await attendre(700);
       await decollage('calme'); await fonduBlanc(1000);
     },
@@ -232,12 +240,12 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
       ralenti = .4; await entreePixels(); ralenti = 1; // le tableau entier se voit presque une seconde avant le rappel
       await jusqua(BULLE); ralenti = 1.4; await jusqua(`${BULLE}[data-etat=fini]`); ralenti = 1; await attendre(1400);
       await bulleFinie(); ralenti = .6; await ouvrir('notes', 800); await attendre(550); ralenti = 1; await finNote(); // la bulle part avant : cachée par la note, elle rejouerait sa sortie à la fermeture
-      await taper('— à revoir : la nullité', 2); await attendre(250);
+      await taper(dire('— à revoir : la nullité', '— to review: void deals'), 2); await attendre(250);
       ralenti = .4; await fermer(550); await attendre(400); ralenti = 1;
-      for (let i = 0; i < 3; i++) { await aller(`${w('taches')} .t-face >> button[aria-label^="Cocher «"] >> nth=0`, i ? 200 : 700, 12); await clic(); await attendre(i < 2 ? 450 : 750); } // la liste remonte : même endroit
+      for (let i = 0; i < 3; i++) { await aller(`${w('taches')} .t-face >> button[aria-label^="${dire('Cocher «', 'Check “')}"] >> nth=0`, i ? 200 : 700, 12); await clic(); await attendre(i < 2 ? 450 : 750); } // la liste remonte : même endroit
       await changerMode('Chill'); await attendre(350);
-      await aller(`${w('ambiance')} .t-face >> role=button[name="Pluie"]`, 650); await clic(); await attendre(250);
-      await aller(`${w('ambiance')} .t-face >> role=button[name="Feu"]`, 350); await clic(); await attendre(900);
+      await aller(`${w('ambiance')} .t-face >> role=button[name="${dire('Pluie', 'Rain')}"]`, 650); await clic(); await attendre(250);
+      await aller(`${w('ambiance')} .t-face >> role=button[name="${dire('Feu', 'Fire')}"]`, 350); await clic(); await attendre(900);
       await changerMode('Study', true); await attendre(250);
       await decollage('accueil'); await fonduBlanc(700);
     },
@@ -248,7 +256,7 @@ const SVG = '<svg width="28" height="28" viewBox="0 0 28 28"><path d="M5 3l16 13
   else {
     const q = await browser.newPage({ viewport: { width: 1960, height: 1000 } });
     await q.setContent('<body style="margin:4px;background:#444;display:flex;flex-wrap:wrap;gap:4px">' + planche.map(([t, d]) => `<div style="position:relative"><img width=480 src="data:image/jpeg;base64,${d}"><b style="position:absolute;left:6px;bottom:6px;background:#000;color:#ff0;font:16px sans-serif">${t.toFixed(1)}</b></div>`).join(''));
-    await q.screenshot({ path: path.join(APERCU === 'apercu' ? dossier : APERCU, `${VERSION}-planche.jpg`), type: 'jpeg', quality: 80, fullPage: true });
+    await q.screenshot({ path: path.join(APERCU === 'apercu' ? dossier : APERCU, `${NOM}-planche.jpg`), type: 'jpeg', quality: 80, fullPage: true });
   }
   await browser.close(); await demo.close();
   console.log(VERSION, (n / FPS).toFixed(1), 's', ff ? (fs.statSync(mp4).size / 1e6).toFixed(1) + ' Mo' : 'planche', erreurs.length ? 'ERREURS ' + erreurs.join(' | ') : 'sans erreur');

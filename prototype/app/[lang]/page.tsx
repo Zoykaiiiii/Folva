@@ -126,7 +126,7 @@ export default async function Page({ params }: PageProps<"/[lang]">) {
 
       <section className="fz-s2" aria-labelledby="fz-s2-titre">
         <h2 id="fz-s2-titre">{t.s2[0]}<br /> {t.s2[1]}<br /> <Point>{t.s2[2]}</Point></h2>
-        <Tour etapes={t.tour} choixStyle={t.choixStyle} />
+        <Tour lang={lang} etapes={t.tour} choixStyle={t.choixStyle} />
       </section>
 
       <section className="fz-s3" aria-labelledby="fz-s3-titre">

@@ -68,7 +68,7 @@ const WIDGETS = [["compte", "s-minimal-compte"], ["taches", "s-glow-taches"], ["
 const MERS = [0, 1, 1, 0, 3, 2, 4];
 const DEPART = 0.33, PAS = 0.095, debut = (k: number) => DEPART + k * PAS;
 
-function Vague({ t }: { t: Textes }) {
+function Vague({ t, photos }: { t: Textes; photos: string }) {
   const piste = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null), fondu = useRef<HTMLDivElement>(null);
   const titre = useRef<HTMLHeadingElement>(null), travail = useRef<HTMLDivElement>(null), phrase = useRef<HTMLParagraphElement>(null), bento = useRef<HTMLDivElement>(null), zvi = useRef<HTMLDivElement>(null);
   const [tel, setTel] = useState(false);
@@ -82,6 +82,15 @@ function Vague({ t }: { t: Textes }) {
     let L = 0, H = 0, cs = 1, petit = false, centres: number[] = [], grands: { e: number; x: number; y: number }[] = [];
     let p = 0, vx = 0, haut = 0, dite = -2, etat: Expression = "idle", bout = false;
 
+    // Téléphone : la barre d'adresse qui se replie change la hauteur de la fenêtre dans certains navigateurs. La scène se refaisait à
+    // chaque pas (mer tirée au hasard, titre déplacé) et tremblait. Sa hauteur est donc figée dès qu'elle approche de l'écran.
+    let large = 0;
+    const caler = () => {
+      const q = piste.current!, tenir = !calme && innerWidth < 900;
+      if (tenir && large === innerWidth && q.getBoundingClientRect().top < innerHeight) return;
+      large = innerWidth;
+      q.style.height = tenir ? `${innerHeight * 7.2}px` : ""; s.style.height = tenir ? `${innerHeight}px` : "";
+    };
     const mesurer = () => {
       L = s.clientWidth; H = s.clientHeight; petit = L < 900; cs = petit ? 14 : Math.max(14, Math.round(L / 66));
       setTel(petit); mer.taille(L, H, cs);
@@ -138,18 +147,19 @@ function Vague({ t }: { t: Textes }) {
       if (p > 0.9 !== bout) setFini((bout = !bout));
     };
 
-    mesurer();
+    caler(); mesurer();
+    addEventListener("resize", caler);
     const taille = new ResizeObserver(() => { mesurer(); if (calme) image(1, 1); });
     taille.observe(s);
     // Les photos se chargent avant d'arriver sur la scène.
-    const photos = new IntersectionObserver((es) => {
+    const avance = new IntersectionObserver((es) => {
       if (!es.some((x) => x.isIntersecting)) return;
-      photos.disconnect();
+      avance.disconnect();
       for (const im of bento.current!.querySelectorAll("img")) { im.loading = "eager"; im.decode?.().catch(() => {}); }
     }, { rootMargin: "1500px" });
-    photos.observe(piste.current!);
+    avance.observe(piste.current!);
     const arreter = animer(s, image);
-    return () => { arreter(); taille.disconnect(); photos.disconnect(); };
+    return () => { arreter(); removeEventListener("resize", caler); taille.disconnect(); avance.disconnect(); };
   }, []);
 
   return (
@@ -165,7 +175,7 @@ function Vague({ t }: { t: Textes }) {
             <div ref={bento} className="zs-bento">
               {WIDGETS.map(([id, nom], k) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <div key={id} className={`zs-w-${id}`}><img src={`/landing/tour/${nom}.webp`} alt={t.alts[k]} loading="lazy" /></div>
+                <div key={id} className={`zs-w-${id}`}><img src={`${photos}${nom}.webp`} alt={t.alts[k]} loading="lazy" /></div>
               ))}
             </div>
           </div>
@@ -261,7 +271,7 @@ export default function ZviScene({ lang, etudes }: { lang: Langue; etudes?: bool
   const t = (etudes ? ETUDES : TXT)[lang];
   return (
     <section className="fz-s4" aria-labelledby="fz-s4-titre">
-      <Vague t={t} />
+      <Vague t={t} photos={lang === "en" ? "/landing/tour/en/" : "/landing/tour/"} />
       <div className="zs-suite">
         <h2>{t.suite}</h2>
         <p>{t.suiteTexte}</p>

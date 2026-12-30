@@ -10,6 +10,7 @@ import "./hero-video.css";
 const TXT = { fr: { pause: "Pause", lecture: "Lecture" }, en: { pause: "Pause", lecture: "Play" } } satisfies Record<Langue, unknown>;
 
 export default function HeroVideo({ lang, alt }: { lang: Langue; alt: string }) {
+  const film = `/landing/hero-dynamique${lang === "en" ? "-en" : ""}`; // le même film, tableau en anglais ou en français
   const video = useRef<HTMLVideoElement>(null), voulu = useRef(true);
   const [joue, setJoue] = useState(false), [fixe, setFixe] = useState(false);
 
@@ -26,11 +27,11 @@ export default function HeroVideo({ lang, alt }: { lang: Langue; alt: string }) 
   return (
     <div className="hv">
       <div className="hv-cadre" data-fixe={fixe || undefined}>
-        <Image src="/landing/hero-dynamique.webp" alt={alt} fill loading="eager" fetchPriority="high" sizes="(max-width: 1300px) 100vw, 1252px" />
+        <Image src={`${film}.webp`} alt={alt} fill loading="eager" fetchPriority="high" sizes="(max-width: 1300px) 100vw, 1252px" />
         <video ref={video} muted loop playsInline preload="none" aria-hidden="true" width={1920} height={1120}
           onPlaying={() => { setJoue(true); setFixe(false); }} onPause={() => setJoue(false)}>
-          <source src="/landing/hero-dynamique-mobile.mp4" type="video/mp4" media="(max-width: 599px)" />
-          <source src="/landing/hero-dynamique.mp4" type="video/mp4" />
+          <source src={`${film}-mobile.mp4`} type="video/mp4" media="(max-width: 599px)" />
+          <source src={`${film}.mp4`} type="video/mp4" />
         </video>
       </div>
       <button type="button" className="hv-bouton" onClick={() => { voulu.current = !joue; if (joue) video.current!.pause(); else lire(); }}>
