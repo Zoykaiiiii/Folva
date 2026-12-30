@@ -10,7 +10,7 @@ const TXT: Record<Langue, { phrase: string; colonnes: { titre: string; liens: [s
     phrase: "Tout ton quotidien, sur un seul écran.", nav: "Pied de page", droits: "Folva",
     colonnes: [
       { titre: "Produit", liens: [["Accueil", adresse("", "fr")], ["Tableau étudiant", adresse(ETUDIANT, "fr")], ["Tarifs", adresse("/tarifs", "fr")], ["À venir", adresse("/bientot", "fr")]] },
-      { titre: "Compte", liens: [["Connexion", "/login.html"], ["Créer mon espace", "/login.html"]] },
+      { titre: "Compte", liens: [["Connexion", "/login.html"], ["Créer mon espace", "/login.html"], ["Accéder à mon espace", "/dashboard.html"]] },
       { titre: "Légal", liens: [["Mentions légales", "/legal.html#mentions"], ["Conditions de vente", "/legal.html#cgv"], ["Droit de rétractation", "/legal.html#retractation"], ["Confidentialité", "/legal.html#confidentialite"], ["Cookies", "/legal.html#navigateur"]] },
     ],
   },
@@ -18,7 +18,7 @@ const TXT: Record<Langue, { phrase: string; colonnes: { titre: string; liens: [s
     phrase: "Your whole day, on one screen.", nav: "Footer", droits: "Folva",
     colonnes: [
       { titre: "Product", liens: [["Home", adresse("", "en")], ["Student dashboard", adresse(ETUDIANT, "en")], ["Pricing", adresse("/tarifs", "en")], ["Coming soon", adresse("/bientot", "en")]] },
-      { titre: "Account", liens: [["Log in", "/login.html"], ["Create my space", "/login.html"]] },
+      { titre: "Account", liens: [["Log in", "/login.html"], ["Create my space", "/login.html"], ["Go to my space", "/dashboard.html"]] },
       { titre: "Legal", liens: [["Legal notice", "/legal.html#mentions"], ["Terms of sale", "/legal.html#cgv"], ["Right of withdrawal", "/legal.html#retractation"], ["Privacy", "/legal.html#confidentialite"], ["Cookies", "/legal.html#navigateur"]] },
     ],
   },
@@ -39,7 +39,7 @@ export default function PiedDePage({ lang, chemin = "" }: { lang: Langue; chemin
             <div key={c.titre}>
               <h2>{c.titre}</h2>
               <ul>{c.liens.map(([nom, href]) => (
-                <li key={nom}>{href.startsWith("/") && !href.includes(".html") ? <Link href={href}>{nom}</Link> : <a href={href} data-connexion={nom === "Connexion" || nom === "Log in" ? "" : undefined}>{nom}</a>}</li>
+                <li key={nom} data-invite={href === "/login.html" ? "" : undefined} data-espace={href === "/dashboard.html" ? "" : undefined}>{href.startsWith("/") && !href.includes(".html") ? <Link href={href}>{nom}</Link> : <a href={href} data-espace={href === "/dashboard.html" ? "" : undefined} data-connexion={nom === "Connexion" || nom === "Log in" ? "" : undefined}>{nom}</a>}</li>
               ))}</ul>
             </div>
           ))}

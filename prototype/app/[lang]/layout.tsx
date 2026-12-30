@@ -31,10 +31,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!estLangue(lang)) notFound();
   return (
-    <html lang={lang} className={sans.variable} data-theme-systeme="">
+    <html lang={lang} className={sans.variable} data-theme-systeme="" suppressHydrationWarning>
       <body>
         <link rel="stylesheet" href="/dash/session-landing.css" />
-        <Script src="/dash/session-landing.js" strategy="afterInteractive" />
+        {/* Balise simple, lue avant l’affichage : une personne connectée ne doit pas voir passer « Créer mon espace ». next/script arrive trop tard. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/dash/session-landing.js" />
         <link rel="stylesheet" href="/dash/language.css" />
         <link rel="stylesheet" href="/cookies.css" />
         <Script src="/cookies.js" strategy="afterInteractive" />

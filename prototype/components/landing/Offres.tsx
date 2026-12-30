@@ -8,6 +8,7 @@ import type { Langue } from "@/lib/langue";
 import { VENTE, acheter, connecte, etape, type Payante } from "./achat";
 import Comparaison from "./Comparaison";
 import { INTEGRATIONS, LogoIntegration } from "./integrations";
+import { AccountLink } from "./AccountLink";
 import { animer, creerMer, freine, houle } from "./zvi-mer";
 import "@/chat/zvi.css";
 
@@ -17,7 +18,7 @@ import "@/chat/zvi.css";
 type Plan = { nom: string; tag: string; inclus: string[]; lancement?: string };
 type Textes = {
   titre: string; description: string; paiement: string; annuel: string; mensuel: string; recommande: string; applis: string;
-  creer: string; gratuit: string; prendre: string; bientot: string; ouverture: string; connecte: string; conditions: string; cgv: string; parMois: string; toujours: string; totalMois: string; totalAn: (total: string) => string; plans: [Plan, Plan, Plan];
+  creer: string; acceder: string; gratuit: string; prendre: string; bientot: string; ouverture: string; connecte: string; conditions: string; cgv: string; parMois: string; toujours: string; totalMois: string; totalAn: (total: string) => string; plans: [Plan, Plan, Plan];
 };
 
 export const TXT: Record<Langue, Textes> = {
@@ -25,7 +26,7 @@ export const TXT: Record<Langue, Textes> = {
     titre: "Choisis ton offre",
     description: VENTE.ouverte ? "Prix de lancement, TTC." : "Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt\u00a0: rien n’est débité aujourd’hui.",
     paiement: "Paiement", annuel: "Annuel", mensuel: "Mensuel", recommande: "Recommandé", applis: "Branché à tes applis",
-    creer: "Créer mon espace", gratuit: "Continuer en gratuit", prendre: "Prendre", bientot: "Bientôt disponible", ouverture: "Ouverture du paiement…",
+    creer: "Créer mon espace", acceder: "Accéder à mon espace", gratuit: "Continuer en gratuit", prendre: "Prendre", bientot: "Bientôt disponible", ouverture: "Ouverture du paiement…",
     connecte: "Tu es connecté. Il ne reste que le paiement.",
     conditions: "Pro et Worker : abonnement renouvelé chaque mois ou chaque année, jusqu’à ce que tu résilies. Paiement par Whop.", cgv: "Conditions de vente",
     parMois: "/ mois", toujours: "pour toujours", totalMois: "TTC, chaque mois", totalAn: (total) => `${total} TTC, une fois par an`,
@@ -39,7 +40,7 @@ export const TXT: Record<Langue, Textes> = {
     titre: "Choose your plan",
     description: VENTE.ouverte ? "Launch prices, tax included." : "Launch prices, tax included.\nPaid plans open soon: nothing is charged today.",
     paiement: "Billing", annuel: "Annual", mensuel: "Monthly", recommande: "Recommended", applis: "Connected to your apps",
-    creer: "Create my space", gratuit: "Continue for free", prendre: "Get", bientot: "Coming soon", ouverture: "Opening checkout…",
+    creer: "Create my space", acceder: "Go to my space", gratuit: "Continue for free", prendre: "Get", bientot: "Coming soon", ouverture: "Opening checkout…",
     connecte: "You’re signed in. Only the payment is left.",
     conditions: "Pro and Worker: subscription renewed every month or every year until you cancel. Payment by Whop.", cgv: "Terms of sale",
     parMois: "/ month", toujours: "forever", totalMois: "Tax included, every month", totalAn: (total) => `${total} tax included, once a year`,
@@ -160,7 +161,9 @@ export default function Offres({ lang }: { lang: Langue }) {
               <p className="offre-total">{!i ? "" : annuel ? t.totalAn(euros(parAn(PRIX[i]))) : t.totalMois}</p>
               <p className="offre-tag">{p.tag}</p>
               {!i
-                ? <Link className={`fz-btn ${VENTE.ouverte ? "offre-clair" : ""}`} href="/login.html">{reprise ? t.gratuit : t.creer}</Link>
+                ? reprise
+                  ? <Link className={`fz-btn ${VENTE.ouverte ? "offre-clair" : ""}`} href="/login.html">{t.gratuit}</Link>
+                  : <AccountLink className={`fz-btn ${VENTE.ouverte ? "offre-clair" : ""}`} acceder={t.acceder}>{t.creer}</AccountLink>
                 : VENTE.ouverte
                   ? /* Un formulaire : un clic avant la fin du chargement mène quand même à la connexion, avec le choix. */
                     <form action="/login.html" style={{ display: "contents" }} onSubmit={(e) => { e.preventDefault(); prendre(IDS[i] as Payante); }}>
