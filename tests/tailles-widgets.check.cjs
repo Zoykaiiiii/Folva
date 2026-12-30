@@ -7,15 +7,18 @@ const { start } = require('./demo.cjs');
 const SHOTS = process.argv[2];
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=reste,depenses : seulement ceux-là
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=reste,depenses : seulement ceux-là
 // Tailles réelles d'une carte, du petit portable (rangées de 32 px) au grand écran : carrés, larges, hautes, géantes.
 const TAILLES = [[112, 128], [171, 128], [171, 195], [171, 400], [265, 128], [265, 270], [358, 128], [358, 195], [358, 400], [545, 128], [545, 270], [730, 195], [730, 560], [1110, 270]].filter((_, i) => !process.env.LOT || i % 7 === Number(process.env.LOT)); // LOT=0 à 6 : deux tailles à la fois
-const PLANCHES = [[171, 128], [265, 128], [358, 128], [358, 270]];
+const PLANCHES = [[171, 128], [265, 128], [358, 128], [358, 270], [358, 400]];
 const STYLES = [['glass', 'light'], ['glass', 'dark'], ['minimal', 'dark'], ['pixel', 'light'], ['glow', 'dark']].filter(([s]) => !process.env.STYLE || s === process.env.STYLE);
 
+// Une cagnotte et des dettes aux noms longs, des deux côtés.
+const FINANCE = { budget: 80000, cagnotte: { nom: 'Voyage à Lisbonne avec Inès', but: 125000, mis: 84050, semaine: 4000 }, dettes: [['Léa', 2400], ['Hugo Montfort-Delacroix', -1850], ['Inès', 1200], ['Karim', -600]].map(([nom, cents], i) => ({ id: `d${i}`, nom, cents })) };
 // Deux mois de dépenses, six catégories dont des noms longs : l'anneau, la liste et la comparaison sont pleins.
 const depensesDuMois = () => { const d = new Date(), jour = (m, j) => new Date(d.getFullYear(), d.getMonth() + m, j, 12).toLocaleDateString('sv'), cats = ['Abonnements', 'Restaurant', 'Courses', 'Transport', 'Cadeaux', 'Cafés']; return [0, -1].flatMap(m => Array.from({ length: m ? 28 : d.getDate() }, (_, i) => ({ id: `aaaaaaaa-0000-4000-80${m ? 1 : 0}0-0000000000${String(i).padStart(2, '0')}`, montant_centimes: 700 + i * 137 % 3100 + (m ? 300 : 0), devise: 'EUR', jour: jour(m, i + 1), categorie: cats[i * 5 % 6], libelle: 'Essai', created_at: d.toISOString() }))); };
 
+const ABOS = { items: [['Musique', 1099, 4, 'mois'], ['Salle de sport du quartier', 2990, 11, 'mois'], ['Stockage', 299, 13, 'mois'], ['Films', 1349, 19, 'mois'], ['Assurance', 24000, 60, 'an']].map(([nom, cents, n, periode], i) => { const d = new Date(); d.setDate(d.getDate() + n); return { id: `s${i}`, nom, cents, devise: 'EUR', periode, next: d.toLocaleDateString('sv'), actif: true, payes: {} }; }) };
 const mesurer = ids => ids.flatMap(id => {
   const f = document.querySelector(id === 'bonjour' ? '#bonjour-banner > .t-face' : `[data-widget=${id}] > .t-face`);
   if (!f || f.hidden || f.querySelector('.t-fiche')) return f?.hidden ? [`${id} : pas de dessin`] : [];
@@ -70,7 +73,7 @@ const planche = async (page, nom, w, h) => {
       const nom = `tailles${modele}${theme}${plein ? '' : 'vide'}`, page = await browser.newPage({ viewport: { width: 1440, height: 710 } }), b = server.bac('plein', nom);
       const erreurs = []; page.on('pageerror', e => erreurs.push(e.message));
       b.rows = { ...(plein ? b.rows : {}), ecran: { done: true, look: { modele, theme }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: IDS, where: Object.fromEntries(IDS.map(i => [i, 'study'])) } };
-      if (plein) { b.rows.depenses = { budget: 80000 }; b.depenses = depensesDuMois(); }
+      if (plein) { b.rows.depenses = FINANCE; b.rows.abos = ABOS; b.depenses = depensesDuMois(); }
       await page.goto(`${server.url}/dashboard.html?profil=plein&bac=${nom}&labo=1&pages=1${process.env.LANGUE === 'en' ? '&langue=auto' : ''}`);
       await page.waitForFunction(m => document.documentElement.dataset.modele === m, modele, { timeout: 60000 });
       await page.waitForFunction(ids => ids.every(id => document.querySelector(`[data-widget=${id}] .body`)?.childElementCount), IDS, { timeout: 60000 });

@@ -781,7 +781,7 @@
   // Widgets sans dessin à eux (Damien, 19 déc. : plus de cartes « ancien Folva ») : une face simple dans chaque thème,
   // l'icône du widget, son nom et sa ligne d'état. Un clic ouvre la vue agrandie, où se trouvent les vrais contrôles.
   // Dictée et les jeux (dessin, coloriage, tangram) gardent leur contenu quand la carte est trop petite pour un dessin.
-  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'reste', 'abos', 'ambiances'];
+  const SIMPLES = ['schemas', 'repas', 'aujourdhui', 'courses', 'depenses', 'reste', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'ambiances'];
   const simple = ctx => {
     const etat = () => ({ titre: ctx.body.parentElement?.querySelector(':scope > .head h2')?.textContent.trim() ?? '', meta: ctx.meta?.textContent.trim() ?? '' });
     const ico = type => { const i = window.renzviIcone?.(type); if (i) i.classList.add('t-ico'); return i ?? div('t-ico'); };
@@ -994,6 +994,44 @@
       verre: () => [...titre(nom, phrase), ouvrir(ctx)],
       ev: () => [lab(ico, nom), gros(0), k(phrase, 'left:20px;top:94px'), bouton('Ajouter', () => ctx.open?.(), 't-go e-pill')],
     });
+    ICO.but = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>';
+    ICO.gens = '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3.5 3.5 0 010 6.500M18 14.500c2 .8 3 2.700 3 5.500"/>';
+    ICO.cal ??= '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>';
+    const somme = (c, devise = Q.DEVISE) => Q.argent(c, devise).replace(/[.,]00(?!\d)/, '');
+    // Un montant long rétrécit au lieu de passer sous le dessin.
+    const tenir = (n, large) => { const b = n.querySelector?.('b') ?? n, t = b.firstChild?.data?.length ?? 1, u = n.querySelector?.('u')?.textContent.length ?? 0, p = parseFloat(b.style.fontSize) || (n.matches('.e-big') ? 52 : n.matches('.t-big2') ? 32 : 30); b.style.fontSize = `${Math.max(16, Math.min(p, large / (t * .57 + u * .28)))}px`; if (n !== b) b.style.whiteSpace = 'nowrap'; return n; };
+    // Pixel : le chiffre à gauche, l'étiquette dans la place qui reste.
+    const pieceP = (t, w, a, b, dy = 0) => { const petit = w < 250, x = petit ? t.replace(/[\s\u202f\u00a0]/g, '') : t, f = petit ? (x.length > 6 ? 18 : 23) : w < 330 && x.length > 6 ? 24 : 32; return [big(x, `font-size:${f}px;${dy ? `bottom:${dy}px` : ''}`), Object.assign(tagP(a, b), { style: `top:auto;bottom:${dy ? dy + 4 : 14}px;max-width:${Math.max(30, w - 38 - x.length * f * .6)}px` })]; };
+    const coteP = (t, z, a, b) => [big(t, `font-size:${Math.max(15, Math.min(30, (z.x - 26) / (t.length * .6)))}px`), Object.assign(tagP(a, b), { style: `left:15px;right:auto;top:16px;bottom:auto;text-align:left;max-width:${z.x - 26}px` })];
+    const droite = (a, b) => { const d = bas(a, b); d.classList.add('q-dr'); return d; };
+    // Où va le dessin : sous le titre, ou à droite des textes quand la carte est basse ou très large.
+    const place = (w, h, haut, pied) => {
+      if (w < 250 || (h >= 230 && w < 520)) return { cote: false, x: 22, y: haut, l: w - 44, H: h - haut - pied };
+      const x = Math.round(w * (w < 420 ? .48 : .5)), l = w - 20 - x, H = Math.min(h - 36, l * .9);
+      return { cote: true, x, y: (h - H) / 2, l, H };
+    };
+    // Dire une dépense : des vagues rondes partent du micro, fortes près de lui, puis elles s'effacent. L'heure seule décide du dessin :
+    // une carte redessinée ne saute pas. Mouvement réduit : une image fixe.
+    const CALME = matchMedia('(prefers-reduced-motion: reduce)');
+    const vagueRonde = (or, w, h, cx, cy, r) => {
+      const S = or ? 5 : 10, X = Math.ceil(w / S), Y = Math.ceil(h / S), c = Object.assign(document.createElement('canvas'), { width: X, height: Y, className: `q-brut q-vague${or ? ' q-grille' : ''}` }), g2 = c.getContext('2d'), img = g2.createImageData(X, Y);
+      c.style.cssText = `width:${X * S}px;height:${Y * S}px`;
+      g2.fillStyle = OR; g2.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ev').trim() || OR; // une couleur illisible garde l'ambre
+      const P = (or ? ['#d3d3d0', '#c4c4c1', '#a9a9a6', g2.fillStyle] : ['#13509f', '#2280d3', '#56b0ea', '#a9dbf3', '#f7b83d']).map(f => [1, 3, 5].map(i => parseInt(f.slice(i, i + 2), 16)));
+      const dessiner = t => {
+        for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) {
+          const dx = (x + .5) * S - cx, dy = (y + .5) * S - cy, i = (y * X + x) * 4, d = Math.hypot(dx, dy) - r + Math.sin(Math.atan2(dy, dx) * 5 + t * .9) * r * .1, force = Math.max(0, 1 - Math.max(0, d) / (r * 1.15)), v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+          const f = force * (.35 + .65 * (.5 + .5 * Math.sin(d / r * 7 - t * 2.6))) + (v - Math.floor(v) - .5) * .2 * force, n = P[Math.max(0, Math.min(P.length - 1, Math.floor(f * (P.length - .4))))];
+          img.data[i] = n[0]; img.data[i + 1] = n[1]; img.data[i + 2] = n[2]; img.data[i + 3] = f > (or ? .22 : .16) && d > -r * (or ? .12 : .35) ? (or ? 255 : 60 + 195 * Math.min(1, f * 1.15)) : 0;
+        }
+        g2.putImageData(img, 0, 0);
+      };
+      let avant = 0;
+      const boucle = ms => { if (!c.isConnected || CALME.matches) return; if (ms - avant > 45) { avant = ms; dessiner(ms / 1000); } requestAnimationFrame(boucle); };
+      dessiner(CALME.matches ? 1 : performance.now() / 1000);
+      requestAnimationFrame(boucle);
+      return c;
+    };
     const photo = (id, style) => {
       const f = WALLPAPERS.find(x => x.id === id)?.file, d = g('q-brut q-photo', '', style);
       d.style.backgroundImage = f ? `url("assets/${f}")` : 'linear-gradient(150deg,#5b6270,#23262d)';
@@ -1217,39 +1255,211 @@
         };
       },
 
+      // Quatre widgets Finance (canvas validé le 30 déc. 2026, quotidien/finance.js). Trois places : petite, haute (le dessin sous
+      // le titre) et de côté (carte basse ou très large : les textes à gauche, le dessin à droite).
+      voix: ctx => {
+        const NOM = 'Dire une dépense', dire = () => ctx.body.dire?.(), C = '#c9d0ff';
+        const cote = (w, h) => h < 230 || w >= 520, mot = s => (s.m ? `${s.nom} · ${s.m}` : 'Appuie et parle');
+        const ligne = (t, style) => g('q-phrase', t, `left:16px;right:16px;bottom:13px;font:600 13px/18px var(--sans);${style ?? ''}`);
+        const rond = (x, y, d, style = '') => rondBtn(NOM, 'mic', d, `left:${x - d / 2}px;top:${y - d / 2}px;${style}`, dire);
+        const large = t => { const b = bouton(t, dire, 't-go q-large'); b.ariaLabel = NOM; return b; };
+        const barres = (n, style) => { const d = g('q-voix', '', style); for (let i = 0; i < n; i++) d.append(el('i', `height:${Math.round(100 * (.16 + .84 * Math.sin((i + .5) / n * Math.PI) ** 1.5 * (.42 + .58 * Math.abs(Math.sin(i * 1.7 + .6)))))}%;animation-delay:${-(i * 137 % 900)}ms`)); return d; };
+        const halos = (x, y, l) => l.map((d, i) => g('q-halo', '', `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;background:rgba(160,175,255,${[.2, .12, .07][i]});animation-delay:${i * 220}ms`));
+        const MICRO = ['....###....', ...Array(5).fill('...#####...'), '#..#####..#', '#..#####..#', '#...###...#', '.#.......#.', '..#.....#..', '...#####...', '.....#.....', '.....#.....', '...#####...'];
+        const pixel = (s, w, h) => {
+          const petit = w < 250, haute = !petit && h >= 230, z = haute && h >= 290 ? 2 : 1, H = Math.floor(h / 5), x = Math.floor(w / 10) - Math.floor(5.5 * z), y = Math.max(4, Math.floor((H - (haute ? 26 : 9) - 15 * z) / 2)), cx = (x + 5.5 * z) * 5, cy = (y + 7.5 * z) * 5;
+          return [vagueRonde(true, w, h, cx, cy, z === 2 ? 80 : 44), px(w, h, put => MICRO.forEach((l, j) => [...l].forEach((c, i) => c === '#' && bloc(put, x + i * z, y + j * z, z, z, ENC)))), invisible(NOM, `left:${cx - 45 * z}px;top:${cy - 45 * z}px;width:${90 * z}px;height:${90 * z}px`, dire),
+            ...(s.m ? pieceP(s.m, w, s.nom, s.reste && !petit ? `${s.reste} restants` : s.quand, haute ? 78 : 0) : [Object.assign(tagP('Dire', petit ? 'parle' : 'Appuie et parle'), { style: `top:auto;bottom:${haute ? 82 : 14}px` })]), ...(haute ? [large(NOM)] : [])];
+        };
+        return {
+          // Le micro reste là même pendant le chargement ou hors connexion : seule la dernière dépense manque.
+          etat: () => {
+            if (!ctx.body.dire) return null;
+            const r = ctx.body.releve, d = r?.lignes[0], q = r?.budget && Q.reste(r.budget, r.lignes.reduce((t, l) => t + (l.devise === Q.DEVISE ? l.cents : 0), 0), r.jour);
+            return { l: [1], m: d && somme(d.cents, d.devise), nom: d && (d.txt || d.cat), quand: d && Q.jourLabel(d.jour, r.jour), reste: q && q.reste >= 0 ? somme(Math.floor(q.reste / 100) * 100) : null };
+          },
+          pv: (s, w, h) => { const d = Math.min(76, w * .44, h - 94), y = 40 + (h - 74) / 2; return [vagueRonde(false, w, h, w / 2, y, d * .56), ttl('Dire'), rond(w / 2, y, d), ligne(mot(s))]; },
+          verre: (s, w, h) => {
+            if (cote(w, h)) { const d = Math.min(128, h * .54), x = w - 40 - d / 2; return [vagueRonde(false, w, h, x, h / 2, d * .57), ...titre(NOM, 'Appuie et parle'), rond(x, h / 2, d), ...(s.m ? [tenir(bas(s.m, court(s.nom, w < 420 ? 18 : 30)), x - d / 2 - 34)] : [])]; }
+            const d = Math.min(128, h * .34), y = h * .47;
+            return [vagueRonde(false, w, h, w / 2, y, d * .57), ...titre(NOM, 'Appuie et parle'), rond(w / 2, y, d), ...(s.m ? [bas(s.m, court(s.nom, w < 330 ? 30 : 20))] : []), ...(s.reste && w >= 330 ? [droite(s.reste, 'restants')] : [])];
+          },
+          pm: (s, w, h) => [lab('mic', 'Dire'), barres(13, `left:16px;right:16px;top:44px;height:${h - 116}px;gap:4px`), ...(s.m ? [ligne(s.m, 'right:70px;bottom:31px;font-size:17px;line-height:22px'), ligne(s.nom, 'right:70px;font-weight:400;font-size:12px;color:#8d8e93')] : [ligne('Appuie et parle', 'right:70px;white-space:normal')]), rondBtn(NOM, 'mic', 48, 'right:14px;bottom:12px;background:#fff;color:#0d0d0e', dire)],
+          ev: (s, w, h) => (cote(w, h)
+            ? [lab('mic', NOM), ...(s.m ? [tenir(gros(s.m, '', ''), w * .5 - 24), g('q-phrase t-k', s.nom, `left:20px;bottom:16px;width:${w * .4 - 20}px`)] : [k('Appuie et parle', 'left:20px;bottom:16px')]), barres(w < 420 ? 11 : 27, `left:${w * .52}px;right:88px;top:${h * .3}px;height:${h * .5}px;gap:4px`), rondBtn(NOM, 'mic', 52, `right:20px;top:${h * .55 - 26}px;background:#fff;color:#0d0d0e`, dire)]
+            : [lab('mic', NOM), ...(s.m ? [tenir(gros(s.m, '', ''), w - (w < 330 ? 40 : 130)), g('q-phrase t-k', s.nom, 'left:20px;right:20px;top:100px')] : [k('Appuie et parle', 'left:20px;top:48px')]), ...(s.reste && w >= 330 ? [stat(s.reste, 'restants')] : []), barres(w < 330 ? 17 : 27, `left:20px;right:20px;top:126px;height:${h - 204}px;gap:5px`), large('Parler')]),
+          pixel, pp: pixel,
+          pg: (s, w, h) => { const y = h * .5; return [...halos(w / 2, y, [92, 126, 164]), labG('Dire', C), boutonG(NOM, 'mic', w / 2, y, 62, '#1b2292', dire), ligne(mot(s), `font-weight:700;font-size:12px;color:${C}`)]; },
+          glow: (s, w, h) => {
+            const c = cote(w, h), d = c ? Math.min(108, h * .46) : Math.min(108, h * .32), x = c ? w - 44 - d / 2 : w / 2, y = c ? h / 2 : h * .55;
+            return [...halos(x, y, [d * 1.48, d * 2.1, d * 2.78]), labG(NOM, C), boutonG(NOM, 'mic', x, y, d, '#1b2292', dire), ...(s.m ? [tenir(g('t-big2', s.m), c ? x - d / 2 - 30 : w - 130), piedG(c || w < 330 ? court(s.nom, 20) : `${court(s.nom, 20)} · ${s.quand}`, C)] : [piedG('Appuie et parle', C)]), ...(s.reste && !c && w >= 330 ? [g('q-somme', s.reste, 'right:20px;top:42px;font:800 22px/26px var(--sans)'), g('q-somme', 'restants', `right:20px;top:68px;font:800 11px/16px var(--sans);color:${C};text-transform:uppercase`)] : [])];
+          },
+        };
+      },
+
+      jours: ctx => {
+        const C = '#ffd0b8', NOM = 'Jour par jour';
+        const cal = (s, z, gap, rayon) => {
+          const rangs = Math.ceil((s.dow + s.N) / 7), a = (z.l - 6 * gap) / 7, b = (z.H - (rangs - 1) * gap) / rangs, d = g('q-cal-mois', '', `left:${z.x}px;top:${z.y}px;width:${z.l}px;height:${z.H}px;gap:${gap}px;grid-template-rows:repeat(${rangs},minmax(0,1fr));--r:${Math.min(rayon, a / 2, b / 2)}px`);
+          s.j.forEach((v, i) => { const n = el('i', i ? '' : `grid-column-start:${s.dow + 1}`, a >= 22 && b >= 20 ? String(i + 1) : ''); n.className = `${i >= s.fin && !v ? 'futur' : `n${v ? Math.min(3, 1 + Math.floor(v / s.max * 3)) : 0}`}${i === s.fin - 1 ? ' auj' : ''}${v && i === s.gi ? ' max' : ''}`; d.append(n); });
+          return d;
+        };
+        const lettres = (z, y, c) => { const d = g('q-cal-mois q-lettres', '', `left:${z.x}px;top:${y}px;width:${z.l}px;color:${c}`); for (let i = 0; i < 7; i++) d.append(el('span', '', Q.fmt(Q.plus('2024-01-01', i), { weekday: 'narrow' }))); return d; };
+        const phrase = s => (s.max ? `${s.m} ${s.le}` : 'Rien ce mois-ci'), petitBas = (s, c = '') => g('q-phrase', phrase(s), `left:16px;right:16px;bottom:13px;font:600 13px/18px var(--sans);${c}`);
+        const zeros = s => `${pluriel(s.zeros, 'jour')} à 0 €`;
+        const pixel = (s, w, h) => {
+          const petit = w < 250, z = place(w, h, 0, 0), W = Math.floor(w / 5), H = Math.floor(h / 5), rangs = Math.ceil((s.dow + s.N) / 7), noms = !petit && !z.cote && h >= 330;
+          const x0 = z.cote ? Math.ceil(z.x / 5) : 3, y0 = noms ? 8 : 3, l = W - x0 - 2, haut = H - y0 - (z.cote ? 2 : petit ? 9 : 13), pas = Math.max(3, Math.min(Math.floor(l / 7), 14)), pasY = Math.max(3, Math.min(Math.floor(haut / rangs), pas)), a = pas - 1, b = pasY - 1, x1 = x0 + Math.floor((l - 7 * pas + 1) / 2);
+          const L = noms ? lettres({ x: x1 * 5, l: 7 * pas * 5 - 5 }, 17, '#555') : null;
+          return [px(w, h, put => s.j.forEach((v, i) => { const c = s.dow + i, x = x1 + c % 7 * pas, y = y0 + Math.floor(c / 7) * pasY, n = v ? Math.max(1, Math.round(v / s.max * b)) : 0; if (i >= s.fin && !v) cadre(put, x, y, a, b, GRIS[0], 2); else { bloc(put, x, y, a, b - n, '#d3d3d0'); if (n) bloc(put, x, y + b - n, a, n, i === s.gi ? OR : GRIS[3]); } })), ...(L ? [L] : []),
+            ...(z.cote ? coteP(s.max ? s.m : '0 €', z, NOM, s.max ? s.le : 'ce mois-ci') : pieceP(s.max ? s.m : '0 €', w, s.max ? (petit ? s.le : `${s.le}, plus gros jour`) : NOM, petit ? (s.max ? 'le plus gros' : 'ce mois-ci') : `${s.zeros} ${zeros(s)}`))];
+        };
+        const verre = (s, w, h) => {
+          const noms = h >= 330, z = place(w, h, noms ? 92 : 66, 78);
+          return [cal(s, z, z.cote && w < 420 ? 4 : 5, 11), ...titre(NOM, s.mois), ...(noms && !z.cote ? [lettres(z, 71, 'inherit')] : []), tenir(bas(s.max ? s.m : '0 €', s.max ? (z.cote || w < 330 ? s.le : `${s.le}, ton plus gros jour`) : 'Rien ce mois-ci'), z.cote ? z.x - 36 : w - 140), ...(!z.cote && s.max && w >= 265 ? [droite(String(s.zeros), zeros(s))] : [])];
+        };
+        return {
+          etat: () => {
+            const r = ctx.body.releve; if (!r) return null;
+            const N = +Q.plus(Q.plusMois(r.mois, 1), -1).slice(8), j = Array(N).fill(0), fin = +r.jour.slice(8);
+            for (const l of r.lignes) if (l.devise === Q.DEVISE) j[+l.jour.slice(8) - 1] += l.cents;
+            const max = Math.max(...j), gros = Q.plus(r.mois, j.indexOf(max));
+            return { l: [1], j, N, fin, max, le: finLe(gros), gi: j.indexOf(max), m: somme(max), dow: Q.jourSemaine(r.mois), zeros: j.slice(0, fin).filter(c => !c).length, mois: Q.fmt(r.mois, { month: 'long' }) };
+          },
+          pv: (s, w, h) => [cal(s, { x: 16, y: 44, l: w - 32, H: Math.min(h - 84, w * .9) }, 4, 5), ttl(NOM), petitBas(s)],
+          verre,
+          pm: (s, w, h) => [lab('cal', NOM), cal(s, { x: 16, y: 44, l: w - 32, H: Math.min(h - 84, w * .9) }, 4, 9), petitBas(s)],
+          ev: (s, w, h) => { const noms = h >= 330, z = place(w, h, noms ? 76 : 52, 76); return [lab('cal', NOM), cal(s, z, z.cote && w < 420 ? 4 : 6, 18), ...(noms && !z.cote ? [lettres(z, 54, '#8d8e93')] : []), tenir(gros(s.max ? s.m : '0 €', s.max ? s.le : '', `top:auto;bottom:14px;font-size:${z.cote || w < 330 ? 28 : 38}px`), z.cote ? z.x - 44 : w - 130), ...(!z.cote && w >= 330 ? [Object.assign(stat(String(s.zeros), zeros(s)), { style: 'top:auto;bottom:16px' })] : [])]; },
+          pixel, pp: pixel,
+          pg: (s, w, h) => [cal(s, { x: 16, y: 42, l: w - 32, H: Math.min(h - 80, w * .9) }, 4, 5), labG(NOM, C), petitBas(s, `color:${C}`)],
+          glow: (s, w, h) => { const noms = h >= 330, z = place(w, h, noms ? 72 : 48, 98); return [cal(s, z, z.cote && w < 420 ? 4 : 5.5, 12), labG(NOM, C), ...(noms && !z.cote ? [lettres(z, 50, C)] : []), tenir(g('t-big2', s.max ? s.m : '0 €', z.cote ? '' : 'top:auto;bottom:44px'), z.cote ? z.x - 34 : w - 40), piedG(s.max ? (z.cote ? s.le : `${s.le}, le plus gros`) : 'Rien ce mois-ci', C), ...(!z.cote && w >= 330 ? [g('q-somme', `${s.zeros} ${zeros(s)}`, `right:20px;bottom:15px;font:800 11px/14px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:${C}`)] : [])]; },
+        };
+      },
+
+      cagnotte: ctx => {
+        const C = '#a7f3c4', v = vide({ ...ctx, open: () => ctx.body.creer?.() }, 'Cagnotte', 'but', 'Un but, et le jour où tu y arrives');
+        const cases = (s, z, gap, rayon) => { const d = g('q-cents', '', `left:${z.x}px;top:${z.y}px;width:${z.l}px;height:${z.H}px;gap:${gap}px;--r:${rayon}px`); for (let i = 0; i < 100; i++) { const n = el('i', ''); if ((9 - Math.floor(i / 10)) * 10 + i % 10 < s.pct) n.className = 'plein'; d.append(n); } return d; };
+        const nom = (n, max) => { const t = court(n, max); return t; }, quand = s => (s.atteint ? 'but atteint' : s.date ? `le ${s.date}` : `${s.mis} sur ${s.but}`);
+        const petitBas = (s, c = '') => g('q-phrase', `${s.mis} sur ${s.but}`, `left:16px;right:16px;bottom:13px;font:600 13px/18px var(--sans);${c}`);
+        const pixel = (s, w, h) => {
+          const petit = w < 250, z = place(w, h, 0, 0), W = Math.floor(w / 5), H = Math.floor(h / 5), x0 = z.cote ? Math.ceil(z.x / 5) : 3, y0 = 3, l = W - x0 - 2, pas = Math.max(2, Math.min(Math.floor((l + 1) / 10), 12)), pasY = Math.max(2, Math.min(Math.floor((H - y0 - (z.cote ? 1 : petit ? 8 : 12)) / 10), pas)), x1 = x0 + Math.floor((l + 1 - 10 * pas) / 2), y1 = y0 + (z.cote ? Math.max(0, Math.floor((H - 6 - 10 * pasY) / 2)) : 0);
+          return [px(w, h, put => { for (let i = 0; i < 100; i++) bloc(put, x1 + i % 10 * pas, y1 + (9 - Math.floor(i / 10)) * pasY, pas - 1, pasY - 1, i < s.pct ? OR : GRIS[0]); }), ...(z.cote ? coteP(s.mis, z, s.nom, s.atteint ? 'but atteint' : `sur ${s.but}`) : pieceP(s.mis, w, s.nom, petit || (!s.date && !s.atteint) ? `sur ${s.but}` : quand(s)))];
+        };
+        return {
+          vide: v,
+          etat: () => { const r = ctx.body.releve; if (!r) return null; const c = r.c; return c ? { l: [1], nom: c.nom, mis: somme(c.mis), but: somme(c.but), part: Math.min(1, c.mis / c.but), pct: Math.min(100, Math.floor(c.mis / c.but * 100)), atteint: c.mis >= c.but, date: r.date && Q.fmt(r.date, { day: 'numeric', month: r.date.slice(0, 4) === r.jour.slice(0, 4) || Q.ecart(r.jour, r.date) < 300 ? 'long' : 'short', ...(Q.ecart(r.jour, r.date) < 300 ? {} : { year: 'numeric' }) }), rythme: c.semaine && c.mis < c.but ? `à ${somme(c.semaine)} par semaine` : '' } : { l: [] }; },
+          pv: (s, w, h) => [cases(s, { x: 16, y: 44, l: w - 32, H: Math.min(h - 84, w) }, 3, 3), ttl(nom(s.nom, 15)), petitBas(s)],
+          verre: (s, w, h) => { const z = place(w, h, 74, 84); return [cases(s, z, w < 420 && z.cote ? 3 : 4.6, 6), ...titre(nom(s.nom, z.cote ? Math.floor((z.x - 34) / 10) : 26), `${s.mis} sur ${s.but}`), ...(s.date && !z.cote ? [bas(s.date, w < 330 ? s.rythme : `date d’arrivée, ${s.rythme}`), ...(w >= 330 ? [droite(`${s.pct} %`, 'atteint')] : [])] : [bas(`${s.pct} %`, s.atteint ? 'but atteint' : s.date ? `le ${s.date}` : 'atteint')])]; },
+          pm: (s, w, h) => [lab('but', nom(s.nom, 13)), cases(s, { x: 16, y: 44, l: w - 32, H: Math.min(h - 84, w) }, 3, 4), petitBas(s)],
+          ev: (s, w, h) => { const z = place(w, h, 116, 52), serre = z.cote && w < 420; return [lab('but', nom(s.nom, z.cote ? Math.floor((z.x - 50) / 8) : 24)), tenir(gros(serre ? `${s.pct} %` : s.mis, serre ? '' : `sur ${s.but}`, `font-size:${serre ? 34 : w < 330 ? 32 : 44}px`), z.cote ? z.x - 34 : w - (w < 330 ? 40 : 120)), ...(!z.cote && w >= 330 ? [stat(`${s.pct} %`, 'atteint')] : []), cases(s, z, serre ? 3 : 5, 8), g('e-pied q-phrase', s.atteint ? 'But atteint' : z.cote ? quand(s) : s.date ? `Le ${s.date}${w < 330 ? '' : `, ${s.rythme}`}` : 'Ajoute un rythme par semaine', `left:20px;bottom:17px;${z.cote ? `width:${z.x - 34}px` : 'right:20px'};font-size:14px`)]; },
+          pixel, pp: pixel,
+          pg: (s, w, h) => { const r = Math.min(w * .25, (h - 82) / 2), y = (h + 2) / 2; return [svg(w, h, anneauG(w / 2, y, r, s.part, C, 11)), labG(nom(s.nom, 14), C), g('q-centre', `${s.pct} %`, `left:0;right:0;top:${y - 15}px;font-size:21px;line-height:30px`), petitBas(s, `color:${C};font-size:12px;text-align:center`)]; },
+          glow: (s, w, h) => {
+            const z = place(w, h, 0, 0), r = z.cote ? Math.min(h / 2 - 24, (w - z.x) / 2 - 24, 130) : Math.min((h - 120) / 2, w * .32), x = z.cote ? w - 26 - r - 10 : w / 2, y = z.cote ? h / 2 : 46 + r + (h - 108 - 2 * r) / 2, ep = Math.max(11, r * .18);
+            const p = Math.min(r * .42, (2 * r - ep - 16) / ((z.cote ? 4 : s.mis.length) * .58));
+            return [svg(w, h, anneauG(x, y, r, s.part, C, ep)), labG(nom(s.nom, z.cote ? Math.floor((x - r - 30) / 9) : 24), C), g('q-centre', z.cote ? `${s.pct} %` : s.mis, `left:${x - r}px;width:${2 * r}px;top:${y - p * .6 - (z.cote ? 0 : 9)}px;font-size:${p}px;line-height:1.2`), ...(z.cote ? [tenir(g('t-big2', s.mis), z.x - 30)] : [g('q-centre', `sur ${s.but}`, `left:${x - r}px;width:${2 * r}px;top:${y + p * .6 - 8}px;font-size:13px;line-height:18px;color:${C}`)]), piedG(z.cote && !s.date && !s.atteint ? `sur ${s.but}` : s.date || s.atteint ? quand(s) : `${s.pct} %`, C), ...(!z.cote && s.rythme && w >= 330 ? [g('q-somme', s.rythme.replace(/^à /, ''), `right:20px;bottom:15px;font:800 11px/14px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:${C}`)] : [])];
+          },
+        };
+      },
+
+      dettes: ctx => {
+        const C = '#b5f5ea', v = vide({ ...ctx, open: () => ctx.body.ajouter?.() }, 'On se doit', 'gens', 'Personne ne te doit rien'), NOM = 'On se doit';
+        const signe = c => (c ? `${c < 0 ? '−' : '+'}${somme(Math.abs(c))}` : '0 €'), fin = s => (s.net > 0 ? 'pour toi' : s.net < 0 ? 'à rendre' : 'vous êtes quittes'), finL = (s, w) => (s.net && w >= 330 ? `${fin(s)}, une fois tout réglé` : fin(s));
+        // Une barre par personne, de part et d'autre d'un axe : à droite on te doit, à gauche tu dois. En grand, le nom prend la place libre.
+        const barres = (s, z, { plus, moins, axe, encre, gris, noms, police = 'var(--sans)', halo }) => {
+          const n = Math.min(s.l.length, Math.max(1, Math.floor(z.H / (noms ? 34 : 14)))), l = s.l.slice(0, n), pas = Math.min(noms ? 62 : 24, z.H / n), hb = Math.min(noms ? 36 : 14, pas * .62), y0 = z.y + (z.H - pas * n) / 2;
+          const pos = Math.max(0, ...l.map(x => x.cents)), neg = Math.max(0, ...l.map(x => -x.cents)), demi = z.l / 2;
+          const cx = noms ? z.x + demi : z.x + 4 + (z.l - 8) * neg / Math.max(1, pos + neg), q = noms ? (demi - 6) / Math.max(pos, neg) : (z.l - 14) / Math.max(1, pos + neg), textes = [];
+          let d = '';
+          l.forEach((x, i) => {
+            const L = Math.max(hb * .7, Math.abs(x.cents) * q), y = y0 + i * pas + (pas - hb) / 2, te = x.cents > 0, m = somme(Math.abs(x.cents)), lm = m.length * 8.6 + 12, dedans = L >= lm + 6, r = `<rect x="${te ? cx + 4 : cx - 4 - L}" y="${y}" width="${L}" height="${hb}" rx="${hb / 2}" fill="${te ? plus : moins}"/>`;
+            d += halo && !i ? lueur(r, halo) : r;
+            if (!noms) return;
+            const deux = pas >= 44, nom = g('q-qui', '', `${te ? `right:${z.w - cx + 12}px;text-align:right` : `left:${cx + 12}px`};width:${demi - 14}px;top:${y + hb / 2 - (deux ? 18 : 10)}px;font-family:${police}`);
+            nom.append(el('b', '', x.nom), ...(deux ? [el('span', `color:${gris}`, te ? 'te doit' : 'tu lui dois')] : []));
+            const xm = dedans ? 14 : L + 9;
+            textes.push(nom, g('q-somme', m, `${te ? `left:${cx + xm}px` : `right:${z.w - cx + xm}px`};top:${y + hb / 2 - 10}px;font:700 14px/20px ${police}${dedans ? `;color:${te ? encre[0] : encre[1]}` : ''}`));
+          });
+          return [svg(z.w, z.h, d + `<path d="M${cx} ${y0 - 2}V${y0 + pas * n + 2}" stroke="${axe}" stroke-width="1.5" stroke-linecap="round"/>`), ...textes];
+        };
+        const zone = (w, h, haut, pied) => ({ ...place(w, h, haut, pied), w, h }), gens = s => `${s.l.length} ${pluriel(s.l.length, 'personne')}`;
+        const petite = (w, h, haut, pied) => ({ x: 14, y: haut, l: w - 28, H: h - haut - pied, w, h });
+        const GL = { plus: V, moins: '#f0647e', axe: 'rgba(255,255,255,.45)', encre: ['var(--sur-ev)', '#1b0710'], gris: 'inherit' }, MI = { plus: V, moins: '#d9dade', axe: '#55575d', encre: ['var(--sur-ev)', '#17181a'], gris: '#8d8e93' }, LU = { plus: '#fff', moins: 'rgba(255,255,255,.3)', axe: 'rgba(255,255,255,.4)', encre: ['#06413b', '#fff'], gris: C, halo: '#7ff5e0' };
+        const pixel = (s, w, h) => {
+          const petit = w < 250, z = zone(w, h, 0, 0), noms = !petit, x0 = z.cote ? Math.ceil(z.x / 5) : 3, W = Math.floor(w / 5) - x0 - 2, H = Math.floor(h / 5) - 3 - (z.cote ? 2 : petit ? 9 : 13), n = Math.min(s.l.length, Math.max(1, Math.floor(H / (noms ? 7 : 3)))), pas = Math.min(noms ? 15 : 6, Math.floor(H / n)), hb = Math.max(2, Math.min(8, pas - (noms ? 3 : 1))), l = s.l.slice(0, n), pos = Math.max(0, ...l.map(x => x.cents)), neg = Math.max(0, ...l.map(x => -x.cents)), demi = Math.floor(W / 2);
+          const cx = noms ? x0 + demi : x0 + Math.round((W - 1) * neg / Math.max(1, pos + neg)), q = noms ? (demi - 1) / Math.max(pos, neg) : (W - 2) / Math.max(1, pos + neg), y0 = 3 + Math.floor((H - pas * n) / 2), textes = [], MONO = 'ui-monospace,Menlo,monospace';
+          return [px(w, h, put => {
+            bloc(put, cx, y0 - 1, 1, pas * n + 1, ENC);
+            l.forEach((x, i) => {
+              const te = x.cents > 0, L = Math.max(1, Math.floor(Math.abs(x.cents) * q)), y = y0 + i * pas + Math.floor((pas - hb) / 2); bloc(put, te ? cx + 1 : cx - L, y, L, hb, te ? OR : GRIS[3]);
+              if (!noms) return;
+              // Le montant passe sous le nom, du côté libre : sur les cases, il ne se lirait pas.
+              const nom = g('q-qui', '', `${te ? `right:${w - cx * 5 + 8}px;text-align:right` : `left:${cx * 5 + 13}px`};width:${demi * 5 - 14}px;top:${(y + hb / 2) * 5 - (pas >= 7 ? 17 : 9)}px;font-family:${MONO}`);
+              nom.append(el('b', 'font-size:13px;line-height:18px', x.nom), ...(pas >= 7 ? [el('span', '', `${te ? '+' : '−'}${somme(Math.abs(x.cents))}`)] : [])); textes.push(nom);
+            });
+          }), ...textes, ...(z.cote ? coteP(signe(s.net), z, NOM, fin(s)) : pieceP(signe(s.net), w, NOM, fin(s)))];
+        };
+        return {
+          vide: v,
+          etat: () => { const r = ctx.body.releve; return r ? { l: r.l, net: r.net } : null; },
+          pv: (s, w, h) => [...barres(s, petite(w, h, 44, 66), GL), ttl(NOM), bas(signe(s.net), fin(s))],
+          verre: (s, w, h) => [...barres(s, zone(w, h, 70, 78), { ...GL, noms: true }), ...titre(NOM, gens(s)), tenir(bas(signe(s.net), finL(s, w)), h < 230 || w >= 520 ? w * .46 - 30 : w - 44)],
+          pm: (s, w, h) => [lab('gens', NOM), gros(signe(s.net), '', 'font-size:32px'), ...barres(s, petite(w, h, 86, 14), MI)],
+          ev: (s, w, h) => { const z = zone(w, h, 116, 16); return [lab('gens', NOM), tenir(gros(signe(s.net), z.cote || w < 330 ? '' : fin(s), `font-size:${w < 420 ? 34 : 44}px`), z.cote ? z.x - 34 : w - 50), ...(z.cote || w < 330 ? [k(fin(s), z.cote ? 'left:20px;bottom:16px' : 'left:20px;top:92px')] : []), ...barres(s, z, { ...MI, noms: true })]; },
+          pixel, pp: pixel,
+          pg: (s, w, h) => [...barres(s, petite(w, h, 72, 34), LU), labG(NOM, C), g('t-big2', signe(s.net)), piedG(fin(s), C)],
+          glow: (s, w, h) => [...barres(s, zone(w, h, 84, 48), { ...LU, noms: true }), labG(NOM, C), tenir(g('t-big2', signe(s.net)), h < 230 || w >= 520 ? w * .46 - 26 : w - 40), piedG(w < 330 ? fin(s) : finL(s, w), C)],
+        };
+      },
+
       abos: ctx => {
         const v = vide(ctx, 'Abonnements', 'loop', 'Aucun abonnement suivi');
         const jourJ = s => (s.j ? `${s.j} j` : '!');
+        // Les prochains prélèvements : une part de hauteur par prix, un seul par abonnement, et la liste avec dates et prix.
+        const prochains = (s, n) => { const l = [...s.l].sort((a, b) => a.next.localeCompare(b.next)).slice(0, n), max = Math.max(...l.map(a => a.cents)); return l.map(a => ({ a, q: Math.max(.2, Math.sqrt(a.cents / max)) })); };
+        const jours20 = (s, n) => { const l = Q.prevision(s.l, s.auj, Q.plus(s.auj, n - 1)), max = Math.max(1, ...l.map(x => x.cents)); return Array.from({ length: n }, (_, i) => { const c = l.filter(x => x.date === Q.plus(s.auj, i)).reduce((t, x) => t + x.cents, 0); return c ? Math.min(1, Math.max(.22, Math.sqrt(c / max))) : 0; }); };
+        const lignes = (s, h, haut, pied, police = 'var(--sans)') => {
+          const n = Math.max(1, Math.floor((h - haut - pied) / 26)), d = g('q-parts q-brut', '', `left:22px;right:22px;top:${haut}px;--pas:26px;font:600 14px/20px ${police}`);
+          for (const { a } of prochains(s, n)) { const l = el('div', ''); l.append(el('span', '', a.nom), el('span', 'flex:0 0 74px;font-weight:400;font-size:13px;opacity:.8', a.next <= s.auj ? 'à confirmer' : Q.dateCourte(a.next)), el('b', 'flex:0 0 auto;min-width:62px;text-align:right', Q.argent(a.cents, a.devise))); d.append(l); }
+          return d;
+        };
         const frise = (s, x0, x1, H) => { const X = d => x0 + d / H * (x1 - x0), p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1); return { X, p: p.map(x => ({ x: X(Q.ecart(s.auj, x.date)), q: Math.sqrt(x.cents / max), n: +x.date.slice(8) })) }; };
         const cinqSemaines = s => { const l = Q.lundi(s.auj), dus = new Set(Q.prevision(s.l, s.auj, Q.plus(l, 34)).map(x => x.date)); return Array.from({ length: 35 }, (_, i) => { const d = Q.plus(l, i); return { un: d === s.un.next, du: dus.has(d), auj: d === s.auj }; }); };
         const calendrier = (s, w, h) => px(w, h, (put, W, H) => { const t = Math.min(7, Math.floor((W - 4) / 7) - 2, Math.floor((H - 12) / 5) - 1), pas = Math.min(Math.floor((W - 4) / 7), t + 3), pasY = Math.min(t + 2, Math.floor((H - 12) / 5)), x0 = Math.floor((W - 6 * pas - t) / 2); cinqSemaines(s).forEach((d, i) => { const x = x0 + i % 7 * pas, y = 3 + Math.floor(i / 7) * pasY; bloc(put, x, y, t, t, d.un ? OR : d.du ? GRIS[3] : GRIS[0]); if (d.auj) cadre(put, x - 1, y - 1, t + 2, t + 2, ENC); }); });
         const glowF = (s, w, y, x0, x1, H, d) => { const { X, p } = frise(s, x0, x1, H), x = Math.max(d / 2 + 14, X(s.j)); let libre = x + d / 2 + 4; return { x, points: p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${(d > 66 ? 12 : 9) + (d > 66 ? 16 : 9) * q.q}" fill="${['#c99bff', '#dcbcff', '#b57af5'][i % 3]}"/>`).join(''), dates: p.filter(q => q.x > libre && (libre = q.x + 22)) }; };
         return {
           vide: v,
-          pixel: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(s.nom, s.prix)],
-          glow: (s, w, h) => { const y = h * .54, f = glowF(s, w, y, 34, w - 48, Math.max(20, Math.ceil(s.j * 1.15)), 68); return [svg(w, h, trait(`M20 ${y}H${w - 20}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 68, '#4a1a94'), ...f.dates.map(q => g('q-centre', String(q.n), `left:${q.x - 20}px;width:40px;top:${y + 32}px;font-size:12px;line-height:16px;color:#e6ccff`)), piedG(`${s.nom} · ${s.prix}`, '#e6ccff')]; },
+          pixel: (s, w, h) => {
+            if (h < 300) return [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(s.nom, s.prix)];
+            const n = Math.floor((w - 30) / 15), l = jours20(s, n), i1 = l.findIndex(Boolean);
+            return [px(w, h, put => l.forEach((q, i) => { const H = q ? Math.max(2, Math.round(q * 20)) : 1; bloc(put, 3 + i * 3, 26 - H, 2, H, q ? (i === i1 ? OR : GRIS[3]) : GRIS[0]); })), lignes(s, h, 150, 66, 'ui-monospace,Menlo,monospace'), ...pieceP(s.an, w, 'Abonnements, par an', `${s.mois} par mois`)];
+          },
+          glow: (s, w, h) => { const tout = h >= 300, y = tout ? 132 : h * .54, f = glowF(s, w, y, 34, w - 48, Math.max(20, Math.ceil(s.j * 1.15)), 68); return [svg(w, h, trait(`M20 ${y}H${w - 20}`, 'rgba(255,255,255,.2)', 6) + f.points), labG(tout ? 'Abonnements, par an' : 'Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 68, '#4a1a94'), ...f.dates.map(q => g('q-centre', String(q.n), `left:${q.x - 20}px;width:40px;top:${y + 32}px;font-size:12px;line-height:16px;color:#e6ccff`)), ...(tout ? [tenir(g('t-big2', s.an), w - 40), lignes(s, h, 196, 48), piedG(`${s.mois} par mois`, '#e6ccff')] : [piedG(`${s.nom} · ${s.prix}`, '#e6ccff')])]; },
           pv: (s, w, h) => { const y = h * .53, { X, p } = frise(s, 24, w - 24, Math.max(12, Math.ceil(s.j * 1.6))), x = Math.max(44, X(s.j)); return [svg(w, h, trait(`M14 ${y}H${w - 14}`, 'rgba(255,255,255,.14)', 12) + p.map((q, i) => `<circle cx="${q.x}" cy="${y}" r="${9 + 10 * q.q}" fill="${TEINTES[i % 3]}" opacity=".85"/>`).join('')), ttl('Abonnements'), bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${x - 29}px;top:${y - 29}px;width:58px;height:58px;flex-direction:column;font-size:18px`), Object.assign(bas(court(s.nom, 16), s.prix), { className: 'q-bas q-mini' })]; },
-          pm: s => { const st = g('e-stat', '', ''), cal = g('q-cal', ''); st.append(el('span', '', court(s.nom, 9)), el('span', '', s.prix)); for (const d of cinqSemaines(s).slice(0, 21)) { const c = el('i', ''); c.className = `${d.un ? 'plein' : d.du ? 'du' : ''}${d.auj ? ' auj' : ''}`; cal.append(c); } return [lab('loop', 'Abonnements'), gros(s.j, 'j'), st, cal]; },
-          pp: (s, w, h) => [calendrier(s, w, h), big(s.j ? `${s.j}j` : '!'), tagP(court(s.nom, 9), s.prix)],
+          pm: (s, w, h) => [lab('loop', 'Abonnements'), gros(s.j || '!', s.j ? pluriel(s.j, 'jour') : '', 'font-size:36px'), g('q-phrase', court(s.nom, 12), 'left:16px;bottom:30px;max-width:92px;font:600 15px/20px var(--sans)'), g('q-somme', s.prix, 'left:16px;bottom:13px;font:400 12px/16px var(--sans);color:#8d8e93'), caps(prochains(s, 4).map(x => x.q), '', `right:16px;width:46px;bottom:16px;height:${h - 108}px;gap:4px`)],
+          pp: (s, w, h) => { const l = prochains(s, 5), sol = Math.floor(h / 5) - 10, large = Math.floor((Math.floor(w / 5) - 5) / l.length); return [px(w, h, put => l.forEach((x, i) => { const H = Math.max(2, Math.round(x.q * (sol - 3))); bloc(put, 3 + i * large, sol - H, Math.min(9, large - 1), H, i ? GRIS[3] : OR); })), big(s.j ? `${s.j}j` : '!'), tagP(court(s.nom, 9), s.prix)]; },
           pg: (s, w, h) => { const y = h * .52, f = glowF(s, w, y, 14, w - 14, Math.max(12, Math.ceil(s.j * 1.6)), 64); return [svg(w, h, trait(`M0 ${y}H${w}`, 'rgba(255,255,255,.2)', 6) + f.points), labG('Abonnements', '#e6ccff'), orbe(jourJ(s), f.x, y, 64, '#4a1a94'), piedG(s.nom, '#e6ccff')]; },
           etat: () => {
             if (typeof abosNettoyer !== 'function') return null;
             const auj = Q.aujourdhui(), l = abosNettoyer(ctx.peer('abos')).filter(a => a.actif).sort((a, b) => a.next.localeCompare(b.next)), un = l[0];
             if (!un) return { l };
             const meme = l.filter(a => a.next === un.next);
-            return { l, auj, un, j: Math.max(0, Q.ecart(auj, un.next)), nom: meme.length > 1 ? `${meme.length} abonnements` : un.nom, prix: Q.totauxTexte(Q.totaux(meme)) };
+            return { l, auj, un, j: Math.max(0, Q.ecart(auj, un.next)), nom: meme.length > 1 ? `${meme.length} abonnements` : un.nom, prix: Q.totauxTexte(Q.totaux(meme)),
+              an: Q.totauxTexte(Q.totaux(l.map(a => ({ cents: a.cents * { semaine: 52, mois: 12, trimestre: 4, an: 1 }[a.periode], devise: a.devise })))).replace(/[.,]00(?!\d)/g, ''), mois: Q.totauxTexte(Q.totaux(l.map(a => ({ cents: Q.equivalentMensuel(a), devise: a.devise })))) };
           },
           verre: (s, w, h) => {
             if (!s.un) return v.verre();
-            const H = Math.max(20, Math.ceil(s.j * 1.15)), X = d => 40 + d / H * (w - 80), y = h * .66, p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1);
+            const tout = h >= 300;
+            const H = Math.max(20, Math.ceil(s.j * 1.15)), X = d => 40 + d / H * (w - 80), y = tout ? 108 : h * .66, p = Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, H)).slice(0, 8), max = Math.max(...p.map(x => x.cents), 1);
             let libre = X(s.j) + 44;
             const dates = [], ronds = p.map((x, i) => { const cx = X(Q.ecart(s.auj, x.date)); if (cx >= libre) { dates.push(k(String(+x.date.slice(8)), `left:${cx - 20}px;width:40px;top:${y + 38}px;text-align:center`)); libre = cx + 20; } return `<circle cx="${cx}" cy="${y}" r="${12 + 16 * Math.sqrt(x.cents / max)}" fill="${TEINTES[i % 3]}" opacity=".85"/>`; }).join('');
             const b = bulle(s.j ? String(s.j) : '!', s.j ? pluriel(s.j, 'JOUR', 'JOURS') : 'À VOIR', `left:${X(s.j) - 31}px;top:${y - 31}px;width:62px;height:62px;flex-direction:column;font-size:19px`);
-            return [svg(w, h, trait(`M22 ${y}H${w - 22}`, 'rgba(255,255,255,.14)', 14) + (X(s.j) > 60 ? trait(`M22 ${y}H${X(s.j)}`, 'rgba(255,255,255,.3)', 14) : '') + ronds), ...titre('Abonnements', `${s.nom}, ${s.prix}`), b,
+            return [svg(w, h, trait(`M22 ${y}H${w - 22}`, 'rgba(255,255,255,.14)', 14) + (X(s.j) > 60 ? trait(`M22 ${y}H${X(s.j)}`, 'rgba(255,255,255,.3)', 14) : '') + ronds), ...titre('Abonnements', tout ? 'prochains prélèvements' : `${s.nom}, ${s.prix}`), b, ...(tout ? [lignes(s, h, 172, 84), tenir(bas(s.an, 'par an, en tout'), w - 170), k(`${s.mois} par mois`, 'right:22px;bottom:17px;font-weight:600;color:#fff')] : []),
               k(s.j ? Q.dateCourte(s.un.next) : 'à confirmer', `left:${Math.max(4, X(s.j) - 50)}px;width:${X(s.j) < 54 ? 'auto' : '100px'};top:${y + 38}px;text-align:center;font-weight:700;color:#fff`), ...dates];
           },
           ev: (s, w, h) => {
             if (!s.un) return v.ev();
+            if (h >= 300) return [lab('loop', 'Abonnements'), tenir(gros(s.an, 'par an'), w - 150), stat(s.mois, 'par mois'), caps(jours20(s, Math.min(40, Math.max(20, Math.floor((w - 40) / 18)))), '', 'left:20px;right:20px;top:122px;height:76px;gap:4px'), lignes(s, h, 214, 12)];
             // Cinq semaines depuis lundi ; aujourd'hui est cerclé, le prochain prélèvement plein, les suivants plus sombres.
             const l = Q.lundi(s.auj), dus = new Set(Q.prevision(s.l, s.auj, Q.plus(l, 34)).map(x => x.date)), cal = g('q-cal', '', `grid-auto-rows:${Math.min(26, Math.floor((h - 94) / 5))}px`);
             for (let i = 0; i < 35; i++) { const d = Q.plus(l, i), c = el('i', ''); c.className = `${d === s.un.next ? 'plein' : dus.has(d) ? 'du' : ''}${d === s.auj ? ' auj' : ''}`; cal.append(c); }

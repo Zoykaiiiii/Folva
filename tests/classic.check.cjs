@@ -8,13 +8,16 @@ const { start } = require('./demo.cjs');
 const SHOTS = process.argv[2], env = (n, d) => (process.env[n] ? process.env[n].split(',') : d);
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=voix,jours : seulement ceux-là
 const TAILLES = env('TAILLE', ['112x128', '171x128', '165x165', '171x195', '171x400', '249x180', '265x128', '265x270', '330x190', '358x128', '358x195', '358x400', '545x128', '545x270', '730x195', '730x560', '1110x270', '1200x800']).map(t => t.split('x').map(Number));
 const STYLES = env('STYLE', ['nuit', 'trait', 'masse']), THEMES = env('THEME', ['dark', 'light']), ETATS = env('ETAT', ['plein', 'vide']).filter(e => e !== 'non');
 
+// Une cagnotte et des dettes aux noms longs, des deux côtés.
+const FINANCE = { budget: 80000, cagnotte: { nom: 'Voyage à Lisbonne avec Inès', but: 125000, mis: 84050, semaine: 4000 }, dettes: [['Léa', 2400], ['Hugo Montfort-Delacroix', -1850], ['Inès', 1200], ['Karim', -600]].map(([nom, cents], i) => ({ id: `d${i}`, nom, cents })) };
 // Deux mois de dépenses, six catégories dont des noms longs : l'anneau, la liste et la comparaison sont pleins.
 const depensesDuMois = () => { const d = new Date(), jour = (m, j) => new Date(d.getFullYear(), d.getMonth() + m, j, 12).toLocaleDateString('sv'), cats = ['Abonnements', 'Restaurant', 'Courses', 'Transport', 'Cadeaux', 'Cafés']; return [0, -1].flatMap(m => Array.from({ length: m ? 28 : d.getDate() }, (_, i) => ({ id: `aaaaaaaa-0000-4000-80${m ? 1 : 0}0-0000000000${String(i).padStart(2, '0')}`, montant_centimes: 700 + i * 137 % 3100 + (m ? 300 : 0), devise: 'EUR', jour: jour(m, i + 1), categorie: cats[i * 5 % 6], libelle: 'Essai', created_at: d.toISOString() }))); };
 
+const ABOS = { items: [['Musique', 1099, 4, 'mois'], ['Salle de sport du quartier', 2990, 11, 'mois'], ['Stockage', 299, 13, 'mois'], ['Films', 1349, 19, 'mois'], ['Assurance', 24000, 60, 'an']].map(([nom, cents, n, periode], i) => { const d = new Date(); d.setDate(d.getDate() + n); return { id: `s${i}`, nom, cents, devise: 'EUR', periode, next: d.toLocaleDateString('sv'), actif: true, payes: {} }; }) };
 const mesurer = ids => ids.flatMap(id => {
   const f = document.querySelector(id === 'bonjour' ? '#bonjour-banner > .t-face' : `[data-widget=${id}] > .t-face`);
   if (!f || f.hidden || f.querySelector('.t-fiche')) return f?.hidden ? [`${id} : pas de dessin`] : [];
@@ -69,7 +72,7 @@ const planche = async (page, nom, w, h) => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 710 } }), b = server.bac('plein', `classic${etat}`), plein = etat === 'plein';
       page.on('pageerror', e => { const m = e.stack.split('\n').slice(0, 3).join(' '); if (!erreurs.includes(m)) erreurs.push(m); });
       b.rows = { ...(plein ? b.rows : {}), ecran: { done: true, look: { modele: STYLES[0], theme: THEMES[0] }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: IDS, where: Object.fromEntries(IDS.map(i => [i, 'study'])) } };
-      if (plein) { b.rows.depenses = { budget: 80000 }; b.depenses = depensesDuMois(); }
+      if (plein) { b.rows.depenses = FINANCE; b.rows.abos = ABOS; b.depenses = depensesDuMois(); }
       await page.goto(`${server.url}/dashboard.html?profil=plein&bac=classic${etat}&labo=1&pages=1`, { timeout: 120000 });
       await page.waitForFunction(m => document.documentElement.dataset.modele === m, STYLES[0], { timeout: 120000 });
       await page.waitForFunction(ids => ids.every(id => document.querySelector(`[data-widget=${id}] .body`)?.childElementCount), IDS, { timeout: 120000 });
@@ -97,7 +100,7 @@ const planche = async (page, nom, w, h) => {
     for (const [w, h] of env('AGRANDI', ['1440x900', '390x780']).filter(t => t !== 'non').map(t => t.split('x').map(Number))) {
       const nom = `classicgrand${w}`, page = await browser.newPage({ viewport: { width: w, height: h } }), b = server.bac('plein', nom);
       page.on('pageerror', e => { const m = e.stack.split('\n').slice(0, 3).join(' '); if (!erreurs.includes(m)) erreurs.push(m); });
-      b.rows = { ...b.rows, depenses: { budget: 80000 }, ecran: { done: true, look: { modele: STYLES[0], theme: THEMES[0] }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: IDS, where: Object.fromEntries(IDS.map(i => [i, 'study'])) } };
+      b.rows = { ...b.rows, depenses: FINANCE, abos: ABOS, ecran: { done: true, look: { modele: STYLES[0], theme: THEMES[0] }, pages: [{ id: 'study', name: 'Study', wall: 'lagune' }], widgets: IDS, where: Object.fromEntries(IDS.map(i => [i, 'study'])) } };
       b.depenses = depensesDuMois();
       await page.goto(`${server.url}/dashboard.html?profil=plein&bac=${nom}&labo=1&pages=1`, { timeout: 120000 });
       await page.waitForFunction(ids => ids.every(id => document.querySelector(`[data-widget=${id}] .body`)?.childElementCount), IDS, { timeout: 120000 });

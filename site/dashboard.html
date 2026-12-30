@@ -1099,7 +1099,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
     </div>
     <div class="acct-offre" id="acct-offre" data-plan="gratuit">
       <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
-      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 38 widgets, tous les modes et l’IA sur tes cours.</p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 42 widgets, tous les modes et l’IA sur tes cours.</p>
       <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
     </div>
     <div class="acct-list" id="acct-list">
@@ -3207,7 +3207,11 @@ WIDGETS.push(
   { id: 'courses', labo: true, cat: 'Quotidien', title: 'Liste de courses', desc: 'Ta liste rangée par rayons, à cocher au magasin.', render: chillLazy('quotidien/courses.js', 'coursesWidget') },
   { id: 'reste', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Reste à vivre', desc: 'Ton budget du mois, ce qu’il te reste, et par jour. Dis tes dépenses à voix haute.', render: chillLazy('quotidien/reste.js', 'resteWidget') },
   { id: 'depenses', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Mes dépenses', desc: 'Tes dépenses du mois, dites à voix haute ou notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
+  { id: 'voix', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Dire une dépense', desc: 'Un micro : tu dis ce que tu as dépensé, c’est rangé.', render: chillLazy('quotidien/finance.js', 'voixWidget') },
   { id: 'abos', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
+  { id: 'jours', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Jour par jour', desc: 'Ton mois en calendrier, plus marqué quand tu as dépensé plus.', render: chillLazy('quotidien/finance.js', 'joursWidget') },
+  { id: 'cagnotte', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Ma cagnotte', desc: 'Un but, ce que tu mets de côté, et le jour où tu y arrives.', render: chillLazy('quotidien/finance.js', 'cagnotteWidget') },
+  { id: 'dettes', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'On se doit', desc: 'Qui te doit de l’argent, à qui tu en dois.', render: chillLazy('quotidien/finance.js', 'dettesWidget') },
 );
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
@@ -3217,7 +3221,7 @@ WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année'
 const GRATUITS = new Set(['heure', 'taches', 'notes', 'minuteur', 'compte', 'vol', 'cahier', 'cartes', 'guide']);
 const PAYANT = new Set(WIDGETS.map(w => w.id).filter(id => !GRATUITS.has(id)));
 // Ceux-là ne sont jamais posés d'office par un mode, même avec Pro : on les choisit dans le catalogue.
-const HORS_MODE = new Set(['quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
+const HORS_MODE = new Set(['voix', 'jours', 'cagnotte', 'dettes', 'quiz', 'schemas', 'dictee', 'jardin', 'dessin', 'coloriage', 'puzzle', 'tangram', 'fenetre', 'ambiances', 'cinq']);
 // Les plans (prix TTC en centimes : repris de la table plans au chargement). Aucun paiement n'est branché (Whop à venir).
 // La base vérifie l'IA, Zvi, les cours, les PDF, les polices et le fond vidéo (20261224150000_limites_offres.sql).
 // shortcut: les cadenas de widgets, le mode unique, les pages et les objectifs sont vérifiés dans le navigateur seulement ; ils ne coûtent rien au serveur.
@@ -3228,7 +3232,7 @@ const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
 const OBJECTIFS_MAX = 3;
 const PLANS = {
   gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} chapitre de cours, ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Marée de focus', 'Thèmes et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 38 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} chapitres de cours, ${CAHIER.pdfPages.pro} pages chacun`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 42 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} chapitres de cours, ${CAHIER.pdfPages.pro} pages chacun`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'Chapitres jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
@@ -6097,6 +6101,10 @@ if (!sb) {
       { id: 'b', montant_centimes: 1290, devise: 'EUR', jour: exampleDay(-1), categorie: 'Restaurant', libelle: 'Déjeuner' },
       { id: 'c', montant_centimes: 3000, devise: 'EUR', jour: exampleDay(-2), categorie: 'Transport', libelle: 'Pass navigo' },
     ] }),
+    voix: () => EXAMPLES.reste(),
+    jours: () => ({ exemple: [[0, 4250], [-1, 800], [-2, 9600], [-4, 1400], [-5, 5200], [-7, 2300], [-9, 700], [-10, 6100], [-13, 1900], [-15, 3400], [-18, 800], [-20, 4400], [-23, 1200]].map(([d, c], i) => ({ id: `j${i}`, montant_centimes: c, devise: 'EUR', jour: exampleDay(d), categorie: 'Courses', libelle: 'Marché' })) }),
+    cagnotte: () => ({ nom: 'Lisbonne', but: 50000, mis: 34000, semaine: 4000 }),
+    dettes: () => ({ dettes: [{ id: 'a', nom: 'Léa', cents: 2400 }, { id: 'b', nom: 'Hugo', cents: -1800 }, { id: 'c', nom: 'Inès', cents: 1200 }] }),
     abos: () => ({ items: [
       { id: 'a', nom: 'Musique', cents: 1199, devise: 'EUR', periode: 'mois', next: exampleDay(5), actif: true },
       { id: 'b', nom: 'Stockage en ligne', cents: 2999, devise: 'EUR', periode: 'an', next: exampleDay(40), actif: true },
@@ -6116,6 +6124,7 @@ if (!sb) {
     cartes: 'reviser revision memoriser anki study', revisions: 'reviser study', quiz: 'reviser examen exam', cahier: 'reviser fiche notes study',
     ambiance: 'musique son bruit music sound', playlist: 'musique spotify music', compte: 'examen date exam deadline', agenda: 'calendrier rendez-vous calendar',
     habitudes: 'routine sport', notes: 'ecrire memo', lecture: 'livre book', objectif: 'but annee goal', heure: 'horloge clock', reste: 'budget', depenses: 'budget', abos: 'budget',
+    voix: 'budget micro vocal dictee voice mic', jours: 'budget calendrier mois calendar', cagnotte: 'epargne economies but voyage savings goal', dettes: 'dette rembourser amis partage debt split friends',
   };
   const pageName = id => screen.pages.find(p => p.id === id).name;
   const SIGNES = { plus: 'M8 2.500v11M2.500 8h11', pose: 'M3 8.500 6.500 12 13 4.500', cadenas: 'M4 7.500h8v6H4zM5.500 7.500V5a2.500 2.500 0 0 1 5 0v2.500', aller: 'M3 8h10M9 4l4 4-4 4' };
@@ -6880,7 +6889,7 @@ if (!sb) {
     $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Passe à Pro pour les 38 widgets, tous les modes et l’IA sur tes cours.';
+      $('plan-info').textContent = 'Passe à Pro pour les 42 widgets, tous les modes et l’IA sur tes cours.';
       return plan.id;
     }
     // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.

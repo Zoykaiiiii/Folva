@@ -143,6 +143,15 @@
       return ln(c, b, c, b - H, K, 3) + [.35, .58, .81].map(q => ln(c, b - H * q, c + f, b - H * q - f * .8, K, 2.4) + ln(c, b - H * q, c - f, b - H * q - f * .8, K, 2.4)).join('') + ln(c, b - H, c, b - H - 6, ici ? R : K, 3);
     });
   });
+  // Le mois en cases : plus la case est haute, plus la journée a coûté ; la plus chère est rouge.
+  D.mois = des((id, x, y, w, h, { j, fin, dow, max, gi }) => {
+    const l = Math.ceil((dow + j.length) / 7), a = (w + 2) / 7, b = (h + 2) / l;
+    return j.map((v, i) => {
+      const X = x + (dow + i) % 7 * a, Y = y + Math.floor((dow + i) / 7) * b, q = v ? Math.max(.2, v / max) : 0, c = i === gi && v ? R : K;
+      if (id === 'trait') { const r = Math.min(a, b) * .42; return i >= fin && !v ? ci(X + a / 2, Y + b / 2, 1.2, L) : vide(X + a / 2, Y + b / 2, Math.max(1.6, r * Math.max(.3, q)), v ? c : L, 1.2) + (c === R ? ci(X + a / 2, Y + b / 2, r * .45, R) : ''); }
+      return re(X, Y, a - 2, b - 2, F) + (v ? re(X, Y + (b - 2) * (1 - q), a - 2, (b - 2) * q, c) : '');
+    }).join('');
+  });
   D.de = des((id, x, y, w, h) => {
     const c = Math.min(w, h, 190), a = x + (w - c) / 2, b = y + (h - c) / 2, u = c / 3;
     if (id === 'masse') return seq(9, i => re(x + i % 3 * (w + 2) / 3, y + Math.floor(i / 3) * (h + 2) / 3, (w + 2) / 3 - 2, (h + 2) / 3 - 2, i === 4 ? R : i % 2 ? F : K));
@@ -234,8 +243,24 @@
         pieces.push(b);
       });
     };
+    // Les échéances (abonnements) : la frise en haut, puis un prélèvement par ligne, avec sa date et son prix.
+    const echeances = (x, y, l, H0) => {
+      const masse = t.id === 'masse', tete = masse ? Math.min(150, H0 * .46) : Math.min(64, H0 * .3), y0 = y + tete + (masse ? 2 : 12), place = H0 - (y0 - y);
+      const n = Math.min(f.echeances.length, Math.max(1, Math.floor(place / 28))), e = Math.min(masse ? 60 : 38, place / n), r = f.echeances.slice(0, n), g = masse ? m : 0, x1 = x + g + (masse ? 0 : 18), x2 = x + l - g;
+      const lp = Math.max(...r.map(q => large(q.v, 14, 700))) + 4, ld = Math.max(...r.map(q => large(q.d, 13, 400))) + 4;
+      trace(kind, x, y, l, tete, data);
+      r.forEach((q, i) => {
+        const Y = y0 + i * e, c = Y + e / 2, on = masse && !i, encre = on ? 'var(--sur-r)' : K;
+        if (masse) dessin += re(x, Y, l, e - 2, on ? R : F);
+        else dessin += (i ? ln(x, Y, x + l, Y, L, 1) : '') + (t.id === 'trait' ? ci(x + 6, c, 4.5, i ? P : R, i ? `stroke="${K}" stroke-width="1.2"` : '') : ln(x + 3, c - 8, x + 3, c + 8, i ? K : R, 4));
+        txt(x1, c - 10, x2 - lp - ld - 24 - x1, 14, q.t, { c: encre });
+        txt(x2 - lp - 12 - ld, c - 9, ld, 13, q.d, { g: 400, c: on ? encre : G, a: 'right' });
+        txt(x2 - lp, c - 10, lp, 14, q.v, { g: 700, a: 'right', c: encre });
+      });
+    };
     const zone = (x, y, l, H0, bord) => { // la grande place : liste, rangées, tuiles, image ou graphique
       if (l < 24 || H0 < 18) return;
+      if (f.echeances) return echeances(x, y, l, H0);
       if (f.liste?.length) return liste(x, y, l, H0);
       if (f.rangs?.length) return rangs(x, y, l, H0, bord);
       if (f.tuiles) return tuiles(x, y, l, H0);
@@ -297,9 +322,11 @@
           if (f.gros) { const s = tailleGros(l, Math.min(place / .8, petit ? 128 : grand ? 220 : 120)); gros(m - s * .03, bas, l + 6, s); if (bas - s * .8 - 22 > 34) sous(m, 33, l, { c: f.fond ? K : G }); }
           else sous(m, 38, l);
         } else {
-          const s = f.gros ? tailleGros(l * (petit ? 1 : .7), t.tailles[petit ? 0 : 2] * (petit ? .85 : 1)) : 0, y = f.gros ? 40 + s * .84 + 14 : 44;
-          if (f.gros) { gros(m - 2, 38 + s * .84, petit ? l + 4 : l * .72, s); if (!petit) sous(m + l * .72, 16, l * .28, { a: 'right', sinon: 1 }); }
+          const s = f.gros ? tailleGros(l * (petit ? 1 : .7), t.tailles[petit ? 0 : 2] * (petit ? .85 : 1)) : 0;
+          let y = f.gros ? 40 + s * .84 + 14 : 44;
+          if (f.gros) { gros(m - 2, 38 + s * .84, petit || f.echeances ? l + 4 : l * .72, s); if (f.echeances) sous(m + l * .5, 14, l * .5, { a: 'right', sinon: 1 }); else if (!petit) sous(m + l * .72, 16, l * .28, { a: 'right', sinon: 1 }); else if (f.nommer) sous(m, y - 6, l); }
           const listeOu = f.liste?.length || f.rangs?.length;
+          if (petit && f.nommer) y += 22;
           zone(listeOu || !bord ? m : 0, y, listeOu || !bord ? l : w, h - y - (pied || (bord && !f.liste?.length ? 0 : 12)), f.rangs ? m : 0);
         }
         if (f.action) bouton(petit ? m : w - m - lBouton, h - 13 - 44, l);
@@ -340,8 +367,9 @@
         } else {
           const lg = f.gros ? large(f.gros + (f.unite ?? ''), s, t.gros, t.serre) + 12 : 0;
           gros(m, h - 17, l + 4, s);
-          if (f.gros ? l - lg >= 40 : true) sous(m + lg, h - 17 - 14, l - lg, { a: f.gros ? 'right' : 'left', sinon: !!f.gros });
-          zone(m, 44, l, h - 44 - 17 - (f.gros ? s * .84 : 14) - 14);
+          const nommer = f.nommer && h >= 150;
+          if (nommer) sous(m, h - 17 - s * .84 - 24, l); else if (f.gros ? l - lg >= 40 : true) sous(m + lg, h - 17 - 14, l - lg, { a: f.gros ? 'right' : 'left', sinon: !!f.gros });
+          zone(m, 44, l, h - 44 - 17 - (f.gros ? s * .84 : 14) - 14 - (nommer ? 18 : 0));
         }
       } else {
         const lib = l - (f.action ? lBouton + 16 : 0), s = f.gros ? tailleGros(lib, max) : 0, Hp = Math.max(f.action ? 44 : 0, s * .84 + (f.sous ? 24 : 0));
@@ -395,7 +423,11 @@
     repas: (s, ctx) => s && ({ titre: 'Repas', nom: s.ici, sous: s.n ? `${s.n.toLocaleString(folvaLocale)} recettes` : '', d: ['assiette', {}], action: { t: s.tourne ? '…' : 'Tirer', nom: 'Tirer une recette au sort', off: s.tourne || !s.n, fn: () => { const b = () => ctx.body.querySelector('.repas-roulette .primary'); if (!b()) vrai(ctx, /^Surprends-moi$/)?.click(); b()?.click(); } } }),
     reste: (s, ctx) => s && (s.restes ? { titre: 'Reste à vivre', gros: `${s.gros} €`, sous: s.sous, d: ['courbe', { v: s.restes.slice(0, s.fin).map(c => c / s.budget), n: s.N }], action: { t: 'Dire', nom: 'Dire une dépense', fn: () => ctx.body.dire?.() } } : { titre: 'Reste à vivre', sous: 'Pose ton budget du mois', action: { t: 'Mon budget', fn: () => ctx.body.budget?.() } }),
     depenses: s => s && (s.cats.length ? { titre: 'Dépenses', gros: euros(s.total), sous: s.mois, rangs: s.cats.map(([t, c]) => ({ t, v: euros(c), q: c / s.cats[0][1] })) } : { titre: 'Dépenses', gros: '0 €', sous: 'Rien ce mois-ci' }),
-    abos: (s, ctx) => s && (s.un ? { titre: 'Abonnements', gros: s.j ? String(s.j) : '!', unite: s.j ? pl(s.j, 'jour') : '', sous: `${s.nom}, ${s.prix}`, d: ['frise', { j: s.j, n: Math.max(28, s.j), dow: (new Date().getDay() + 6) % 7, dus: Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, Math.max(28, s.j))).slice(0, 12).map(x => Q.ecart(s.auj, x.date)) }] } : { titre: 'Abonnements', sous: 'Aucun abonnement suivi', action: ajout(ctx) }),
+    voix: (s, ctx) => s && ({ titre: 'Dire une dépense', ...(s.m ? { gros: s.m, sous: s.nom } : { sous: 'Appuie et parle' }), d: ['onde', { on: true }], action: { t: 'Dire', nom: 'Dire une dépense', fn: () => ctx.body.dire?.() } }),
+    jours: s => s && ({ titre: 'Jour par jour', gros: euros(s.max), sous: s.max ? s.le : 'Rien ce mois-ci', d: ['mois', s] }),
+    cagnotte: (s, ctx) => s && (s.l.length ? { titre: s.nom, gros: String(s.pct), unite: '%', sous: s.atteint ? 'but atteint' : s.date ? `le ${s.date}` : `${s.mis} sur ${s.but}`, d: ['anneau', { p: s.part }] } : { titre: 'Cagnotte', sous: 'Pose un but', action: { t: 'Créer', nom: 'Créer ma cagnotte', fn: () => ctx.body.creer?.() } }),
+    dettes: (s, ctx) => s && (s.l.length ? { titre: 'On se doit', gros: `${s.net < 0 ? '−' : s.net ? '+' : ''}${euros(Math.abs(s.net))}`, sous: s.net > 0 ? 'pour toi' : s.net < 0 ? 'à rendre' : 'vous êtes quittes', rangs: s.l.map(x => ({ t: x.nom, v: `${x.cents < 0 ? '−' : '+'}${euros(Math.abs(x.cents))}`, q: Math.abs(x.cents) / Math.abs(s.l[0].cents) })) } : { titre: 'On se doit', sous: 'Personne ne te doit rien', action: { t: 'Ajouter', fn: () => ctx.body.ajouter?.() } }),
+    abos: (s, ctx, def, ico, tout) => s && (s.un ? { titre: 'Abonnements', ...(tout ? { gros: s.an, unite: 'par an', sous: `${s.mois} par mois`, echeances: s.l.map(a => ({ t: a.nom, d: a.next <= s.auj ? 'à confirmer' : Q.dateCourte(a.next), v: Q.argent(a.cents, a.devise) })) } : { gros: s.j ? String(s.j) : '!', unite: s.j ? pl(s.j, 'jour') : '', sous: `${s.nom}, ${s.prix}`, nommer: true }), d: ['frise', { j: s.j, n: Math.max(28, s.j), dow: (new Date().getDay() + 6) % 7, dus: Q.prevision(s.l, Q.plus(s.auj, s.j + 1), Q.plus(s.auj, Math.max(28, s.j))).slice(0, 12).map(x => Q.ecart(s.auj, x.date)) }] } : { titre: 'Abonnements', sous: 'Aucun abonnement suivi', action: ajout(ctx) }),
     dictee: (s, ctx) => s && ({ titre: 'Dictée', nom: s.erreur || (s.ecoute ? s.live || 'Je t’écoute…' : s.texte || 'Parle, ton texte s’écrit tout seul'), d: ['onde', { on: s.ecoute || !!s.texte }], action: { t: s.ecoute ? 'Terminer' : 'Dicter', off: !s.pret, fn: () => ctx.body.querySelector('.dictee-pill button')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) } }),
     ambiances: (l, ctx) => l && (l.length ? { titre: 'Mes ambiances', images: l.slice(0, 4).map(a => () => { const f = WALLPAPERS.find(x => x.id === a.wall)?.file, n = el('div', f ? `background:url("assets/${f}") center/cover` : `background:${G}`); return n; }), nomBas: l[0].name, action: { t: 'Appliquer', nom: `Appliquer : ${l[0].name}`, fn: () => [...ctx.body.querySelectorAll('button')].find(b => b.ariaLabel === `Appliquer : ${l[0].name}`)?.click() } } : { titre: 'Mes ambiances', sous: 'Garde ton fond et tes sons', action: ajout(ctx) }),
     inspiration: (s, ctx) => { const ph = [...ctx.body.querySelectorAll('.insp img')].filter(i => i.src).slice(0, 6); return ph.length ? { titre: 'Inspiration', images: ph.map(p => () => Object.assign(el('img'), { src: p.src, alt: '' })) } : { titre: 'Inspiration', sous: 'Tes photos ici', action: { t: 'Ajouter', nom: 'Ajouter une photo', fn: () => { const b = vrai(ctx, /Ajouter une photo/); if (b) b.click(); else ctx.open?.(); } } }; },
@@ -415,7 +447,7 @@
     dessiner(type, def, ctx, s, w, h, ico) {
       if (type === 'agenda') return def.pixel(s, w, h);
       s = def.riche ? def.riche() : s;
-      const f = FICHES[type]?.(s, ctx, def, ico) || autre(ctx);
+      const f = FICHES[type]?.(s, ctx, def, ico, w >= 250 && h >= 300) || autre(ctx); // assez de place : tout montrer
       if (f.petitSans && w < 250 && h < 260) delete f.action; // la carte entière fait déjà office de bouton
       if (f.listeSeule && w < 250) { f.titre = `${f.titre} · ${f.gros}`; delete f.gros; delete f.unite; delete f.sous; }
       if (style() === 'masse' && f.seul && f.d) delete f.d;

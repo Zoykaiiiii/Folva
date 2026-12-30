@@ -14,7 +14,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     inclus: "Inclus", non: "Non inclus",
     groupes: [
       { titre: "Ton tableau", lignes: [
-        ["Widgets", "9", "38", "38"],
+        ["Widgets", "9", "42", "42"],
         ["Modes", "1", "6", "6"],
         ["Pages de widgets par mode", "1", "4", "12"],
         ["Objectifs de l’année", false, "3", "3"],
@@ -44,7 +44,7 @@ const TXT: Record<Langue, { titre: string; offre: string; offres: [string, strin
     inclus: "Included", non: "Not included",
     groupes: [
       { titre: "Your board", lignes: [
-        ["Widgets", "9", "38", "38"],
+        ["Widgets", "9", "42", "42"],
         ["Modes", "1", "6", "6"],
         ["Widget pages per mode", "1", "4", "12"],
         ["Yearly goals", false, "3", "3"],

@@ -9,7 +9,9 @@ const { openMe } = require('./menu.cjs');
 const SHOTS = process.argv[2];
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'];
+const FINANCE = { budget: 80000, cagnotte: { nom: 'Lisbonne', but: 50000, mis: 34000, semaine: 4000 }, dettes: [{ id: 'd1', nom: 'Zoran', cents: 2400 }, { id: 'd2', nom: 'Hugo', cents: -1800 }] };
+const DEPENSES = () => [0, 1, 3].map((n, i) => { const d = new Date(); d.setDate(Math.max(1, d.getDate() - n)); return { id: `aaaaaaaa-0000-4000-8000-00000000000${i}`, montant_centimes: 800 + i * 1000, devise: 'EUR', jour: d.toLocaleDateString('sv'), categorie: 'Courses', libelle: 'Starbucks', created_at: d.toISOString() }; });
 // Les recettes viennent du Wikibooks français : leurs noms restent en français.
 const RECETTES = require('../site/nutrition/recettes.json').recettes.map(r => r.t);
 const LOTS = { a: IDS.slice(0, 9), b: IDS.slice(9, 18), c: IDS.slice(18, 27), d: IDS.slice(27) };
@@ -33,7 +35,9 @@ const chaines = v => typeof v === 'string' ? v.split('\n') : v && typeof v === '
   const srv = await start(), browser = await chromium.launch(), erreurs = [];
   const P = process.env.PARTIE, fait = p => !P || P === p;
   const ouvrir = async (nom, ids, { langue = 'en-US', modele = 'minimal', perso = {}, vide = false } = {}) => {
-    const b = srv.bac('plein', nom), donnees = [...chaines({ ...b.rows, ecran: null, ...perso }), ...RECETTES].filter(x => x.length > 3).sort((x, y) => y.length - x.length);
+    const b = srv.bac('plein', nom);
+    if (!vide) { b.rows.depenses = FINANCE; b.depenses = DEPENSES(); }
+    const donnees = [...chaines({ ...b.rows, ecran: null, ...perso }), ...RECETTES].filter(x => x.length > 3).sort((x, y) => y.length - x.length);
     b.rows = { ...(vide ? {} : b.rows), ...perso, ecran: { done: true, look: { modele, theme: 'dark' }, pages: [{ id: 'study', name: 'Study', wall: 'noir' }], widgets: ids, where: Object.fromEntries(ids.map(i => [i, 'study'])) } };
     b.abonnement = { plan: 'worker', statut: 'actif', fin: '2027-12-24T00:00:00Z' };
     const page = await browser.newPage({ viewport: { width: 1440, height: 800 }, locale: langue });

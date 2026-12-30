@@ -43,7 +43,7 @@ const vagues = () => [...document.querySelectorAll('.offre-mer canvas')].map(c =
     assert.deepEqual(an, fr ? ['0 €', '6,39 €', '11,99 €'] : ['€0', '€6.39', '€11.99']);
     assert.deepEqual(await prix('.cmp thead th:not(:first-child) > span'), an);
     // Une offre payante ne se dit jamais gratuite : « Bientôt » tant que la vente est fermée, « Prendre » ensuite, comme dans le tableau.
-    const boutons = await page.$$eval('.offre .fz-btn', e => e.map(b => [b.textContent, b.disabled === true]));
+    const boutons = await page.$$eval('.offre .fz-btn', e => e.filter(b => b.checkVisibility()).map(b => [b.textContent, b.disabled === true]));
     assert.deepEqual(boutons, /const WHOP_ON = true;/.test(dash)
       ? (fr ? [['Créer mon espace', false], ['Prendre Pro', false], ['Prendre Worker', false]] : [['Create my space', false], ['Get Pro', false], ['Get Worker', false]])
       : (fr ? [['Créer mon espace', false], ['Bientôt disponible', true], ['Bientôt disponible', true]] : [['Create my space', false], ['Coming soon', true], ['Coming soon', true]]));
@@ -53,7 +53,7 @@ const vagues = () => [...document.querySelectorAll('.offre-mer canvas')].map(c =
       const [g, p, w] = Object.values(PLANS).map(x => x.inclus.join(' | '));
       for (const [i, plan, dansTableau, surCarte] of [
         [0, g, '1 chapitre de cours, 10 pages', '1 chapitre de cours, 10 pages'], [0, g, '1 page de widgets', '1 page de widgets'], [0, g, '3 cartes', '3 cartes écrites par l’IA'], [0, g, '9 widgets de base', '9 widgets de base'], [0, g, '1 mode', '1 mode'],
-        [1, p, 'Jusqu’à 5 chapitres de cours, 60 pages', '5 chapitres'], [1, p, '38 widgets', '38 widgets'], [1, p, '4 pages de widgets', '4 pages par mode'], [1, p, '6 modes', '6 modes'],
+        [1, p, 'Jusqu’à 5 chapitres de cours, 60 pages', '5 chapitres'], [1, p, '42 widgets', '42 widgets'], [1, p, '4 pages de widgets', '4 pages par mode'], [1, p, '6 modes', '6 modes'],
         [2, w, 'Cours illimités', 'Autant de cours que tu veux'], [2, w, '4 fois plus que Pro', '4 fois plus d’IA que Pro'], [2, w, '300 pages', 'Chapitres jusqu’à 300 pages'],
       ]) { assert.ok(plan.includes(dansTableau), dansTableau); dit(i, surCarte); }
     }
