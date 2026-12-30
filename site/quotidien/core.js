@@ -370,7 +370,8 @@ function qSelect(options, value, props = {}) {
 // Un mot dans la ligne d'état du tableau, pour ce qui arrive hors d'un widget.
 const showSavedQ = (texte, bad = false) => { const s = document.getElementById('saved'); if (s) { s.textContent = texte; s.classList.toggle('bad', bad); } };
 // L'écran plein cadre pour dire ses dépenses ou poser son budget (quotidien/voix.js), chargé au premier widget qui s'en sert.
-const qDire = options => chillScript('quotidien/voix.js').then(() => depensesVoix(options)).catch(() => showSavedQ('L’écran de voix n’a pas pu se charger. Vérifie ta connexion.', true));
+// L'écran de voix part du bouton touché : sa place est lue pendant le clic, avant que la carte se redessine.
+const qDire = (options, r = window.event?.target?.closest?.('button')?.getBoundingClientRect()) => chillScript('quotidien/voix.js').then(() => depensesVoix({ ...options, depuis: r?.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : undefined })).catch(() => showSavedQ('L’écran de voix n’a pas pu se charger. Vérifie ta connexion.', true));
 // Pastille « Pro » sur une action réservée.
 function qProChip() {
   const chip = el('span', 'q-pro');

@@ -6,14 +6,24 @@
 // Utilise Q, DEPENSES_CATS (core.js), el, button (dashboard.html).
 
 // La vague : une case par pixel de la toile. `lire()` rend { etape, voix (0 à 1), niveau du budget, carte (élément à entourer) }.
-function voixVague(cv, lire) {
+// Elle part de `depuis` (le bouton touché) et gagne l'écran pixel par pixel ; `sortir(fin)` la fait rentrer au même endroit.
+function voixVague(cv, lire, depuis, plein) {
   const P = ['#071a3a', '#0c2f66', '#13509f', '#2280d3', '#56b0ea', '#a9dbf3', '#f7b83d'].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); // Lagune
   const boite = cv.parentElement, g = cv.getContext('2d'), calme = matchMedia('(prefers-reduced-motion: reduce)');
   const hasard = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   let S = 24, X = 0, Y = 0, l = 0, h = 0, img, etat, ph = 3, en = 0, wB = lire().etape === 'budget' ? 1 : 0, wC = 0, niv = .5, image = 0, avant = 0;
   let cx = 0, cy = 0, cw = 0, ch = 0; // la carte, au centre des pixels
+  let part = calme.matches ? 1 : 0, sens = 1, fin = null; const course = p => (1 - (1 - p) ** 2) * 1.5; // part de l'écran déjà prise par les pixels
   const dessiner = (t, dt) => {
     if (!X) return;
+    if (calme.matches) part = 1;
+    else if (dt) {
+      const avantPart = part;
+      part = Math.max(0, Math.min(1, part + sens * dt / (sens > 0 ? .75 : .4)));
+      if (part === 1 && avantPart < 1) plein();
+      if (!part && fin) return fin();
+    }
+    const ox = depuis?.x ?? l / 2, oy = depuis?.y ?? h / 2, loin = Math.hypot(Math.max(ox, l - ox), Math.max(oy, h - oy)), rayon = sens > 0 ? course(part) : part * 1.3;
     const e = lire(), k = dt ? 1 - Math.exp(-dt / .35) : 1, vite = dt ? 1 - Math.exp(-dt / .12) : 1;
     const voix = e.etape === 'ecoute' ? .16 + .08 * Math.sin(t * 2) + e.voix * .8 : 0;
     en += (voix - en) * vite; wB += ((e.etape === 'budget') - wB) * k; wC += (!!e.carte - wC) * k; niv += (e.niveau - niv) * k; ph += dt * (1 + en * 2.4);
@@ -27,9 +37,12 @@ function voixVague(cv, lire) {
       if (py < crete) f *= 1 - wB; else f += wB * (.6 + 1.6 * Math.exp(-(py - crete) / 40));
       const d = Math.hypot(Math.max(0, Math.abs(px - cx) - cw), Math.max(0, Math.abs(py - cy) - ch));
       f = f * (1 - wC) + wC * (Math.exp(-d / 58) * 5.4 * (.55 + .45 * hasard(x + 7, y)) + (v + 2) / 4 * .9);
+      const pris = part === 1 ? 1 : rayon - Math.hypot(px - ox, py - oy) / loin - hasard(x + 3, y + 11) * .22; // bord irrégulier, clair au passage
+      if (pris < .28) f += (5.2 - f) * (1 - Math.max(0, pris) / .28);
       f = Math.min(6, Math.max(0, f));
       const b = Math.floor(f), u = Math.max(0, (f - b) * 2 - 1), a = P[b], c = P[Math.min(6, b + 1)], i = (y * X + x) * 4;
       for (let n = 0; n < 3; n++) { etat[i + n] += (a[n] + (c[n] - a[n]) * u - etat[i + n]) * vite; img.data[i + n] = etat[i + n]; }
+      img.data[i + 3] = pris > 0 ? 255 : 0;
     }
     g.putImageData(img, 0, 0);
   };
@@ -45,10 +58,10 @@ function voixVague(cv, lire) {
   const ro = new ResizeObserver(mesurer);
   ro.observe(boite); mesurer(); lancer();
   calme.addEventListener('change', lancer);
-  return { redessiner: () => { if (calme.matches) dessiner(1, 0); }, arret: () => { cancelAnimationFrame(image); ro.disconnect(); calme.removeEventListener('change', lancer); } };
+  return { sortir: f => { part = Math.min(1, course(part) / 1.3); fin = f; sens = -1; }, redessiner: () => { if (calme.matches) dessiner(1, 0); }, arret: () => { cancelAnimationFrame(image); ro.disconnect(); calme.removeEventListener('change', lancer); } };
 }
 
-function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
+function depensesVoix({ sb, peer, savePeer, etape = 'ecoute', depuis }) {
   if (document.querySelector('dialog.qv')) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const ERREURS = {
@@ -63,7 +76,7 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
   const auj = Q.aujourdhui(), debut = `${auj.slice(0, 7)}-01`, fin = Q.plus(Q.plusMois(debut, 1), -1);
 
   const dlg = el('dialog', 'qv'), fond = el('div', 'qv-fond'), cv = el('canvas'), scene = el('div', 'qv-scene');
-  const fermer = button('qv-fermer', '', () => dlg.close());
+  const fermer = button('qv-fermer', '', () => quitter());
   fermer.ariaLabel = 'Fermer';
   fermer.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   fond.append(cv); fond.setAttribute('aria-hidden', 'true');
@@ -97,13 +110,13 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
     const pas = (n, nom, signe) => { const b = button('qv-rond', signe, () => { champ.value = Q.saisie(Math.max(5000, Math.min(100000000, (Q.centimes(champ.value) ?? 0) + n))).replace(/[.,]00$/, ''); lire(); }); b.ariaLabel = nom; return b; };
     const garder = suite => { const v = lire(); if (!v) { err.textContent = 'Écris un montant, par exemple 800.'; return champ.focus(); } savePeer('depenses', { ...(peer('depenses') ?? {}), budget: v }); suite(); };
     champ.oninput = lire;
-    champ.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); garder(() => dlg.close()); } };
+    champ.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); garder(quitter); } };
     const prix = el('div', 'qv-prix'), euro = el('span', '', '€'), rang = el('div', 'qv-rang');
     euro.setAttribute('aria-hidden', 'true');
     prix.append(champ, euro);
     rang.append(pas(-5000, 'Enlever 50 euros', '−'), prix, pas(5000, 'Ajouter 50 euros', '+'));
     ecran('budget', [milieu(el('h1', 'qv-sur', 'Ton budget du mois'), rang, parJour, err)],
-      [blanc('Garder ce budget', () => garder(() => dlg.close())), button('qv-sombre', 'Dire une dépense', () => garder(ecouter))]);
+      [blanc('Garder ce budget', () => garder(quitter)), button('qv-sombre', 'Dire une dépense', () => garder(ecouter))]);
     lire();
   }
 
@@ -190,7 +203,7 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
     const { error } = await sb.from('depenses').insert(lignes);
     // 23505 : déjà en base (le premier envoi était passé malgré la coupure).
     if (error && error.code !== '23505') {
-      if (!dlg.open) return showSavedQ('Dépense pas enregistrée : vérifie ta connexion.', true);
+      if (sorti) return showSavedQ('Dépense pas enregistrée : vérifie ta connexion.', true);
       gros.textContent = 'Pas enregistrée';
       petit.textContent = error.code === 'P0001' ? 'Tu as atteint 20 000 dépenses : supprimes-en d’anciennes pour continuer.' : 'Vérifie ta connexion, puis réessaie.';
       const bas = scene.querySelector('.qv-bas');
@@ -203,7 +216,7 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
     if (!propre) posees.push(...vieilles);
     signaler();
     const base = await deja;
-    if (!dlg.open) return;
+    if (sorti) return;
     boutons.forEach(b => { b.disabled = false; });
     boutons[0].focus();
     // Le mois relu quand on enchaîne : `deja` date de l'ouverture, les suivantes s'y ajoutent.
@@ -226,7 +239,7 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
     const ok = await retirer(posees);
     boutons.forEach(b => { b.disabled = false; });
     signaler();
-    if (ok) { posees = []; showSavedQ('Dépense annulée.'); return dlg.close(); }
+    if (ok) { posees = []; showSavedQ('Dépense annulée.'); return quitter(); }
     const p = scene.querySelector('.qv-petit,.qv-erreur');
     if (p) p.textContent = 'Pas annulée : vérifie ta connexion, puis réessaie.';
   }
@@ -235,9 +248,21 @@ function depensesVoix({ sb, peer, savePeer, etape = 'ecoute' }) {
   const cache = () => { if (document.hidden && ecoute) { arreter(); vue.voix = 0; ecranEcrire(entendu); } };
   document.addEventListener('visibilitychange', cache);
   dlg.addEventListener('keydown', e => e.stopPropagation()); // les raccourcis du tableau ne partent pas d'ici
-  dlg.onclose = () => { arreter(); vague.arret(); document.removeEventListener('visibilitychange', cache); dlg.remove(); };
+  // Fermer : le micro se coupe tout de suite, puis les pixels rentrent dans le bouton. Le minuteur ferme même si l'onglet est caché.
+  let sorti = false;
+  function quitter() {
+    if (sorti) return;
+    sorti = true; arreter();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return dlg.close();
+    dlg.classList.add('qv-passage', 'qv-sort');
+    const s = setTimeout(() => dlg.close(), 700);
+    vague.sortir(() => { clearTimeout(s); dlg.close(); });
+  }
+  dlg.oncancel = e => { e.preventDefault(); quitter(); };
+  dlg.onclose = () => { sorti = true; arreter(); vague.arret(); document.removeEventListener('visibilitychange', cache); dlg.remove(); };
   document.body.append(dlg);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dlg.classList.add('qv-passage', 'qv-entre');
   dlg.showModal();
-  vague = voixVague(cv, () => vue);
+  vague = voixVague(cv, () => vue, depuis, () => dlg.classList.remove('qv-passage'));
   if (etape === 'budget') ecranBudget(); else ecouter();
 }

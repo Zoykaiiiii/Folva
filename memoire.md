@@ -1478,9 +1478,10 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - **ICS** (`supabase/functions/agenda/handler.ts`, à redéployer) : un lien `http://` est lu en `https://`, une ligne ou un rendez-vous abîmé n'annule plus tout l'agenda, et au-delà de 300 rendez-vous ce sont les plus proches qui restent.
 - **Dictée et dépenses à la voix** : langue du micro = langue de la page (`folvaVoix`, `dash/anglais.js`). Ponctuation dite (« virgule », « à la ligne »…) et majuscules dans `dictee.js`. La qualité des mots dépend toujours du navigateur.
 
-### Finance : quatre widgets de plus et Abonnements refait (30 déc. 2026, Claude ; en local, pas commité)
+### Finance : quatre widgets de plus et Abonnements refait (30 déc. 2026, Claude ; en ligne, 20a6d8d)
 - **Fichier** : `site/quotidien/finance.js`. Dire une dépense (`voix`), Jour par jour (`jours`), Ma cagnotte (`cagnotte`), On se doit (`dettes`). Le catalogue passe à 42 widgets : nombre écrit aussi dans la landing, le funnel, les offres et leurs textes anglais.
 - **Dire une dépense** : un appui sur le micro de la carte ouvre directement l'écran de voix plein cadre et écoute, dans les sept styles.
+- **Transition de l'écran de voix** (30 déc. 2026, en ligne ; `voix.js`, `qDire`) : les pixels partent du bouton touché et couvrent l'écran, puis y rentrent à la fermeture. Rien si la personne a demandé moins d'animations. Le micro s'ouvre et se coupe tout de suite, sans attendre l'animation.
 - **Données** : aucune migration. `cagnotte` et `dettes` sont dans la ligne `depenses` de `widget_state`, à côté de `budget` et `budgets`. Montants en centimes ; une dette positive = on te doit.
 - **Abonnements** : au-delà de 300 px de haut, la carte montre le total par an, par mois et la liste des prochains prélèvements. Plus basse, elle garde son dessin. En Nuit, Trait fin et Pleine masse aussi (`echeances` dans `site/dash/classic.js`) ; en petit, le nom et le prix du prochain prélèvement s'affichent.
 - **Tests** : `tests/finance.check.cjs` (`PARTIE=micro|jours|cagnotte|dettes|panne|calculs`). `WIDGETS=voix,jours` raccourcit aussi `classic.check.cjs` et `tailles-widgets.check.cjs`.

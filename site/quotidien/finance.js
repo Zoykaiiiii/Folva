@@ -56,6 +56,7 @@ const finLigne = (l, jour) => {
 function voixWidget(ctx) {
   const { body, meta, sb, peer, savePeer, apercu } = ctx;
   body.dire = () => { if (!apercu) qDire({ sb, peer, savePeer, etape: 'ecoute' }); }; // aussi appelé par la carte dessinée
+  if (!apercu) chillScript('quotidien/voix.js').catch(() => {}); // prêt avant l'appui : la transition part aussitôt
   const dire = button('primary q-dire-btn', 'Dire une dépense', body.dire), aide = el('p', 'q-aide', 'Par exemple : « Starbucks 8 euros, Uber 14 ».');
   const titre = el('h3', 'q-h3', 'Les dernières dépenses'), liste = el('ul', 'q-list q-depenses');
   const m = finMois(ctx, r => {

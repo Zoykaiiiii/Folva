@@ -252,6 +252,12 @@ dialog.glass.q-fiche{width:min(520px,100vw - 24px)}
 /* Dire une dépense : plein écran, la vague de pixels derrière (quotidien/voix.js) */
 dialog.qv{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#071a3a;color:#fff;font-family:Inter,var(--sans)}
 dialog.qv::backdrop{background:#071a3a}
+/* Ouverture et fermeture : le tableau reste visible là où les pixels ne sont pas encore passés. */
+dialog.qv.qv-passage,dialog.qv.qv-passage::backdrop{background:none}
+.qv-entre :is(.qv-scene,.qv-fermer){animation:qv-entre .5s cubic-bezier(.05,.7,.1,1) .36s both}
+.qv-sort :is(.qv-scene,.qv-fermer){animation:none;opacity:0;transition:opacity .12s;pointer-events:none}
+@keyframes qv-entre{from{opacity:0;transform:translateY(24px)}}
+@media (prefers-reduced-motion:reduce){.qv-entre :is(.qv-scene,.qv-fermer){animation:none}}
 .qv-fond{position:absolute;inset:0}
 .qv-fond canvas{display:block;max-width:none;image-rendering:pixelated}
 .qv-scene{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;padding:env(safe-area-inset-top) 24px calc(clamp(24px,6vh,56px) + env(safe-area-inset-bottom))}
