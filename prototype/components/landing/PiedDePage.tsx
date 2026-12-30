@@ -39,7 +39,7 @@ export default function PiedDePage({ lang, chemin = "" }: { lang: Langue; chemin
             <div key={c.titre}>
               <h2>{c.titre}</h2>
               <ul>{c.liens.map(([nom, href]) => (
-                <li key={nom}>{href.startsWith("/") && !href.includes(".html") ? <Link href={href}>{nom}</Link> : <a href={href}>{nom}</a>}</li>
+                <li key={nom}>{href.startsWith("/") && !href.includes(".html") ? <Link href={href}>{nom}</Link> : <a href={href} data-connexion={nom === "Connexion" || nom === "Log in" ? "" : undefined}>{nom}</a>}</li>
               ))}</ul>
             </div>
           ))}

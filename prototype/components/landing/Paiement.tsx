@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Langue } from "@/lib/langue";
-import { VENTE, aUnTableau, commander, connecter, offreDuCompte, type Payante } from "./achat";
+import { VENTE, aUnTableau, commander, connecter, etape, offreDuCompte, type Payante } from "./achat";
 import { Mer, PRIX, TXT as OFFRES, parAn } from "./Offres";
 
 // Le formulaire vient de Whop (docs.whop.com, élément « checkout ») : Folva ne voit jamais la carte. S'il ne s'affiche pas,
@@ -108,7 +108,7 @@ export default function Paiement({ lang }: { lang: Langue }) {
           returnUrl: `${location.origin}/${lang}/paiement?${retour}`,
           onComplete: () => { if (!mort) setVue("fini"); },
         });
-        cadre.create("checkout", { onReady: () => { clearTimeout(garde); if (!mort) setEtat("pret"); }, onError: () => { clearTimeout(garde); panne(); } }).mount(boite.current);
+        cadre.create("checkout", { onReady: () => { clearTimeout(garde); if (!mort) { setEtat("pret"); etape("paiement"); } }, onError: () => { clearTimeout(garde); panne(); } }).mount(boite.current);
       } catch { clearTimeout(garde); delete commandes.current[rythme]; panne(); }
     })();
     return () => { mort = true; clearTimeout(garde); cadre?.destroy(); };
@@ -124,6 +124,7 @@ export default function Paiement({ lang }: { lang: Langue }) {
       const plan = await offreDuCompte().catch(() => null);
       if (mort) return;
       if (plan === choix.offre) {
+        etape("paye");
         const vide = await aUnTableau().then((oui) => !oui, () => false);
         if (mort) return;
         setNouveau(vide);

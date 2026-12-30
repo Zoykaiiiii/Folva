@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { COULEUR_DE, Zvi } from "@/chat/zvi";
 import type { Langue } from "@/lib/langue";
-import { VENTE, acheter, connecte, type Payante } from "./achat";
+import { VENTE, acheter, connecte, etape, type Payante } from "./achat";
 import Comparaison from "./Comparaison";
 import { INTEGRATIONS, LogoIntegration } from "./integrations";
 import { animer, creerMer, freine, houle } from "./zvi-mer";
@@ -126,7 +126,10 @@ export default function Offres({ lang }: { lang: Langue }) {
     return () => removeEventListener("pageshow", retour);
   }, []);
 
+  useEffect(() => etape("offres"), []);
+
   function prendre(offre: Payante) {
+    etape("choix");
     setOccupe(true);
     setMessage({ offre, texte: t.ouverture });
     acheter(offre, annuel, lang);

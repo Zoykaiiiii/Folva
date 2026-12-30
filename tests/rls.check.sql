@@ -146,7 +146,7 @@ begin
   j := ia_reserver(a, tr, 'cartes', 100, 'cours:'||cb);
   perform ia_terminer(tr, 'reussi', '{"cartes":[]}'::jsonb, 0.5);
   set local role authenticated;
-  select count(*) into n from ia_prix; r := array_append(r, ('A lit la grille de prix: '||(n=5)::int)::text);
+  select count(*) into n from ia_prix; r := array_append(r, ('A lit la grille de prix: '||(n=7)::int)::text);
   select count(*) into n from ia_portefeuilles where solde > 0; r := array_append(r, ('A lit son solde: '||n)::text);
   select count(*) into n from (select id,resultat,created_at from ia_travaux where type='cartes' and cle='cours:'||cb and etat='reussi' order by created_at desc limit 1) x; r := array_append(r, ('A retrouve son travail IA: '||n)::text);
   select count(*) into n from ia_journal; r := array_append(r, ('A lit son journal: '||(n>0)::int)::text);
@@ -223,11 +223,12 @@ begin
   begin select count(*) into n from study_reviews; r := array_append(r, ('anon lit révisions: '||n)::text); exception when insufficient_privilege then r := array_append(r, 'anon lit révisions: refusé'); end;
   reset role;
 
-  -- Fonctions qui contournent les règles (security definer) : aucune pour anon, seulement les trois prévues pour un compte.
-  select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute');
+  -- Fonctions qui contournent les règles (security definer) : pour anon, seulement parcours_noter (note une étape, ne rend rien) ; pour un compte, seulement celles prévues (lockin_lire refuse tout compte non inscrit : parcours.check.sql).
+  select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
+    and p.proname <> 'parcours_noter';
   r := array_append(r, 'anon exécute une fonction définisseur: '||coalesce(s, '0'));
   select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral', 'ia_solde');
+    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral', 'ia_solde', 'parcours_noter', 'lockin_lire');
   r := array_append(r, 'interdit: autre fonction définisseur ouverte aux comptes: '||coalesce(s, '0'));
   r := array_append(r, 'anon exécute study_answer: '||has_function_privilege('anon', 'public.study_answer(uuid,integer,timestamptz,smallint,jsonb,timestamptz)', 'execute')::int);
 

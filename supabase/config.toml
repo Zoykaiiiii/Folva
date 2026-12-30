@@ -19,3 +19,7 @@ verify_jwt = false
 [functions.google-agenda]
 # Vérifie la session auprès de Supabase Auth avant d’accéder à la connexion Google Agenda.
 verify_jwt = false
+
+[functions.lockin]
+# Vérifie la session et le droit de lecture dans la base (lockin_lire) avant de lire Whop.
+verify_jwt = false

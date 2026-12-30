@@ -95,6 +95,27 @@ if(${require.main !== module}&&!q.has('cookies')&&!localStorage.getItem('flowzvi
 // Les anciens tests sont écrits pour la grille : elle reste la disposition de la démo, sauf avec ?pages=1 (la disposition de tout le monde).
 if(q.has('pages'))localStorage.removeItem('renzvi:vue-defaut');else localStorage.setItem('renzvi:vue-defaut','grille');})()</script>`;
 
+// Lock In : des chiffres inventés mais qui tombent juste (prix réels, total = somme des jours = Pro + Worker).
+function LOCKIN(jours) {
+  const il = n => new Date(Date.now() - n * 86400_000).toISOString(), k = jours / 30, v = n => Math.round(n * k);
+  let pro = 0, worker = 0, ventes = 0;
+  const suite = Array.from({ length: jours }, (_, i) => {
+    const age = jours - 1 - i, a = [2, 0, 1, 3, 1, 0, 2, 4, 1, 2, 0, 3, 1][age % 13], b = [0, 1, 0, 1, 0, 0, 2, 0, 1, 0][age % 10];
+    pro += a * 799; worker += b * 1499; ventes += a + b;
+    return { jour: il(age).slice(0, 10), montant: a * 799 + b * 1499 };
+  });
+  const brut = pro + worker, raison = (montant, offre, r, age, prochain) => ({ montant, devise: 'eur', offre, jour: il(age), raison: r, prochain: prochain ? il(-prochain) : null });
+  return {
+    etapes: Object.fromEntries(Object.entries({ visite: 1412, bouton: 431, connexion: 398, compte: 204, bienvenue: 190, role: 181, buts: 172, style: 118, fond: 112, widgets: 104, source: 99, fin: 97, tableau: 121, offres: 236, choix: 74, paiement: 61, paye: 49 }).map(([e, n]) => [e, v(n)])),
+    comptes: { total: 318, nouveaux: v(188) }, ia: { demandes: v(642), centimes: v(418) },
+    paiements: { brut, net: Math.round(brut * .92), ventes, rembourse: 799, pro, worker, autres: {}, jours: suite, coupe: false, litiges: 1, attente: { nombre: 2, montant: 2298 },
+      rates: { nombre: 3, montant: 3097, liste: [raison(1499, 'Worker', 'insufficient_funds', 1, 2), raison(799, 'Pro', 'expired_card', 3, 1), raison(799, 'Pro', 'authentication_required', 6)] } },
+    abonnements: { total: 53, pro: 38, worker: 15, annuels: 6, mensuel: 48127, partent: 4, retard: 2, avenir: { nombre: 43, montant: 41357 }, autres: 0, coupe: false },
+    versements: { liste: [['processing', 18420, 1, -2], ['failed', 18420, 4], ['completed', 15260, 11], ['completed', 9730, 18], ['completed', 4190, 25]].map(([statut, montant, age, arrivee]) => ({ montant, devise: 'eur', statut, jour: il(age), arrivee: arrivee ? il(arrivee) : null, raison: statut === 'failed' ? 'beneficiary_name_mismatch' : null })) },
+    solde: { devises: [{ devise: 'eur', disponible: 12640, attente: 8395, reserve: 0 }] },
+  };
+}
+
 function start(port = 0, { mockGmail, gmailSession } = {}) {
   const bacs = new Map(); // sub -> { rows, files, saves, panne }
   const bac = sub => {
@@ -225,10 +246,19 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
         if (FICHES[q.page]) return json(res, 200, { status: 'ok', page: FICHES[q.page] });
         if ((q.id ?? q.parent)?.startsWith('demo-')) return json(res, 200, { status: 'ok', id: `demo-b${++numero}` }); // écrire est accepté, rien n'est gardé
       }
+      // Page privée Lock In : chiffres inventés. Un test règle b.lockin (null = accès refusé).
+      if (route === '/functions/v1/lockin') {
+        const b = bac(subOf(req)), { jours } = JSON.parse(await body(req));
+        return b.lockin === null ? json(res, 403, { erreur: 'reserve' }) : json(res, 200, b.lockin ?? LOCKIN(jours));
+      }
       if (route.startsWith('/functions/v1/')) return json(res, 200, { ok: false, raison: 'ia_desactivee' });
 
       const file = path.join(ROOT, decodeURIComponent(route === '/' ? '/index.html' : route));
       if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+      if (route === '/lockin.html') {
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
+        return res.end(fs.readFileSync(file, 'utf8').replace(REAL_URL, 'const SUPABASE_URL = location.origin;').replace('<h1>Lock In</h1>', '<h1>Lock In <small>chiffres d’exemple</small></h1>').replace('<head>', `<head>${SESSION}`));
+      }
       if (route === '/dashboard.html') {
         const html = fs.readFileSync(file, 'utf8');
         if (!html.includes(REAL_URL)) throw new Error('SUPABASE_URL introuvable dans dashboard.html : le serveur de démo doit être mis à jour');

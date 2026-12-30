@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock In — Folva</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8fb9d8">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<!-- Page privée de Damien. Les chiffres viennent de supabase/functions/lockin, qui ne répond qu'aux comptes inscrits dans lockin_lecteurs. Rien de secret ici. -->
+<style>
+:root{
+  color-scheme:dark;
+  --carte:#0d0d0e; --champ:#1c1c1f; --trait:#232326; --blanc:#fff; --gris:#98989d; --rouge:#ff7b72; --encre:#0f1720;
+  --sans:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100dvh;padding:24px 24px 40px;font:400 15px/1.45 var(--sans);letter-spacing:-.01em;color:var(--encre);background:#a9c8dc;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(assets/peint-lagune.jpg) center/cover}
+a{color:inherit}
+button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.page{max-width:1240px;margin:0 auto}
+header,footer{padding:14px 14px 14px 22px;border-radius:28px;background:var(--carte);color:#fff}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+h1{flex:1;font-size:28px;font-weight:700;line-height:1.1;letter-spacing:-.035em;white-space:nowrap}
+h1 small{margin-left:8px;color:var(--gris);font-size:15px;font-weight:500;letter-spacing:-.01em}
+.pilule{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--champ);color:#fff;font-weight:500;text-decoration:none}
+.choix{display:flex;gap:2px;padding:4px;border-radius:99px;background:var(--champ);color:#fff}
+.choix button{min-height:36px;padding:0 14px;border-radius:99px;color:var(--gris);font-weight:500}
+.choix [aria-pressed=true]{background:#fff;color:var(--carte)}
+button:active,.pilule:active{transform:scale(.98)}
+
+.grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:184px;gap:16px}
+.grille[aria-busy=true]{opacity:.55}
+.w{display:flex;flex-direction:column;min-width:0;padding:20px 22px;border-radius:28px;background:var(--carte);color:#fff;overflow:hidden;animation:pose .5s cubic-bezier(.2,0,0,1) both;animation-delay:calc(var(--i)*35ms)}
+@keyframes pose{from{opacity:0;transform:translateY(14px)}}
+.l2{grid-column:span 2}.h2{grid-row:span 2}
+h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.gros{margin-top:auto;font-size:34px;font-weight:600;line-height:1.1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.enorme{margin:10px 0 6px;font-size:56px;font-weight:600;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.petit{margin-top:4px;color:var(--gris);font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.vide{margin:auto 0;color:var(--gris)}
+.rouge{color:var(--rouge)}
+.tete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tete a{margin:-10px 0;padding:10px 0;color:var(--gris);font-size:14px;text-underline-offset:3px}
+ul{display:grid;padding:0;list-style:none}
+li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+
+.barres{display:flex;align-items:flex-end;gap:3px;flex:1;min-height:60px;margin-top:20px}
+.barres i{flex:1;min-width:0;min-height:3px;border-radius:4px 4px 0 0;background:#fff;transform-origin:bottom;animation:monte .6s cubic-bezier(.2,0,0,1) both .15s}
+.barres i.zero{background:#3a3a3e;border-radius:2px}
+.barres.serre{gap:1px}.barres.serre i{border-radius:2px 2px 0 0}
+@keyframes monte{from{transform:scaleY(0)}}
+.bornes{display:flex;justify-content:space-between;margin-top:8px;color:var(--gris);font-size:13px}
+
+.regler{gap:5px;margin-top:auto}
+.regler li{font-size:16px;font-weight:500}
+.regler b{font-weight:600}
+.lignes{gap:0;margin-top:8px}
+.lignes li{padding:9px 0;border-top:1px solid var(--trait)}
+.lignes li:first-child{border-top:0}
+.lignes div{min-width:0}
+.lignes b{display:block;font-weight:600}
+.lignes small{display:block;color:var(--gris);font-size:13px}
+.lignes>li>span{flex:none;text-align:right;font-size:13px;color:var(--gris)}
+.lignes>li>span.rouge{color:var(--rouge)}
+
+.parcours .choix{padding:3px}
+.parcours .choix button{min-height:36px;padding:0 12px;font-size:14px}
+.parcours table{width:100%;margin:auto 0 0;border-collapse:collapse;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+.parcours th,.parcours td{height:27px;padding:0;font-weight:400;text-align:right}
+.parcours th{text-align:left;white-space:nowrap}
+.parcours .nom{width:41%}.parcours .n{width:52px;font-weight:600}.parcours .moins{width:58px;color:var(--gris)}
+.parcours .pire :is(.moins,th){color:var(--rouge)}
+.jauge{display:block;height:8px;border-radius:4px;background:var(--champ);overflow:hidden}
+.jauge i{display:block;height:100%;border-radius:4px;background:#fff}
+
+/* « Où ils s'arrêtent » en grand : une feuille blanche, les visiteurs en pixels. */
+.parcours{cursor:pointer}
+.parcours h2 button{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-weight:600}
+.parcours h2 svg{width:15px;height:15px;color:var(--gris);transition:color .15s}
+.parcours:hover h2 svg{color:#fff}
+#grand{color-scheme:light;width:min(1240px,calc(100% - 32px));max-width:none;height:calc(100dvh - 32px);max-height:none;margin:auto;padding:26px 32px 40px;border:0;border-radius:28px;background:#fff;color:#111;overflow:auto;overscroll-behavior:contain}
+#grand::backdrop{background:rgb(0 0 0/.55)}
+#grand[open]{animation:ouvre .38s cubic-bezier(.05,.7,.1,1)}
+@keyframes ouvre{from{opacity:0;transform:translateY(24px) scale(.96)}}
+#grand .choix,#grand .fermer{background:#f0f0ee;color:#111}
+#grand .choix button{color:#626267}
+#grand .choix [aria-pressed=true]{background:#111;color:#fff}
+#grand .barre{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#grand h2{flex:1;font-size:26px;font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.fermer{min-height:44px;padding:0 18px;border-radius:99px;font-weight:500}
+.constat{max-width:30ch;margin-top:26px;font-size:30px;font-weight:600;line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
+.flux{margin-top:44px}
+.flux h3{margin-bottom:14px;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.flux ol{--n:4;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:auto 176px auto;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.flux li{display:grid;grid-row:1/4;grid-template-rows:subgrid;justify-content:stretch;align-items:end;gap:0}
+.flux canvas{position:absolute;grid-area:2/1/3/-1;width:100%;height:100%;pointer-events:none}
+.flux .nom{padding-right:8px;font-size:14px;line-height:1.25;color:#55555a}
+.flux .nom b{display:block;margin:3px 0 10px;font-size:26px;font-weight:600;line-height:1;letter-spacing:-.035em;color:#111}
+.flux .nom b small{margin-left:6px;font-size:14px;font-weight:400;letter-spacing:-.01em;color:#626267}
+.flux .perte{grid-row:3;align-self:start;min-height:22px;padding-top:8px;text-align:right;font-size:14px;color:#626267}
+.flux .pire .perte{color:#c62828;font-weight:600}
+.flux .rien,.flux .note{color:#626267}
+.flux .note{margin-top:8px;font-size:14px}
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:16px;font-size:14px}
+footer p{max-width:66ch;color:var(--gris)}
+#message{max-width:420px;margin:18vh auto 0;padding:26px;border-radius:28px;background:var(--carte);color:#fff;font-size:17px}
+#message .action{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 20px;border-radius:99px;background:#fff;color:var(--carte);font-weight:600;text-decoration:none}
+
+@media (max-width:1080px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  body{padding:14px 12px 32px}
+  header,footer{padding:14px;border-radius:24px}
+  h1{padding-left:4px;font-size:26px}
+  header .choix{order:3;width:100%}header .choix button{flex:1;padding:0}
+  .grille{grid-auto-rows:minmax(150px,auto);gap:10px}
+  header{margin-bottom:10px}footer{margin-top:10px}
+  .w{padding:16px 16px 18px;border-radius:24px}
+  .h2{grid-row:auto}.h2:not(.l2){grid-column:span 2}
+  .gros{font-size:25px;padding-top:18px}.enorme{font-size:44px}
+  .barres{flex:none;height:120px}
+  .parcours .tete{flex-direction:column;align-items:stretch}.parcours .choix button{flex:1}
+  .parcours table{margin-top:14px}.parcours th{white-space:normal;line-height:1.2;padding:5px 6px 5px 0}.parcours .nom{width:44%}.parcours .n{width:44px}.parcours .moins{width:48px}
+  .regler{margin-top:16px}
+  #grand{width:100%;height:100dvh;padding:16px 16px 32px;border-radius:0}
+  #grand .choix{order:3;width:100%}#grand .choix button{flex:1;padding:0}
+  .constat{font-size:24px;margin-top:20px}
+  .flux ol{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:88px}
+  .flux li{grid-row:auto;grid-template-rows:auto auto;align-content:start;justify-content:start;width:46%}
+  .flux canvas{grid-area:auto;inset:0 0 0 auto;width:52%}
+  .flux .nom b{margin:2px 0 0;font-size:22px}
+  .flux .perte{grid-row:2;min-height:0;padding-top:2px;text-align:left;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}button:active,.pilule:active{transform:none}}
+</style>
+<script src="/mesure.js" defer></script>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Lock In</h1>
+    <div class="choix" id="periode" role="group" aria-label="Période">
+      <button type="button" data-jours="7" aria-pressed="false">7 jours</button>
+      <button type="button" data-jours="30" aria-pressed="true">30 jours</button>
+      <button type="button" data-jours="90" aria-pressed="false">90 jours</button>
+    </div>
+    <a class="pilule" href="dashboard.html">Mon tableau</a>
+  </header>
+  <main>
+    <div id="message" role="status">Chargement…</div>
+    <div class="grille" id="grille" hidden></div>
+  </main>
+  <footer id="pied" hidden>
+    <p>Une visite, c'est un onglet&nbsp;: une personne qui revient demain compte deux fois. Pour ne pas compter tes propres essais, refuse la mesure dans ce navigateur.</p>
+    <button type="button" class="pilule" data-mesure>Refuser la mesure d'audience</button>
+  </footer>
+</div>
+<dialog id="grand" aria-labelledby="grand-titre">
+  <div class="barre">
+    <h2 id="grand-titre">Où ils s’arrêtent</h2>
+    <div class="choix" role="group" aria-label="Période">
+      <button type="button" data-jours="7" aria-pressed="false">7 jours</button>
+      <button type="button" data-jours="30" aria-pressed="true">30 jours</button>
+      <button type="button" data-jours="90" aria-pressed="false">90 jours</button>
+    </div>
+    <button type="button" class="fermer" id="fermer">Fermer</button>
+  </div>
+  <p class="constat" id="constat"></p>
+  <div id="flux"></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<script>
+const SUPABASE_URL = 'https://xjkmztfsyyccveaeyzov.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_-RJvqWleUNCM9vu5TumV6w_r2SUd8mQ';
+// Les mêmes étapes que la table (supabase/migrations/20261230120000_parcours.sql). Chaque groupe a son propre 100 %.
+const PARCOURS = {
+  Site: [['visite', 'Page vue'], ['bouton', 'Bouton touché'], ['connexion', 'Page de connexion'], ['compte', 'Connexion réussie']],
+  Questions: [['bienvenue', 'Bienvenue'], ['role', 'Tu fais quoi ?'], ['buts', 'Tes buts'], ['style', 'Le style'], ['fond', 'Le fond'], ['widgets', 'Les widgets'], ['source', 'D’où tu viens'], ['fin', 'Tableau prêt'], ['tableau', 'Tableau ouvert']],
+  Paiement: [['offres', 'Offres vues'], ['choix', 'Offre choisie'], ['paiement', 'Formulaire affiché'], ['paye', 'Paiement réussi']],
+};
+const VERSEMENT = { requested: 'Demandé', in_review: 'En vérification', processing: 'En route', completed: 'Versé', reversed: 'Renvoyé par la banque', canceled: 'Annulé', failed: 'Raté', denied: 'Refusé' };
+const RATE = ['failed', 'denied', 'reversed'];
+const REFUS = {
+  insufficient_funds: 'Pas assez d’argent', bank_insufficient_funds: 'Pas assez d’argent', expired_card: 'Carte expirée', lost_card: 'Carte perdue', stolen_card: 'Carte volée',
+  authentication_required: 'Validation bancaire manquante', three_d_secure_failed: 'Validation bancaire ratée', three_d_secure_canceled: 'Validation bancaire annulée', three_d_secure_timeout: 'Validation bancaire trop longue',
+  invalid_cvc: 'Code de carte faux', suspected_fraud: 'Fraude suspectée', high_risk: 'Fraude suspectée', blocked_by_cardholder: 'Bloqué par le client', transaction_cancelled: 'Annulé par le client',
+};
+const ERREUR = { cle: 'Whop n’est pas encore branché ici.', droit: 'La clé Whop n’a pas le droit de lire cette partie.', panne: 'Whop n’a pas répondu.' };
+const $ = id => document.getElementById(id);
+const el = (tag, cls, ...dedans) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...dedans.filter(x => x != null)); return e; };
+const nombre = n => n.toLocaleString('fr-FR');
+const argent = (c, devise = 'eur') => (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: devise.toUpperCase() });
+const s = (n, mot) => `${nombre(n)} ${mot.split(' ').map(m => n > 1 ? `${m}s` : m).join(' ')}`;
+const date = iso => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
+let demande = 0, jours = 30, groupe = 'Site';
+
+function dire(texte, action, href) {
+  $('grand').close();
+  $('grille').hidden = $('pied').hidden = true;
+  $('message').hidden = false;
+  $('message').replaceChildren(el('p', '', texte));
+  if (!action) return;
+  const b = el(href ? 'a' : 'button', 'action', action);
+  if (href) b.href = href; else b.onclick = charger;
+  $('message').append(b);
+}
+
+let rang = 0;
+const widget = (titre, cls, ...dedans) => { const w = el('section', `w ${cls}`, el('h2', '', titre), ...dedans); w.style.setProperty('--i', rang++); return w; };
+const chiffre = (titre, valeur, ...notes) => widget(titre, '', el('p', 'gros', valeur), ...notes.filter(Boolean).map(n => el('p', 'petit', n)));
+// Une partie que Whop n'a pas donnée le dit, au lieu d'afficher zéro.
+const ou = (partie, titre, cls, faire) => partie.erreur ? widget(titre, cls, el('p', 'vide', ERREUR[partie.erreur])) : faire(partie);
+
+function encaisse(p) {
+  const max = Math.max(...p.jours.map(j => j.montant)), barres = el('div', `barres${p.jours.length > 40 ? ' serre' : ''}`);
+  barres.setAttribute('role', 'img');
+  barres.setAttribute('aria-label', max ? `Encaissé par jour. Meilleur jour : ${argent(max)}.` : 'Aucun encaissement.');
+  for (const j of p.jours) { const b = el('i', j.montant ? '' : 'zero'); b.style.height = max ? `${j.montant / max * 100}%` : '0'; barres.append(b); }
+  const meilleur = p.jours.find(j => j.montant === max);
+  const autres = Object.entries(p.autres).map(([d, c]) => argent(c, d)).join(', ');
+  return widget('Encaissé', 'l2 h2', el('p', 'enorme', argent(p.brut)),
+    el('p', 'petit', `${argent(p.net)} après les frais Whop. ${s(p.ventes, 'paiement')} : Pro ${argent(p.pro)}, Worker ${argent(p.worker)}.`),
+    p.rembourse || autres || p.coupe ? el('p', 'petit', [p.rembourse && `Remboursé : ${argent(p.rembourse)}.`, autres && `En plus, hors euros : ${autres}.`, p.coupe && 'Seuls les 1 000 derniers paiements sont comptés.'].filter(Boolean).join(' ')) : null,
+    barres, el('div', 'bornes', el('span', '', date(p.jours[0].jour)), max ? el('span', '', `Meilleur jour : ${date(meilleur.jour)}, ${argent(max)}`) : null, el('span', '', 'Aujourd’hui')));
+}
+
+function regler({ paiements: p, versements: v, abonnements: a }) {
+  const lignes = [], ajouter = (n, mot, note) => n && lignes.push([s(n, mot), note]);
+  if (!p.erreur) ajouter(p.litiges, 'litige', 'réponse attendue');
+  if (!v.erreur) {
+    // Un versement raté est réglé dès qu'un plus récent est arrivé. Whop donne les plus récents d'abord.
+    const arrive = v.liste.findIndex(x => x.statut === 'completed');
+    ajouter(v.liste.slice(0, arrive < 0 ? undefined : arrive).filter(x => RATE.includes(x.statut)).length, 'versement raté', 'vers ta banque');
+  }
+  if (!p.erreur) ajouter(p.rates.nombre, 'paiement raté', argent(p.rates.montant));
+  if (!a.erreur) ajouter(a.retard, 'abonné', 'en retard de paiement');
+  const illisible = p.erreur || v.erreur || a.erreur;
+  const w = widget('À régler', 'l2', lignes.length
+    ? el('ul', 'regler', ...lignes.slice(0, 4).map(([quoi, note]) => el('li', '', el('b', '', quoi), el('span', 'petit', note))))
+    : el('p', 'vide', illisible ? `${ERREUR[illisible]} Impossible de savoir s’il y a un problème.` : 'Rien. Tout est en ordre.'));
+  const whop = el('a', '', 'Ouvrir Whop');
+  whop.href = 'https://whop.com/dashboard'; whop.target = '_blank'; whop.rel = 'noopener';
+  const tete = el('div', 'tete');
+  w.prepend(tete); tete.append(w.querySelector('h2'), whop);
+  return w;
+}
+
+const solde = x => {
+  const e = x.devises.find(d => d.devise === 'eur') ?? { disponible: 0, attente: 0, reserve: 0 }, autres = x.devises.filter(d => d.devise !== 'eur');
+  return chiffre('Solde Whop', argent(e.disponible), `${argent(e.attente)} en attente${e.reserve ? `, ${argent(e.reserve)} bloqués` : ''}`, autres.length && `Et ${autres.map(d => argent(d.disponible + d.attente, d.devise)).join(', ')}`);
+};
+const versements = v => widget('Versements', 'h2', v.liste.length
+  ? el('ul', 'lignes', ...v.liste.slice(0, 5).map(x => el('li', '',
+    el('div', '', el('b', '', argent(x.montant, x.devise)), el('small', '', x.arrivee && ['requested', 'in_review', 'processing'].includes(x.statut) ? `Arrive vers le ${date(x.arrivee)}` : date(x.jour))),
+    el('span', RATE.includes(x.statut) ? 'rouge' : '', VERSEMENT[x.statut] ?? x.statut))))
+  : el('p', 'vide', 'Aucun versement vers ta banque pour le moment.'));
+const rates = p => widget('Paiements ratés', 'h2', p.rates.nombre
+  ? el('ul', 'lignes', ...p.rates.liste.map(x => el('li', '',
+    el('div', '', el('b', '', `${argent(x.montant, x.devise)} ${x.offre}`), el('small', '', REFUS[x.raison] ?? 'Refusé par la banque')),
+    el('span', '', x.prochain ? `Nouvel essai ${date(x.prochain)}` : date(x.jour)))))
+  : el('p', 'vide', 'Aucun paiement raté.'),
+  p.attente.nombre ? el('p', 'petit', `${s(p.attente.nombre, 'paiement')} en attente : ${argent(p.attente.montant)}`) : null);
+
+function parcours(etapes) {
+  const boite = el('section', 'w l2 h2 parcours'), choix = el('div', 'choix'), ouvrir = el('button', '', 'Où ils s’arrêtent'), tete = el('div', 'tete', el('h2', '', ouvrir), choix), corps = el('div');
+  boite.style.setProperty('--i', rang++);
+  corps.style.display = 'contents';
+  choix.setAttribute('role', 'group'); choix.setAttribute('aria-label', 'Partie du parcours');
+  const dessiner = () => {
+    const liste = PARCOURS[groupe].map(([id, nom]) => [nom, etapes[id] ?? 0]), base = liste[0][1];
+    const pertes = liste.map(([, n], i) => i < liste.length - 1 ? Math.max(0, n - liste[i + 1][1]) : 0), pire = Math.max(...pertes);
+    const table = el('table');
+    table.setAttribute('aria-label', `${groupe} : visites à chaque étape, puis visites perdues ensuite`);
+    liste.forEach(([nom, n], i) => {
+      const th = el('th', 'nom', nom), plein = el('i'), moins = el('td', 'moins', pertes[i] ? `−${nombre(pertes[i])}` : '');
+      th.scope = 'row';
+      plein.style.width = `${base ? Math.min(100, n / base * 100) : 0}%`;
+      table.append(el('tr', pire && pertes[i] === pire ? 'pire' : '', th, el('td', '', el('span', 'jauge', plein)), el('td', 'n', nombre(n)), moins));
+    });
+    corps.replaceChildren(el('p', 'petit', pire ? `Plus grosse perte après « ${liste[pertes.indexOf(pire)][0]} » : ${s(pire, 'visite')} sur ${nombre(liste[pertes.indexOf(pire)][1])}.` : base ? 'Aucune perte sur cette période.' : 'Aucune visite sur cette période.'), table);
+    for (const b of choix.children) b.setAttribute('aria-pressed', String(b.textContent === groupe));
+  };
+  for (const nom of Object.keys(PARCOURS)) { const b = el('button', '', nom); b.type = 'button'; b.onclick = () => { groupe = nom; dessiner(); }; choix.append(b); }
+  ouvrir.type = 'button';
+  ouvrir.id = 'ouvrir-parcours';
+  ouvrir.setAttribute('aria-haspopup', 'dialog');
+  ouvrir.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>');
+  boite.onclick = e => { if (!choix.contains(e.target)) { $('grand').showModal(); $('grand').scrollTop = 0; grand(etapes); } };
+  boite.append(tete, corps);
+  dessiner();
+  return boite;
+}
+
+// ——— La grande vue : chaque groupe est un courant de pixels. Son épaisseur suit le nombre de visites ; ceux qui partent tombent. ———
+const calme = matchMedia('(prefers-reduced-motion: reduce)'), etroit = matchMedia('(max-width:640px)');
+const hasard = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const doux = t => t * t * (3 - 2 * t);
+let arreter = () => {};
+
+function grand(etapes) {
+  arreter();
+  const groupes = Object.entries(PARCOURS).map(([titre, liste]) => ({ titre, noms: liste.map(x => x[1]), n: liste.map(([id]) => etapes[id] ?? 0) }));
+  let pire = { perdues: 0 };
+  for (const g of groupes) {
+    g.pertes = g.n.map((n, i) => i < g.n.length - 1 ? Math.max(0, n - g.n[i + 1]) : 0);
+    g.pire = Math.max(...g.pertes) ? g.pertes.indexOf(Math.max(...g.pertes)) : -1;
+    if (g.pertes[g.pire] > pire.perdues) pire = { perdues: g.pertes[g.pire], nom: g.noms[g.pire], sur: g.n[g.pire] };
+  }
+  $('constat').textContent = pire.perdues ? `La plus grosse perte est après «\u00a0${pire.nom}\u00a0»\u00a0: ${s(pire.perdues, 'visite')} sur ${nombre(pire.sur)}.` : 'Aucune perte sur cette période.';
+  $('flux').replaceChildren(...groupes.map(g => {
+    const boite = el('section', 'flux', el('h3', '', { Site: 'Le site', Questions: 'Les questions', Paiement: 'Le paiement' }[g.titre]));
+    if (!g.n.some(Boolean)) { boite.append(el('p', 'rien', 'Aucune visite sur cette période.')); return boite; }
+    const ol = el('ol'); ol.style.setProperty('--n', g.n.length);
+    g.noms.forEach((nom, i) => {
+      const part = g.n[0] ? `${Math.round(g.n[i] / g.n[0] * 100)}\u00a0%` : '';
+      ol.append(el('li', i === g.pire ? 'pire' : '', el('p', 'nom', nom, el('b', '', nombre(g.n[i]), i ? el('small', '', part) : null)), el('p', 'perte', g.pertes[i] ? `${s(g.pertes[i], 'perdue')}` : '')));
+    });
+    g.toile = el('canvas'); g.toile.setAttribute('aria-hidden', 'true');
+    ol.append(g.toile);
+    boite.append(ol);
+    if (g.titre === 'Questions') boite.append(el('p', 'note', '« Tableau ouvert » compte aussi ceux qui passent les questions.'));
+    return boite;
+  }));
+  const vus = groupes.filter(g => g.toile), debut = performance.now();
+  let image = 0, dernier = 0;
+  const peindre = t => {
+    image = calme.matches ? 0 : requestAnimationFrame(peindre);
+    if (t - dernier < 32 && image) return;
+    dernier = t;
+    for (const g of vus) courant(g, calme.matches ? 0 : (t - debut) / 1000);
+  };
+  const taille = new ResizeObserver(() => { if (calme.matches) peindre(performance.now()); });
+  for (const g of vus) taille.observe(g.toile);
+  image = requestAnimationFrame(peindre);
+  arreter = () => { cancelAnimationFrame(image); taille.disconnect(); arreter = () => {}; };
+}
+
+// À l'horizontale sur ordinateur, à la verticale sur téléphone : « long » suit les étapes, « large » le nombre de visites.
+function courant({ toile, n, pertes, pire }, t) {
+  const l = toile.clientWidth, h = toile.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), debout = etroit.matches;
+  if (!l || !h) return;
+  if (toile.width !== Math.round(l * dpr) || toile.height !== Math.round(h * dpr)) { toile.width = Math.round(l * dpr); toile.height = Math.round(h * dpr); }
+  const c = toile.getContext('2d'), long = debout ? h : l, large = debout ? l : h, pas = 8, L = Math.ceil(long / pas), C = Math.floor(large / pas), base = Math.max(...n), etape = long / pas / n.length;
+  const montre = calme.matches ? L : L * Math.min(1, t / 1.1);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, l, h);
+  const point = (a, b, couleur, alpha) => { c.fillStyle = couleur; c.globalAlpha = alpha; debout ? c.fillRect(b * pas, a * pas, pas - 1, pas - 1) : c.fillRect(a * pas, b * pas, pas - 1, pas - 1); };
+  const epais = v => v ? Math.max(1, v / base * C) : 0;
+  for (let a = 0; a < Math.min(L, montre); a++) {
+    const i = Math.min(n.length - 1, Math.floor(a / etape)), f = a / etape - i, pente = i < n.length - 1 ? Math.max(0, (f - .68) / .32) : 0;
+    const haut = Math.round(epais(n[i]) + (epais(n[i + 1] ?? 0) - epais(n[i])) * doux(pente));
+    for (let b = 0; b < haut; b++) {
+      const v = hasard(Math.floor(a - t * 7), b);
+      point(a, b, v > .93 ? '#8d8d92' : v > .78 ? '#4a4a4f' : '#111', 1);
+    }
+    // Ceux qui partent : une pluie de pixels sous la pente, d'autant plus dense que la perte est grande.
+    if (pente && pertes[i]) for (let b = haut; b < C; b++) {
+      const loin = (b - haut) / Math.max(1, C - haut);
+      if (hasard(a, Math.floor(b - t * (9 + hasard(a, 3) * 6))) < (.1 + pertes[i] / base * .9) * (1 - loin * .7)) point(a, b, i === pire ? '#d93a34' : '#9a9a9f', 1 - loin * .75);
+    }
+  }
+  c.globalAlpha = 1;
+}
+$('fermer').onclick = () => $('grand').close();
+$('grand').onclick = e => { if (e.target === $('grand')) { const r = $('grand').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('grand').close(); } };
+$('grand').onclose = () => { arreter(); $('ouvrir-parcours')?.focus({ preventScroll: true }); };
+
+function montrer(d) {
+  rang = 0;
+  if ($('grand').open) grand(d.etapes);
+  $('grille').replaceChildren(
+    ou(d.paiements, 'Encaissé', 'l2 h2', encaisse),
+    regler(d),
+    ou(d.solde, 'Solde Whop', '', solde),
+    ou(d.abonnements, 'Revenu par mois', '', a => chiffre('Revenu par mois', argent(a.mensuel), 'Sans ceux qui ont résilié', a.autres && `${s(a.autres, 'abonné')} hors euros non compté${a.autres > 1 ? 's' : ''}`)),
+    ou(d.versements, 'Versements', 'h2', versements),
+    ou(d.paiements, 'Paiements ratés', 'h2', rates),
+    parcours(d.etapes),
+    ou(d.abonnements, 'Abonnés', '', a => chiffre('Abonnés', nombre(a.total), `${nombre(a.pro)} Pro, ${nombre(a.worker)} Worker, dont ${s(a.annuels, 'annuel')}`, a.partent && `${nombre(a.partent)} ${a.partent > 1 ? 'ont' : 'a'} résilié et ${a.partent > 1 ? 'partent' : 'part'} bientôt`)),
+    ou(d.abonnements, 'À venir sous 30 jours', '', a => chiffre('À venir sous 30 jours', argent(a.avenir.montant), s(a.avenir.nombre, 'renouvellement'))),
+    chiffre('Comptes', nombre(d.comptes.total), `+${nombre(d.comptes.nouveaux)} en ${jours} jours`),
+    chiffre('Coût de l’IA', argent(d.ia.centimes), `${s(d.ia.demandes, 'demande')} en ${jours} jours`),
+  );
+  $('message').hidden = true;
+  $('grille').hidden = $('pied').hidden = false;
+}
+
+async function charger() {
+  const moi = ++demande;
+  if (!sb) return dire('La page n’a pas pu se charger. Vérifie ta connexion.', 'Recharger', location.pathname);
+  $('grille').setAttribute('aria-busy', 'true');
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return dire('Connecte-toi avec ton compte, puis reviens sur cette page.', 'Se connecter', '/login.html');
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/lockin`, {
+      method: 'POST', body: JSON.stringify({ jours }), headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    });
+    if (moi !== demande) return;
+    if (r.status === 401) return dire('Ta session est terminée.', 'Se reconnecter', '/login.html');
+    if (r.status === 403) return dire('Cette page est réservée. Ce compte n’y a pas accès.');
+    if (r.status === 404) return dire('Lock In n’est pas encore installé côté serveur.');
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (moi === demande) montrer(d);
+  } catch {
+    if (moi === demande) dire('Les chiffres n’ont pas pu être lus.', 'Réessayer');
+  } finally {
+    if (moi === demande) $('grille').removeAttribute('aria-busy');
+  }
+}
+for (const b of document.querySelectorAll('[data-jours]')) b.onclick = () => {
+  jours = Number(b.dataset.jours);
+  for (const x of document.querySelectorAll('[data-jours]')) x.setAttribute('aria-pressed', String(x.dataset.jours === b.dataset.jours));
+  charger();
+};
+charger();
+</script>
+</body>
+</html>

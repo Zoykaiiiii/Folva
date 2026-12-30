@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
       { source: "/espace", destination: "/dashboard.html" },
       // Apple vérifie folva.app avec ce fichier, fourni par Whop : sans lui, pas d'Apple Pay ni de Google Pay sur /paiement.
       { source: "/.well-known/apple-developer-merchantid-domain-association", destination: "https://whop.com/.well-known/apple-platform-integrator/apple-developer-merchantid-domain-association" },
-      ...["dashboard", "login", "legal"].map((p) => ({ source: `/${p}`, destination: `/${p}.html` })),
+      ...["dashboard", "login", "legal", "lockin"].map((p) => ({ source: `/${p}`, destination: `/${p}.html` })),
     ];
   },
   // « / », « /tarifs » et « /bientot » changent selon le cookie de langue (proxy.ts) : les caches doivent le savoir.

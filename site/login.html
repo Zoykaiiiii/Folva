@@ -298,6 +298,7 @@ if (!window.supabase) {
   const toDashboard = () => {
     if (versTableau) return;
     versTableau = true;
+    (window.folvaEtapes ??= []).push('compte');
     try { sessionStorage.removeItem(ACHAT); } catch {}
     location.replace(achat ? `/${achat.langue}/tarifs?offre=${achat.offre}&rythme=${achat.rythme}` : 'dashboard.html');
   };

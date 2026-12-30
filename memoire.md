@@ -1310,6 +1310,16 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Analytics activé dans Vercel par Damien le 24 déc. Aucun inscrit à prévenir ce jour-là.
 - Test : `NODE_PATH=~/pw/node_modules node --test tests/mesure.check.cjs`. `cookies` et `login` échouaient déjà avant ce travail.
 
+### Parcours des visiteurs (30 déc. 2026, Claude ; en ligne)
+- Damien veut savoir où les gens s'arrêtent. Choix : comptage maison dans Supabase, sans outil payant.
+- Une page signale une étape par `(window.folvaEtapes ??= []).push('etape')` ; `site/mesure.js` l'envoie, seulement sur `folva.app`, une fois par visite (numéro au hasard dans l'onglet, `flowzvi:visite`), et respecte le refus. Jamais de réponse, de compte ni d'email.
+- Étapes permises : liste dans la migration `20261230120000_parcours.sql` ; mêmes noms dans `GROUPES` de `site/suivi.html`. En ajouter une = changer les deux.
+- **Page privée « Lock In », `site/lockin.html` (`/lockin`)** : idée de Damien, le suivi et l'argent en widgets (encaissé, à régler, solde, versements, paiements ratés, abonnés, renouvellements, parcours, comptes, coût de l'IA). Lisible seulement par les comptes de `renzvi_internal.lockin_lecteurs`, vide au départ, à remplir à la main.
+- « Où ils s'arrêtent » s'ouvre en grand au clic (demande de Damien) : feuille blanche, chaque groupe est un courant de pixels dont l'épaisseur suit les visites, ceux qui partent tombent (rouge = pire perte). À la verticale sur téléphone.
+- Ses chiffres : fonction `supabase/functions/lockin`, qui vérifie le droit dans la base (`lockin_lire`), puis lit Whop. Elle ne rend ni nom ni email de client. Clé Whop à part, **en lecture seule** : `WHOP_LECTURE_KEY` dans les secrets Supabase, droits `payment:basic:read`, `payout:withdrawal:read`, `member:basic:read`, `company:balance:read`, `payout:account:read`. Un droit qui manque : la carte concernée le dit.
+- Mis en ligne le 30 déc. avec l'accord de Damien : migration, son compte seul dans `lockin_lecteurs`, fonction `lockin`, puis site. **Secret `WHOP_LECTURE_KEY` absent de Supabase au moment du push** : les widgets d'argent disent que Whop n'est pas branché tant qu'il ne l'a pas ajouté.
+- Tests : `NODE_PATH=~/pw/node_modules node --test tests/parcours-visiteurs.check.cjs`, `bun test ./tests/lockin.test.ts` ; la base : `tests/parcours.check.sql`, lancé par `rls.check.sh`, passé le 30 déc. avec PGlite (hors du projet), avec `rls`, `limites`, `zvi-outils` et `verrou-compte`. Whop réel jamais appelé.
+
 ## Connexion en anglais (24 déc. 2026, Claude)
 - `site/login.html` : vrai anglais, sans le traducteur du navigateur. Langue : `?langue=` venu de `/tarifs`, puis choix enregistré, puis navigateur ; ni français ni anglais = anglais, comme la landing. Tout nouveau texte s'ajoute à la liste `ANGLAIS` de la page.
 - `site/dash/language.js` : le choix de langue a ses textes anglais quand la page est en anglais. Bandeau cookies : « Always on ».

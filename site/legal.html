@@ -197,7 +197,7 @@
           <tr><th scope="row">Si tu relies Google Agenda (offre Worker)&nbsp;: l'adresse de ton compte Google, l'autorisation donnée par Google, et le titre, les dates, les heures et le lieu de tes rendez-vous.</th><td>Afficher tes rendez-vous dans ton tableau.</td><td>Ton consentement, retirable à tout moment</td></tr>
           <tr><th scope="row">Si tu importes depuis Google Drive&nbsp;: seulement le fichier que tu choisis.</th><td>L'ajouter à ton Cahier.</td><td>Fourniture du service</td></tr>
           <tr><th scope="row">Des données techniques&nbsp;: adresse IP, type de navigateur, heures de connexion, enregistrées par nos hébergeurs.</th><td>Sécurité du service et prévention des abus.</td><td>Intérêt légitime</td></tr>
-          <tr><th scope="row">La mesure d'audience&nbsp;: page vue, date et heure, site d'où tu viens, pays, région et ville estimés, type d'appareil, système et navigateur.</th><td>Compter les visites et savoir quelles pages servent.</td><td>Intérêt légitime, avec <a href="#audience">droit de refus</a></td></tr>
+          <tr><th scope="row">La mesure d'audience&nbsp;: page vue, date et heure, site d'où tu viens, pays, région et ville estimés, type d'appareil, système et navigateur. Et les étapes franchies, de l'accueil au paiement, sous un numéro au hasard.</th><td>Compter les visites, savoir quelles pages servent et où le parcours bloque.</td><td>Intérêt légitime, avec <a href="#audience">droit de refus</a></td></tr>
           <tr><th scope="row">Le paiement, si tu prends une offre payante&nbsp;: ton email, l'offre choisie et l'état du paiement. Nous ne voyons jamais ta carte bancaire.</th><td>Te donner accès à l'offre et tenir la comptabilité.</td><td>Fourniture du service, obligation légale</td></tr>
         </tbody>
       </table>
@@ -248,7 +248,7 @@
         <li><b>Après une demande de suppression</b>&nbsp;: tout est effacé sous 30 jours, copies de sauvegarde comprises.</li>
         <li><b>Un compte inactif pendant 3 ans</b> est supprimé, après un email pour te prévenir.</li>
         <li><b>Les données techniques</b> sont gardées peu de temps par nos hébergeurs, en général quelques jours.</li>
-        <li><b>La mesure d'audience</b>&nbsp;: l'identifiant de visite est supprimé par Vercel après 24 heures. Les statistiques sont conservées par Vercel selon la durée prévue par notre offre.</li>
+        <li><b>La mesure d'audience</b>&nbsp;: l'identifiant de visite est supprimé par Vercel après 24 heures. Les statistiques sont conservées par Vercel selon la durée prévue par notre offre. Les étapes du parcours sont gardées 13 mois.</li>
         <li><b>Les preuves de paiement</b> sont gardées 10 ans, comme l'exige la loi pour la comptabilité.</li>
       </ul>
 
@@ -259,14 +259,15 @@
         <li><b>Pochettes de playlists</b>, désactivées par défaut&nbsp;: afficher les images de Spotify et YouTube leur transmet ton adresse IP.</li>
       </ul>
       <p>Refuser ne change rien d'autre au fonctionnement de Folva. Tu peux changer d'avis à tout moment avec le bouton ci-dessous.</p>
-      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, tes préférences de cookies, ton refus éventuel de la mesure d'audience, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session et le code de parrainage sont envoyés à Supabase, pour te reconnaître et enregistrer l'invitation. Un cookie essentiel, «&nbsp;folva-langue&nbsp;», retient la langue choisie pendant un an, pour afficher le site en anglais ou en français.</p>
+      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, tes préférences de cookies, ton refus éventuel de la mesure d'audience, le numéro de visite décrit <a href="#audience">plus bas</a>, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session, le code de parrainage et le numéro de visite sont envoyés à Supabase, pour te reconnaître, enregistrer l'invitation et compter les étapes. Un cookie essentiel, «&nbsp;folva-langue&nbsp;», retient la langue choisie pendant un an, pour afficher le site en anglais ou en français.</p>
 
       <button type="button" class="btn btn-soft" data-cookie-settings>Modifier mes choix de cookies</button>
 
       <h3 id="audience">Mesure d'audience</h3>
       <p>Pour savoir combien de personnes visitent Folva, nous utilisons Vercel Web Analytics, sur le site, la page de connexion et le dashboard. Cet outil ne dépose pas de cookie. Il distingue les visites avec un identifiant technique calculé à partir de la requête de ton navigateur, supprimé après 24 heures.</p>
       <p>Le contenu de ton espace et ton adresse email ne sont pas envoyés à cet outil. Les adresses de pages sont transmises sans leurs paramètres, donc sans code de parrainage.</p>
-      <p>Tu peux refuser ici. Ton choix vaut pour ce navigateur, et il est à refaire si tu effaces ses données.</p>
+      <p>Nous comptons aussi les étapes du parcours&nbsp;: page d'accueil vue, bouton touché, connexion, questions de départ vues, offres vues, paiement ouvert puis réussi. Ton navigateur crée pour cela un numéro au hasard, gardé dans l'onglet et effacé quand tu le fermes. Notre base, chez Supabase, reçoit ce numéro, l'étape et le jour. Elle n'enregistre avec eux ni ton compte, ni ton email, ni ton adresse IP, ni tes réponses. Ces lignes sont gardées 13 mois. Elles servent seulement à voir où le parcours bloque.</p>
+      <p>Tu peux refuser ici ces deux mesures. Ton choix vaut pour ce navigateur, et il est à refaire si tu effaces ses données.</p>
       <button type="button" class="btn btn-soft" data-mesure>Refuser la mesure d'audience</button>
 
       <h3 id="droits">Tes droits</h3>

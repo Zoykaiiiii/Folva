@@ -308,6 +308,7 @@
       eau.monter(etape === 'bienvenue' ? 0 : k < 0 ? 1 : (k + 1) / (questions.length + 1), ECRANS[etape] ?? EAUX[rep.fond] ?? 0);
       root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
       root.dataset.etape = etape;
+      if (!reste && etape !== 'examen' && etape !== 'accueil') (window.folvaEtapes ??= []).push(etape); // mesure.js : l'étape vue, jamais les réponses
       const v = el('div', `fn-ecran fn-${etape}`);
       if (reste) v.style.animation = 'none';
       const bas = el('div', 'fn-bas');

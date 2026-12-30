@@ -6723,7 +6723,7 @@ if (!sb) {
         oublierTableau();
       },
       // Une autre langue choisie pendant les questions : le tableau s'ouvre directement dans cette langue.
-      fini: async () => { if (window.folvaLangueChangee?.() && await flush()) return location.reload(); showScreen(user); },
+      fini: async () => { (window.folvaEtapes ??= []).push('tableau'); if (window.folvaLangueChangee?.() && await flush()) return location.reload(); showScreen(user); },
     });
   }
 
@@ -6907,6 +6907,7 @@ if (!sb) {
       (async () => {
         for (let attempt = 0; attempt < 40; attempt++) {
           if (['pro', 'worker'].includes(await loadPlan())) {
+            (window.folvaEtapes ??= []).push('paye');
             notice(renzviT('whopConfirmed'), false);
             break;
           }
@@ -6918,6 +6919,7 @@ if (!sb) {
 
   // La page de paiement (prototype/app/[lang]/paiement) prépare la commande et affiche le formulaire Whop.
   function openWhop(button, plan, annuel, note) {
+    (window.folvaEtapes ??= []).push('choix');
     button.disabled = true;
     note.textContent = renzviT('whopOpening');
     const langue = localStorage.getItem('renzvi:language');
@@ -6928,6 +6930,7 @@ if (!sb) {
   // Les mêmes cartes que le funnel et /tarifs (dash/offres.js). Annuel d'abord, à chaque ouverture (Damien, 24 déc. 2026).
   let rangerOffres = null;
   function openPaywall(raison, offre = 'Pro') {
+    (window.folvaEtapes ??= []).push('offres');
     if ($('menu').matches(':popover-open')) $('menu').hidePopover();
     $('add-dialog').close();
     $('settings').close();

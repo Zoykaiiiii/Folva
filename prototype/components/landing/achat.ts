@@ -8,7 +8,10 @@ export const VENTE = { ouverte: true };
 type Client = {
   auth: { getSession(): Promise<{ data: { session: { access_token: string; user?: { email?: string } } | null } }> };
 };
-declare global { interface Window { supabase?: { createClient(url: string, cle: string, options: object): Client } } }
+declare global { interface Window { supabase?: { createClient(url: string, cle: string, options: object): Client }; folvaEtapes?: { push(etape: string): void } } }
+
+/** Une étape du parcours, comptée sans nom par site/mesure.js. */
+export const etape = (nom: "offres" | "choix" | "paiement" | "paye") => { (window.folvaEtapes ??= [] as string[]).push(nom); };
 
 // Clé publique et fichier : les mêmes que dans site/login.html.
 const URL_SB = "https://xjkmztfsyyccveaeyzov.supabase.co", CLE = "sb_publishable_-RJvqWleUNCM9vu5TumV6w_r2SUd8mQ";
