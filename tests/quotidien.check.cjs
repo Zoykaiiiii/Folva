@@ -500,7 +500,7 @@ function seed(b, date = day) {
     console.log('10. Pages et vue agrandie : OK');
   }
 
-  // 11. Aperçu du catalogue : les cinq outils dans « Quotidien », avec des exemples, sans rien enregistrer.
+  // 11. Aperçu du catalogue : les vraies cartes, avec des exemples, sans rien enregistrer.
   {
     const b = srv.bac('plein', 'cat'); seed(b);
     b.rows.ecran.widgets = ['taches'];
@@ -509,11 +509,12 @@ function seed(b, date = day) {
     await page.locator('#open-add').evaluate(n => n.click());
     await page.waitForSelector('#add-dialog[open]');
     for (const id of QW) {
-      await page.click(`#catalog [data-widget=${id}]`);
-      await page.waitForSelector('#cat-view .widget .body > :not(:only-child), #cat-view .widget .q-total');
+      await page.locator(`#catalog .cat-item[data-widget=${id}]`).scrollIntoViewIfNeeded();
+      await page.waitForSelector(`#catalog .cat-vue .widget[data-widget=${id}] .body > :first-child`, { state: 'attached' });
     }
-    const cat = await page.locator('#catalog').innerText();
-    assert.match(cat, /Quotidien[\s\S]*Aujourd'hui[\s\S]*Agenda/);
+    await page.locator('#cat-cats').getByRole('button', { name: 'Quotidien' }).click();
+    const cat = await page.locator('#catalog .cat-item b').allTextContents();
+    assert.ok(cat.includes("Aujourd'hui") && cat.includes('Agenda') && !cat.includes('Reste à vivre'), cat.join());
     assert.equal(b.saves, saves, 'l’aperçu n’enregistre rien');
     await context.close();
     console.log('11. Catalogue : OK');

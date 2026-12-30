@@ -91,10 +91,9 @@ const { start } = require('./demo.cjs');
     assert.ok(await catalog.evaluate(panel => panel.getAnimations().some(a => a.animationName === 'sidebar-panel-in')));
     await page.waitForFunction(() => document.querySelector('#add-dialog').getAnimations().length === 0);
     const header = await catalog.locator('.cat-head').boundingBox();
-    await catalog.locator('#catalog [data-widget=notes]').click();
-    assert.ok(await catalog.locator('.stage').evaluate(stage => stage.getAnimations().length === 1));
+    await catalog.locator('#cat-cats').getByRole('button', { name: 'Finance' }).click();
     const steadyHeader = await catalog.locator('.cat-head').boundingBox();
-    await catalog.locator('#catalog [data-widget=vol]').click();
+    await catalog.locator('#cat-cats').getByRole('button', { name: 'Chill' }).click();
     assert.deepEqual(await catalog.locator('.cat-head').boundingBox(), steadyHeader);
     assert.deepEqual([header.width, header.height], [steadyHeader.width, steadyHeader.height]);
     assert.equal(await catalog.evaluate(panel => panel.getAnimations().length), 0);
@@ -129,15 +128,10 @@ const { start } = require('./demo.cjs');
       await phone.locator('#open-add').tap();
       const mobileCatalog = phone.locator('#add-dialog');
       assert.equal(await mobileCatalog.evaluate(panel => panel.getAnimations().length > 0), reducedMotion !== 'reduce');
-      await mobileCatalog.locator('#catalog [data-widget=notes]').tap();
-      assert.equal(await mobileCatalog.locator('#cat-view').evaluate(view => view.getAnimations().length > 0), reducedMotion !== 'reduce');
-      const back = mobileCatalog.getByRole('button', { name: 'Retour au catalogue' });
-      assert.ok(await back.evaluate(button => button === document.activeElement));
-      await back.tap();
-      assert.equal(await mobileCatalog.locator('.cat-list').evaluate(list =>
-        list.getAnimations().some(animation => animation.animationName === 'catalogue-retour')
-      ), reducedMotion !== 'reduce');
-      assert.ok(await mobileCatalog.locator('#catalog [data-widget=notes]').evaluate(button => button === document.activeElement));
+      // Le tiroir se ferme : le tableau se voit au-dessus de la galerie.
+      assert.equal(await phone.locator('body.drawer-open').count(), 0);
+      await mobileCatalog.locator('#add-close').tap();
+      await phone.waitForFunction(() => document.activeElement.id === 'bar-toggle');
       await touch.close();
     }
     assert.deepEqual(errors, []);

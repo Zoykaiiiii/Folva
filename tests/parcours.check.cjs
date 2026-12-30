@@ -1,5 +1,5 @@
 // Parcours du nouveau dashboard, dans un vrai Chromium, sur le serveur de démo (Supabase simulé en mémoire).
-// Vérifie : page vide -> catalogue -> aperçu -> ajout confirmé, aide des premiers pas, changement de mode sans perte,
+// Vérifie : page vide -> galerie -> un toucher pose, un autre retire, aide des premiers pas, changement de mode sans perte,
 // vue agrandie, clavier et téléphone. Lancement : NODE_PATH=~/pw/node_modules node tests/parcours.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -22,7 +22,7 @@ const { start } = require('./demo.cjs');
   };
   const saved = page => page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
 
-  // 1. Compte existant, page vide : invitation, catalogue, recherche, aperçu sans effet, ajout seulement après confirmation.
+  // 1. Compte existant, page vide : invitation, galerie, recherche, aperçus sans effet, ajout d'un toucher.
   {
     const { page, context, db, reload } = await open('vide');
     assert.ok(await page.isVisible('#board-empty svg'), 'invitation illustrée');
@@ -30,31 +30,43 @@ const { start } = require('./demo.cjs');
     assert.equal(await page.isVisible('#aide'), false, "pas d'aide avant le premier ajout");
     await page.getByRole('button', { name: 'Choisir un widget' }).click();
     assert.ok(await page.isVisible('#add-dialog'));
-    assert.deepEqual(await page.locator('#catalog h3').allTextContents(), ['Study', 'Chill', 'Quotidien'], 'rangé par catégories, sans le labo');
-    await page.fill('#cat-search', 'révis');
-    assert.deepEqual(await page.locator('#catalog .cat-item b').allTextContents(), ['Flashcards', 'Révisions du jour'], 'recherche sans accents ni majuscules');
+    assert.deepEqual(await page.locator('#cat-cats button').allTextContents(), ['Tous', 'Finance', 'Study', 'Quotidien', 'Chill'], 'catégories, sans le labo');
+    const noms = () => page.locator('#catalog .cat-item b').allTextContents();
+    const savesBefore = db.saves;
+    await page.locator('#cat-cats').getByRole('button', { name: 'Finance' }).click();
+    assert.deepEqual(await noms(), ['Reste à vivre', 'Mes dépenses', 'Mes abonnements']);
+    await page.fill('#cat-search', 'REVIS');
+    assert.ok((await noms()).includes('Révisions du jour') && (await noms()).includes('Flashcards'), 'recherche sans accents ni majuscules, dans toutes les catégories');
     await page.fill('#cat-search', 'zzz');
     assert.match(await page.textContent('#catalog'), /Aucun widget/);
-    await page.fill('#cat-search', 'ambiance');
-    const savesBefore = db.saves;
-    // Un widget qui serait vide montre des exemples, jamais enregistrés.
+    await page.keyboard.press('Enter');
+    // Les tuiles montrent les vrais widgets, avec des exemples jamais enregistrés, et ne répondent à aucun clic.
     await page.fill('#cat-search', 'tâches');
-    await page.locator('#catalog [data-widget=taches]').click();
-    assert.equal(await page.locator('#cat-view .stage .row').count(), 3, 'aperçu avec des exemples');
-    assert.match(await page.textContent('#cat-view .cat-pick'), /exemples/);
-    await page.fill('#cat-search', 'ambiance');
-    await page.locator('#catalog [data-widget=ambiance]').click();
-    assert.equal(await page.locator('#cat-view .stage .widget').count(), 1, "l'aperçu montre le widget");
-    assert.equal(await page.locator('#cat-view .stage').evaluate(s => s.inert), true, "l'aperçu ne répond à aucun clic");
-    assert.equal(await page.locator('#board .widget').count(), 0, "rien n'est ajouté au clic sur la liste");
-    await page.getByRole('group', { name: 'Taille de Ambiance sonore' }).getByRole('button', { name: 'Grand' }).click();
+    const vueTaches = page.locator('#catalog .cat-vue').filter({ has: page.locator('.widget[data-widget=taches]') });
+    await vueTaches.waitFor();
+    assert.equal(await vueTaches.locator('.row').count(), 3, 'aperçu avec des exemples');
+    assert.equal(await vueTaches.evaluate(s => s.inert), true, "l'aperçu ne répond à aucun clic");
     await page.waitForTimeout(900);
-    assert.equal(db.saves, savesBefore, "l'aperçu n'enregistre rien");
-    assert.deepEqual(db.rows.ecran.widgets, [], 'données inchangées avant la confirmation');
-    await page.getByRole('button', { name: 'Ajouter : Ambiance sonore', exact: true }).click();
-    assert.equal(await page.locator('#board [data-widget=ambiance]').getAttribute('data-size'), 'l', 'ajouté à la taille choisie');
-    assert.equal(await page.locator('#cat-view .stage .widget').count(), 0, "l'aperçu est retiré après l'ajout");
-    await page.locator('#add-dialog .primary').click();
+    assert.equal(db.saves, savesBefore, "les aperçus n'enregistrent rien");
+    assert.equal(await page.locator('#board .widget').count(), 0);
+    // Entrée pose le premier résultat ; Annuler et un deuxième toucher le retirent ; la galerie reste ouverte.
+    await page.fill('#cat-search', 'ambiance sonore');
+    await page.keyboard.press('Enter');
+    const surTableau = page.locator('#board [data-widget=ambiance]');
+    await surTableau.waitFor();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#board .widget').count(), 1, 'Entrée ne pose pas deux fois');
+    await page.locator('#add-dialog .retrait-notice').getByRole('button', { name: 'Annuler' }).evaluate(b => b.click()); // le fondu traîne sur une machine de test sans carte graphique
+    await surTableau.waitFor({ state: 'detached' });
+    const poser = page.getByRole('button', { name: 'Ajouter : Ambiance sonore', exact: true }), retirer = page.getByRole('button', { name: 'Retirer : Ambiance sonore', exact: true });
+    await poser.click();
+    await retirer.click();
+    await surTableau.waitFor({ state: 'detached' });
+    await page.locator('#add-dialog .retrait-notice').getByRole('button', { name: 'Annuler' }).evaluate(b => b.click()); // le fondu traîne sur une machine de test sans carte graphique
+    await surTableau.waitFor();
+    await retirer.waitFor();
+    // Un clic sur le tableau ferme la galerie.
+    await page.mouse.click(300, 700);
     assert.equal(await page.isVisible('#add-dialog'), false);
     assert.equal(await page.isVisible('#board-empty'), false);
     // L'aide démarre aussi pour un compte existant, première étape cochée.
@@ -84,8 +96,8 @@ const { start } = require('./demo.cjs');
     assert.ok(await page.isVisible('#aide'), 'on peut la revoir depuis le menu');
     // Retirer : la page redevient vide, avec la même invitation.
     await showMenu(page); await page.click('#open-add');
-    await page.locator('#catalog [data-widget=ambiance]').click();
     await page.getByRole('button', { name: 'Retirer : Ambiance sonore', exact: true }).click();
+    await page.locator('#board [data-widget=ambiance]').waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     assert.ok(await page.isVisible('#board-empty'));
     await context.close();
@@ -109,7 +121,7 @@ const { start } = require('./demo.cjs');
     assert.equal(await page.locator('#board .widget:visible').count(), 6);
     assert.equal(await page.locator('#board .widget').count(), 15, 'les widgets de Study restent montés');
     await goMode(page, 'Study');
-    assert.equal(await page.locator('[data-widget=taches] .row span').first().textContent(), 'Réviser la procédure');
+    assert.equal(await page.locator('[data-widget=taches] .row span[translate=no]').first().textContent(), 'Réviser la procédure');
     assert.equal(await page.locator('[data-widget=notes] textarea').inputValue(), 'note gardée');
     assert.equal(await page.locator('[data-widget=taches] .meta').textContent(), '4 à faire');
     await saved(page);
@@ -142,7 +154,7 @@ const { start } = require('./demo.cjs');
     await context.close();
   }
 
-  // 3. Téléphone : menu en tiroir, catalogue en deux vues, Personnaliser d'un seul tenant, pas de défilement horizontal.
+  // 3. Téléphone : menu en tiroir, galerie en feuille, Personnaliser d'un seul tenant, pas de défilement horizontal.
   {
     const { page, context } = await open('plein', { width: 390, height: 844 });
     const noOverflow = async label => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `pas de défilement horizontal (${label})`);
@@ -154,17 +166,15 @@ const { start } = require('./demo.cjs');
     assert.ok((await page.locator('#open-modes').boundingBox()).height >= 44, 'cibles de 44 px');
     await showMenu(page); await page.click('#open-add');
     assert.ok(await page.isVisible('#catalog'));
-    assert.equal(await page.isVisible('#cat-view'), false, "d'abord la liste");
-    await page.locator('#catalog [data-widget=habitudes]').click();
-    assert.equal(await page.isVisible('#catalog'), false, "puis l'aperçu");
-    assert.ok(await page.isVisible('#cat-view .stage .widget'));
-    await noOverflow('aperçu');
-    await page.getByRole('button', { name: 'Retour au catalogue' }).click();
-    assert.ok(await page.isVisible('#catalog'));
+    await page.waitForFunction(() => !document.querySelector('#add-dialog').getAnimations().length);
+    const feuille = await page.locator('#add-dialog').boundingBox();
+    assert.ok(feuille.y > 200 && feuille.y + feuille.height === 844, 'une feuille en bas, le tableau visible au-dessus');
+    assert.ok(await page.locator('#add-dialog button:visible').evaluateAll(l => l.every(b => b.closest('[inert]') || b.getBoundingClientRect().height >= 44)), 'cibles de 44 px');
+    await noOverflow('galerie');
     await page.keyboard.press('Escape');
     await custom(page);
     await noOverflow('personnaliser');
-    assert.deepEqual(await page.locator('#settings .set-group > h3').allTextContents(), ["Fond d'écran", 'Apparence', 'Typographie', 'Disposition', 'Espace actuel']);
+    assert.deepEqual(await page.locator('#settings .set-group > h3').allTextContents(), ["Fond d'écran", 'Apparence', 'Typographie', 'Intégrations', 'Disposition', 'Espace actuel']);
     assert.ok(await page.isVisible('#wall-slot .tile'));
     await page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running'));
     const sheet = await page.locator('#settings').boundingBox();

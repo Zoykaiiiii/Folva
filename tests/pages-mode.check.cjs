@@ -97,10 +97,8 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
     assert.equal(await current(page), startN);
     // Ajouter un widget sur cette page, depuis le bouton « + » de la barre.
     await page.locator('#open-add').click();
-    await page.locator('#catalog .cat-item').filter({ has: page.locator('b', { hasText: /^Habitudes$/ }) }).click();
-    assert.match(await page.textContent('#cat-view'), new RegExp(`Sera ajouté sur « Page ${startN + 1} »`));
     await page.getByRole('button', { name: 'Ajouter : Habitudes', exact: true }).click();
-    await page.click('#add-dialog .primary:has-text("Terminer")');
+    await page.keyboard.press('Escape');
     await until(() => places('a').d.habitudes?.p === startN, 'Habitudes sur la nouvelle page');
     assert.equal(await page.locator('.pg-empty').count(), 0, 'la page n’est plus vide');
     assert.equal(await modeNow(page), 'Study', 'toujours le même mode');

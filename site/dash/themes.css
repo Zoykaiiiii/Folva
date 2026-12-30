@@ -228,59 +228,6 @@
 :root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) .widget.zoomed > .head > .zoom {display:none}
 @media (max-width:700px){:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) .widget.zoomed {inset:0;padding:64px 20px 24px;border-radius:0}}
 
-/* Ajouter un widget (Damien, 19 déc.) : une galerie de cartes aux couleurs du thème, l'aperçu en plein panneau quand on en choisit une. */
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat {width:min(1180px,100vw - 48px);height:min(820px,100dvh - 48px);border:0;border-radius:32px;background:#161618;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;--ink:#fff;--slate:#a1a1a6;--edge:#2c2c2e;--tint:#26262a;--press:#323236;--paper:#26262a}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat[open] {grid-template-columns:minmax(0,1fr)}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat::backdrop {background:rgb(0 0 0/.45)}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-list {padding:30px 22px 0 34px;border:0}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-view {display:none;padding:30px 34px}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat[data-vue=apercu] .cat-list {display:none}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat[data-vue=apercu] .cat-view {display:flex}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-back {display:inline-flex}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-head h2 {font-size:26px;font-weight:700;letter-spacing:-.01em}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .x {width:40px;height:40px;border:0;border-radius:50%;background:#2c2c2e;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-search {max-width:380px;border:0;background:#26262a;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .catalog h3 {margin:26px 0 12px;font-size:15px;font-weight:600;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .catalog ul:not(.cat-modes) {display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item {position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:168px;padding:16px 18px;border-radius:24px;background:radial-gradient(120% 120% at 30% 20%,#3a3a44,#141418);color:#fff;overflow:hidden;transition:transform .15s,box-shadow .15s}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item:hover {background-color:transparent;transform:translateY(-2px)}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item > .w-ic {position:absolute;top:16px;left:18px;width:30px;height:30px;margin:0;color:#fff}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item b {font-size:18px;font-weight:700}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item .desc {font-size:13px;line-height:1.35;color:rgb(255 255 255/.78);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .cat-item .cat-where {position:absolute;top:14px;right:14px;margin:0;padding:3px 10px;border-radius:999px;background:rgb(0 0 0/.35);font-size:11px;font-weight:600;color:#fff}
-:root[data-modele=pixel] #add-dialog .cat-item {background:#e8e8e6 radial-gradient(circle,#d6d6d3 1px,transparent 1.2px) 0 0/6px 6px;border:3px solid #fff;border-radius:14px;color:#1a1a1a;font-family:ui-monospace,Menlo,monospace}
-:root[data-modele=pixel] #add-dialog .cat-item :is(.w-ic,.desc) {color:#555}
-:root[data-modele=pixel] #add-dialog .cat-item > .w-ic {color:var(--ev)}
-:root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item {background:#0d0d0e;box-shadow:inset 0 0 0 1px #232326}
-:root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item[aria-pressed=true] {box-shadow:0 0 0 3px #fff}
-:root:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse]) #add-dialog .cat-item > .w-ic {color:var(--ev)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=minuteur] {background:radial-gradient(110% 110% at 50% 100%,#3f6e14 0%,#13230a 60%,#090f05 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=semaine] {background:linear-gradient(160deg,#3c8af5,#1f55d8)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=vol] {background:linear-gradient(180deg,#0b1f3f 0%,#12407f 60%,#1c5fae 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=compte] {background:radial-gradient(120% 120% at 30% 110%,#ff6a4d 0%,#7a1a10 55%,#2a0904 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=taches] {background:radial-gradient(120% 140% at 18% 50%,#ff9b3d 0%,#8a3b07 50%,#2b1203 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=revisions] {background:linear-gradient(155deg,#e0479e,#7a1450)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=cartes] {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=habitudes] {background:linear-gradient(160deg,#0fb0d2,#0b5a7a)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=notes] {background:radial-gradient(120% 120% at 50% 30%,#3a3a40,#16161a)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=quiz] {background:linear-gradient(160deg,#6152ff,#2c1f9e)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=raccourcis] {background:radial-gradient(120% 120% at 30% 20%,#3a3a44,#141418)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=heure] {background:radial-gradient(100% 100% at 50% 45%,#1e3a8a,#0b1430)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=guide] {background:radial-gradient(120% 120% at 50% 100%,#84cc16 0%,#2f5208 55%,#111d03 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=jardin] {background:radial-gradient(110% 110% at 50% 100%,#65a30d 0%,#284a07 55%,#0f1d03 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=inspiration] {background:radial-gradient(120% 120% at 50% 30%,#3a3a40,#16161a)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=cinq] {background:linear-gradient(160deg,#fb7185,#9f1239)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=puzzle] {background:radial-gradient(110% 110% at 50% 40%,#6d63ff 0%,#2a218f 55%,#120d40 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=fenetre] {background:#0b1a2e}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=respiration] {background:radial-gradient(120% 90% at 50% 40%,#38bdf8 0%,#0c4a6e 55%,#071a2b 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=ambiance] {background:radial-gradient(120% 140% at 50% 0%,#7c3aed 0%,#3b1a78 50%,#160a33 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=playlist] {background:linear-gradient(150deg,#f97362,#c2410c 55%,#5b1607)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=lecture] {background:radial-gradient(120% 120% at 20% 50%,#b45309 0%,#5a2a06 55%,#241003 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=pause] {background:linear-gradient(180deg,#f59e6b 0%,#a8558f 55%,#3b2458 100%)}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat :is(.ghost,.choices) {background:#2c2c2e;color:#fff;border:0}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .stage {border-radius:24px;background-color:#1f1f22}
-:root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) dialog.cat .choices [aria-pressed=true] {background:#fff;color:#111}
 /* Premier lancement (labo) : choisir son thème. */
 dialog.theme-choix {width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;background:rgb(0 0 0/.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
 dialog.theme-choix[open] {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
@@ -393,14 +340,6 @@ dialog.theme-choix .primary {min-height:52px;padding:0 34px;border:0;border-radi
 :root[data-modele=glow] .widget[data-widget=courses] {background:linear-gradient(160deg,#22c55e,#14532d)}
 :root[data-modele=glow] .widget[data-widget=abos] {background:linear-gradient(160deg,#a855f7,#4c1d95)}
 :root[data-modele=glow] .widget[data-widget=ambiances] {background:radial-gradient(120% 140% at 50% 0%,#7c3aed 0%,#3b1a78 50%,#160a33 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=schemas] {background:radial-gradient(120% 120% at 30% 20%,#14b8a6 0%,#0f5c55 55%,#052421 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=agenda] {background:linear-gradient(160deg,#ef4444,#7f1d1d)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=courses] {background:linear-gradient(160deg,#22c55e,#14532d)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=depenses] {background:radial-gradient(110% 110% at 28% 34%,#d02f60 0%,#7d123b 50%,#28060f 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=reste] {background:radial-gradient(110% 130% at 88% 0%,#1f5f8f 0%,#0d2a4a 50%,#06121f 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=abos] {background:linear-gradient(160deg,#a855f7,#4c1d95)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=repas] {background:radial-gradient(120% 120% at 30% 20%,#f59e0b 0%,#92400e 55%,#2d1403 100%)}
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=aujourdhui] {background:radial-gradient(120% 120% at 30% 20%,#facc15 0%,#8a6d06 55%,#2a2102 100%)}
 /* Damien (19 déc.) : une barre fine flottait sur le fond. C'était un widget dessiné, écrasé à la hauteur de sa bordure :
    hors de la vue Pages, sa hauteur vient de son contenu, et la face (posée par-dessus) n'en donne pas. */
 :root:is([data-modele=pixel],[data-modele=glow],:is([data-modele=minimal],[data-modele=glass],[data-modele=nuit],[data-modele=trait],[data-modele=masse])) .board:not([data-vue=pages]) > .widget:not(.zoomed):has(> .t-face:not([hidden])) {min-height:168px}
@@ -457,7 +396,6 @@ body:is(.pages-editing,.en-mouvement) :is(.widget,.hello) {-webkit-backdrop-filt
 :root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gson.t-mson[aria-pressed=true] {color:#17191c}
 :root[data-modele=glass]:not([data-theme=dark]) .t-face .t-gson.t-mson > span:first-child {background:rgb(23 25 28/.08)}
 :root[data-modele=glass]:not([data-theme=dark]) .widget[data-widget=minuteur] .t-go {background:#17191c;color:#fff}
-:root[data-modele=glass] #add-dialog .cat-item {background:#1d2026}
 /* Verre fumé : les gris pleins de Minimal Dark deviennent translucides. */
 :root[data-modele=glass][data-theme=dark] .t-face .t-gseg,
 :root[data-modele=glass][data-theme=dark] .t-face .t-gson.t-mson > span:first-child,

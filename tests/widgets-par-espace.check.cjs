@@ -24,13 +24,12 @@ const { goMode, showMenu } = require('./menu.cjs');
     const catalog = async type => {
       await showMenu(page);
       await page.locator('#open-add').click();
-      await page.locator(`#catalog [data-widget=${type}]`).click();
       return page.locator('#add-dialog');
     };
     const add = async (type, title) => {
       const dialog = await catalog(type);
       await dialog.getByRole('button', { name: `Ajouter : ${title}`, exact: true }).click();
-      await dialog.getByRole('button', { name: 'Terminer', exact: true }).click();
+      await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });
       const toggle = page.locator('#bar-toggle[aria-expanded=true]');
       if (await toggle.count()) await toggle.click();

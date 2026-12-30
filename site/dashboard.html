@@ -336,12 +336,11 @@ h1{font-family:var(--display);font-size:28px;line-height:1.15;font-weight:var(--
 .hello[data-pressable]{user-select:none;-webkit-touch-callout:none}
 .hello h2{font:var(--display-weight) 28px/1.15 var(--display);letter-spacing:-.022em}
 .hello .bonjour-bilan{font-size:15px;color:var(--slate)}
-body.has-wall .hello,.stage .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine)}
-.stage .hello{width:100%}
+body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine)}
 @media(max-width:760px){
   .hello{margin:20px 0 16px}
   .hello h2{font-size:24px}
-  body.has-wall .hello,.stage .hello{margin:12px 0;padding:14px 18px}
+  body.has-wall .hello{margin:12px 0;padding:14px 18px}
 }
 body.has-wall :is(.hello,.custom) #saved:not(:empty),body.has-wall #saved.bad{background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
 /* Verre poli : le fond est filtré par la coque, les surfaces de lecture n'ajoutent qu'une teinte. */
@@ -444,42 +443,46 @@ dialog .actions{justify-content:flex-end}
 .widget[data-verrou]>.body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
 .widget[data-verrou] .cat-lock{margin:0}
 .cat-lock svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2}
-dialog.cat{width:min(980px,100vw - 24px);height:min(720px,100dvh - 24px);max-height:none;padding:0;overflow:hidden}
-dialog.cat[open]{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr)}
-.cat-list{display:flex;flex-direction:column;min-height:0;padding:20px 12px 0 20px;border-right:1px solid var(--rule)}
-.cat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:8px}
-.cat-search{width:calc(100% - 8px);height:40px;margin-top:14px;padding:0 14px;border:1px solid var(--edge);border-radius:var(--pill);background:var(--paper)}
+/* Ajouter un widget (Damien, 30 déc. 2026) : la galerie. Un panneau à droite (une feuille en bas sur téléphone), les vrais widgets
+   en réduction, un toucher pose, un autre retire. Le tableau se pousse et reste visible. */
+dialog.cat{position:fixed;inset:16px 16px 16px auto;width:min(456px,100vw - 32px);height:auto;max-height:none;margin:0;padding:24px 20px 0;border:0;border-radius:32px;background:var(--paper);color:var(--ink);overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.28)}
+dialog.cat[open]{display:flex;flex-direction:column}
+dialog.cat::backdrop{background:none}
+.cat-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cat-head h2{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.01em}
+.cat-head .x{width:44px;height:44px;background:var(--tint);color:var(--ink)}
+.cat-search{flex:none;width:100%;height:48px;margin-top:16px;padding:0 18px;border:0;border-radius:var(--pill);background:var(--tint);color:var(--ink);font-size:16px}
 .cat-search::placeholder{color:var(--slate);opacity:1}
-.catalog{flex:1;min-height:0;margin-top:12px;padding:0 8px 20px 0;overflow-y:auto}
-.catalog h3{margin:16px 0 4px;font-size:12px;line-height:16px;font-weight:500;color:var(--slate)}
-.catalog ul{list-style:none;padding:0}
-.cat-item{display:grid;grid-template-columns:20px 1fr;column-gap:12px;width:100%;padding:9px 12px;border:0;border-radius:var(--r-control);background:none;text-align:left}
-.cat-item>*{grid-column:2}
-.cat-item>.w-ic{grid-column:1;grid-row:1/span 3;width:20px;height:20px;margin-top:1px}
-.cat-item:hover{background:var(--tint)}
-.cat-item[aria-pressed=true]{background:var(--press)}
-.cat-item b{display:block;font-size:14px;font-weight:600}
-.cat-item .desc{display:block;font-size:13px;line-height:1.4}
-.cat-where{display:block;margin-top:2px;font-size:12px;color:var(--slate)}
-.cat-modes li{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 4px;padding:12px;border-radius:var(--r-control);background:var(--tint)}
+.cat-cats{flex:none;display:flex;gap:8px;margin:12px -20px 0;padding:4px 20px;overflow-x:auto;scrollbar-width:none}
+.cat-cats::-webkit-scrollbar{display:none}
+.cat-cats button{flex:none;height:44px;padding:0 16px;border:0;border-radius:var(--pill);background:var(--tint);color:var(--ink);font-size:14px;font-weight:600}
+.cat-cats button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.catalog{flex:1;min-height:0;margin:8px -20px 0;padding:4px 20px 88px;overflow-y:auto;overscroll-behavior:contain}
+.catalog ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;padding:0}
+.catalog ul.cat-modes{display:block}
+.cat-tuile{position:relative;display:flex;flex-direction:column;border-radius:20px;background:var(--tint)}
+/* Le bouton couvre toute la tuile, sous la vraie carte qui ne répond à aucun clic : pas de contrôle dans un contrôle. */
+.cat-item{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 10px 10px 14px;border:0;background:none;color:var(--ink);text-align:left}
+.cat-item::after{content:"";position:absolute;inset:0;border-radius:20px}
+.cat-item:focus-visible{outline:0}
+.cat-item:focus-visible::after{outline:2px solid var(--ink);outline-offset:2px}
+.cat-item b{display:block;font-size:14px;line-height:18px;font-weight:600}
+.cat-where{display:block;font-size:12px;line-height:16px;color:var(--slate)}
+.cat-item .cat-lock{display:block;width:fit-content;margin:2px 0 0;background:var(--paper);color:var(--ink)}
+.cat-rond{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--paper);color:var(--ink)}
+.cat-rond svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cat-tuile[data-pose] .cat-rond{background:var(--ink);color:var(--paper)}
+.cat-encore{position:relative;z-index:1;align-self:stretch;height:44px;margin:0 10px 10px;border:0;border-radius:var(--pill);background:var(--paper);color:var(--ink);font-size:13px;font-weight:600}
+.cat-vue{position:relative;height:calc(176px * var(--k,.5));margin:10px 10px 0;border-radius:12px;overflow:hidden}
+.cat-vue>*{position:absolute;inset:0 auto auto 0;width:352px;height:176px;margin:0;transform:scale(var(--k,.5));transform-origin:0 0;overflow:hidden}
+#add-dialog .cat-vue>*{box-shadow:none}
+.cat-modes li{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:14px;border-radius:20px;background:var(--tint)}
 .cat-modes b{font-weight:600;font-size:14px}
 .cat-modes .desc{font-size:13px}
 .cat-none{padding:24px 12px;font-size:14px;color:var(--slate)}
-.cat-view{display:flex;flex-direction:column;gap:16px;min-width:0;min-height:0;padding:20px;overflow-y:auto}
-.cat-view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.cat-view-head p{font-size:12px;color:var(--slate)}
-.cat-back{display:none}
-/* La scène de l'aperçu montre le widget sur le fond de la personne, à la taille choisie. Elle ne répond à aucun clic. */
-.stage{flex:1 0 auto;display:grid;place-items:center;min-height:260px;padding:24px;border-radius:16px;background:var(--ground) center/cover;overflow:hidden}
-.stage .widget{width:min(100%,var(--stage-w,356px));max-height:420px;overflow:hidden;--glass:var(--glass-wall)}
-.stage h2{font-size:14px;line-height:20px}
-.stage-none{font-size:14px;color:var(--slate);text-align:center}
-.cat-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-.cat-pick p{font-size:13px;color:var(--slate)}
-.cat-view-head>div:first-child{margin-right:auto}
-.cat-view .actions{flex-wrap:wrap;margin-top:0;align-items:center}
-.cat-hello{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:var(--slate);font-size:14px}
-.cat-hello svg{width:96px;height:auto;color:var(--ink)}
+#add-dialog .retrait-notice{position:absolute;width:max-content;max-width:calc(100% - 32px);bottom:calc(16px + env(safe-area-inset-bottom));border:0;background:var(--ink);color:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+#add-dialog .retrait-notice .ghost{height:44px;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media (min-width:1024px){body.ajoute #app{width:min(1100px,100% - 592px);margin-inline:max(96px,(100% - 472px - 1100px)/2) auto}}
 
 /* Lien de parrainage et son bouton Copier : un seul champ, coins intérieurs carrés. */
 .ref{display:flex;margin-bottom:8px}
@@ -824,16 +827,10 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
   .zoom{width:44px;height:44px;margin:-8px -12px -8px 0}
   .widget.zoomed{inset:0;border-radius:0}
   #board-empty{padding:36px 20px 32px}
-  .cat-search{height:44px}
-  /* Catalogue en plein écran : la liste, puis l'aperçu du widget choisi, avec un retour. */
-  dialog.cat{width:100vw;height:100dvh;max-width:none;margin:0;border:0;border-radius:0}
-  dialog.cat[open]{grid-template-columns:minmax(0,1fr)}
-  .cat-list{padding:16px 8px 0 16px;border-right:0}
-  .cat-view{display:none;padding:16px}
-  dialog.cat[data-vue=apercu] .cat-list{display:none}
-  dialog.cat[data-vue=apercu] .cat-view{display:flex}
-  .cat-back{display:inline-flex;align-items:center}
-  .stage{min-height:220px;padding:16px}
+  dialog.cat{inset:auto 0 0;width:100%;max-width:none;height:min(584px,70dvh);padding:20px 16px 0;border-radius:32px 32px 0 0}
+  .cat-cats,.catalog{margin-inline:-16px;padding-inline:16px}
+  body.ajoute{padding-bottom:70dvh}
+  body.ajoute .board>.widget{scroll-margin-top:72px}
 }
 @media (max-width:727px){
   .aide .ghost{margin-left:0}
@@ -1288,17 +1285,15 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
   <h2 id="page-title"></h2>
   <div id="page-slot"></div>
 </dialog>
-<dialog class="glass cat" id="add-dialog" aria-labelledby="add-title" data-vue="liste">
-  <div class="cat-list" id="cat-list">
-    <div class="cat-head">
-      <h2 id="add-title">Ajouter un widget</h2>
-      <form method="dialog"><button class="x" id="add-close" aria-label="Fermer le catalogue">×</button></form>
-    </div>
-    <input class="cat-search" id="cat-search" type="search" placeholder="Chercher un widget" aria-label="Chercher un widget" autocomplete="off" maxlength="40">
-    <p class="sr" id="cat-count" role="status"></p>
-    <div class="catalog" id="catalog"></div>
+<dialog class="cat" id="add-dialog" aria-labelledby="add-title">
+  <div class="cat-head">
+    <h2 id="add-title">Touche pour ajouter</h2>
+    <form method="dialog"><button class="x" id="add-close" aria-label="Fermer le catalogue">×</button></form>
   </div>
-  <section class="cat-view" id="cat-view" aria-label="Aperçu du widget choisi"></section>
+  <input class="cat-search" id="cat-search" type="search" placeholder="Budget, musique, réviser…" aria-label="Chercher un widget" autocomplete="off" maxlength="40" enterkeyhint="done">
+  <div class="cat-cats" id="cat-cats" role="group" aria-label="Catégories"></div>
+  <p class="sr" id="cat-count" role="status"></p>
+  <div class="catalog" id="catalog"></div>
 </dialog>
 <dialog id="courrier-dialog" aria-labelledby="courrier-title"><div id="courrier-root"></div></dialog>
 <dialog class="glass pw" id="paywall" aria-labelledby="pw-title">
@@ -3210,9 +3205,9 @@ WIDGETS.push(
   { id: 'aujourdhui', labo: true, cat: 'Quotidien', title: "Aujourd'hui", desc: 'Tes tâches du jour et en retard, tes rendez-vous, tes habitudes et ce qui arrive.', render: chillLazy('quotidien/aujourdhui.js', 'aujourdhuiWidget') },
   { id: 'agenda', labo: true, tailleAjout: 'l', cat: 'Quotidien', title: 'Agenda', desc: 'Tes rendez-vous, au jour et à la semaine.', render: chillLazy('quotidien/agenda.js', 'agendaWidget') },
   { id: 'courses', labo: true, cat: 'Quotidien', title: 'Liste de courses', desc: 'Ta liste rangée par rayons, à cocher au magasin.', render: chillLazy('quotidien/courses.js', 'coursesWidget') },
-  { id: 'reste', labo: true, cat: 'Quotidien', title: 'Reste à vivre', desc: 'Ton budget du mois, ce qu’il te reste, et par jour. Dis tes dépenses à voix haute.', render: chillLazy('quotidien/reste.js', 'resteWidget') },
-  { id: 'depenses', labo: true, cat: 'Quotidien', title: 'Mes dépenses', desc: 'Tes dépenses du mois, dites à voix haute ou notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
-  { id: 'abos', labo: true, cat: 'Quotidien', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
+  { id: 'reste', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Reste à vivre', desc: 'Ton budget du mois, ce qu’il te reste, et par jour. Dis tes dépenses à voix haute.', render: chillLazy('quotidien/reste.js', 'resteWidget') },
+  { id: 'depenses', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Mes dépenses', desc: 'Tes dépenses du mois, dites à voix haute ou notées à la main.', render: chillLazy('quotidien/depenses.js', 'depensesWidget') },
+  { id: 'abos', labo: true, cat: 'Finance', mots: 'finance argent money', title: 'Mes abonnements', desc: 'Tes abonnements et leurs prochains renouvellements.', render: chillLazy('quotidien/abos.js', 'abosWidget') },
 );
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
@@ -3733,23 +3728,26 @@ if (!sb) {
     drawPages();
     vue.placeAgain?.(rec.id, rec.place);
     saveScreen();
+    majCatalogue();
     const w = definitionOf(rec.id);
     notice(retraits.length ? `${w?.title} est revenu. ${retraits.length} autre${retraits.length > 1 ? 's' : ''} retrait${retraits.length > 1 ? 's' : ''} à annuler.` : `${w?.title} est revenu sur la page.`, !!retraits.length);
-    mounted.get(rec.id)?.box.focus?.({ preventScroll: true });
+    if (!$('add-dialog').open) mounted.get(rec.id)?.box.focus?.({ preventScroll: true });
   }
   // La notice d'annulation : reste 8 s, ne se ferme pas tant qu'on la survole ou qu'elle a le focus.
   const noticeBox = el('div', 'retrait-notice glass');
   noticeBox.setAttribute('role', 'status');
   noticeBox.hidden = true;
   const noticeText = el('p', '');
-  const noticeBtn = button('ghost', 'Annuler', annulerRetrait);
+  let noticeAction = null;
+  const noticeBtn = button('ghost', 'Annuler', () => (noticeAction ?? annulerRetrait)());
   noticeBox.append(noticeText, noticeBtn);
   document.body.append(noticeBox);
   const noticeHold = () => noticeBox.matches(':hover, :focus-within');
-  function notice(text, undo = true) {
+  function notice(text, undo = true, action = null) {
     clearTimeout(retraitTimer);
+    noticeAction = action;
     noticeText.textContent = text;
-    noticeBtn.hidden = !undo || !retraits.length;
+    noticeBtn.hidden = !action && (!undo || !retraits.length);
     noticeBox.hidden = !text;
     const tick = () => { if (noticeHold()) retraitTimer = setTimeout(tick, 1000); else { noticeBox.hidden = true; retraits.length = 0; } };
     if (text) retraitTimer = setTimeout(tick, 8000);
@@ -5918,7 +5916,7 @@ if (!sb) {
     for (const id of ['open-add', 'open-modes', 'bar-mode', 'favs', 'open-custom']) $(id).hidden = false;
     actualiserCourrier();
     // Page vide : l'invitation reprend les carrés du logo, rangés comme un écran qui se remplit.
-    $('board-empty').innerHTML = '<svg viewBox="0 0 264 148" aria-hidden="true"><rect class="tile-a" x="4" y="4" width="120" height="66" rx="14"/><path d="M22 26h50M22 40h76M22 54h36" fill="none" style="stroke:var(--on-accent)" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/><rect x="136" y="4" width="124" height="66" rx="14" fill="currentColor" opacity=".1"/><rect x="4" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".1"/><rect x="90" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".16"/><rect x="177" y="83" width="82" height="60" rx="13" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.500" stroke-dasharray="5 5"/><path d="M218 104v18M209 113h18" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.800" stroke-linecap="round"/></svg><h2 id="empty-title"></h2><p>Choisis un premier widget dans le catalogue. Tu vois un aperçu avant de l\'ajouter, et tu peux le retirer quand tu veux.</p>';
+    $('board-empty').innerHTML = '<svg viewBox="0 0 264 148" aria-hidden="true"><rect class="tile-a" x="4" y="4" width="120" height="66" rx="14"/><path d="M22 26h50M22 40h76M22 54h36" fill="none" style="stroke:var(--on-accent)" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/><rect x="136" y="4" width="124" height="66" rx="14" fill="currentColor" opacity=".1"/><rect x="4" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".1"/><rect x="90" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".16"/><rect x="177" y="83" width="82" height="60" rx="13" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.500" stroke-dasharray="5 5"/><path d="M218 104v18M209 113h18" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.800" stroke-linecap="round"/></svg><h2 id="empty-title"></h2><p>Touche un widget pour le poser. Touche-le encore pour le retirer.</p>';
     const start = el('div', 'actions');
     start.append(button('primary', 'Choisir un widget', () => openCatalog(user)));
     $('board-empty').append(start);
@@ -5933,7 +5931,18 @@ if (!sb) {
     setTimeout(passerZvi, 8000);
     setInterval(passerZvi, 60000);
     $('cat-search').oninput = () => drawCatalog(user);
-    $('add-dialog').onclose = () => { if (!$('add-dialog').open) pickWidget(null, user); };
+    $('cat-search').onkeydown = e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      const premier = $('catalog').querySelector('.cat-tuile:not([data-pose]) .cat-item');
+      if (e.target.value.trim()) premier?.click();
+    };
+    $('add-dialog').onclose = fermerCatalogue;
+    // Un clic sur le tableau, à côté du panneau, le ferme.
+    $('add-dialog').onclick = e => {
+      const q = $('add-dialog').getBoundingClientRect();
+      if (e.target === $('add-dialog') && (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom)) $('add-dialog').close();
+    };
     $('custom-done').onclick = () => setCustomizing(false);
     $('layout-edit').onclick = () => {
       $('settings').close();
@@ -6060,12 +6069,10 @@ if (!sb) {
     li.append(text, action);
     return [li];
   }
-  // Le catalogue : une liste rangée par catégories, une recherche, et un aperçu. Rien n'est ajouté sans le bouton de l'aperçu.
-  const CATEGORIES = [...MODES.map(m => m.name), 'Quotidien', 'En préparation'];
+  // Le catalogue : une galerie de vrais widgets en réduction, des catégories et une recherche. Un toucher pose, un autre retire.
+  const CATEGORIES = ['Finance', 'Study', 'Quotidien', 'Chill', 'En préparation'];
   const categoryOf = w => w.cat ?? (MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas'].includes(w.id) ? 'Study' : 'Quotidien'));
   const plain = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const STAGE_WIDTH = { s: '263px', m: '356px', l: '728px' };
-  let picked = null, pickedSize = DEFAULT_SIZE, previewCleanup = null;
   // Des exemples pour l'aperçu, quand un widget vide ne montre rien. Jamais enregistrés : l'aperçu n'a pas de sauvegarde.
   const exampleDay = n => dayKey(new Date(Date.now() + n * 864e5));
   const exampleLog = () => ({ [exampleDay(0)]: 50, [exampleDay(-1)]: 75, [exampleDay(-2)]: 25 });
@@ -6103,216 +6110,166 @@ if (!sb) {
     minuteur: () => ({ length: 25, day: exampleDay(0), minutes: 50, log: exampleLog() }),
     objectif: () => ({ cle: 'livres', N: 12, n: 5, debut: exampleDay(-165), jours: [17, 48, 83, 112, 149] }),
   };
+  // Ce que les gens tapent et que le titre ne dit pas.
+  const MOTS = {
+    minuteur: 'pomodoro timer chrono concentration', vol: 'concentration focus vague', semaine: 'statistiques stats', taches: 'todo to-do a faire liste',
+    cartes: 'reviser revision memoriser anki study', revisions: 'reviser study', quiz: 'reviser examen exam', cahier: 'reviser fiche notes study',
+    ambiance: 'musique son bruit music sound', playlist: 'musique spotify music', compte: 'examen date exam deadline', agenda: 'calendrier rendez-vous calendar',
+    habitudes: 'routine sport', notes: 'ecrire memo', lecture: 'livre book', objectif: 'but annee goal', heure: 'horloge clock', reste: 'budget', depenses: 'budget', abos: 'budget',
+  };
   const pageName = id => screen.pages.find(p => p.id === id).name;
+  const SIGNES = { plus: 'M8 2.500v11M2.500 8h11', pose: 'M3 8.500 6.500 12 13 4.500', cadenas: 'M4 7.500h8v6H4zM5.500 7.500V5a2.500 2.500 0 0 1 5 0v2.500', aller: 'M3 8h10M9 4l4 4-4 4' };
+  // Les tuiles vivent le temps d'une ouverture : chercher ou changer de catégorie ne redessine aucun widget.
+  const tuiles = new Map();
+  let categorie = null, voirTuiles = null, tailleTuiles = null;
+  const iciDe = w => w === BONJOUR ? (screen.bonjour ? 'bonjour' : null) : onPage().findLast(id => widgetType(id) === w.id) ?? null;
+  // Un widget sans exemplaires, déjà rangé dans un autre espace.
+  const ailleursDe = w => w !== BONJOUR && !MULTI_WIDGETS.has(w.id) && !iciDe(w) && screen.widgets.includes(w.id) ? pageOf(w.id) : null;
   function openCatalog(user) {
+    if ($('add-dialog').open) return;
     cancelFavorite();
+    // Sur téléphone, le tiroir cacherait le tableau derrière la galerie.
+    if (narrow.matches && document.body.classList.contains('drawer-open')) sidebarToggle.click();
     $('cat-search').value = '';
-    drawCatalog(user);
-    pickWidget(null, user);
+    categorie = null;
+    // Ce qu'on peut poser d'abord, puis ce qui demande Pro, puis ce qui est déjà là. L'ordre ne bouge plus tant que c'est ouvert.
+    const rang = w => iciDe(w) ? 2 : verrouille(w.id) ? 1 : 0;
+    const liste = [BONJOUR, ...WIDGETS].sort((a, b) => rang(a) - rang(b) || CATEGORIES.indexOf(categoryOf(a)) - CATEGORIES.indexOf(categoryOf(b)));
+    $('add-dialog').append(noticeBox);
+    document.body.classList.add('ajoute');
     $('add-dialog').showModal();
+    voirTuiles = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { voirTuiles.unobserve(x.target); x.target.dessiner(); } }, { root: $('catalog'), rootMargin: '200px' });
+    tailleTuiles = new ResizeObserver(() => {
+      const l = $('catalog').querySelector('.cat-vue')?.clientWidth;
+      if (l) $('catalog').style.setProperty('--k', l / 352);
+    });
+    tailleTuiles.observe($('catalog'));
+    for (const w of liste) tuiles.set(w.id, tuile(w, user));
+    drawCatalog(user);
+    $('catalog').scrollTop = 0;
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('cat-search').focus();
   }
+  function fermerCatalogue() {
+    if ($('add-dialog').open) return;
+    voirTuiles?.disconnect();
+    tailleTuiles?.disconnect();
+    for (const t of tuiles.values()) t.retirer?.();
+    tuiles.clear();
+    $('catalog').replaceChildren();
+    document.body.append(noticeBox);
+    document.body.classList.remove('ajoute');
+    if (!visible(document.activeElement) && !document.querySelector('dialog[open]') || document.activeElement === document.body) focusMenu($('open-add'));
+  }
+  function tuile(w, user) {
+    const li = el('li', 'cat-tuile'), vueCarte = el('div', 'cat-vue'), item = button('cat-item', '', () => toucherTuile(w, user));
+    const mots = el('span'), ou = el('span', 'cat-where'), rond = el('span', 'cat-rond');
+    vueCarte.inert = true;
+    vueCarte.setAttribute('aria-hidden', 'true');
+    item.dataset.widget = w.id;
+    mots.append(el('b', '', w.title), ou);
+    item.append(mots, rond);
+    li.append(vueCarte, item);
+    // Tâches et Objectif se posent plusieurs fois sur la même page.
+    const encore = ['taches', 'objectif'].includes(w.id) && button('cat-encore', w.id === 'objectif' ? 'Ajouter un objectif' : 'Ajouter un exemplaire', () => { poserWidget(w, user); if (encore.hidden) item.focus(); });
+    if (encore) li.append(encore);
+    const t = { w, li, item, maj() {
+      const ici = iciDe(w), ailleurs = ailleursDe(w), ferme = !ici && !ailleurs && w !== BONJOUR && verrouille(w.id);
+      li.toggleAttribute('data-pose', !!ici);
+      const plein = w.id === 'objectif' && !ferme && objectifsPoses() >= OBJECTIFS_MAX;
+      ou.textContent = ferme ? 'Pro' : ailleurs ? `Dans ${pageName(ailleurs)}` : plein ? `${OBJECTIFS_MAX} objectifs, c’est le maximum.` : '';
+      ou.classList.toggle('cat-lock', ferme);
+      ou.hidden = !ou.textContent;
+      rond.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${SIGNES[ici ? 'pose' : ferme ? 'cadenas' : ailleurs ? 'aller' : 'plus']}"/></svg>`;
+      item.ariaLabel = ferme ? `Débloquer ${w.title} avec Pro` : ailleurs ? `Aller au widget : ${w.title}` : `${ici ? 'Retirer' : 'Ajouter'} : ${w.title}`;
+      if (encore) encore.hidden = !ici || verrouille(w.id) || plein || !availableInstance(w.id, currentPage);
+    } };
+    vueCarte.dessiner = () => {
+      if (w === BONJOUR) {
+        const carte = el('div', 'widget glass cat-bonjour'), title = el('h2'), summary = el('p', 'bonjour-bilan');
+        carte.append(title, summary);
+        t.retirer = BONJOUR.render({ title, summary, user, apercu: true, peer: id => EXAMPLES[id]?.(), focusLogs: () => [{}, exampleLog()] });
+        return vueCarte.append(carte);
+      }
+      const c = carteApercu(user, w.id, id => EXAMPLES[id]?.(), () => [{}, exampleLog()]);
+      vueCarte.append(c.box);
+      t.retirer = c.retirer;
+      c.dessiner();
+    };
+    voirTuiles.observe(vueCarte);
+    t.maj();
+    return t;
+  }
+  const majCatalogue = () => tuiles.forEach(t => t.maj());
   function drawCatalog(user) {
     const query = plain($('cat-search').value.trim());
-    const found = [BONJOUR, ...WIDGETS].filter(w => !query || plain(`${folvaT(w.title)} ${folvaT(w.desc)}`).includes(query));
-    const nodes = [];
-    const modes = query ? [] : modesRow(user);
+    const dispo = [...tuiles.values()];
+    // Chercher regarde partout : la catégorie choisie s'efface.
+    if (query) categorie = null;
+    const found = dispo.filter(({ w }) => query ? plain(`${folvaT(w.title)} ${folvaT(w.desc)} ${w.mots ?? ''} ${MOTS[w.id] ?? ''}`).includes(query) : !categorie || categoryOf(w) === categorie);
+    if (!$('cat-cats').childElementCount || !$('cat-cats').contains(document.activeElement)) {
+      $('cat-cats').replaceChildren(...[null, ...CATEGORIES.filter(c => dispo.some(({ w }) => categoryOf(w) === c))].map(c => {
+        const b = button('', c ?? 'Tous', () => { categorie = c; $('cat-search').value = ''; drawCatalog(user); $('catalog').scrollTop = 0; });
+        b.cat = c;
+        return b;
+      }));
+    }
+    for (const b of $('cat-cats').children) b.setAttribute('aria-pressed', b.cat === categorie);
+    const nodes = [], modes = query || categorie ? [] : modesRow(user);
     if (modes.length) {
       const list = el('ul', 'cat-modes');
       list.append(...modes);
       nodes.push(list);
     }
-    for (const category of CATEGORIES) {
-      const widgets = found.filter(w => categoryOf(w) === category);
-      if (!widgets.length) continue;
+    if (found.length) {
       const list = el('ul');
-      for (const w of widgets) {
-        const item = button('cat-item', '', () => pickWidget(w, user));
-        item.dataset.widget = w.id;
-        item.setAttribute('aria-pressed', w.id === picked);
-        const name = el('b', '', w.title);
-        item.append(name, el('span', 'desc', w.desc));
-        if (verrouille(w.id)) name.append(lockChip());
-        const ic = window.renzviIcone?.(w.id);
-        if (ic) item.prepend(ic);
-        if (w === BONJOUR && screen.bonjour) item.append(el('span', 'cat-where', 'En haut du tableau'));
-        else if (instanceIn(w.id, currentPage)) item.append(el('span', 'cat-where', plusieursModes() ? 'Dans cet espace' : 'Sur ton écran'));
-        else if (MULTI_WIDGETS.has(w.id) && screen.widgets.some(id => widgetType(id) === w.id)) item.append(el('span', 'cat-where', 'Exemplaire indépendant'));
-        else if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', `Sur la page « ${pageName(pageOf(w.id))} »`));
-        const li = el('li');
-        li.append(item);
-        list.append(li);
-      }
-      nodes.push(el('h3', '', category), list);
-    }
-    if (!found.length) nodes.push(el('p', 'cat-none', 'Aucun widget ne correspond à cette recherche.'));
+      list.append(...found.map(t => t.li));
+      nodes.push(list);
+    } else nodes.push(el('p', 'cat-none', 'Aucun widget ne correspond à cette recherche.'));
     $('catalog').replaceChildren(...nodes);
     $('cat-count').textContent = query ? `${plural(found.length, 'widget')} dans la liste` : '';
   }
-  function pickWidget(w, user) {
-    const previous = picked;
-    const changed = w && w.id !== previous;
-    previewCleanup?.();
-    previewCleanup = null;
-    picked = w?.id ?? null;
-    // Un widget déjà utilisé revient à la taille qu'il avait.
-    const instance = w && (instanceIn(w.id, currentPage) ?? availableInstance(w.id, currentPage));
-    pickedSize = screen.sizes[instance] ?? w?.tailleAjout ?? w?.size ?? DEFAULT_SIZE; // tailleAjout : les cartes déjà posées gardent la leur
-    for (const item of $('catalog').querySelectorAll('.cat-item')) item.setAttribute('aria-pressed', item.dataset.widget === picked);
-    $('add-dialog').dataset.vue = w ? 'apercu' : 'liste';
-    drawPreview(w, user);
-    $('cat-list').classList.toggle('cat-returning', !!previous && !w && $('add-dialog').open);
-    if (changed) {
-      const view = $('cat-view');
-      view.scrollTop = 0;
-      const back = view.querySelector('.cat-back');
-      if (visible(back)) back.focus({ preventScroll: true });
-    }
-  }
-  function drawPreview(w, user, addingCopy = false) {
-    const view = $('cat-view');
-    if (!w) {
-      const hello = el('div', 'cat-hello');
-      hello.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>';
-      hello.append(el('p', '', 'Choisis un widget dans la liste pour voir son aperçu.'));
-      view.replaceChildren(hello);
-      return;
-    }
-    const active = MULTI_WIDGETS.has(w.id) ? instanceIn(w.id, currentPage) : screen.widgets.includes(w.id) ? w.id : null;
-    const here = active && pageOf(active) === currentPage;
-    const head = el('div', 'cat-view-head');
-    const text = el('div');
-    text.append(el('h2', '', w.title), el('p', '', w.desc));
-    const back = button('ghost cat-back', 'Retour', () => {
-      pickWidget(null, user);
-      $('catalog').querySelector(`[data-widget=${w.id}]`)?.focus();
-    });
-    back.ariaLabel = 'Retour au catalogue';
-    const actions = el('div', 'actions');
-    head.append(text, actions, back);
-    const stage = el('div', 'stage');
+  async function toucherTuile(w, user) {
+    const ici = iciDe(w), ailleurs = ailleursDe(w);
     if (w === BONJOUR) {
-      const sample = el('div', 'hello');
-      const title = el('h2'), summary = el('p', 'bonjour-bilan');
-      sample.append(title, summary);
-      BONJOUR.render({ title, summary, user, apercu: true, peer: id => EXAMPLES[id]?.(), focusLogs: () => [{}, exampleLog()] });
-      stage.append(sample);
-      const drawAction = () => {
-        const done = button('primary', screen.bonjour ? 'Terminer' : 'Ajouter', () => {
-          if (screen.bonjour) $('add-dialog').close();
-          else { changeBonjour(true); drawCatalog(user); drawAction(); actions.firstChild.focus(); }
-        });
-        if (!screen.bonjour) done.ariaLabel = 'Ajouter : Bonjour';
-        actions.replaceChildren(done);
-      };
-      drawAction();
-      view.replaceChildren(head, stage);
-      return;
+      const avant = screen.bonjour, mettre = on => { changeBonjour(on); majCatalogue(); };
+      mettre(!avant);
+      return notice(avant ? 'Bonjour retiré de la page' : 'Bonjour est posé.', false, () => { mettre(avant); notice(''); });
     }
-    const redraw = () => { drawPages(); saveScreen(); drawCatalog(user); };
-    // Ces widgets se posent plusieurs fois sur la même page ; pour les autres, un exemplaire par mode.
-    const repete = ['taches', 'objectif'].includes(w.id), objectif = w.id === 'objectif', complet = objectif && objectifsPoses() >= OBJECTIFS_MAX;
-    if (active && !addingCopy) {
-      stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (plusieursModes() ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
-      const removeWidget = id => {
-        screen.widgets = screen.widgets.filter(widget => widget !== id);
-        screen.favoris = screen.favoris.filter(widget => widget !== id);
-        unmount(id);
-        redraw();
-        pickWidget(null, user);
-        $('catalog').querySelector(`[data-widget=${w.id}]`)?.focus();
-      };
-      const copies = repete ? onPage().filter(id => widgetType(id) === w.id) : [active];
-      if (copies.length > 1) {
-        const list = el('ul', 'rows');
-        copies.forEach((id, index) => {
-          const but = objectif && OBJECTIF.lire(stored[id]);
-          const name = objectif ? but ? OBJECTIF.titre(but) : 'à choisir' : WIDGET_MODELS.taches.find(([model]) => model === widgetModel(w.id, id))[1];
-          const label = `Exemplaire ${index + 1} · ${name}`;
-          const item = el('li', 'row');
-          const remove = button('ghost', 'Retirer', () => removeWidget(id));
-          remove.ariaLabel = `Retirer : ${w.title}, ${label}`;
-          item.append(el('span', '', label), remove);
-          list.append(item);
-        });
-        stage.append(list);
-      } else {
-        const remove = button('ghost', 'Retirer', () => removeWidget(active));
-        remove.ariaLabel = `Retirer : ${w.title}`;
-        actions.append(remove);
-      }
-      if (complet) stage.append(el('p', 'stage-none', `${OBJECTIFS_MAX} objectifs, c’est le maximum.`));
-      const copy = repete && !complet && !verrouille(w.id) && availableInstance(w.id, currentPage);
-      if (copy) actions.append(button('ghost', objectif ? 'Ajouter un objectif' : 'Ajouter un exemplaire', () => {
-        pickedSize = screen.sizes[copy] ?? w.size ?? DEFAULT_SIZE;
-        drawPreview(w, user, true);
-        view.querySelector('.primary')?.focus();
-      }));
-      actions.append(button('primary', 'Terminer', () => $('add-dialog').close()));
-      view.replaceChildren(head, stage);
-      return;
+    if (ici) { await retirerWidget(ici); return majCatalogue(); }
+    if (ailleurs) {
+      $('add-dialog').close();
+      showPage(ailleurs);
+      return vue.reveal?.(w.id);
     }
-    // L'aperçu est le vrai widget, avec des exemples ou vide, sur le fond de la personne. Il ne répond à aucun clic (inert) et n'enregistre rien :
-    // le son, l'IA et toute écriture partent d'un clic dans les widgets, donc rien de tout cela ne peut se produire ici.
-    const box = el('section', 'widget glass');
-    const instance = availableInstance(w.id, currentPage);
-    if (WIDGET_MODELS[w.id]) box.dataset.widgetModel = widgetModel(w.id, instance);
-    // L'aperçu prend les couleurs du thème, rangées par type de widget.
-    box.dataset.widget = w.id;
-    box.dataset.size = pickedSize;
-    iconeVide(box, w.id);
-    const meta = el('p', 'meta'), body = el('div', 'body'), boxHead = el('div', 'head');
-    boxHead.append(el('h2', '', w.title), meta);
-    box.append(boxHead, body);
-    try { previewCleanup = w.render({ body, meta, user, sb, data: EXAMPLES[w.id]?.(), save() {}, apercu: true, peer: id => EXAMPLES[id]?.(), savePeer() {}, focusLogs: () => [{}, exampleLog()] }); }
-    catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "L'aperçu n'a pas pu se charger.")); }
-    stage.inert = true;
-    stage.setAttribute('aria-hidden', 'true');
-    stage.style.backgroundImage = wallUrl ?? '';
-    stage.style.setProperty('--stage-w', STAGE_WIDTH[pickedSize]);
-    stage.append(box);
-    const pick = el('div', 'cat-pick');
-    const sizes = el('div', 'choices');
-    sizes.setAttribute('role', 'group');
-    sizes.ariaLabel = `Taille de ${w.title}`;
-    for (const size of SIZES) {
-      const b = button('', size.name, () => {
-        pickedSize = box.dataset.size = size.id;
-        stage.style.setProperty('--stage-w', STAGE_WIDTH[size.id]);
-        for (const other of sizes.children) other.setAttribute('aria-pressed', other === b);
-      });
-      b.setAttribute('aria-pressed', size.id === pickedSize);
-      sizes.append(b);
-    }
-    pick.append(sizes, el('p', '', `${EXAMPLES[w.id] || w.id === 'semaine' ? 'Aperçu avec des exemples' : 'Aperçu'} : rien ne joue et rien n'est enregistré. ${vue.pages ? `Sera ajouté sur « ${vue.pages()[vue.current()]?.name} »${plusieursModes() ? ` du mode ${pageName(currentPage)}` : ''}, à la première place libre.` : plusieursModes() ? `Sera ajouté sur « ${pageName(currentPage)} ».` : 'Sera ajouté sur ton écran.'}`));
-    if (verrouille(w.id)) {
-      const open = button('primary', 'Débloquer avec Pro', () => openPaywall(w.title));
-      actions.append(open);
-      view.replaceChildren(head, stage, pick);
-      return;
-    }
-    const add = button('primary', 'Ajouter', () => {
-      if (!instance || screen.widgets.includes(instance)) return;
-      // Gratuit : une seule page, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
-      if (vue.prevoirPlace && !vue.prevoirPlace(instance, { page: 1 }).ok && verrou('Un widget de plus quand la page est pleine')) return;
-      // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
-      if (!screen.aide && !onPage().length) screen.aide = {};
-      screen.widgets = [...screen.widgets, instance];
-      screen.where = { ...screen.where, [instance]: currentPage };
-      screen.sizes = { ...screen.sizes, [instance]: pickedSize };
-      previewCleanup?.();
-      previewCleanup = null;
-      mount(definitionOf(instance), user, true);
-      aideStep('add');
-      redraw();
-      drawPreview(w, user);
-      view.querySelector('.primary').focus();
+    if (verrouille(w.id)) return openPaywall(w.title);
+    poserWidget(w, user);
+  }
+  function poserWidget(w, user) {
+    const id = availableInstance(w.id, currentPage);
+    if (w.id === 'objectif' && objectifsPoses() >= OBJECTIFS_MAX) return notice(`${OBJECTIFS_MAX} objectifs, c’est le maximum.`, false);
+    if (!id) return notice(`Tu as déjà ${WIDGET_SLOTS} exemplaires associés à tes espaces.`, false);
+    if (screen.widgets.includes(id)) return;
+    // Gratuit : une seule page, autant de widgets qu'il en tient ; plus de place libre sur la première page = Pro.
+    if (vue.prevoirPlace && !vue.prevoirPlace(id, { page: 1 }).ok && verrou('Un widget de plus quand la page est pleine')) return;
+    // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
+    if (!screen.aide && !onPage().length) screen.aide = {};
+    screen.widgets = [...screen.widgets, id];
+    screen.where = { ...screen.where, [id]: currentPage };
+    // Un widget déjà utilisé revient à la taille qu'il avait. tailleAjout : les cartes déjà posées gardent la leur.
+    screen.sizes = { ...screen.sizes, [id]: screen.sizes[id] ?? w.tailleAjout ?? w.size ?? DEFAULT_SIZE };
+    mount(definitionOf(id), user, true);
+    aideStep('add');
+    drawPages();
+    saveScreen();
+    majCatalogue();
+    if (innerWidth < 728) requestAnimationFrame(() => mounted.get(id)?.box.scrollIntoView({ block: 'start', inline: 'nearest', behavior: REDUCED_MOTION() ? 'auto' : 'smooth' }));
+    notice(`${w.title} est posé.`, false, async () => {
+      await retirerWidget(id);
+      const i = retraits.findLastIndex(r => r.id === id);
+      if (i >= 0) retraits.splice(i, 1);
+      notice('');
+      majCatalogue();
     });
-    add.ariaLabel = `Ajouter : ${w.title}`;
-    add.disabled = !instance || complet;
-    if (complet) pick.append(el('p', 'desc', `Tu suis déjà ${OBJECTIFS_MAX} objectifs. Retires-en un pour en ajouter un autre.`));
-    else if (!instance) pick.append(el('p', 'desc', `Tu as déjà ${WIDGET_SLOTS} exemplaires associés à tes espaces.`));
-    actions.append(add);
-    view.replaceChildren(head, stage, pick);
   }
 
   const pageNow = () => screen.pages.find(p => p.id === currentPage);
@@ -6662,8 +6619,8 @@ if (!sb) {
     return deja;
   }
   // Une vraie carte dans l'aperçu du funnel : le widget et son dessin, sans rien enregistrer. Rend { box, retirer }.
-  function carteApercu(user, type, rep, t) {
-    const donnees = id => id === 'ecran' ? { widgets: ['taches'] } : donneesDepart(id, rep, t);
+  function carteApercu(user, type, lire, focusLogs = () => [{}, {}]) {
+    const donnees = id => id === 'ecran' ? { widgets: ['taches'] } : lire(id);
     if (type === 'bonjour') {
       // Bonjour n'existe qu'une fois : la bannière du tableau se prête à l'aperçu, puis reprend sa place.
       const box = $('bonjour-banner');
@@ -6678,7 +6635,7 @@ if (!sb) {
     if (WIDGET_MODELS[type]) box.dataset.widgetModel = widgetModel(type, type);
     head.append(el('h2', '', w.title), meta);
     box.append(head, body);
-    const ctx = { body, meta, user, sb, data: donnees(type), save() {}, savePeer() {}, open() {}, apercu: true, peer: donnees, focusLogs: () => [{}, {}],
+    const ctx = { body, meta, user, sb, data: donnees(type), save() {}, savePeer() {}, open() {}, apercu: true, peer: donnees, focusLogs,
       face: node => { node.classList.add('face'); box.append(node); } };
     let arreter, sansDessin;
     return { box, dessiner() {
@@ -6729,7 +6686,7 @@ if (!sb) {
       conseil: rep => CONSEIL[profilDe(rep)],
       melanger,
       apercu: rep => Object.entries(dispoDe(rep)).map(([type, [c, r, w, h]]) => ({ type, c, r, w, h })),
-      carte: (type, rep, t) => carteApercu(user, type, rep, t),
+      carte: (type, rep, t) => carteApercu(user, type, id => donneesDepart(id, rep, t)),
       // Le style se voit tout de suite sur les vraies cartes ; il n'est enregistré qu'à la fin.
       style({ modele, theme }) { screen.look = { ...screen.look, modele, fini: 'classique', ...(theme && { theme }) }; applyLook(); },
       preparer(rep, t = x => x) {

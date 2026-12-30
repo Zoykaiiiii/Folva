@@ -159,7 +159,6 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     const chooseGreeting = async () => {
       await showMenu(page);
       await page.locator('#open-add').click();
-      await page.locator('#catalog [data-widget=bonjour]').click();
     };
     const greeting = page.locator('#bonjour-banner');
     const bounds = await greeting.boundingBox();
@@ -179,9 +178,8 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await card.locator('.maree-boite').waitFor();
     assert.equal(await greeting.isVisible(), false);
     await chooseGreeting();
-    await page.locator('#cat-view .stage .bonjour-bilan').waitFor();
     await page.getByRole('button', { name: 'Ajouter : Bonjour' }).click();
-    await page.getByRole('button', { name: 'Terminer', exact: true }).click();
+    await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
     assert.ok(await greeting.locator('#saved').isVisible());
     await page.reload();

@@ -744,7 +744,7 @@ const select = (page, word) => page.evaluate(w => {
       await pub.page.waitForSelector('[data-widget=cahier]');
       assert.strictEqual(await pub.page.locator('[data-widget=quiz]').count(), 0, 'caché sur le site public');
       await showMenu(pub.page); await pub.page.click('#open-add');
-      assert.ok(await pub.page.locator('#catalog [data-widget=quiz] .cat-lock').isVisible(), 'au catalogue, avec un cadenas');
+      assert.ok(await pub.page.locator('#catalog .cat-item[data-widget=quiz] .cat-lock').isVisible(), 'au catalogue, avec un cadenas');
       assert.deepStrictEqual(pub.errors, []);
       await pub.context.close();
       assert.deepStrictEqual(dbq.rows.ecran.widgets, ['cahier', 'cartes', 'quiz'], 'la configuration enregistrée n’est pas abîmée');

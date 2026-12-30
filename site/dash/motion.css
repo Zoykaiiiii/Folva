@@ -61,13 +61,11 @@
     transition-duration: var(--duration-fast);
   }
 
-  :is(.cat-item, .x, .due, .choices button, .days button, .theme-btn, .font-opt, .dd-opt) {
+  :is(.cat-cats button, .cat-rond, .x, .due, .choices button, .days button, .theme-btn, .font-opt, .dd-opt) {
     transition: background-color var(--duration-quick), color var(--duration-quick),
       border-color var(--duration-quick), box-shadow var(--duration-quick),
       transform var(--duration-quick);
   }
-  .stage > .widget { transition: width var(--duration-fast) var(--ease-smooth-out); }
-  .cat-view :is(.stage, .cat-pick),
   #custom:not([hidden]),
   #page-note:not(:empty) {
     animation: dashboard-panel-in var(--duration-fast) var(--ease-smooth-out);
@@ -178,21 +176,6 @@
       .drawer-open .bar-scrim { opacity: 0; }
     }
   }
-  @media (max-width: 727px) {
-    .cat-view :is(.stage, .cat-pick) { animation: none; }
-    .cat[data-vue=apercu] .cat-view {
-      animation: catalogue-aller var(--duration-fast) var(--ease-smooth-out);
-    }
-    .cat[data-vue=liste] .cat-list.cat-returning {
-      animation: catalogue-retour var(--duration-fast) var(--ease-smooth-out);
-    }
-    @keyframes catalogue-aller {
-      from { opacity: .55; translate: var(--distance-base) 0; }
-    }
-    @keyframes catalogue-retour {
-      from { opacity: .55; translate: calc(-1 * var(--distance-base)) 0; }
-    }
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -206,11 +189,8 @@
   dialog.cat[open] {
     animation: sidebar-panel-in var(--duration-fast) var(--ease-smooth-out);
   }
-  dialog.cat[open]::backdrop {
-    animation: sidebar-fade-in var(--duration-fast) var(--ease-smooth-out);
-  }
   @keyframes sidebar-panel-in {
-    from { opacity: 0; scale: var(--scale-large); }
+    from { opacity: 0; translate: 24px 0; }
   }
 
   @media (max-width: 1023px) {

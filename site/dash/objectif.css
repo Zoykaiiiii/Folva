@@ -24,7 +24,6 @@
   --o-jour:rgb(255 255 255/.17);--o-lit:#fff;--o-peu:#a9c0fb;--o-auj:#fff;--o-fixe:rgb(255 255 255/.55);
   --o-plus:#fff;--o-plus-encre:#14224f;--o-second:rgb(255 255 255/.16);--o-champ:rgb(255 255 255/.16);--o-lueur:drop-shadow(0 0 5px rgb(150 235 255/.85));
 }
-:root[data-modele=glow] #add-dialog .cat-item[data-widget=objectif]{background:radial-gradient(115% 135% at 98% -16%,#22b39c 0%,#1a80a6 25%,#1d3f8f 55%,#111a4a 100%)}
 /* Minimal Dark : l'accent choisi dans Personnaliser (--ev), vert par défaut. */
 :root[data-modele=minimal] .widget[data-widget=objectif]{
   --o-doux:#9a9ba0;--o-nom:#9a9ba0;--o-gras:500;
@@ -53,7 +52,6 @@
 :root .widget.glass[data-widget=objectif].zoomed>.t-face.face{display:none}
 /* Hors de la vue Pages, la hauteur vient du contenu et la face n'en donne pas. */
 .board:not([data-vue=pages])>.widget[data-widget=objectif]:not(.zoomed){align-self:stretch;min-height:176px}
-.stage .widget[data-widget=objectif]{height:174px}
 
 /* ——— Ouvert : la scène occupe tout le panneau, sous la croix. ——— */
 :root .board .widget.widget.zoomed[data-widget=objectif]{padding:0;color:var(--o-encre)}

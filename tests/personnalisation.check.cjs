@@ -5,11 +5,11 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-// Catalogue : on choisit le widget dans la liste, puis on confirme dans l'aperçu.
+// Galerie : un toucher pose (« Ajouter : … ») ou retire (« Retirer : … »), et le bouton change de nom quand c'est fait.
 const catClick = async (page, name) => {
-  const title = name.split(' : ')[1];
-  await page.locator('#catalog .cat-item').filter({ has: page.locator('b', { hasText: new RegExp('^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).click();
-  await page.getByRole('button', { name, exact: true }).click();
+  const b = page.locator('#catalog').getByRole('button', { name, exact: true });
+  await b.click();
+  await b.waitFor({ state: 'detached' });
 };
 
 const { showMenu, custom, dispose, modeNames, goMode, options } = require('./menu.cjs');
@@ -427,7 +427,7 @@ async function photo(browser, kind) {
     await showMenu(page); await page.click('#open-add');
     await catClick(page, 'Retirer : Notes');
     await catClick(page, 'Ajouter : Notes');
-    await page.locator('#add-dialog .primary').click();
+    await page.keyboard.press('Escape');
     assert.deepEqual(await order(page), ['taches', 'heure', 'minuteur', 'notes']);
     assert.equal(await page.locator('#board [data-widget=notes]').getAttribute('data-size'), 'l');
     await saved(page, 'Enregistré');
@@ -700,9 +700,8 @@ async function photo(browser, kind) {
     assert.deepEqual(await visible(page), ['minuteur', 'heure', 'taches']);
     // Le catalogue dit où est un widget ; ajouté, il arrive sur le mode affiché.
     await showMenu(page); await page.click('#open-add');
-    assert.match(await page.locator('#catalog li:has([data-widget=notes])').textContent(), /Sur la page « Détente »/);
     await catClick(page, 'Ajouter : Habitudes');
-    await page.locator('#add-dialog .primary').click();
+    await page.keyboard.press('Escape');
     assert.ok((await visible(page)).includes('habitudes'));
     // Supprimer un mode : confirmation, puis ses widgets et leur contenu passent sur le voisin.
     await goMode(page, 'Détente');

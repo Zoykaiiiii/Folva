@@ -1,6 +1,6 @@
 // Paywall et cadenas (site/dashboard.html, #paywall ; cartes des offres : site/dash/offres.js, les mêmes que le funnel) dans un vrai Chromium,
 // sur le serveur de démo (Supabase simulé). Gratuit : badge du plan → les trois plans ; widgets payants avec cadenas dans
-// le catalogue → « Débloquer avec Pro » ; Mes polices → les plans. Pro : plus de cadenas, « Ton offre ».
+// la galerie → les plans ; Mes polices → les plans. Pro : plus de cadenas, « Ton offre ».
 // Lancement : NODE_PATH=~/pw/node_modules node tests/paywall.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -52,16 +52,16 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     await cards(page).getByRole('button', { name: 'Continuer en gratuit' }).click();
     await page.waitForSelector('#paywall:not([open])', { state: 'attached' });
 
-    // 2. Catalogue : Quiz et les widgets Chill sont visibles, avec un cadenas ; l'aperçu propose « Débloquer avec Pro ».
+    // 2. Catalogue : Quiz et les widgets Chill sont visibles, avec un cadenas ; un toucher ouvre les offres.
     await catalog(page);
-    for (const id of ['quiz', 'jardin', 'dictee']) assert.ok(await page.locator(`#catalog [data-widget=${id}] .cat-lock`).isVisible(), `${id} : cadenas`);
-    assert.equal(await page.locator('#catalog [data-widget=minuteur] .cat-lock').count(), 0, 'minuteur : libre');
-    await page.click('#catalog [data-widget=quiz]');
-    assert.equal(await page.locator('#cat-view').getByRole('button', { name: /^Ajouter/ }).count(), 0, 'pas d’ajout en Gratuit');
-    await page.locator('#cat-view').getByRole('button', { name: 'Débloquer avec Pro' }).click();
+    for (const id of ['quiz', 'jardin', 'dictee']) assert.ok(await page.locator(`#catalog .cat-item[data-widget=${id}] .cat-lock`).isVisible(), `${id} : cadenas`);
+    assert.equal(await page.locator('#catalog .cat-item[data-widget=minuteur] .cat-lock').count(), 0, 'minuteur : libre');
+    assert.equal(await page.getByRole('button', { name: 'Ajouter : Quiz' }).count(), 0, 'pas d’ajout en Gratuit');
+    await page.getByRole('button', { name: 'Débloquer Quiz avec Pro' }).click();
     await page.waitForSelector('#paywall[open]');
     assert.match(await page.textContent('#pw-why'), /^Quiz fait partie de Pro/);
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); // les plans, puis la galerie
 
     // 3. Mes polices : importer ouvre les plans, pas le sélecteur de fichier.
     await custom(page);
@@ -77,8 +77,7 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     const { page, context } = await open('pro', 'pro');
     await catalog(page);
     assert.equal(await page.locator('#catalog .cat-lock').count(), 0, 'aucun cadenas en Pro');
-    await page.click('#catalog [data-widget=quiz]');
-    await page.locator('#cat-view').getByRole('button', { name: 'Ajouter : Quiz' }).click();
+    await page.locator('#catalog').getByRole('button', { name: 'Ajouter : Quiz' }).click();
     await page.waitForSelector('#board [data-widget=quiz]');
     await page.keyboard.press('Escape');
     await openMe(page);

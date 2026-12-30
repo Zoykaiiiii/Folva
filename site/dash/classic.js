@@ -92,7 +92,7 @@
       masse(x, y, w, h, { j, dus, dow }) { const l = Math.max(2, Math.min(5, Math.floor(h / 22))), a = (w + 2) / 7, b = (h + 2) / l; return seq(l * 7, i => re(x + i % 7 * a, y + Math.floor(i / 7) * b, a - 2, b - 2, i - dow === j ? R : dus.includes(i - dow) ? K : F)); },
     },
     onde: {
-      nuit(x, y, w, h, { on }) { const n = Math.max(7, Math.floor(w / 6)), c = y + h / 2; return seq(n, i => { const v = Math.max(3, h * .48 * Math.sin(Math.PI * i / (n - 1)) ** .8 * (.35 + .65 * Math.abs(Math.sin(i * 2.1 + .6)))); return ln(x + 1 + i * (w - 2) / (n - 1), c - v, x + 1 + i * (w - 2) / (n - 1), c + v, on ? K : L, 2.4); }) + (on ? ln(x + w / 2, y, x + w / 2, y + h, R, 2.5) : ''); },
+      nuit(x, y, w, h, { on }) { const n = Math.max(7, Math.floor(w / 6)), c = y + h / 2; return seq(n, i => { const v = Math.max(3, h * .48 * Math.max(0, Math.sin(Math.PI * i / (n - 1))) ** .8 * (.35 + .65 * Math.abs(Math.sin(i * 2.1 + .6)))); return ln(x + 1 + i * (w - 2) / (n - 1), c - v, x + 1 + i * (w - 2) / (n - 1), c + v, on ? K : L, 2.4); }) + (on ? ln(x + w / 2, y, x + w / 2, y + h, R, 2.5) : ''); },
       trait(x, y, w, h, { on }) { const c = y + h / 2; let d = ''; for (let a = 0; a <= w; a += 2) d += `${a ? 'L' : 'M'}${n1(x + a)} ${n1(c + h * .46 * Math.sin(Math.PI * a / w) * Math.sin(a * .21))}`; return pa(d, on ? K : L, 1.4) + ci(x + w / 2, c + h * .46 * Math.sin(w / 2 * .21), 5, R); },
       masse(x, y, w, h, { on }) { const n = Math.max(5, Math.floor(w / 18)), e = (w + 3) / n, c = y + h / 2; return seq(n, i => { const v = Math.max(6, h * .5 * Math.sin(Math.PI * (i + .5) / n) * (.4 + .6 * Math.abs(Math.sin(i * 2.1 + .6)))); return re(x + i * e, c - v, e - 3, 2 * v, on ? i === Math.floor(n / 2) ? R : K : F); }); },
     },

@@ -56,7 +56,7 @@ const rangee = r => {
     const chiffre = (v, ou = '.obj-scene') => page.waitForFunction(([v, ou]) => document.querySelector(`[data-instance=objectif] ${ou} .obj-n>span`).textContent === v, [v, ou]);
     return { page, db, w, zoome, enBase, chiffre, fermer: () => ctx.close() };
   };
-  const catalogue = async page => { await page.click('#open-add'); await page.waitForSelector('#add-dialog[open]'); await page.click('#catalog [data-widget=objectif]'); return page.locator('#cat-view'); };
+  const catalogue = async page => { await page.click('#open-add'); await page.waitForSelector('#add-dialog[open]'); return page.locator('#catalog'); };
 
   const GROUPES = {
     // Une année entière de gestes sur un objectif « Autre », titre écrit par la personne.
@@ -170,20 +170,18 @@ const rangee = r => {
       const g = await ouvrir('gratuit', {}, { plan: 'gratuit' });
       const ferme = await catalogue(g.page);
       assert.equal(await ferme.getByRole('button', { name: 'Ajouter : Objectif de l’année' }).count(), 0);
-      await ferme.getByRole('button', { name: 'Débloquer avec Pro' }).click();
+      await ferme.getByRole('button', { name: 'Débloquer Objectif de l’année avec Pro' }).click();
       await g.page.waitForSelector('#paywall[open]');
       await g.fermer();
       const p = await ouvrir('pro', { objectif: [SUCRE, 0, 0, 2, 3] }, { plan: 'pro' });
       const vue = await catalogue(p.page);
       for (const n of [2, 3]) {
         await vue.getByRole('button', { name: 'Ajouter un objectif' }).click();
-        await vue.getByRole('button', { name: 'Ajouter : Objectif de l’année' }).click();
         for (let i = 0; i < 50 && p.db.rows.ecran.widgets.length < n; i++) await p.page.waitForTimeout(100);
       }
       assert.deepEqual(p.db.rows.ecran.widgets, ['objectif', 'objectif--2', 'objectif--3']);
       assert.match(await vue.textContent(), /3 objectifs, c’est le maximum/);
       assert.equal(await vue.getByRole('button', { name: 'Ajouter un objectif' }).count(), 0);
-      assert.match(await vue.textContent(), /Exemplaire 1 · Jours sans sucre.*Exemplaire 2 · à choisir/s);
       p.db.abonnement = null;
       await p.page.reload({ waitUntil: 'domcontentloaded' });
       await p.page.waitForFunction(() => document.querySelectorAll('.widget[data-verrou]').length === 3);

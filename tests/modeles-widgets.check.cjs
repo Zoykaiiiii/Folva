@@ -61,11 +61,9 @@ test('Les modèles de widget survivent aux finitions et au rechargement', async 
   assert.equal(await focus.getAttribute('data-widget-model'), 'essentiel');
   await showMenu(page);
   await page.locator('#open-add').click();
-  await page.locator('#catalog [data-widget=taches]').click();
   const catalog = page.locator('#add-dialog');
   await catalog.getByRole('button', { name: 'Ajouter un exemplaire', exact: true }).click();
-  await catalog.getByRole('button', { name: 'Ajouter : Tâches', exact: true }).click();
-  await catalog.getByRole('button', { name: 'Terminer', exact: true }).click();
+  await page.keyboard.press('Escape');
   await hideMenu();
   await copy.waitFor();
   assert.equal(await board().locator('[data-widget=taches]:visible').count(), 2);

@@ -203,11 +203,16 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     await page.waitForFunction(() => document.activeElement?.dataset.widget === 'minuteur');
     assert.equal(await page.locator('[data-widget=minuteur]').getAttribute('data-collapsed'), null, 'déplié');
     await shot(page, 'favoris');
-    // Retiré de l'écran : le favori disparaît aussi.
+    // Retiré de l'écran : le favori disparaît aussi. La galerie retire sur place ; depuis un autre espace, elle y emmène.
     await showMenu(page);
     await page.click('#open-add');
-    await page.locator('#catalog [data-widget=ambiance]').click();
+    await page.getByRole('button', { name: 'Aller au widget : Ambiance sonore', exact: true }).click();
+    assert.equal(await page.isVisible('#add-dialog'), false);
+    assert.equal(await modeNow(page), 'Chill');
+    await showMenu(page);
+    await page.click('#open-add');
     await page.getByRole('button', { name: 'Retirer : Ambiance sonore', exact: true }).click();
+    await page.locator('#board [data-widget=ambiance]').waitFor({ state: 'detached' });
     await page.keyboard.press('Escape');
     assert.deepEqual(await favs(), ['Minuteur focus']);
     await saved(page);
@@ -225,7 +230,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     const { page, context, db } = await open({ width: 1440, height: 900 }, 'perso');
     await custom(page);
     assert.equal(await page.textContent('#settings-title'), 'Personnaliser');
-    assert.deepEqual(await page.locator('#settings .set-group > h3').allTextContents(), ["Fond d'écran", 'Apparence', 'Typographie', 'Disposition', 'Espace actuel']);
+    assert.deepEqual(await page.locator('#settings .set-group > h3').allTextContents(), ["Fond d'écran", 'Apparence', 'Typographie', 'Intégrations', 'Disposition', 'Espace actuel']);
     assert.equal(await page.getByRole('button', { name: 'Ouvrir les réglages' }).count(), 0, 'plus de détour');
     assert.equal(await page.locator('#wall-slot [aria-pressed=true]').getAttribute('data-wall'), 'brume', 'le fond actuel est marqué');
     assert.equal(await page.textContent('#page-current'), 'Study');

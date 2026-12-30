@@ -8,11 +8,11 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { dispose, options, showMenu } = require('./menu.cjs');
 const G = require('../site/chill/jeux.js');
-// Catalogue : on choisit le widget dans la liste, puis on confirme dans l'aperçu.
+// Galerie : un toucher pose (« Ajouter : … ») ou retire (« Retirer : … »), et le bouton change de nom quand c'est fait.
 const catClick = async (page, name) => {
-  const title = name.split(' : ')[1];
-  await page.locator('#catalog .cat-item').filter({ has: page.locator('b', { hasText: new RegExp('^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }) }).click();
-  await page.getByRole('button', { name, exact: true }).click();
+  const b = page.locator('#catalog').getByRole('button', { name, exact: true });
+  await b.click();
+  await b.waitFor({ state: 'detached' });
 };
 
 const ROOT = path.join(__dirname, '..', 'site');
