@@ -138,6 +138,22 @@ test('parcours des visiteurs', { concurrency: 3 }, async t => {
       assert.doesNotMatch(await carte('À régler').innerText(), /Tout est en ordre/, 'illisible n’est pas « tout va bien »');
       assert.deepEqual(await coupe(), []);
       await photo('lockin-panne');
+      // Mot de passe : demandé, faux, bon, gardé en changeant de période, oublié au rechargement, bloqué après cinq erreurs.
+      Object.assign(b, { lockin: undefined, motDePasse: 'été au lac' });
+      const mdp = page.getByLabel('Mot de passe de Lock In'), essayer = async v => { await mdp.fill(v); await page.getByRole('button', { name: 'Ouvrir' }).click(); };
+      await page.reload(); await mdp.waitFor();
+      assert.equal(await page.locator('.w:visible').count(), 0); assert.equal(await mdp.getAttribute('type'), 'password');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'mdp');
+      await photo('lockin-mdp');
+      await essayer('faux'); await page.getByText(/Encore 4 essais/).waitFor(); assert.equal(await mdp.inputValue(), '');
+      await photo('lockin-mdp-faux');
+      await essayer('été au lac'); await carte('Encaissé').waitFor();
+      await page.locator('#periode').getByRole('button', { name: '7 jours', exact: true }).click();
+      await page.waitForFunction(() => document.querySelectorAll('.barres i').length === 7);
+      assert.doesNotMatch(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]) + location.href), /été au lac/);
+      await page.reload(); await mdp.waitFor();
+      b.essais = 4; await essayer('faux'); await page.getByText(/Trop d’erreurs. Réessaie dans 15 minutes/).waitFor();
+      assert.equal(await page.locator('.w:visible').count(), 0);
       b.lockin = null;
       await page.reload(); await page.getByText('Cette page est réservée').waitFor();
       assert.equal(await page.locator('.w:visible').count(), 0);

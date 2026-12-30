@@ -108,6 +108,9 @@ li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font
 footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:16px;font-size:14px}
 footer p{max-width:66ch;color:var(--gris)}
 #message{max-width:420px;margin:18vh auto 0;padding:26px;border-radius:28px;background:var(--carte);color:#fff;font-size:17px}
+#message label{display:block;font-weight:600}
+#message input{width:100%;min-height:48px;margin-top:12px;padding:0 16px;border:1px solid #77777d;border-radius:14px;background:var(--champ);color:#fff;font:inherit}
+#message .faux{margin-top:12px;color:#ff8a80;font-size:15px}
 #message .action{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 20px;border-radius:99px;background:#fff;color:var(--carte);font-weight:600;text-decoration:none}
 
 @media (max-width:1080px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -197,6 +200,7 @@ const s = (n, mot) => `${nombre(n)} ${mot.split(' ').map(m => n > 1 ? `${m}s` : 
 const date = iso => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
 const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
 let demande = 0, jours = 30, groupe = 'Site';
+let motDePasse; // gardé en mémoire seulement : recharger ou fermer l'onglet l'oublie
 
 function dire(texte, action, href) {
   $('grand').close();
@@ -207,6 +211,17 @@ function dire(texte, action, href) {
   const b = el(href ? 'a' : 'button', 'action', action);
   if (href) b.href = href; else b.onclick = charger;
   $('message').append(b);
+}
+
+function demander(erreur) {
+  dire('');
+  const champ = el('input'), form = el('form', '', el('label', '', 'Mot de passe de Lock In'), champ, erreur ? el('p', 'faux', erreur) : null, el('button', 'action', 'Ouvrir'));
+  champ.type = 'password'; champ.id = 'mdp'; champ.required = true; champ.maxLength = 200; champ.autocomplete = 'off';
+  form.firstChild.htmlFor = 'mdp';
+  if (erreur) { form.querySelector('.faux').id = 'mdp-erreur'; champ.setAttribute('aria-invalid', 'true'); champ.setAttribute('aria-describedby', 'mdp-erreur'); }
+  form.onsubmit = e => { e.preventDefault(); motDePasse = champ.value; form.lastChild.disabled = true; charger(); };
+  $('message').replaceChildren(form);
+  champ.focus();
 }
 
 let rang = 0;
@@ -397,11 +412,18 @@ async function charger() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return dire('Connecte-toi avec ton compte, puis reviens sur cette page.', 'Se connecter', '/login.html');
     const r = await fetch(`${SUPABASE_URL}/functions/v1/lockin`, {
-      method: 'POST', body: JSON.stringify({ jours }), headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+      method: 'POST', body: JSON.stringify({ jours, motDePasse }), headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     });
     if (moi !== demande) return;
     if (r.status === 401) return dire('Ta session est terminée.', 'Se reconnecter', '/login.html');
-    if (r.status === 403) return dire('Cette page est réservée. Ce compte n’y a pas accès.');
+    if ([403, 429, 503].includes(r.status)) {
+      const { erreur, reste, secondes } = await r.json();
+      if (moi !== demande) return;
+      if (erreur === 'reserve') return dire('Cette page est réservée. Ce compte n’y a pas accès.');
+      if (erreur === 'sans_mot_de_passe') return dire('Le mot de passe n’est pas encore choisi. Ajoute LOCKIN_MOT_DE_PASSE dans les secrets Supabase.', 'Réessayer');
+      if (erreur === 'mot_de_passe') { motDePasse = undefined; return demander(reste && `Mot de passe faux. Encore ${s(reste, 'essai')} avant un blocage de 15 minutes.`); }
+      if (erreur === 'bloque') { motDePasse = undefined; return dire(`Trop d’erreurs. Réessaie dans ${s(Math.ceil(secondes / 60), 'minute')}.`, 'Réessayer'); }
+    }
     if (r.status === 404) return dire('Lock In n’est pas encore installé côté serveur.');
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();

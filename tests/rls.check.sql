@@ -223,12 +223,12 @@ begin
   begin select count(*) into n from study_reviews; r := array_append(r, ('anon lit révisions: '||n)::text); exception when insufficient_privilege then r := array_append(r, 'anon lit révisions: refusé'); end;
   reset role;
 
-  -- Fonctions qui contournent les règles (security definer) : pour anon, seulement parcours_noter (note une étape, ne rend rien) ; pour un compte, seulement celles prévues (lockin_lire refuse tout compte non inscrit : parcours.check.sql).
+  -- Fonctions qui contournent les règles (security definer) : pour anon, seulement parcours_noter (note une étape, ne rend rien) ; pour un compte, seulement celles prévues.
   select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
     and p.proname <> 'parcours_noter';
   r := array_append(r, 'anon exécute une fonction définisseur: '||coalesce(s, '0'));
   select string_agg(p.proname, ',') into s from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
-    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral', 'ia_solde', 'parcours_noter', 'lockin_lire');
+    and p.proname not in ('study_quota_ok', 'get_my_referral', 'claim_referral', 'ia_solde', 'parcours_noter');
   r := array_append(r, 'interdit: autre fonction définisseur ouverte aux comptes: '||coalesce(s, '0'));
   r := array_append(r, 'anon exécute study_answer: '||has_function_privilege('anon', 'public.study_answer(uuid,integer,timestamptz,smallint,jsonb,timestamptz)', 'execute')::int);
 

@@ -246,9 +246,13 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
         if (FICHES[q.page]) return json(res, 200, { status: 'ok', page: FICHES[q.page] });
         if ((q.id ?? q.parent)?.startsWith('demo-')) return json(res, 200, { status: 'ok', id: `demo-b${++numero}` }); // écrire est accepté, rien n'est gardé
       }
-      // Page privée Lock In : chiffres inventés. Un test règle b.lockin (null = accès refusé).
+      // Page privée Lock In : chiffres inventés. Un test règle b.lockin (null = accès refusé) ou b.motDePasse (5 erreurs = bloqué).
       if (route === '/functions/v1/lockin') {
-        const b = bac(subOf(req)), { jours } = JSON.parse(await body(req));
+        const b = bac(subOf(req)), { jours, motDePasse } = JSON.parse(await body(req));
+        if (b.lockin !== null && b.motDePasse && motDePasse !== b.motDePasse) {
+          if (motDePasse) b.essais = (b.essais ?? 0) + 1;
+          return b.essais >= 5 ? json(res, 429, { erreur: 'bloque', secondes: 900 }) : json(res, 403, { erreur: 'mot_de_passe', ...(motDePasse && { reste: 5 - b.essais }) });
+        }
         return b.lockin === null ? json(res, 403, { erreur: 'reserve' }) : json(res, 200, b.lockin ?? LOCKIN(jours));
       }
       if (route.startsWith('/functions/v1/')) return json(res, 200, { ok: false, raison: 'ia_desactivee' });

@@ -24,6 +24,7 @@ select migration, case when ok then 'OK' else 'MANQUE' end as etat from (values
   ('20261223120000_objectif',              exists(select 1 from pg_constraint where conname = 'widget_state_widget_check'
                                              and pg_get_constraintdef(oid) like '%objectif%')),
   ('20261224150000_limites_offres',        to_regproc('public.ia_solde') is not null),
-  ('20261230120000_parcours',              to_regproc('public.lockin_lire') is not null)
+  ('20261230120000_parcours',              to_regproc('public.lockin_lire') is not null),
+  ('20261230200000_lockin_mot_de_passe',   to_regprocedure('public.lockin_lire(uuid,integer,boolean)') is not null)
 ) as t(migration, ok)
 order by migration;

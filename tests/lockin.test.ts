@@ -32,23 +32,41 @@ test('abonnements : annuel ramené au mois, ceux qui partent ne comptent plus da
   assert.deepEqual(r, { total: 4, pro: 3, worker: 1, annuels: 1, mensuel: 2797, partent: 1, retard: 1, avenir: { nombre: 2, montant: 1598 }, autres: 0 });
 });
 
-const appel = (base: number, whop: (url: URL) => Response, o: { apiKey?: string; corps?: unknown; session?: boolean } = {}) => {
+const appel = (base: number, whop: (url: URL) => Response, o: { apiKey?: string; corps?: unknown; session?: boolean; secret?: string; etat?: object; auth?: number } = {}) => {
   const vus: string[] = [];
-  const f = lockin({ supabaseUrl: 'https://base.test', publishableKey: 'pub', apiKey: o.apiKey ?? 'k', account: 'biz_x', origin: 'https://folva.app', worker: ['plan_worker', ''] },
+  let recu: { p_compte: string; p_juste: boolean | null } | undefined;
+  const f = lockin({ supabaseUrl: 'https://base.test', publishableKey: 'pub', serviceKey: 'sb_secret_x', motDePasse: o.secret ?? 'été au lac', apiKey: o.apiKey ?? 'k', account: 'biz_x', origin: 'https://folva.app', worker: ['plan_worker', ''] },
     (async (a: string, init: RequestInit) => {
-      const url = new URL(a); vus.push(url.host + url.pathname);
+      const url = new URL(a), cles = new Headers(init.headers); vus.push(url.host + url.pathname);
       assert.ok(url.host === 'base.test' || (init.method ?? 'GET') === 'GET', 'Whop : lecture seule');
-      return url.host === 'base.test' ? Response.json(base === 200 ? { etapes: {}, comptes: { total: 3, nouveaux: 1 }, ia: { demandes: 0, centimes: 0 } } : {}, { status: base }) : whop(url);
+      if (url.pathname === '/auth/v1/user') { assert.equal(cles.get('authorization'), 'Bearer jeton'); return Response.json({ id: 'moi' }, { status: o.auth ?? 200 }); }
+      if (url.host !== 'base.test') return whop(url);
+      assert.equal(cles.get('apikey'), 'sb_secret_x'); assert.equal(cles.get('authorization'), null); recu = JSON.parse(String(init.body));
+      return Response.json(base === 200 ? o.etat ?? (recu!.p_juste ? { etat: 'ouvert', etapes: {}, comptes: { total: 3, nouveaux: 1 }, ia: { demandes: 0, centimes: 0 } } : recu!.p_juste === null ? { etat: 'demande' } : { etat: 'faux', reste: 4 }) : {}, { status: base });
     }) as never);
-  return f(new Request('https://f.test/lockin', { method: 'POST', body: JSON.stringify(o.corps ?? { jours: 30 }), headers: o.session === false ? {} : { authorization: 'Bearer jeton' } }))
-    .then(async r => ({ statut: r.status, corps: await r.json(), vus }));
+  return f(new Request('https://f.test/lockin', { method: 'POST', body: JSON.stringify(o.corps ?? { jours: 30, motDePasse: 'été au lac' }), headers: o.session === false ? {} : { authorization: 'Bearer jeton' } }))
+    .then(async r => ({ statut: r.status, corps: await r.json(), vus, recu }));
 };
 const vide = () => Response.json({ data: [], page_info: { has_next_page: false, end_cursor: null } });
 
 test('accès : sans session, compte non inscrit, période inconnue ; Whop jamais appelé', async () => {
   assert.equal((await appel(200, vide, { session: false })).statut, 401);
-  const r = await appel(403, vide); assert.equal(r.statut, 403); assert.deepEqual(r.vus, ['base.test/rest/v1/rpc/lockin_lire']);
+  const r = await appel(403, vide); assert.equal(r.statut, 403); assert.deepEqual(r.vus, ['base.test/auth/v1/user', 'base.test/rest/v1/rpc/lockin_lire']);
+  assert.equal((await appel(200, vide, { auth: 403 })).statut, 401);
   assert.equal((await appel(200, vide, { corps: { jours: 9999 } })).statut, 400);
+});
+test('mot de passe : absent, faux, bloqué, pas encore posé ; Whop jamais appelé et aucun chiffre rendu', async () => {
+  const ferme = async (o: object, statut: number, corps: object, juste: boolean | null) => {
+    const r = await appel(200, vide, o);
+    assert.equal(r.statut, statut); assert.deepEqual(r.corps, corps); assert.equal(r.recu!.p_juste, juste); assert.equal(r.recu!.p_compte, 'moi'); assert.equal(r.vus.length, 2);
+  };
+  await ferme({ corps: { jours: 30 } }, 403, { erreur: 'mot_de_passe' }, null);
+  await ferme({ corps: { jours: 30, motDePasse: 'été au la' } }, 403, { erreur: 'mot_de_passe', reste: 4 }, false);
+  await ferme({ etat: { etat: 'bloque', secondes: 600 } }, 429, { erreur: 'bloque', secondes: 600 }, true);
+  for (const secret of ['', '  ']) for (const motDePasse of ['', '  ', 'x']) await ferme({ secret, corps: { jours: 30, motDePasse } }, 503, { erreur: 'sans_mot_de_passe' }, null);
+  assert.equal((await appel(200, vide, { corps: { jours: 30, motDePasse: 12 } })).statut, 400);
+  // Un accent tapé autrement ou un retour à la ligne collé dans Supabase ne ferme pas la porte.
+  assert.equal((await appel(200, vide, { secret: 'été au lac\n', corps: { jours: 30, motDePasse: 'été au lac'.normalize('NFD') } })).statut, 200);
 });
 test('une partie en panne ou sans droit laisse les autres ; aucun email ne sort', async () => {
   const r = await appel(200, u => u.pathname.endsWith('/payouts') ? new Response('', { status: 403 }) : u.pathname.includes('ledger') ? new Response('', { status: 500 })

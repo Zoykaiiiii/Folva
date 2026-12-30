@@ -1,11 +1,11 @@
 // Page privée Lock In : lit la base puis Whop, et ne rend que des totaux et des lignes sans nom ni email de client.
-// Lecture seule. Le droit de lire est vérifié par la base (lockin_lire) avant tout appel à Whop.
+// Lecture seule. Session, mot de passe, puis droit de lire et nombre d'erreurs dans la base (lockin_lire), avant tout appel à Whop.
 const WHOP_URL = 'https://api.whop.com/api/v1';
 const API_DATE = '2026-11-20';
 const JOUR = 86400_000;
 const PAGES = 10; // shortcut: 1 000 paiements et 1 000 abonnements lus au plus ; au-delà, la page l'écrit. Passer alors à /stats de Whop.
 
-type Config = { supabaseUrl: string; publishableKey: string; apiKey: string; account: string; origin: string; worker: string[] };
+type Config = { supabaseUrl: string; publishableKey: string; serviceKey: string; motDePasse: string; apiKey: string; account: string; origin: string; worker: string[] };
 type Argent = { amount: string; currency: string } | null;
 type Paiement = {
   status: string; substatus: string; currency: string; total: Argent; amount_after_fees: Argent; refunded_amount: Argent; variant_id: string | null;
@@ -21,6 +21,13 @@ const RATES = ['failed', 'blocked', 'past_due', 'uncollectible', 'unresolved'];
 const LITIGES = ['dispute_needs_response', 'dispute_warning_needs_response', 'resolution_needs_response'];
 
 class Refus extends Error {}
+
+// On compare des empreintes de même taille, octet par octet : la durée ne dit rien du mot de passe.
+const empreinte = async (texte: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte.normalize('NFC').trim())));
+async function memeTexte(a: string, b: string) {
+  const [x, y] = await Promise.all([empreinte(a), empreinte(b)]);
+  return x.reduce((ecart, octet, i) => ecart | (octet ^ y[i]), 0) === 0;
+}
 
 export function resumerPaiements(liste: Paiement[], jours: number, variantesWorker: string[], maintenant = Date.now()) {
   // Les jours de Paris, du plus ancien à aujourd'hui. Midi UTC : jamais deux fois le même jour au changement d'heure.
@@ -117,16 +124,29 @@ export function lockin(config: Config, request = fetch) {
     if (req.method !== 'POST') return json(405, { erreur: 'methode' });
     const session = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
     if (!session) return json(401, { erreur: 'session' });
-    const jours = Number((await req.json().catch(() => null))?.jours);
+    const corps = await req.json().catch(() => null), jours = Number(corps?.jours), donne = corps?.motDePasse;
     if (![7, 30, 90].includes(jours)) return json(400, { erreur: 'periode' });
+    if (donne !== undefined && (typeof donne !== 'string' || donne.length > 200)) return json(400, { erreur: 'demande' });
     try {
+      const auth = await request(`${config.supabaseUrl}/auth/v1/user`, { headers: { apikey: config.publishableKey, Authorization: `Bearer ${session}` }, signal: AbortSignal.timeout(8000) });
+      if (auth.status === 401 || auth.status === 403) return json(401, { erreur: 'session' });
+      if (!auth.ok) throw new Error(`auth_${auth.status}`);
+      const { id } = await auth.json();
+      // Sans secret posé, personne n'entre : on ne compte pas d'erreur et on le dit.
+      const juste = config.motDePasse.trim() && donne ? await memeTexte(donne, config.motDePasse) : null;
       const base = await request(`${config.supabaseUrl}/rest/v1/rpc/lockin_lire`, {
-        method: 'POST', body: JSON.stringify({ p_jours: jours }),
-        headers: { apikey: config.publishableKey, Authorization: `Bearer ${session}`, 'Content-Type': 'application/json' },
+        method: 'POST', body: JSON.stringify({ p_compte: id, p_jours: jours, p_juste: juste }), signal: AbortSignal.timeout(8000),
+        headers: {
+          apikey: config.serviceKey, 'Content-Type': 'application/json',
+          ...(!config.serviceKey.startsWith('sb_secret_') && { Authorization: `Bearer ${config.serviceKey}` }),
+        },
       });
-      if (base.status === 401) return json(401, { erreur: 'session' });
       if (base.status === 403) return json(403, { erreur: 'reserve' });
       if (!base.ok) throw new Error(`base_${base.status}`);
+      const { etat, reste, secondes, ...totaux } = await base.json();
+      if (!config.motDePasse.trim()) return json(503, { erreur: 'sans_mot_de_passe' });
+      if (etat === 'bloque') return json(429, { erreur: 'bloque', secondes });
+      if (etat !== 'ouvert') return json(403, { erreur: 'mot_de_passe', reste });
       const compte = encodeURIComponent(config.account), depuis = new Date(Date.now() - 100 * JOUR).toISOString();
       const [paiements, abonnements, versements, solde] = await Promise.all([
         partie('paiements', async () => {
@@ -148,7 +168,7 @@ export function lockin(config: Config, request = fetch) {
           })).filter(b => b.devise === 'eur' || b.disponible || b.attente || b.reserve),
         })),
       ]);
-      return json(200, { ...await base.json(), paiements, abonnements, versements, solde });
+      return json(200, { ...totaux, paiements, abonnements, versements, solde });
     } catch (e) {
       console.error('lockin', e instanceof Error ? e.message : 'unknown');
       return json(503, { erreur: 'panne' });

@@ -5,6 +5,8 @@ const defaultKey = (registry: string, legacy: string) => JSON.parse(env(registry
 Deno.serve(lockin({
   supabaseUrl: env('SUPABASE_URL'),
   publishableKey: defaultKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'),
+  serviceKey: defaultKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'),
+  motDePasse: env('LOCKIN_MOT_DE_PASSE'),
   // Une clé Whop à part, en lecture seule : celle des paiements garde ses droits à elle.
   apiKey: env('WHOP_LECTURE_KEY'),
   account: env('WHOP_ACCOUNT_ID'),
