@@ -1485,3 +1485,9 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - **Données** : aucune migration. `cagnotte` et `dettes` sont dans la ligne `depenses` de `widget_state`, à côté de `budget` et `budgets`. Montants en centimes ; une dette positive = on te doit.
 - **Abonnements** : au-delà de 300 px de haut, la carte montre le total par an, par mois et la liste des prochains prélèvements. Plus basse, elle garde son dessin. En Nuit, Trait fin et Pleine masse aussi (`echeances` dans `site/dash/classic.js`) ; en petit, le nom et le prix du prochain prélèvement s'affichent.
 - **Tests** : `tests/finance.check.cjs` (`PARTIE=micro|jours|cagnotte|dettes|panne|calculs`). `WIDGETS=voix,jours` raccourcit aussi `classic.check.cjs` et `tailles-widgets.check.cjs`.
+
+### App installée sur iPhone : plein écran (30 déc. 2026, Claude)
+- L'iPhone semble garder le réglage de barre de la page d'où l'icône est ajoutée. L'accueil et la connexion ont maintenant le même que le tableau : `black-translucent` et `viewport-fit=cover`.
+- L'heure s'écrit toujours en blanc : bande noire sur l'accueil, voile sombre sur la connexion, seulement dans l'app installée.
+- Une icône déjà installée est sans doute à supprimer puis remettre. Jamais vérifié sur un vrai iPhone. Test : `tests/plein-ecran.check.cjs`.
+- `tests/login.check.cjs` réparé (30 déc.) : 7 étapes sur 43 étaient en retard sur le site (Tâches séparées par mode, galerie d'ajout, nouveau funnel, compte Pro simulé, `ia_solde`, horloge du minuteur). `clock.fastForward` plutôt que `runFor` : `runFor` rejoue chaque image d'animation.

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     metadataBase: new URL(SITE),
     title: "Folva",
     applicationName: "Folva",
-    appleWebApp: { title: "Folva" },
+    appleWebApp: { title: "Folva", statusBarStyle: "black-translucent" },
     description: lang === "en"
       ? "Your classes become your study sessions. Your whole day fits on one screen."
       : "Tes cours deviennent tes révisions. Ta journée tient sur un seul écran.",
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   };
 }
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;

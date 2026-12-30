@@ -45,6 +45,16 @@
 :root { --m: clamp(16px, 2.4vw, 32px); }
 
 html { background: var(--color-paper); color: var(--color-ink); scroll-padding-top: 80px; }
+/* viewport-fit=cover : l'encoche ne doit rien cacher, téléphone couché. */
+body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+/* App installée : l'iPhone écrit l'heure en blanc par-dessus la page, donc une bande noire sous elle. */
+@media (display-mode: standalone) {
+  html { scroll-padding-top: calc(80px + env(safe-area-inset-top)); }
+  body { padding-top: env(safe-area-inset-top); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 20; height: env(safe-area-inset-top); background: #0d0d0e; }
+  body .fz-bar { top: env(safe-area-inset-top); }
+  body .cmp thead th { top: calc(64px + env(safe-area-inset-top)); }
+}
 body { font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55; -webkit-font-smoothing: antialiased; }
 :is(h1, h2):where(:not(.pricing-reference *)) { font-stretch: 82%; font-weight: 600; letter-spacing: -0.035em; line-height: 0.98; text-wrap: balance; }
 h1:where(:not(.pricing-reference *)) { font-size: var(--text-display); }

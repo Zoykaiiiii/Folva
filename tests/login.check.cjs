@@ -64,6 +64,7 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
     }
     if (req.url().endsWith('get_my_referral')) return db.failRpc ? json(route, 500, { message: 'panne' }) : json(route, 200, [{ referral_code: 'ABCD1234', referral_count: 1 }]);
     if (req.url().endsWith('renzvi_plan')) return json(route, 200, 'pro'); // tous les widgets et les modes ; le Gratuit est dans offre-gratuite.check.cjs
+    if (!req.url().endsWith('/claim_referral')) return json(route, 200, null); // ia_solde : pas d'essai de Zvi
     if (db.failClaim) return json(route, 500, { message: 'panne' });
     db.claims.push(req.postDataJSON().p_code);
     return json(route, 200, true);
@@ -279,10 +280,13 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.getByRole('button', { name: 'Installer : Study et Chill' }).click();
     assert.deepEqual(await modeNames(page), ['Mon écran', 'Study', 'Chill']);
     assert.equal(await page.locator('.widget:visible').count(), 9);
-    assert.ok(await page.locator('[data-widget=taches]', { hasText: 'Déjà là' }).isVisible());
+    // Tâches est séparé par mode : Study reçoit une carte vide, celle de « Mon écran » garde les siennes.
+    assert.equal(await page.locator('[data-widget=taches]:visible').count(), 1);
+    assert.equal(await page.locator('[data-widget=taches]:visible', { hasText: 'Déjà là' }).count(), 0);
     assert.match(await wall(), /bohinj/);
     await goMode(page, 'Mon écran');
-    assert.deepEqual(await page.locator('.widget:visible').evaluateAll(b => b.map(x => x.dataset.widget)), ['heure']);
+    assert.deepEqual(await page.locator('.widget:visible').evaluateAll(b => b.map(x => x.dataset.widget)), ['taches', 'heure']);
+    assert.ok(await page.locator('[data-widget=taches]:visible', { hasText: 'Déjà là' }).isVisible());
     await goMode(page, 'Chill');
     assert.equal(await page.locator('.widget:visible').count(), 6);
     assert.match(await wall(), /mapourika/);
@@ -309,7 +313,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
   }
   // Tout part dans les modes : pas d'onglet vide. Trop de pages : l'installation le dit et ne fait rien.
   {
-    const { context, page } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: { wallpaper: 'blanc', widgets: ['taches'], done: true } });
+    const { context, page } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: { wallpaper: 'blanc', widgets: ['minuteur'], done: true } });
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.widget');
     await showMenu(page); await page.click('#open-add');
@@ -384,7 +388,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await fresh.context.close();
   }
 
-  // Premier lancement interrompu : le funnel revient, le fond déjà choisi reste.
+  // Premier lancement pas terminé : le funnel revient, et le tableau prend le fond qu'il montre (rien n'est enregistré avant sa fin).
   {
     const { context, page, db } = await openDashboard(browser, base, { viewport: { width: 390, height: 844 } }, { ecran: { wallpaper: 'dune', widgets: [], done: false } });
     await page.goto(`${base}/dashboard.html`);
@@ -394,7 +398,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.waitForSelector('#board .widget:not([hidden])');
     await saved(page);
     assert.equal(db.rows.ecran.done, true);
-    assert.equal(db.rows.ecran.wallpaper, 'dune');
+    assert.equal(db.rows.ecran.wallpaper, 'lagune');
     await context.close();
   }
 
@@ -415,14 +419,14 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await shot(page, 'ajouter-widget');
     await catClick(page, 'Retirer : Tâches');
     await catClick(page, 'Retirer : Minuteur focus');
-    assert.equal(await page.locator('.widget').count(), 0);
+    assert.equal(await page.locator('#board .widget').count(), 0);
     assert.equal(await page.title(), 'Mon écran — Folva', 'le minuteur retiré ne continue pas');
     assert.equal(await page.isVisible('#board-empty'), true);
     await catClick(page, 'Ajouter : Habitudes');
-    assert.equal(await page.locator('.habit').count(), 1, 'les habitudes enregistrées reviennent');
+    assert.equal(await page.locator('#board .habit').count(), 1, 'les habitudes enregistrées reviennent');
     await catClick(page, 'Ajouter : Tâches');
-    assert.equal(await page.locator('.row').count(), 2, 'y compris la tâche ajoutée juste avant');
-    assert.equal(await page.locator('.row span').first().textContent(), 'Toute récente');
+    assert.equal(await page.locator('#board .row').count(), 2, 'y compris la tâche ajoutée juste avant');
+    assert.equal(await page.locator('#board .row span[translate=no]').first().textContent(), 'Toute récente');
     assert.equal(await page.isVisible('#board-empty'), false);
     await page.keyboard.press('Escape');
     assert.equal(await page.isVisible('#add-dialog'), false);
@@ -480,13 +484,13 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await context.close();
   }
 
-  // Menu du compte : l'abonnement réel en tête de carte (le parrainage n'y est plus).
+  // Menu du compte (la fausse base répond « pro ») : l'abonnement réel en tête de carte (le parrainage n'y est plus).
   {
     const { context, page } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } });
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.widget');
     await openMe(page);
-    assert.ok(await page.getByText('Gratuit', { exact: true }).isVisible());
+    assert.equal(await page.locator('#menu #plan-nom').textContent(), 'Pro');
     assert.equal(await page.locator('#menu').getByText('Parrainage').count(), 0);
     await shot(page, 'menu-compte');
     await context.close();
@@ -1296,10 +1300,11 @@ async function openDashboard(browser, base, options, rows, prepare) {
 
   // Minuteur : pause et reprise exactes, durée bloquée en cours de session, minutes travaillées comptées à l'arrêt.
   {
-    const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, {});
+    const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, { ecran: { wallpaper: 'blanc', widgets: ['minuteur'], done: true } });
     await page.clock.install();
     await page.goto(`${base}/dashboard.html`);
-    await page.waitForSelector('.notes');
+    await page.waitForSelector('[data-widget=minuteur]');
+    await page.clock.pauseAt(new Date(Date.now() + 2000)); // l'heure n'avance plus toute seule : sinon 14:01 au lieu de 14:00 quand le Mac est chargé
     const meta = page.locator('section[aria-labelledby=title-minuteur] .meta');
     const time = page.locator('.focus-time');
     assert.equal(await time.textContent(), '25:00');
@@ -1308,13 +1313,13 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await time.textContent(), '15:00');
     await page.getByRole('button', { name: 'Démarrer' }).click();
     assert.ok(await page.getByRole('button', { name: '25 min' }).isDisabled());
-    await page.clock.runFor(60000);
+    await page.clock.fastForward(60000);
     assert.equal(await time.textContent(), '14:00');
     await page.getByRole('button', { name: 'Pause' }).click();
-    await page.clock.runFor(600000);
+    await page.clock.fastForward(600000);
     assert.equal(await time.textContent(), '14:00', 'la pause arrête le temps');
     await page.getByRole('button', { name: 'Reprendre' }).click();
-    await page.clock.runFor(60000);
+    await page.clock.fastForward(60000);
     assert.equal(await time.textContent(), '13:00');
     await page.getByRole('button', { name: 'Remettre' }).click();
     assert.equal(await time.textContent(), '15:00');
@@ -1322,11 +1327,11 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.getByRole('button', { name: 'Remettre' }).click();
     assert.equal(await meta.textContent(), "Aujourd'hui : 2 min", 'un second arrêt ne recrédite pas la session');
     await page.getByRole('button', { name: 'Démarrer' }).click();
-    await page.clock.runFor(15 * 60000 + 1000);
+    await page.clock.fastForward(15 * 60000 + 1000);
     assert.equal(await meta.textContent(), "Aujourd'hui : 17 min");
     assert.equal(await time.textContent(), '15:00');
     assert.equal(await page.title(), 'Session terminée — Folva');
-    await page.clock.runFor(2000);
+    await page.clock.fastForward(2000);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.equal(Math.floor(db.rows.minuteur.minutes), 17);
     assert.deepEqual(Object.values(db.rows.minuteur.log), [db.rows.minuteur.minutes]);
