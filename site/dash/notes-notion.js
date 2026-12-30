@@ -55,6 +55,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     apercuPage = page && resume(page);
     if (page) noter(page);
     probleme = null;
+    lot.clear();
     sauver();
     dessiner();
     if (id) lire(id);
@@ -84,7 +85,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     finally {
       chargement = false;
       if (ouverte && ouverte !== id) lire(ouverte); // une autre fiche a été ouverte pendant la lecture
-      else if (ouverte && !vue.contains(document.activeElement) && !attente.size) dessiner();
+      else if (ouverte && !vue.contains(document.activeElement) && !attente.size) { dessiner(); if (page) garder(page); } // avec la taille des images déjà connues
       else dessinerCol();
     }
   }
@@ -209,6 +210,68 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     return fusion;
   }
 
+  // ——— Images ———
+  // Notion signe chaque adresse pour une heure et la change à chaque lecture. On garde donc l'élément déjà chargé tant que c'est le même fichier :
+  // relire ou modifier la page ne retélécharge rien. Une adresse périmée (page gardée d'hier) n'est pas demandée : la place attend la relecture.
+  // En grand, toutes partent en même temps et apparaissent ensemble ; après 4 s, chacune apparaît dès qu'elle est prête.
+  const images = new Map(), tailles = new Map(), lot = new Set();
+  let limite = 0;
+  const fichier = u => { const v = new URL(u, location.href); return v.searchParams.has('X-Amz-Signature') ? v.origin + v.pathname : v.href; };
+  function perime(u) {
+    const q = new URL(u, location.href).searchParams, m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(q.get('X-Amz-Date') ?? '');
+    return !!m && Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) + (Number(q.get('X-Amz-Expires')) - 60) * 1000 < Date.now();
+  }
+  // Les couvertures Unsplash arrivent en taille d'origine : on demande une largeur d'écran.
+  function leger(u) {
+    const v = new URL(u, location.href);
+    if (v.hostname === 'images.unsplash.com' && !(Number(v.searchParams.get('w')) <= 1600)) { v.searchParams.set('w', '1600'); v.searchParams.set('q', '80'); v.searchParams.set('auto', 'format'); }
+    return v.href;
+  }
+  function devoiler() {
+    if (lot.size && performance.now() < limite) return;
+    for (const i of images.values()) if (i.classList.contains('nn-attend') && i.complete && i.naturalWidth) i.classList.replace('nn-attend', 'nn-vu');
+    if (page && !lot.size) garder(page);
+  }
+  function presser(img) { // chargée tout de suite, avec les autres
+    img.loading = 'eager';
+    if (!img.hasAttribute('src') || img.complete || lot.has(img)) return;
+    if (!lot.size) { limite = performance.now() + 4000; setTimeout(devoiler, 4000); }
+    lot.add(img);
+  }
+  // b : ce qui garde la taille d'une lecture à l'autre (le bloc) ; rate : quoi montrer si l'image est illisible.
+  function image(id, url, cls, alt, b, rate) {
+    const cle = `${page.id}:${id}`, u = leger(url);
+    let img = images.get(cle);
+    if (img && (img.dataset.fichier !== fichier(u) || img.rate)) { lot.delete(img); img = null; }
+    if (!img) {
+      img = el('img', `${cls} nn-attend`.trim());
+      img.dataset.fichier = fichier(u); img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('animationend', () => img.classList.remove('nn-vu')); // remise dans la page, elle ne réapparaît pas en fondu
+      images.set(cle, img);
+    }
+    const [l, h] = tailles.get(cle) ?? [b?.l, b?.h];
+    if (b && l && h) { img.width = b.l = l; img.height = b.h = h; }
+    img.alt = alt;
+    img.onload = () => {
+      if (b) { img.width = b.l = img.naturalWidth; img.height = b.h = img.naturalHeight; tailles.set(cle, [b.l, b.h]); }
+      const seule = !lot.delete(img);
+      if (seule) img.classList.replace('nn-attend', 'nn-vu');
+      devoiler();
+    };
+    img.onerror = () => {
+      lot.delete(img);
+      if (perime(img.src)) { img.removeAttribute('src'); if (ouverte) lire(ouverte); } // l'heure est passée : la relecture donne une adresse neuve
+      else { img.rate = true; rate(img); }
+      devoiler();
+    };
+    if (!img.hasAttribute('src') && !perime(u)) {
+      img.loading = ferme() ? 'lazy' : 'eager';
+      img.src = u;
+      if (!ferme()) presser(img);
+    }
+    return img;
+  }
+
   const attente = new Map(); // id de bloc → minuterie d'envoi
   function envoyer(b, ed) {
     clearTimeout(attente.get(b.id));
@@ -293,10 +356,9 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
       }
       case 'divider': return el('hr', 'nn-hr');
       case 'image': {
-        if (!b.u) return autre(b);
+        if (!URL.canParse(b.u)) return autre(b);
         const f = el('figure', 'nn-image');
-        const img = el('img'); img.src = b.u; img.alt = texte(b.r); img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-        f.append(img);
+        f.append(image(b.id, b.u, '', texte(b.r), b, i => i.replaceWith(lienNotion('Image', 'Ouvrir dans Notion'))));
         if (b.r?.length) f.append(segments(b.r, el('figcaption')));
         return f;
       }
@@ -375,10 +437,10 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
       dessinerProbleme();
       return;
     }
-    if (page.couverture) { const c = el('img', 'nn-couv'); c.src = page.couverture; c.alt = ''; c.decoding = 'async'; c.referrerPolicy = 'no-referrer'; vue.append(c); }
+    if (URL.canParse(page.couverture)) vue.append(image('couverture', page.couverture, 'nn-couv', '', null, i => i.remove()));
     const tete = el('div', `nn-tete${page.couverture ? ' nn-sur-couv' : ''}`);
     if (page.icone?.e) tete.append(el('span', 'nn-icone', page.icone.e));
-    else if (page.icone?.u) { const i = el('img', 'nn-icone'); i.src = page.icone.u; i.alt = ''; i.referrerPolicy = 'no-referrer'; tete.append(i); }
+    else if (URL.canParse(page.icone?.u)) tete.append(image('icone', page.icone.u, 'nn-icone', '', null, i => i.remove()));
     const titre = el('h2', 'nn-titre', page.nom);
     const lien = el('a', 'nn-ouvrir', 'Ouvrir dans Notion ↗'); lien.href = page.url ?? 'https://www.notion.so'; lien.target = '_blank'; lien.rel = 'noopener noreferrer';
     tete.append(titre, lien);
@@ -426,7 +488,7 @@ window.folvaNotes = (ctx, { MAX_NOTES_LENGTH, qEcouter, qConfirmer }) => {
     document.addEventListener('visibilitychange', fraiche);
     veille = () => document.removeEventListener('visibilitychange', fraiche);
     // En fermant depuis Ma note, la carte reprend sa fiche.
-    if (box()) { obs = new MutationObserver(() => { if (!fini && !ouverte && pages.length && ferme()) ouvrir(laFiche()); else fraiche(); }); obs.observe(box(), { attributes: true, attributeFilter: ['class'] }); }
+    if (box()) { obs = new MutationObserver(() => { if (!ferme()) vue.querySelectorAll('img.nn-attend').forEach(presser); if (!fini && !ouverte && pages.length && ferme()) ouvrir(laFiche()); else fraiche(); }); obs.observe(box(), { attributes: true, attributeFilter: ['class'] }); }
     const r = N.retour('notes');
     if (r?.code) {
       try {

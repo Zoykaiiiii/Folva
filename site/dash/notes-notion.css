@@ -100,6 +100,14 @@
 .nn-hr{width:100%;border:0;border-top:1px solid var(--rule);margin:10px 0}
 .nn-image{margin:6px 0;display:flex;flex-direction:column;gap:6px}
 .nn-image img{display:block;max-width:100%;height:auto;border-radius:10px}
+/* En attendant : la place est prise, en gris. Puis toutes les images apparaissent ensemble. */
+.nn-attend{background:color-mix(in srgb,var(--ink) 7%,transparent);object-position:-9999px 0;color:transparent}
+.nn-image .nn-attend:not([width]){width:100%;min-height:180px}
+.widget:not(.zoomed) .nn-image .nn-attend:not([width]){min-height:60px}
+.t-fiche .nn-attend[src]{background:none;object-position:50% 50%}
+.nn-vu{animation:nn-vu .3s ease-out}
+@keyframes nn-vu{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.nn-vu{animation:none}}
 .nn-image figcaption{color:var(--slate);font-size:.85em}
 .nn-code{margin:4px 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ink) 6%,transparent);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:auto;white-space:pre}
 .nn-t code{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
