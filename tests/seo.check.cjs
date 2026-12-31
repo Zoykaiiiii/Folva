@@ -23,6 +23,14 @@ const langues = html => Object.fromEntries([...html.matchAll(/<link rel="alterna
     return html.match(/<title>([^<]+)/)[1];
   }));
   assert.equal(new Set(titres).size, 8, 'titres tous différents');
+  for (const chemin of ['/', '/fr']) {
+    const html = await lire(chemin), donnees = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    const marque = donnees.find(d => d['@type'] === 'Organization');
+    assert.equal(marque.name, 'Folva', `${chemin} : la marque est déclarée`);
+    for (const type of ['WebSite', 'SoftwareApplication']) assert.equal(donnees.find(d => d['@type'] === type).publisher['@id'], marque['@id'], `${chemin} : ${type} relié à la marque`);
+    assert.equal((await fetch(marque.logo.replace(FOLVA, SITE))).status, 200, 'logo de la marque');
+    assert.match(html, /<p class="fz-lead">Folva /, `${chemin} : Folva dans la première phrase`);
+  }
   assert.equal(canonique(await lire('/en')), `${FOLVA}/`, '/en renvoie vers /');
   assert.equal(canonique(await lire('/', { headers: { cookie: 'folva-langue=fr' } })), `${FOLVA}/fr`, '/ en français renvoie vers /fr');
   // Google doit pouvoir lire le noindex de ces pages.

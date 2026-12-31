@@ -1421,6 +1421,7 @@ Demande de Damien : annuel toujours affiché en premier (-20 % gardé), crédits
 - Vérification Google à demander (périmètre sensible, environ 10 jours). Avant : 100 comptes au plus et un écran d'avertissement ; en mode test, il faut se reconnecter tous les 7 jours.
 - Pas fait : vrai compte Google jamais essayé ; textes de la landing (« en préparation ») à changer une fois en ligne.
 - Tests : `google-agenda.check.ts` (serveur), `agenda-google.check.cjs` (navigateur, Google simulé).
+- **Vérification Google préparée (30 déc. 2026, Claude ; en local, pas commité)** : permissions réduites à `calendar.calendarlist.readonly` + `calendar.events.readonly`, page `site/privacy.html` (version anglaise de la confidentialité : à changer en même temps que `legal.html`), textes de l'accueil et d'À venir. Dossier complet, ordre à suivre, justification et script vidéo : `briefs/google-agenda-verification.md`. Projet Google actuel `renzvi-513713` : mode test, nommé « Renzvi », partagé avec Gmail ; conseil : un projet « Folva » à part, avec les clés `GOOGLE_AGENDA_…`.
 
 ## Espace Cours refait — Claude, 27 décembre 2026 (en local, rien en ligne)
 
@@ -1503,3 +1504,13 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - Avant : à la fermeture, la petite carte s'affichait étirée sur tout l'écran, puis rétrécissait ; sur un appareil lent, le calcul de la page mangeait le début du mouvement.
 - `morphZoom` (dashboard.html) : la surface part de sa taille d'avant, le contenu se fond, le mouvement attend que la page soit calme (8 images au plus). Ne pas animer les coins ronds : jusqu'à 30 % d'images en retard à la fermeture, 0 à 2 % sans. Un test qui attend la fin d'une animation doit attendre « finished », pas seulement la fin de « running ».
 - Tests lents : le tableau charge supabase-js depuis jsdelivr ; réseau lent = fausses pannes « Timeout … waiting until load ».
+
+### Google confond Folva et Flova (31 déc. 2026, Claude ; en ligne le 1er janv. 2027)
+- Constat dans Google : les 8 pages du site sont trouvées (`site:folva.app`), mais la recherche « Folva » montre d'abord Flova AI, puis une pomme de terre et une marque de vêtements. « folva dashboard » est corrigé en « flova dashboard ». `"folva" app` fait bien sortir le site.
+- Fait : la marque est déclarée à Google (`Organization`, logo, autres noms) et « Folva » ouvre la première phrase de l'accueil, dans les deux langues. Test : `tests/seo.check.cjs`.
+- Reste : les vrais comptes sociaux à ajouter en `sameAs`, et des liens depuis d'autres sites. Le compte Google ouvert dans le navigateur de l'appli n'a pas accès à la Search Console de folva.app.
+- Visuels de la fiche Notion : `maquette/notion/gen.cjs`.
+
+### Transitions au choix et poissons qui parlent (31 déc. 2026, Claude ; en ligne le 1er janv. 2027)
+- Personnaliser > « Transitions de Folva » : Les deux (par défaut, en alternance), Pixels ou Fondu (`look.entree`). Vaut pour la connexion, l'ouverture et le changement de mode, aux couleurs du fond d'écran (`dash/vague.js`, `dash/pixel-mode.js`).
+- Marée de focus, en grand : un poisson de plus en plus gros vient parler toutes les trois minutes et peut citer les tâches et objectifs posés sur le tableau (`dash/maree.js`, `folvaPoissons` dans dashboard.html).

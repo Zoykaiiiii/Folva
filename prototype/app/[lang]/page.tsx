@@ -24,7 +24,7 @@ const TXT = {
     creer: "Créer mon espace", acceder: "Accéder à mon espace",
     news: "Prix de lancement : Pro à 7,99 € par mois",
     h1: "Tout ton quotidien, sur un seul écran.",
-    lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau de bord personnel que tu composes avec des widgets.",
+    lead: "Folva réunit tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique dans un tableau de bord personnel que tu composes avec des widgets.",
     voirTarifs: "Voir les tarifs",
     altHero: "Tableau de bord étudiant Folva : tâches, minuteur, notes, partiel, habitudes et Marée de focus, avec Zvi qui rappelle quoi faire",
     s2: ["Organise,", "révise,", "et concentre-toi."],
@@ -50,7 +50,7 @@ const TXT = {
     creer: "Create my space", acceder: "Go to my space",
     news: "Launch price: Pro at €7.99 a month",
     h1: "Your whole day, on one screen.",
-    lead: "Your classes, study sessions, timer, tasks, notes and music, all in one personal dashboard you build with widgets.",
+    lead: "Folva brings your classes, study sessions, timer, tasks, notes and music into one personal dashboard you build with widgets.",
     voirTarifs: "See pricing",
     altHero: "Folva student dashboard: tasks, timer, notes, midterm, habits and Focus tide, with Zvi’s reminders",
     s2: ["Plan,", "study,", "and focus."],
@@ -84,14 +84,17 @@ const A_VENIR = INTEGRATIONS.filter((g) => g.bientot);
 
 // Données structurées (JSON-LD) pour Google : l'appli et sa FAQ, mot pour mot celle de Fin.tsx.
 // Prix TTC repris de app/[lang]/tarifs/page.tsx (offres() : 0, 7.99, 14.99) : les changer aux deux endroits. Aucune note ni avis (rien d'inventé).
+const MARQUE = `${SITE}/#organization`;
 function DonneesStructurees({ lang, t }: { lang: Langue; t: (typeof TXT)[Langue] }) {
   const offre = (name: string, price: string) => ({ "@type": "Offer", name, price, priceCurrency: "EUR", url: `${SITE}${adresse("/tarifs", lang)}` });
   const donnees = [
     // Nom du site affiché par Google au-dessus du titre (sinon il écrit « folva.app »).
-    { "@context": "https://schema.org", "@type": "WebSite", name: "Folva", url: `${SITE}/` },
+    { "@context": "https://schema.org", "@type": "WebSite", name: "Folva", alternateName: ["Folva app", "folva.app"], url: `${SITE}/`, publisher: { "@id": MARQUE } },
+    // La marque : Google corrige « Folva » en « Flova » (31 déc. 2026). Ajouter sameAs avec les vrais comptes sociaux quand ils sont connus.
+    { "@context": "https://schema.org", "@type": "Organization", "@id": MARQUE, name: "Folva", url: `${SITE}/`, logo: `${SITE}/icons/icon-512.png`, description: t.resume },
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Folva", applicationCategory: "EducationalApplication",
       operatingSystem: "Web", url: `${SITE}${adresse("", lang)}`, inLanguage: lang, description: t.resume,
-      offers: [offre(lang === "fr" ? "Gratuit" : "Free", "0"), offre("Pro", "7.99"), offre("Worker", "14.99")] },
+      publisher: { "@id": MARQUE }, offers: [offre(lang === "fr" ? "Gratuit" : "Free", "0"), offre("Pro", "7.99"), offre("Worker", "14.99")] },
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang,
       mainEntity: FAQ[lang].questions.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
   ];

@@ -34,6 +34,14 @@ const teintes = page => page.evaluate(() => { const c = document.getElementById(
     cas('fixe', { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, async page => {
       const a = await coin(page); await page.clock.runFor(8000); assert.equal(await coin(page), a, 'fixe : rien ne bouge');
     }),
+    // La vague fondue, choisie dans Personnaliser : fond et nom bougent, la couleur change, rien ne bouge si l'appareil le demande.
+    ...['no-preference', 'reduce'].map(reducedMotion => cas(`fondu ${reducedMotion}`, { viewport: { width: 1440, height: 900 }, reducedMotion, storageState: { cookies: [], origins: [{ origin: new URL(URL_).origin, localStorage: [{ name: 'renzvi:look', value: '{"entree":"fondu"}' }] }] } }, async (page, nom) => {
+      const lire = () => page.evaluate(() => [...document.querySelectorAll('.art canvas')].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.reduce((a, v, i) => (a * 31 + v) % 1e9, 0)));
+      const place = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.enseigne')); const a = r.getBoundingClientRect(), v = document.querySelectorAll('.art canvas')[1].parentElement.getBoundingClientRect(); return Math.abs(a.left - v.left) + Math.abs(a.width - v.width); });
+      assert.ok(place < 1, `${nom} : la teinte couvre le nom (${place})`);
+      const un = await lire(); assert.equal(un.length, 2); await page.clock.runFor(1000); const deux = await lire();
+      for (const i of [0, 1]) assert.equal(un[i] === deux[i], reducedMotion === 'reduce', `${nom} : toile ${i}`);
+    })),
   ]);
   await b.close(); console.log('auth-vague : ok');
 })().catch(e => { console.error(e); process.exit(1); });

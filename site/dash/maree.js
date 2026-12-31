@@ -33,6 +33,45 @@
     H: '11011 11011 11011 11111 11011 11011 11011', C: '01111 10000 10000 10000 10000 10000 01111',
   };
   const POISSON = ['1.11.', '.1111', '1.11.'], CHANGE = 20; // CHANGE : images pendant lesquelles une case de chiffre qui change va plus vite
+  // Plus la session avance, plus celui qui vient parler est gros (Damien, 31 déc. 2026). # corps, o ventre, * nageoires, @ œil.
+  const GROS = [
+    ['**....####...', '***.#######..', '.**#######@##', '***.ooooooo..', '**....oooo...'],
+    ['.....***.......', '*...######.....', '**.#########...', '**########@##..', '.*###########..', '**.oooooooooo..', '*....oooooo....', '......**.......'],
+    ['..........****........', '*.......########......', '**....############....', '***.###############...', '.**#############@###..', '..*#################..', '***.oooooooooooooo#...', '**....oooooooooo......', '*........oooo.........', '..........**..........'],
+    ['.................*..............', '................***.............', '*..............****.............', '**..........##########..........', '***.....##################......', '.***.#######################....', '..*#######################@###..', '..*#############################', '.***.########################...', '***.....ooooooooooooooooo.......', '**..........ooooooooooo.........', '*..............****.............', '...............***..............', '...............**...............'],
+    ['**..***...............................', '***.***.............###########.......', '.*****..........##################....', '..***........######################...', '...##.....##########################..', '...###..#############################.', '...###################################', '....##############################@###', '.....#################################', '......###########################oooo.', '........######ooooooooooooooooooooooo.', '...........ooooo.oooo.oooo.oooo.ooo...', '..............ooo.oooo.oooo.oooo......', '.................****.ooo.ooo.........', '................****..................'],
+  ];
+  // Il vient au bout de quelques secondes, puis toutes les trois minutes ; entre-temps, le même traverse sans rien dire.
+  const PAROLE = { tous: 180, debut: 8, arrive: 4, reste: 10, part: 5, muets: [70, 125], traverse: 16 };
+  // e : secondes de session. Rend { n, k, x (0 à 1 : hors de l'écran, à sa place, sorti), dit }, ou null si personne ne passe.
+  function visite(e, total) {
+    const n = Math.floor(e / PAROLE.tous), v = e - n * PAROLE.tous, k = Math.min(GROS.length - 1, Math.floor(n * PAROLE.tous / total * GROS.length));
+    const w = v - PAROLE.debut, { arrive, reste, part } = PAROLE;
+    if (w >= 0 && w < arrive + reste + part) return { n, k, x: w < arrive ? .5 * (1 - (1 - w / arrive) ** 3) : w < arrive + reste ? .5 : .5 + .5 * ((w - arrive - reste) / part) ** 2, dit: w >= arrive - .6 && w < arrive + reste };
+    const m = PAROLE.muets.find(m => v >= m && v < m + PAROLE.traverse);
+    return m === undefined ? null : { n, k, x: (v - m) / PAROLE.traverse, dit: false };
+  }
+
+  // Ce qu'il dit : une fois sur deux, quelque chose de vrai pris dans le tableau ; sinon un encouragement, selon sa taille.
+  // donnees : { taches: [{ text, done }], objectifs: [{ titre, n, N }] }, déjà limitées à ce que la personne voit.
+  const ENCOURAGE = [
+    ['Je suis tout petit, mais j’avance.', 'Plus tu restes, plus on est gros en bas.', 'Un petit coup de nageoire, et c’est parti.'],
+    ['Tu as trouvé le bon courant.', 'Une chose à la fois. Même moi, je fais comme ça.', 'La surface peut attendre.'],
+    ['Garde ce rythme, il te va bien.', 'Tes notifications ne savent pas nager.', 'Ici, personne ne te dérange.'],
+    ['Je n’avance que vers l’avant. Toi aussi.', 'Je ne mords pas. Les distractions, si.', 'Tu es loin de la surface. Continue.'],
+    ['Tu es au plus profond. Tout est calme.', 'Respire. Le plus dur est derrière toi.', 'Je ne parle qu’à ceux qui descendent jusqu’ici.'],
+  ];
+  function parole({ taches = [], objectifs = [] }, n, k, hasard = Math.random) {
+    const court = t => { const s = t.trim().replace(/\s+/g, ' '); return s.length > 44 ? `${s.slice(0, 43).trimEnd()}…` : s; };
+    const valables = taches.filter(t => typeof t?.text === 'string' && t.text.trim()), ouvertes = valables.filter(t => !t.done), faites = valables.length - ouvertes.length, vrais = [];
+    for (const t of ouvertes.slice(0, 3)) vrais.push(`« ${court(t.text)} » : une fois fait, tu seras plus léger.`, `Pense à « ${court(t.text)} ». Tu vas y arriver.`);
+    if (ouvertes.length > 1) vrais.push(`Il te reste ${ouvertes.length} tâches. Une à la fois.`);
+    if (faites > 1) vrais.push(`Déjà ${faites} tâches cochées. Belle nage.`);
+    if (valables.length && !ouvertes.length) vrais.push('Toutes tes tâches sont cochées. Je suis impressionné.');
+    for (const o of objectifs) vrais.push(o.n > 0 ? `« ${court(o.titre)} » : tu en es à ${o.n} sur ${o.N}. Continue.` : `« ${court(o.titre)} » : chaque session t’en rapproche.`);
+    const liste = vrais.length && n % 2 === 0 ? vrais : ENCOURAGE[k];
+    return liste[Math.floor(hasard() * liste.length)];
+  }
   const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
   // À partir d'une heure : « 1h », « 1h05 » (Damien, 29 déc. 2026).
@@ -73,6 +112,7 @@
       rl = large * z / 2 + (petit ? 5 : 9); rh = haut / 2 + (petit ? 4 : 7);
     }
 
+    let invite = null, place = null; // le gros poisson de l'image, et où il est (pour sa bulle)
     function scene(t, p, monte) {
       const u = borne(p / .6), niveau = Y * ((petit ? .83 : .90) - 1.03 * u * u * (3 - 2 * u) + .16 * (1 - monte)), fond = doux(.55, 1, p), cx = X / 2, cy = Y / 2;
       const pose = (i, c) => { i *= 3; but[i] = c[0]; but[i + 1] = c[1]; but[i + 2] = c[2]; };
@@ -91,6 +131,7 @@
         }
       }
       if (petit) return;
+      if (invite) nager(t);
       // Poissons et bulles : seulement sous l'eau et en grand, jamais sur l'heure.
       const point = (x, y, c) => { if (x >= 0 && x < X && y >= 0 && y < Y && y > surface[x] + 2 && !masque[y * X + x]) pose(y * X + x, c); };
       const tour = X + 60;
@@ -107,7 +148,28 @@
       for (let i = 0; i < 9; i++) point(Math.round(hasard(i, 3) * X + Math.sin(t * .8 + i) * 1.6), Math.round(Y * (1 - (t * (.05 + hasard(i, 1) * .04) + hasard(i, 9)) % 1)), T.eau[5]);
     }
 
-    return (t, dt, p, texte) => {
+    // Le gros poisson : au-dessus de l'heure quand l'eau y monte, sinon dessous ; tant que la mer est basse, il sort la tête. Sur téléphone, il reste au-dessus des boutons.
+    function nager(t) {
+      const dessin = GROS[invite.k], L = dessin[0].length, H = dessin.length, arret = Math.round((etroit ? X / 2 : X * .18) - L / 2);
+      const x0 = Math.round(invite.x < .5 ? -L - 2 + (arret + L + 2) * invite.x * 2 : arret + (X + 2 - arret) * (invite.x * 2 - 1));
+      const milieu = surface[Math.min(X - 1, Math.max(0, x0 + (L >> 1)))], haute = Y * (etroit ? .24 : .27);
+      const y0 = Math.round((milieu < haute - H ? haute - H / 2 : Math.min(Math.max(milieu - H * .45, Y * .83 - H / 2), Y - H - (etroit ? 80 / s : 2))) + (calme.matches ? 0 : Math.sin(t * .9) * 1.2));
+      const pixel = T.max < 6, tons = { '#': pixel ? T.haut : T.eau[5], o: pixel ? T.eau[5] : T.eau[6], '*': T.vif, '@': pixel ? T.ciel : T.eau[0] };
+      const plein = (x, y) => (dessin[y]?.[x] ?? '.') !== '.';
+      for (let k = -1; k <= L; k++) {
+        const bat = calme.matches ? 0 : Math.round(Math.sin(t * 4 + k * .35) * Math.max(0, 1 - k / (L * .4)) * H * .09); // la queue ondule, la tête reste droite
+        for (let j = -1; j <= H; j++) {
+          const x = x0 + k, y = y0 + j + bat, i = y * X + x;
+          if (x < 0 || x >= X || y < 0 || y >= Y || masque[i]) continue;
+          const c = plein(k, j) ? tons[dessin[j][k]] : !pixel && (plein(k - 1, j) || plein(k + 1, j) || plein(k, j - 1) || plein(k, j + 1)) ? T.eau[1] : null; // un contour foncé, pour qu'il se voie aussi hors de l'eau
+          if (c) { but[i * 3] = c[0]; but[i * 3 + 1] = c[1]; but[i * 3 + 2] = c[2]; ciel[i] = 0; }
+        }
+      }
+      place = { x: (x0 + L * .6) * s, y: (y0 - 1) * s };
+    }
+
+    return (t, dt, p, texte, qui) => {
+      invite = petit ? null : qui; if (!invite) place = null;
       ecrire(texte);
       const net = premier || !dt;
       // La scène se calcule une image sur deux ; les couleurs, elles, glissent à chaque image.
@@ -121,18 +183,21 @@
       }
       premier = false;
       g.putImageData(img, 0, 0);
+      return place;
     };
   }
 
   // La mer d'une session, dans l'écran ou dans la carte (petite). lire() rend { reste, total } en ms ; fini : la mer continue, l'heure s'en va.
+  // donnees() : ce que les gros poissons peuvent citer, lu à chaque passage (en grand seulement).
   // neuve : la mer arrive par le bas ; sinon elle reprend là où l'autre taille l'avait laissée. Rend { fin(), arret() }, ou null sans dessin possible.
   let temps = 0;
-  function ouvrir(boite, lire, { petite = false, neuve = false } = {}) {
+  function ouvrir(boite, lire, { petite = false, neuve = false, donnees } = {}) {
     const cv = document.createElement('canvas');
     cv.setAttribute('aria-hidden', 'true');
     if (!cv.getContext('2d')) return null;
     temps = neuve ? 0 : Math.max(temps, 6);
-    let dessin, style, avant = 0, fini = false, image = 0, visible = !petite, pause = 0, mesure = false;
+    const bulle = donnees && Object.assign(document.createElement('p'), { className: 'maree-parole' });
+    let dit = -1, dessin, style, avant = 0, fini = false, image = 0, visible = !petite, pause = 0, mesure = false;
     const mesurer = () => { style = theme(); if (boite.clientWidth && boite.clientHeight) dessin = peintre(cv, boite.clientWidth, boite.clientHeight, petite); avant = 0; };
     const boucle = n => {
       if (petite && !boite.isConnected) return arret(); // carte retirée ou fermée
@@ -146,15 +211,26 @@
       avant = n; mesure = petite;
       // Mouvement réduit : la mer ne bouge pas, seuls l'heure et le niveau suivent.
       if (!calme.matches) temps += dt;
-      dessin?.(calme.matches ? 6 : temps, calme.matches ? 0 : dt || .001, fini ? 1 : borne(1 - reste / total), fini ? null : affiche(reste));
+      const qui = bulle && !fini && reste > 60000 ? visite((total - reste) / 1000, total / 1000) : null; // la dernière minute est à l'heure seule
+      if (qui && calme.matches) qui.x = .5;
+      const ou = dessin?.(calme.matches ? 6 : temps, calme.matches ? 0 : dt || .001, fini ? 1 : borne(1 - reste / total), fini ? null : affiche(reste), qui && (qui.dit || !calme.matches) ? qui : null);
+      if (bulle) parler(qui, ou);
     };
+    function parler(qui, ou) {
+      if (qui?.dit && dit !== qui.n) { dit = qui.n; bulle.textContent = parole(donnees() ?? {}, qui.n, qui.k); }
+      bulle.toggleAttribute('data-dit', !!qui?.dit);
+      if (!ou || !qui.dit) return;
+      const l = bulle.offsetWidth, x = Math.min(boite.clientWidth - l - 16, Math.max(16, ou.x - l / 2));
+      bulle.style.translate = `${Math.round(x)}px ${Math.round(Math.max(16, ou.y - bulle.offsetHeight - 10))}px`;
+    }
     boite.prepend(cv);
+    if (bulle) boite.append(bulle);
     mesurer();
     const taille = new ResizeObserver(mesurer), vue = petite && new IntersectionObserver(l => { visible = l.at(-1).isIntersecting; });
     taille.observe(boite);
     if (vue) vue.observe(boite);
     image = requestAnimationFrame(boucle);
-    function arret() { cancelAnimationFrame(image); taille.disconnect(); if (vue) vue.disconnect(); cv.remove(); }
+    function arret() { cancelAnimationFrame(image); taille.disconnect(); if (vue) vue.disconnect(); cv.remove(); bulle?.remove(); }
     return { fin() { fini = true; avant = 0; }, arret };
   }
 
@@ -308,5 +384,5 @@
     return { root, poser(v) { valeur = v; but = rang(v); marquer(); glisser(); } };
   }
 
-  window.folvaMaree = { ouvrir, carte, affiche, molette };
+  window.folvaMaree = { ouvrir, carte, affiche, molette, visite, parole };
 })();

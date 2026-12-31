@@ -66,6 +66,29 @@ const { start } = require('./demo.cjs');
       assert.ok(p !== derniere && +p >= 0 && +p < 6, `palette ${derniere} puis ${p}`);
       derniere = p;
     }
+    // Ensuite, les couleurs du fond d'écran : un fond bleu et jaune donne du bleu et un accent jaune, un fond gris reste gris.
+    const teintes = await couleurs.evaluate(() => {
+      const image = (...c) => Uint8ClampedArray.from({ length: 4000 }, (_, i) => [...c[Math.floor(i / 4) % c.length], 255][i % 4]), v = window.folvaVague;
+      return [v.couleurs(image([20, 60, 160], [30, 90, 200], [240, 180, 40])), v.couleurs(image([250, 250, 250], [90, 90, 92]))];
+    });
+    const [bleu, gris] = teintes;
+    assert.ok(bleu.length === 7 && bleu[3][2] > bleu[3][0] + 60 && bleu[6][0] > bleu[6][2] + 60, JSON.stringify(bleu));
+    assert.ok(gris.every(c => Math.max(...c) - Math.min(...c) < 12), JSON.stringify(gris));
+    // Pixels et fondu alternent ; le choix fait dans Personnaliser (gardé dans renzvi:look) gagne ; la connexion suit la même règle.
+    const style = async () => { await couleurs.goto(url('simple'), { waitUntil: 'commit' }); return couleurs.locator(`${selector}[data-playing]`).getAttribute('data-playing'); };
+    const vus = [await style(), await style(), await style()];
+    assert.ok(vus[0] !== vus[1] && vus[0] === vus[2], `alternance ${vus}`);
+    await couleurs.locator(selector).waitFor({ state: 'detached', timeout: 15000 });
+    await couleurs.locator('#open-custom').evaluate(b => b.click());
+    await couleurs.locator('#look-entree [data-value=fondu]').click();
+    assert.equal(await couleurs.locator('#look-entree [aria-pressed=true] .theme-name').textContent(), 'Fondu');
+    assert.equal(await couleurs.locator('#look-entree canvas').count(), 6, 'vignettes : quatre vagues, dont deux avec leur teinte');
+    await couleurs.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
+    assert.deepEqual([await style(), await style()], ['fondu', 'fondu']);
+    if (artifacts) { await couleurs.waitForTimeout(600); await couleurs.screenshot({ path: `${artifacts}/entree-fondu.png` }); }
+    await couleurs.locator(selector).waitFor({ state: 'detached', timeout: 15000 });
+    await couleurs.goto(`${server.url}/login.html`);
+    assert.equal(await couleurs.locator('.art canvas').count(), 2, 'connexion : le fond et le nom');
     await couleurs.close();
 
     // Nouveau compte : l'entrée s'efface en fondu, le funnel est là.

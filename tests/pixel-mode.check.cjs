@@ -11,9 +11,9 @@ const OUT = process.argv[2];
   const srv = await start();
   const browser = await chromium.launch();
   const errors = [];
-  const ouvre = async (bac, options = {}) => {
+  const ouvre = async (bac, options = {}, entree = 'pixels') => {
     const e = srv.bac('plein', bac).rows.ecran;
-    e.look = { modele: 'minimal', theme: 'dark' };
+    e.look = { modele: 'minimal', theme: 'dark', entree };
     e.pages = e.pages.map(p => ({ ...p, wall: p.name === 'Study' ? 'aube' : 'lagune' }));
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options })).newPage();
     page.on('pageerror', err => errors.push(err.message));
@@ -47,6 +47,19 @@ const OUT = process.argv[2];
       await page.waitForFunction(() => !document.querySelector('canvas.fv-pixels'), null, { timeout: 4000 });
       assert.equal(await modeNow(page), 'Chill');
       if (OUT) await page.screenshot({ path: `${OUT}/px-fin.png` });
+      await page.context().close();
+    }
+    // L'autre style, « Fondu » : une vague floue passe sur l'écran, sans rien laisser derrière elle.
+    {
+      const page = await ouvre('px-fondu', {}, 'fondu');
+      await goMode(page, 'Chill', { attendre: false });
+      assert.equal(await modeNow(page), 'Chill', 'le mode change tout de suite');
+      await page.waitForFunction(() => document.querySelector('canvas.fv-pixels')?.width < 200, null, { timeout: 2000 }); // petite toile agrandie
+      await page.waitForFunction(() => !document.querySelector('canvas.fv-pixels, .fv-fige'), null, { timeout: 5000 });
+      // Ses couleurs viennent du fond du mode d'arrivée (Lagune : du bleu), gardées pour la prochaine ouverture.
+      const vive = await page.evaluate(() => folvaVague.fond()?.[3]);
+      assert.ok(vive && vive[2] > vive[0] + 50, `vague bleue sur Lagune (${vive})`);
+      assert.equal(await page.evaluate(() => /fv-pixels-on|en-mouvement/.test(document.body.className)), false);
       await page.context().close();
     }
     {

@@ -11,13 +11,36 @@
     if (!images.has(src)) images.set(src, new Promise(ok => { const i = new Image(); i.onload = () => { pretes.set(src, i); ok(i); }; i.onerror = () => ok(null); i.src = src; }));
     return images.get(src);
   };
-  const suivre = () => { for (const c of document.getElementById('wall')?.children ?? []) if (c.dataset.src) charge(c.dataset.src); };
+  const suivre = async () => {
+    const couches = [...document.getElementById('wall')?.children ?? []], src = couches.at(-1)?.dataset.src;
+    for (const c of couches) if (c.dataset.src) charge(c.dataset.src);
+    if (src) await charge(src);
+    clearTimeout(relire); relire = setTimeout(couleurs, 600); // une fois le fond posé
+  };
+  let relire;
+  // Les couleurs du fond affiché, pour la vague fondue et pour la prochaine ouverture (gardées sur l'appareil).
+  // Fond illisible, comme une vidéo pas encore prête : rien, la vague en prend au hasard.
+  function couleurs() {
+    let p;
+    try {
+      const couche = posee(), src = couche?.dataset.src, video = couche?.querySelector('video');
+      if ((!src || pretes.has(src)) && !(video && video.readyState < 2)) {
+        const x = Object.assign(document.createElement('canvas'), { width: 64, height: 40 }).getContext('2d', { willReadFrequently: true });
+        fond(x, 64, 40);
+        p = window.folvaVague?.couleurs(x.getImageData(0, 0, 64, 40).data);
+      }
+    } catch {}
+    try { if (p) localStorage.setItem('flowzvi:fond', JSON.stringify(p)); else localStorage.removeItem('flowzvi:fond'); } catch {}
+    return p;
+  }
   addEventListener('DOMContentLoaded', () => { const w = document.getElementById('wall'); if (w) { new MutationObserver(suivre).observe(w, { childList: true }); suivre(); } });
+  // La couche du fond en place : celle qui s'en va perd sa classe « on » mais reste encore 0,8 s.
+  const posee = () => [...document.getElementById('wall').children].filter(c => c.classList.contains('on')).at(-1);
   const vide = c => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
 
   // Le fond (#wall) : la photo en « cover », la vidéo telle qu'elle est, sinon la couleur unie.
   function fond(x, W, H) {
-    const wall = document.getElementById('wall'), couche = [...wall.children].at(-1);
+    const wall = document.getElementById('wall'), couche = posee();
     x.fillStyle = getComputedStyle(wall).backgroundColor;
     x.fillRect(0, 0, W, H);
     const video = couche?.querySelector('video');
@@ -127,12 +150,48 @@
   // OUVRE = PALIER × niveaux : le dernier carré s'ouvre quand le premier devient net. La copie figée, alors toute couverte,
   // est retirée à ce moment-là, sans jamais être découpée (la redécouper à chaque image coûtait ~130 ms par image).
   const PALIER = 90, NIVEAUX = [GROS, 24, 12, 6], OUVRE = PALIER * NIVEAUX.length;
+  // L'autre style (Damien, 31 déc.) : une grande vague floue monte du bas et passe sur l'écran. Quand elle le couvre tout entier,
+  // la copie figée s'en va ; la vague finit de monter et laisse le nouveau mode. Une petite toile agrandie en douceur : d'où le flou, et presque rien à dessiner.
+  const BALAYAGE = 1150, NUIT = [13, 13, 14];
+  let palette = Math.floor(Math.random() * 6); // si le fond ne se laisse pas lire
+  function balayer(calque, couvert) {
+    const X = calque.width = Math.ceil(innerWidth / 14), Y = calque.height = Math.ceil(innerHeight / 14), x = calque.getContext('2d'), img = x.createImageData(X, Y);
+    const [vif, pale] = window.folvaVague.teinte(couleurs() ?? (palette = (palette + 1) % window.folvaVague.nombre));
+    const doux = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    // La couleur selon la distance au bord de la vague : pâle au bord, vive, puis sombre au cœur.
+    const tons = Array.from({ length: 101 }, (_, i) => { const d = i / 100; return d < .3 ? mix(pale, vif, doux(d / .3)) : mix(vif, mix(NUIT, vif, .12), doux((d - .3) / .7)); });
+    let plein = false;
+    return new Promise((ok, ko) => {
+      let avant = 0, passe = 0;
+      const boucle = now => {
+        try {
+          // Une image en retard ralentit la vague au lieu de la faire sauter.
+          passe += avant && Math.min(40, Math.max(0, now - avant)); avant = now;
+          const t = passe / BALAYAGE, s = passe / 1000;
+          // Le haut de la vague part du bas et sort par le haut (0 à .6) ; le bas la suit (.45 à 1).
+          const haut = 1.25 - 1.6 * doux(t / .6), bas = 1.35 - 1.75 * doux((t - .45) / .55);
+          for (let i = 0; i < X; i++) {
+            const u = i / X, a = haut + .09 * Math.sin(u * 5.2 + s * 2.2) + .05 * Math.sin(u * 9.4 - s * 1.7), b = bas + .1 * Math.sin(u * 4.4 - s * 2 + 1) + .05 * Math.sin(u * 8.3 + s * 1.5);
+            for (let y = 0; y < Y; y++) {
+              const v = (y + .5) / Y, d = Math.min(v - a, b - v), q = (y * X + i) * 4, c = tons[Math.round(Math.min(1, Math.max(0, d / .55)) * 100)];
+              img.data[q] = c[0]; img.data[q + 1] = c[1]; img.data[q + 2] = c[2]; img.data[q + 3] = 255 * doux(d / .13);
+            }
+          }
+          x.putImageData(img, 0, 0);
+          if (!plein && t >= .6) { plein = true; couvert(); }
+          t < 1 ? requestAnimationFrame(boucle) : ok();
+        } catch (e) { ko(e); }
+      };
+      requestAnimationFrame(boucle);
+    });
+  }
   let enCours = false;
   // changer() fait le vrai changement de mode (et peut rendre une promesse : la page est prête quand elle se résout).
   // depart (facultatif) : l'élément affiché à remplacer (le funnel), à la place de la copie figée de l'écran ; il est retiré à la fin.
   window.folvaPixelMode = async (changer, depart) => {
     if (enCours || matchMedia('(prefers-reduced-motion: reduce)').matches) return changer();
     enCours = true;
+    const fondu = !depart && window.folvaVague?.style() === 'fondu';
     const W = innerWidth, H = innerHeight;
     const calque = Object.assign(document.createElement('canvas'), { width: W, height: H, className: 'fv-pixels' });
     calque.setAttribute('aria-hidden', 'true');
@@ -154,6 +213,7 @@
       const src = [...document.getElementById('wall').children].at(-1)?.dataset.src;
       if (src) await charge(src);
       await frame(); await frame();
+      if (fondu) return await balayer(calque, () => fige.remove());
       const apres = scene(W, H, depart);
       const petits = reduire(apres, [...NIVEAUX].reverse(), W, H).reverse(); // 48, 24, 12, 6
       if (depart) depart.style.zIndex = '38'; // sous le calque de pixels, comme la copie figée ; au dernier moment, pour que la barre n'arrive pas avant

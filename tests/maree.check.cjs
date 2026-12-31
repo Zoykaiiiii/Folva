@@ -36,6 +36,18 @@ const MINUTES = 15;
     // Les minutes, puis les secondes de la dernière minute ; jamais « 0 min » ni un temps négatif.
     assert.deepEqual(await page.evaluate(() => [86400000, 10800000, 3900000, 3600000, 3540000, 1500000, 1499999, 60001, 60000, 1, 0, -5].map(r => folvaMaree.affiche(r).join(' '))),
       ['24H ', '3H ', '1H05 ', '1H ', '59 MIN', '25 MIN', '25 MIN', '2 MIN', '60 SEC', '1 SEC', '0 SEC', '0 SEC']);
+    // Les gros poissons : de plus en plus gros, une visite toutes les trois minutes, et ils ne citent que ce qui est sur le tableau.
+    const mots = await page.evaluate(() => {
+      const { visite, parole } = folvaMaree, d = { taches: [{ text: 'Lire', done: false }, { text: 'Fini', done: true }], objectifs: [{ titre: '12 livres', n: 5, N: 12 }] };
+      return { tailles: [0, 2, 4, 6, 7].map(n => visite(n * 180 + 13, 1500).k), avant: visite(2, 1500), dit: visite(13, 1500).dit, muet: visite(75, 1500).dit, courte: visite(13, 300).k,
+        vraies: Array.from({ length: 20 }, (_, i) => parole(d, 0, 0, () => i / 20)), vide: parole({}, 0, 4, () => 0), tableau: folvaPoissons() };
+    });
+    assert.deepEqual([mots.tailles, mots.avant, mots.dit, mots.muet, mots.courte], [[0, 1, 2, 3, 4], null, true, false, 0]);
+    assert.ok(mots.vraies.every(m => /« (Lire|12 livres) »/.test(m)) && !mots.vraies.some(m => /Fini/.test(m)), mots.vraies.join(' | '));
+    assert.equal(mots.vide, 'Tu es au plus profond. Tout est calme.');
+    assert.ok(mots.tableau.taches.length > 0);
+    // La police choisie dans Personnaliser ne change ni l'heure ni la molette.
+    assert.equal(await page.evaluate(() => { const m = document.querySelector('.molette b'), r = document.documentElement, avant = getComputedStyle(m).fontFamily; r.style.setProperty('--sans', 'Georgia'); r.style.setProperty('--display', 'Georgia'); const ok = getComputedStyle(m).fontFamily === avant && !/Georgia/.test(avant); r.style.removeProperty('--sans'); r.style.removeProperty('--display'); return ok; }), true, 'molette : police fixe');
     const semaine = page.locator('.week-total'), avant = await semaine.innerText();
     await lancer();
     const { endAt } = await session(), debut = endAt - MINUTES * 60000;
@@ -54,6 +66,12 @@ const MINUTES = 15;
       await page.waitForTimeout(500);
       assert.notEqual(await image(), une, 'la mer bouge');
       await shot('depart');
+      const bulle = page.locator('.maree-parole');
+      await aller(15); await bulle.and(page.locator('[data-dit]')).waitFor();
+      await page.waitForTimeout(500);
+      const r = await bulle.boundingBox();
+      assert.ok((await bulle.textContent()).length > 10 && r.x >= 0 && r.x + r.width <= v.width && r.y >= 0 && r.y + r.height <= b.y + 1, 'le poisson parle, dans l’écran et au-dessus des boutons');
+      await shot('poisson');
       await aller(MINUTES * 15); await page.waitForTimeout(1500);
       const quart = await blanc();
       assert.ok(quart < depart - .15, `la mer a monté (${depart.toFixed(2)} puis ${quart.toFixed(2)} de blanc)`);

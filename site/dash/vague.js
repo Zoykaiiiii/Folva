@@ -1,6 +1,7 @@
 // La vague de pixels de Folva : page de connexion (six palettes qui s'enchaînent) et ouverture du tableau (une palette au hasard).
 // Un pixel de canvas par case, agrandi par le navigateur (image-rendering: pixelated) : presque rien à dessiner, donc 60 images par seconde.
-// Autre style : « fondu », fond noir et grande vague floue en bas (écran d'installation du funnel).
+// Deux styles qui alternent (Damien, 31 déc.), ou un seul choisi dans Personnaliser : « pixels », et « fondu », fond noir,
+// grande vague floue en bas et la même vague, avec un bord net, dans le nom blanc.
 (() => {
   // Du plus foncé au plus clair ; la dernière couleur est l'accent, rare.
   const PALETTES = [
@@ -214,5 +215,5 @@
     return () => { arrets.forEach(f => f()); ro.disconnect(); voile.remove(); };
   };
   const connexion = document.getElementById('vague');
-  if (connexion) vague(connexion);
+  if (connexion) vague.style() === 'fondu' ? vague.fondu(connexion, document.querySelector('.enseigne')) : vague(connexion);
 })();
