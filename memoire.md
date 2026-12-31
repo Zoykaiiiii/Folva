@@ -96,6 +96,7 @@ SVG viewBox 24×24, 4 carrés 9×9 à coins arrondis `rx=3` en grille 2×2 (x/y 
 | `site/prototype.html` | Redirige vers l'accueil, pour les liens déjà partagés |
 | `site/landing.js`, `landing.css` | Scripts et styles de l'accueil |
 | `site/lockin.js` | Scène du vol (hublot, WebGL) |
+| `site/dash/installer.js`, `installer.css`, `prototype/app/installer.webmanifest` | Proposer l'app sur téléphone : pop-up après « Créer mon espace », écran à la fin du funnel. Jamais dans l'app installée. Test : `tests/installer.check.cjs` |
 | `site/install.js`, `install.css`, `manifest.webmanifest`, `sw.js` | Installation de l'app. `sw.js` ne met volontairement rien en cache |
 | `site/study/` | Study : `cahier.js`, `cartes.js`, `revisions.js` (publics), `ia.js`, `quiz.js`, `schemas.js`, `guide.js` (labo) |
 | `site/quotidien/` | Quotidien (labo) : Aujourd'hui, Agenda, Courses, Dépenses, Abonnements (section 33) |

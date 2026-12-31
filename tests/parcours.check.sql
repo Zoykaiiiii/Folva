@@ -8,6 +8,7 @@ set local role anon;
 select public.parcours_noter('10000000-0000-4000-8000-000000000001', 'visite');
 select public.parcours_noter('10000000-0000-4000-8000-000000000001', 'visite');
 select public.parcours_noter('10000000-0000-4000-8000-000000000001', 'bouton');
+select public.parcours_noter('10000000-0000-4000-8000-000000000001', 'app-vue');
 select public.parcours_noter('10000000-0000-4000-8000-000000000002', 'visite');
 do $$ begin
   begin perform public.parcours_noter(gen_random_uuid(), 'nimporte'); raise exception 'étape inconnue acceptée'; exception when check_violation then null; end;
@@ -27,7 +28,7 @@ do $$ declare moi constant uuid := '00000000-0000-4000-8000-00000000d001'; r jso
   begin perform public.lockin_lire('00000000-0000-4000-8000-00000000d002', 30, true); raise exception 'lecture par un autre compte'; exception when insufficient_privilege then null; end;
   if public.lockin_lire(moi, 30, null) <> '{"etat":"demande"}' then raise exception 'sans mot de passe'; end if;
   r := public.lockin_lire(moi, 30, true);
-  if r -> 'etapes' <> '{"visite": 2, "bouton": 1}'::jsonb then raise exception 'totaux : %', r; end if;
+  if r -> 'etapes' <> '{"visite": 2, "bouton": 1, "app-vue": 1}'::jsonb then raise exception 'totaux : %', r; end if;
   if (r #>> '{comptes,nouveaux}')::int < 2 then raise exception 'nouveaux comptes'; end if;
   if r #>> '{ia,centimes}' is null then raise exception 'coût IA'; end if;
   if (public.lockin_lire(moi, 90, true) #>> '{etapes,visite}')::int <> 3 then raise exception 'période de 90 jours'; end if;

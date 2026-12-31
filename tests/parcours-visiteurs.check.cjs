@@ -59,6 +59,16 @@ test('parcours des visiteurs', { concurrency: 3 }, async t => {
       assert.deepEqual(b.etapes(), []);
       await s.ctx.close(); await b.ctx.close();
     }),
+    t.test('première ouverture de l’app installée : comptée une seule fois', async () => {
+      const s = await site();
+      await s.ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+      await s.page.goto('https://folva.app/login.html'); await s.attendre(2);
+      assert.deepEqual(s.etapes().sort(), ['app-ouverte', 'connexion']);
+      await s.page.evaluate(() => sessionStorage.clear()); await s.page.reload(); await s.attendre(3);
+      assert.equal(s.etapes().filter(e => e === 'app-ouverte').length, 1);
+      await s.ctx.unrouteAll({ behavior: 'ignoreErrors' });
+      await s.ctx.close();
+    }),
     t.test('refus : plus rien, et le numéro est effacé', async () => {
       const s = await site();
       await s.page.goto('https://folva.app/'); await s.attendre(1);
@@ -90,13 +100,17 @@ test('parcours des visiteurs', { concurrency: 3 }, async t => {
       page.on('pageerror', e => erreurs.push(e.message));
       await page.goto(`${server.url}/lockin.html?profil=plein&bac=lockin`);
       await carte('Encaissé').waitFor();
-      assert.equal(await page.locator('.w').count(), 11);
+      assert.equal(await page.locator('.w').count(), 12);
       assert.equal(await page.locator('.barres i').count(), 30);
       const regler = await carte('À régler').innerText();
       for (const x of ['1 litige', '1 versement raté', '3 paiements ratés', '2 abonnés']) assert.ok(regler.includes(x), x);
       assert.match(await carte('Paiements ratés').innerText(), /Pas assez d’argent[\s\S]*Carte expirée/);
       await page.getByRole('button', { name: 'Questions' }).click();
       assert.match(await carte('Où ils s’arrêtent').innerText(), /Plus grosse perte après « Tes buts » : 54 visites sur 172/);
+      const appli = carte('Installation de l’app');
+      assert.match(await appli.innerText(), /31 visites sur 212 partent sans répondre[\s\S]*58 apps ouvertes[\s\S]*34 installations/);
+      await appli.getByRole('button', { name: 'À la fin' }).click();
+      assert.match(await appli.innerText(), /6 visites sur 64/); assert.equal(await page.locator('#grand').isVisible(), false);
       // Rien ne dépasse d'une carte.
       const coupe = () => page.evaluate(() => [...document.querySelectorAll('.w')].filter(w => w.scrollHeight > w.clientHeight + 1 || w.scrollWidth > w.clientWidth + 1).map(w => w.querySelector('h2').textContent));
       await photo('lockin-pc');

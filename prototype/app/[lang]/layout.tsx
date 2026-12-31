@@ -39,10 +39,12 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <script src="/dash/session-landing.js" />
         <link rel="stylesheet" href="/dash/language.css" />
         <link rel="stylesheet" href="/cookies.css" />
+        <link rel="stylesheet" href="/dash/installer.css" />
         <Script src="/cookies.js" strategy="afterInteractive" />
         <Script src="/mesure.js" strategy="afterInteractive" />
         {children}
         <Script src="/dash/ouvrir-espace.js" strategy="beforeInteractive" />
+        <Script src="/dash/installer.js" strategy="beforeInteractive" />
         <Script src="/dash/language.js" strategy="lazyOnload" />
       </body>
     </html>

@@ -106,7 +106,7 @@ function LOCKIN(jours) {
   });
   const brut = pro + worker, raison = (montant, offre, r, age, prochain) => ({ montant, devise: 'eur', offre, jour: il(age), raison: r, prochain: prochain ? il(-prochain) : null });
   return {
-    etapes: Object.fromEntries(Object.entries({ visite: 1412, bouton: 431, connexion: 398, compte: 204, bienvenue: 190, role: 181, buts: 172, style: 118, fond: 112, widgets: 104, source: 99, fin: 97, tableau: 121, offres: 236, choix: 74, paiement: 61, paye: 49 }).map(([e, n]) => [e, v(n)])),
+    etapes: Object.fromEntries(Object.entries({ visite: 1412, bouton: 431, connexion: 398, compte: 204, bienvenue: 190, role: 181, buts: 172, style: 118, fond: 112, widgets: 104, source: 99, fin: 97, tableau: 121, offres: 236, choix: 74, paiement: 61, paye: 49, 'app-vue': 212, 'app-oui': 88, 'app-non': 93, 'app-arret': 21, 'fin-app-vue': 64, 'fin-app-oui': 27, 'fin-app-non': 31, 'fin-app-arret': 6, 'app-installee': 34, 'app-ouverte': 58 }).map(([e, n]) => [e, v(n)])),
     comptes: { total: 318, nouveaux: v(188) }, ia: { demandes: v(642), centimes: v(418) },
     paiements: { brut, net: Math.round(brut * .92), ventes, rembourse: 799, pro, worker, autres: {}, jours: suite, coupe: false, litiges: 1, attente: { nombre: 2, montant: 2298 },
       rates: { nombre: 3, montant: 3097, liste: [raison(1499, 'Worker', 'insufficient_funds', 1, 2), raison(799, 'Pro', 'expired_card', 3, 1), raison(799, 'Pro', 'authentication_required', 6)] } },

@@ -77,6 +77,8 @@ li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font
 .jauge{display:block;height:8px;border-radius:4px;background:var(--champ);overflow:hidden}
 .jauge i{display:block;height:100%;border-radius:4px;background:#fff}
 
+.appli{cursor:auto}.appli .nom{width:50%}.appli .bilan{margin-top:12px}
+
 /* « Où ils s'arrêtent » en grand : une feuille blanche, les visiteurs en pixels. */
 .parcours{cursor:pointer}
 .parcours h2 button{display:inline-flex;align-items:center;gap:8px;min-height:36px;font-weight:600}
@@ -184,6 +186,11 @@ const PARCOURS = {
   Questions: [['bienvenue', 'Bienvenue'], ['role', 'Tu fais quoi ?'], ['buts', 'Tes buts'], ['style', 'Le style'], ['fond', 'Le fond'], ['widgets', 'Les widgets'], ['source', 'D’où tu viens'], ['fin', 'Tableau prêt'], ['tableau', 'Tableau ouvert']],
   Paiement: [['offres', 'Offres vues'], ['choix', 'Offre choisie'], ['paiement', 'Formulaire affiché'], ['paye', 'Paiement réussi']],
 };
+// L'app sur téléphone (dash/installer.js) : proposée après « Créer mon espace », puis à la fin des questions.
+const APP = {
+  'Au départ': [['app-vue', 'Pop-up vue'], ['app-oui', '« Installer » touché'], ['app-non', '« Continuer ici » touché'], ['app-arret', 'Arrêt pendant l’installation']],
+  'À la fin': [['fin-app-vue', 'Écran vu'], ['fin-app-oui', 'Bouton touché'], ['fin-app-non', '« Continuer ici » touché'], ['fin-app-arret', 'Arrêt pendant l’installation']],
+};
 const VERSEMENT = { requested: 'Demandé', in_review: 'En vérification', processing: 'En route', completed: 'Versé', reversed: 'Renvoyé par la banque', canceled: 'Annulé', failed: 'Raté', denied: 'Refusé' };
 const RATE = ['failed', 'denied', 'reversed'];
 const REFUS = {
@@ -199,7 +206,7 @@ const argent = (c, devise = 'eur') => (c / 100).toLocaleString('fr-FR', { style:
 const s = (n, mot) => `${nombre(n)} ${mot.split(' ').map(m => n > 1 ? `${m}s` : m).join(' ')}`;
 const date = iso => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
 const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
-let demande = 0, jours = 30, groupe = 'Site';
+let demande = 0, jours = 30, groupe = 'Site', moment = 'Au départ';
 let motDePasse; // gardé en mémoire seulement : recharger ou fermer l'onglet l'oublie
 
 function dire(texte, action, href) {
@@ -310,6 +317,31 @@ function parcours(etapes) {
   return boite;
 }
 
+// Ces réponses ne se suivent pas : chaque ligne est une part de ceux qui ont vu l'écran.
+function installation(etapes) {
+  const boite = widget('Installation de l’app', 'l2 h2 parcours appli'), choix = el('div', 'choix'), tete = el('div', 'tete'), corps = el('div'), e = id => etapes[id] ?? 0;
+  corps.style.display = 'contents';
+  choix.setAttribute('role', 'group'); choix.setAttribute('aria-label', 'Moment');
+  const dessiner = () => {
+    const liste = APP[moment], vues = e(liste[0][0]), muets = Math.max(0, vues - e(liste[1][0]) - e(liste[2][0])), table = el('table');
+    table.setAttribute('aria-label', `${moment} : ce que font ceux qui voient la proposition`);
+    for (const [id, nom] of [...liste, [null, 'Partis sans répondre']]) {
+      const n = id ? e(id) : muets, part = vues ? Math.min(100, Math.round(n / vues * 100)) : 0, th = el('th', 'nom', nom), plein = el('i');
+      th.scope = 'row';
+      plein.style.width = `${part}%`;
+      table.append(el('tr', id ? '' : 'pire', th, el('td', '', el('span', 'jauge', plein)), el('td', 'n', nombre(n)), el('td', 'moins', vues ? `${part} %` : '')));
+    }
+    corps.replaceChildren(el('p', 'petit', vues ? `${s(muets, 'visite')} sur ${nombre(vues)} ${muets > 1 ? 'partent' : 'part'} sans répondre.` : 'Personne n’a encore vu cette proposition sur cette période.'), table,
+      el('p', 'petit bilan', `${s(e('app-ouverte'), 'app')} ${e('app-ouverte') > 1 ? 'ouvertes' : 'ouverte'} depuis l’icône pour la première fois. Android confirme ${s(e('app-installee'), 'installation')}.`));
+    for (const b of choix.children) b.setAttribute('aria-pressed', String(b.textContent === moment));
+  };
+  for (const nom of Object.keys(APP)) { const b = el('button', '', nom); b.type = 'button'; b.onclick = () => { moment = nom; dessiner(); }; choix.append(b); }
+  tete.append(boite.querySelector('h2'), choix);
+  boite.append(tete, corps);
+  dessiner();
+  return boite;
+}
+
 // ——— La grande vue : chaque groupe est un courant de pixels. Son épaisseur suit le nombre de visites ; ceux qui partent tombent. ———
 const calme = matchMedia('(prefers-reduced-motion: reduce)'), etroit = matchMedia('(max-width:640px)');
 const hasard = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -395,6 +427,7 @@ function montrer(d) {
     ou(d.versements, 'Versements', 'h2', versements),
     ou(d.paiements, 'Paiements ratés', 'h2', rates),
     parcours(d.etapes),
+    installation(d.etapes),
     ou(d.abonnements, 'Abonnés', '', a => chiffre('Abonnés', nombre(a.total), `${nombre(a.pro)} Pro, ${nombre(a.worker)} Worker, dont ${s(a.annuels, 'annuel')}`, a.partent && `${nombre(a.partent)} ${a.partent > 1 ? 'ont' : 'a'} résilié et ${a.partent > 1 ? 'partent' : 'part'} bientôt`)),
     ou(d.abonnements, 'À venir sous 30 jours', '', a => chiffre('À venir sous 30 jours', argent(a.avenir.montant), s(a.avenir.nombre, 'renouvellement'))),
     chiffre('Comptes', nombre(d.comptes.total), `+${nombre(d.comptes.nouveaux)} en ${jours} jours`),

@@ -56,7 +56,7 @@
 
   // ——— Les vagues de pixels (dash/mer.js, celle des offres). Numéros de couleur : PALETTES de prototype/components/landing/zvi-mer.ts. ———
   const EAUX = { lagune: 0, aube: 3, jardin: 3, braise: 1, lavande: 2, fumee: 4, noir: 4 }; // « Ton fond ? » : la couleur du fond choisi
-  const ECRANS = { bienvenue: 0, role: 3, buts: 2, examen: 1, style: 5, widgets: 6, source: 7, fin: 2, offres: 2, accueil: 2 };
+  const ECRANS = { bienvenue: 0, role: 3, buts: 2, examen: 1, style: 5, widgets: 6, source: 7, fin: 2, offres: 2, installer: 2, accueil: 2 };
   const CASES = [6, 3, 5, 1, 0, 2, 7, 4, 1]; // une couleur par case
   function vague(box, CASE = 9, debut = 0) {
     const { creerMer, animer, houle } = window.folvaMer, toile = el('canvas'), m = creerMer(toile);
@@ -164,7 +164,7 @@
     // Les vraies cartes parlent la langue de la page : on la recharge, et on reprend à la même question. Pas après une photo
     // envoyée ni sur l'écran final : le tableau s'ouvrira de toute façon dans la bonne langue.
     const langue = window.folvaFunnelLangue(root, () => {
-      if (photo || ['fin', 'offres', 'accueil'].includes(ici) || !window.folvaLangueChangee?.()) return aller(ici);
+      if (photo || ['fin', 'offres', 'installer', 'accueil'].includes(ici) || !window.folvaLangueChangee?.()) return aller(ici);
       try { sessionStorage.setItem(REPRISE, JSON.stringify({ rep, saisie, ici })); } catch { return aller(ici); }
       location.reload();
     });
@@ -176,7 +176,7 @@
       const place = large.matches ? root : page.querySelector('.fn-place');
       // « Mélanger » : sur le tableau (PC) ou à côté de la question (téléphone). À deux cartes, il n'y a rien à mélanger.
       if (ici === 'widgets') { (large.matches ? root : page.querySelector('.fn-ecran')).append(melangeur); melangeur.hidden = r.widgets.length < 3; } else melangeur.remove();
-      if (ici === 'offres' || ici === 'accueil') return direct.vider();
+      if (['offres', 'installer', 'accueil'].includes(ici)) return direct.vider();
       boiteVue.hidden = !place;
       if (!place) return;
       if (boiteVue.parentNode !== place) place === root ? page.after(boiteVue) : place.append(boiteVue);
@@ -192,15 +192,28 @@
     // Les étapes dépendent des réponses : le rôle choisit les questions, « exams » ajoute la date.
     const etapes = () => ['bienvenue', 'role', 'buts', ...(rep.role === 'etudiant' && rep.buts.includes('exams') ? ['examen'] : []), ...(themes.length ? ['style'] : []), ...(fonds.length ? ['fond'] : []), 'widgets', 'source', 'fin', ...(vendre() ? ['offres'] : [])];
     let ici = 'bienvenue';
-    const fermer = () => { clearTimeout(minuterie); eau.arreter(); rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
+    const fermer = () => { clearTimeout(minuterie); eau.arreter(); arreterFondue(); rangerOffres?.(); direct.vider(); root.remove(); document.body.classList.remove('funnel-ouvert'); fini?.(); };
     const complet = r => r.widgets?.length ? r : { ...r, widgets: null }; // rien de coché : les widgets conseillés
     const passer = () => { preparer(complet(rep), langue.t); fermer(); };
     // Fin : « Bienvenue, prénom. », puis le tableau s'ouvre en pixels depuis le milieu (dash/pixel-mode.js), par-dessus le funnel.
     const ouvrir = () => {
       if (!window.folvaPixelMode) return fermer();
       document.body.classList.remove('funnel-ouvert');
-      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => { eau.arreter(); rangerOffres?.(); root.remove(); });
+      Promise.resolve(window.folvaPixelMode(() => fini?.(), root)).finally(() => { eau.arreter(); arreterFondue(); rangerOffres?.(); root.remove(); });
     };
+
+    // Sur téléphone, avant d'ouvrir le tableau : l'app, une fois (dash/installer.js). Jamais dans l'app installée ni sur ordinateur.
+    let appVue = false, appCas = null, arreterFondue = () => {};
+    // La vague fondue de la connexion (dash/vague.js) y remplace les pixels, et reste jusqu'à l'ouverture du tableau.
+    const fondre = () => {
+      if (!window.folvaVague || root.querySelector('.fn-fondue')) return;
+      const boite = el('div', 'fn-fondue', '<canvas></canvas>');
+      boite.setAttribute('aria-hidden', 'true');
+      root.prepend(boite);
+      root.classList.add('fn-sans-pixels');
+      arreterFondue = window.folvaVague(boite.firstChild, { palette: 0, part: 'fond', taille: () => 6 });
+    };
+    const proposerApp = () => !appVue && !!(appCas = window.folvaInstaller?.cas());
 
     const bouton = (cls, texte, action) => { const b = el('button', cls); b.type = 'button'; b.textContent = texte; b.onclick = action; return b; };
     const haut = (n, k) => {
@@ -306,9 +319,9 @@
       rangerOffres = null;
       const liste = etapes(), questions = liste.filter(e => e !== 'bienvenue' && e !== 'fin' && e !== 'offres'), k = questions.indexOf(etape);
       eau.monter(etape === 'bienvenue' ? 0 : k < 0 ? 1 : (k + 1) / (questions.length + 1), ECRANS[etape] ?? EAUX[rep.fond] ?? 0);
-      root.classList.toggle('fn-sombre', etape === 'fin' || etape === 'accueil');
+      root.classList.toggle('fn-sombre', ['fin', 'installer', 'accueil'].includes(etape));
       root.dataset.etape = etape;
-      if (!reste && etape !== 'examen' && etape !== 'accueil') (window.folvaEtapes ??= []).push(etape); // mesure.js : l'étape vue, jamais les réponses
+      if (!reste && !['examen', 'installer', 'accueil'].includes(etape)) (window.folvaEtapes ??= []).push(etape); // mesure.js : l'étape vue, jamais les réponses
       const v = el('div', `fn-ecran fn-${etape}`);
       if (reste) v.style.animation = 'none';
       const bas = el('div', 'fn-bas');
@@ -436,12 +449,40 @@
           : rep.examen && rep.widgets?.includes('compte') ? `<b>${esc(rep.examen.titre)}</b><span>, c’est ${quand(rep.examen.date)}. Ton compte à rebours tourne déjà.</span>`
           : 'Préparé avec tes réponses. Tout se déplace et se change.'));
         v.append(placeVue());
-        bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Voir mon tableau', () => aller('accueil')));
+        bas.append(vendre() ? bouton('fn-btn', 'Continuer', () => aller('offres')) : bouton('fn-btn', 'Voir mon tableau', () => aller(proposerApp() ? 'installer' : 'accueil')));
       }
       else if (etape === 'offres') {
-        const o = window.folvaOffres({ ...vendre(), entrer: (b, id) => { b.disabled = true; window.folvaOffres.noyer(root, id, nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
+        const o = window.folvaOffres({ ...vendre(), entrer: (b, id) => { if (proposerApp()) return aller('installer'); b.disabled = true; window.folvaOffres.noyer(root, id, nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.'); setTimeout(ouvrir, 2200); } });
         rangerOffres = o.fermer;
         v.append(o.ecran);
+      }
+      else if (etape === 'installer') {
+        const app = window.folvaInstaller, integre = appCas === 'integre';
+        fondre();
+        if (!appVue) app.noter('fin-app-vue');
+        appVue = true;
+        const h = el('h1', 'fn-q', integre ? 'Ouvre Folva dans ton navigateur' : 'Folva est mieux en app');
+        h.tabIndex = -1;
+        const sous = el('p', 'fn-sous', integre ? 'Rien ne s’installe depuis TikTok ou Instagram. Touche les trois points, puis « Ouvrir dans le navigateur ».' : 'Pour une meilleure expérience, on te recommande fortement de la mettre sur ton téléphone.');
+        const tel = el('div', 'fn-tel', `<img src="${app.image(root.lang)}" alt="Le tableau Folva en plein écran sur un téléphone" width="601" height="1300">`);
+        const entrer = raison => { if (raison) app.noter(raison); aller('accueil'); };
+        const ici = bouton('fn-lien', 'Continuer ici', () => entrer('fin-app-non'));
+        const agir = integre ? bouton('fn-btn', 'Copier le lien', async () => {
+          app.noter('fin-app-oui');
+          try { await navigator.clipboard.writeText(`${location.origin}/dashboard.html`); agir.textContent = 'Lien copié, colle-le dans ton navigateur'; }
+          catch { agir.textContent = 'Écris folva.app dans ton navigateur'; }
+        }) : bouton('fn-btn', 'Installer Folva', async () => {
+          app.noter('fin-app-oui');
+          if (appCas !== 'natif') return app.gestes({ langue: root.lang, fin: true, ici: () => entrer('fin-app-arret') });
+          agir.disabled = true;
+          if (!await app.natif()) return entrer('fin-app-arret');
+          h.textContent = 'Folva est installée';
+          sous.textContent = 'Ouvre-la depuis son icône, sur ton écran d’accueil.';
+          agir.remove();
+          ici.onclick = () => entrer();
+        });
+        v.append(h, sous, tel);
+        bas.append(ici, agir);
       }
       else if (etape === 'accueil') {
         const h = el('h1', 'fn-titre', nom ? `Bienvenue,<br>${esc(nom)}.` : 'Bienvenue<br>sur Folva.');

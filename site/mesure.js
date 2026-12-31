@@ -58,7 +58,12 @@
     } catch {}
     const page = location.pathname.replace(/^\/(fr|en)(?=\/|$)/, '').replace(/\.html$/, '') || '/';
     if (!connecte()) {
-      if (page === '/login') noter('connexion');
+      if (page === '/login') {
+        noter('connexion');
+        // Première ouverture depuis l'icône : sur iPhone, seule preuve que l'installation a abouti.
+        const app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+        if (app && !refus) try { if (!localStorage.getItem('flowzvi:app-ouverte')) { localStorage.setItem('flowzvi:app-ouverte', '1'); noter('app-ouverte'); } } catch {}
+      }
       else if (!['/legal', '/paiement', '/espace', '/dashboard', '/lockin'].includes(page)) noter('visite');
     }
     document.addEventListener('click', event => {

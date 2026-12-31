@@ -80,7 +80,7 @@ body.funnel-ouvert{overflow:hidden}
 .fn-pret{margin:0 0 8px;font-size:14px;color:#7be495}
 .fn-sous b{font-weight:600;color:#fff;overflow-wrap:anywhere}
 .fn-sombre .fn-btn{background:#fff;color:#111 !important}
-.fn-sombre .fn-lien{background:#0d0d0e}
+.fn-sombre .fn-lien{background:#0d0d0e;color:#b4b4b8}
 
 /* Le tableau en direct (vue() dans funnel.js) : de vraies cartes, réduites d'un bloc. Sur téléphone, en haut de l'étape. */
 .fn-place{margin-top:14px;flex:none}

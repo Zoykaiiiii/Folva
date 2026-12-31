@@ -42,6 +42,10 @@
     'Ton Folva est prêt': 'Your Folva is ready', 'Voilà ton tableau.': 'Here’s your board.',
     'Celui que tu as pris. Tout se déplace et se change.': 'The one you picked. You can move and change everything.',
     'Préparé avec tes réponses. Tout se déplace et se change.': 'Built from your answers. You can move and change everything.',
+    'Folva est mieux en app': 'Folva is better as an app', 'Pour une meilleure expérience, on te recommande fortement de la mettre sur ton téléphone.': 'For a better experience, we strongly recommend adding it to your phone.',
+    'Installer Folva': 'Install Folva', 'Continuer ici': 'Continue here', 'Folva est installée': 'Folva is installed', 'Ouvre-la depuis son icône, sur ton écran d’accueil.': 'Open it from its icon on your home screen.',
+    'Ouvre Folva dans ton navigateur': 'Open Folva in your browser', 'Rien ne s’installe depuis TikTok ou Instagram. Touche les trois points, puis « Ouvrir dans le navigateur ».': 'Nothing installs from TikTok or Instagram. Tap the three dots, then “Open in browser”.',
+    'Copier le lien': 'Copy the link', 'Lien copié, colle-le dans ton navigateur': 'Link copied, paste it in your browser', 'Écris folva.app dans ton navigateur': 'Type folva.app in your browser',
     'Ouvrir mon Folva': 'Open my Folva', 'Voir mon tableau': 'See my board', 'Ton tableau arrive.': 'Your board is on its way.',
     // Noms des widgets
     'Aujourd’hui': 'Today', 'Bonjour': 'Hello', 'Compte à rebours': 'Countdown', 'Minuteur focus': 'Focus timer', 'Marée de focus': 'Focus tide', 'Cours': 'Classes',

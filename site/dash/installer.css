@@ -1,0 +1,41 @@
+/* Proposer l'app sur téléphone : dash/installer.js. */
+.ia{position:fixed;inset:auto 0 0;box-sizing:border-box;width:auto;max-width:440px;max-height:calc(100dvh - 20px);margin:0 auto;padding:0 10px max(10px,env(safe-area-inset-bottom));border:0;background:none;color:#111;overflow:auto;overscroll-behavior:contain;font-family:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",system-ui,sans-serif;text-align:left}
+.ia::backdrop{background:rgb(0 0 0/.5)}
+.ia[open]{animation:ia-monte .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes ia-monte{from{opacity:0;transform:translateY(30px)}}
+.ia button{font:inherit;color:inherit;border:0;cursor:pointer}
+.ia button:focus-visible{outline:2px solid #2f43ee;outline-offset:3px}
+.ia h2{margin:0;font-size:25px;line-height:1.12;font-weight:650;letter-spacing:-.03em;color:#111}
+.ia-image{height:min(218px,30dvh);overflow:hidden;border-radius:30px 30px 0 0;background:#0b0b0c}
+.ia-image img,.fn-tel img{display:block;box-sizing:border-box;width:246px;height:auto;margin:26px auto 0;border:7px solid #2c2c2f;border-radius:42px;background:#111}
+.ia-corps{display:flex;flex-direction:column;padding:22px 20px 10px;border-radius:0 0 30px 30px;background:#fff}
+.ia-corps p{margin:8px 0 20px;font-size:16px;line-height:1.4;color:#4d4d52}
+.ia .ia-btn{height:56px;border-radius:28px;background:#111;color:#fff;font-size:17px;font-weight:600;transition:transform .15s}
+.ia .ia-btn:active{transform:scale(.98)}
+.ia .ia-btn:disabled{opacity:.6}
+.ia .ia-lien{align-self:center;min-height:44px;margin-top:4px;padding:0 14px;background:none;color:#5f5f64;font-size:15px;font-weight:500}
+.ia-guide{display:flex;flex-direction:column;padding:20px 20px 8px;border-radius:30px;background:#fff}
+.ia-tete{display:flex;align-items:center;gap:13px}
+.ia-tete h2{flex:1;font-size:21px;letter-spacing:-.02em}
+.ia-logo{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#111}
+.ia-logo svg{width:25px;height:25px;fill:#fff}
+.ia .ia-x{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:22px;background:#f2f2f0}
+.ia-guide li svg,.ia-x svg{width:22px;height:22px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ia-guide ol{display:flex;flex-direction:column;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.ia-guide li{display:flex;align-items:center;gap:14px}
+.ia-guide li>span{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#f2f2f0}
+.ia-guide li p{margin:0;font-size:16px;line-height:1.3;font-weight:500}
+.ia-guide b{font-weight:700}
+@media (prefers-reduced-motion:reduce){.ia[open]{animation:none}}
+
+/* L'écran à la fin du funnel. */
+.fn-tel{flex:1 1 0;min-height:0;margin-top:18px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.fn-fondue{position:fixed;inset:auto 0 0;height:88%;overflow:hidden;pointer-events:none;animation:fn-fond 1.2s ease-out}
+.fn-fondue canvas{display:block;max-width:none}
+@keyframes fn-fond{from{opacity:0}}
+.fn-pix{transition:opacity .5s}
+.fn-sans-pixels .fn-pix{opacity:0}
+.fn-sans-pixels .fn-page{position:relative;z-index:1}
+.fn-sombre .fn-installer .fn-lien{color:#fff}
+@media (prefers-reduced-motion:reduce){.fn-fondue{animation:none}.fn-pix{transition:none}}
+.fn-tel img{margin-top:0}

@@ -35,13 +35,14 @@
     inst: path('M4 5h16v10H4zM12 8v5M9.500 11l2.500 2.500 2.500-2.500M8 19h8'),
     vdots: dots(true), hdots: dots(false),
   };
-  const logo = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="${c}"/><rect x="13" y="2" width="9" height="9" rx="3" fill="${c}" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="${c}" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="${c}" opacity=".22"/></svg>`;
-  const appIcon = cls => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#17191c"/><g transform="translate(3.960 3.960) scale(.67)" fill="#fff"><rect x="2" y="2" width="9" height="9" rx="3"/><rect x="13" y="2" width="9" height="9" rx="3" opacity=".45"/><rect x="2" y="13" width="9" height="9" rx="3" opacity=".45"/><rect x="13" y="13" width="9" height="9" rx="3" opacity=".45"/></g></svg>`;
+  const BARRES = '<rect x="1.44" y="2.88" width="21.120" height="4.560" rx="2.280"/><rect x="1.44" y="9.720" width="14.520" height="4.560" rx="2.280"/><rect x="1.44" y="16.560" width="7.920" height="4.560" rx="2.280"/>'; // le logo : trois barres
+  const logo = c => `<svg viewBox="0 0 24 24" fill="${c}" aria-hidden="true">${BARRES}</svg>`;
+  const appIcon = cls => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="#17191c"/><g transform="translate(5.5 5.5) scale(.54)" fill="#fff">${BARRES}</g></svg>`;
   const PHONE_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="3"/><path d="M12 9v6M9 12h6"/></svg>';
 
   const T = on => (on ? ' data-target' : '');
   const ic = (name, on) => `<span class="s-ic"${T(on)}>${I[name]}</span>`;
-  const url = `<div class="s-url">${I.lock}<span>renzvi</span></div>`;
+  const url = `<div class="s-url">${I.lock}<span>folva.app</span></div>`;
   const status = '<div class="s-status"><span>9:41</span><i class="s-bat"></i></div>';
   const page = `<div class="s-page"><div class="s-logo">${logo('#17191c')}</div><i class="sk a"></i><i class="sk b"></i><i class="sk c"></i></div>`;
   const pageCta = on => `<div class="s-page"><div class="s-logo">${logo('#17191c')}</div><i class="sk a"></i><i class="sk b"></i><span class="s-cta"${T(on)}>Installer l'app</span></div>`;
@@ -66,7 +67,7 @@
   const home = (extra = '') => `<div class="s-home">${['#d9b8a8', '#b8cfd9', '#cfd9b8', '#d4b8d9', '#e3d3a4', '#b8c0d9', '#d9c4b8', '#b8d9c8'].map(c => `<i class="s-app" style="--c:${c}"></i>`).join('')}<span class="s-app me">${appIcon('')}</span>${extra}<div class="s-dock"></div></div>`;
 
   // Fenêtre d'ordinateur
-  const winBar = on => `<div class="w-bar"><span class="w-dots"><b></b><b></b><b></b></span><div class="w-url">${I.lock}<span>renzvi</span><span class="w-ins"${T(on)}>${I.inst}</span></div></div>`;
+  const winBar = on => `<div class="w-bar"><span class="w-dots"><b></b><b></b><b></b></span><div class="w-url">${I.lock}<span>folva.app</span><span class="w-ins"${T(on)}>${I.inst}</span></div></div>`;
   const winPage = `<div class="w-page"><div class="s-logo">${logo('#17191c')}</div><i class="sk a"></i><i class="sk b"></i><i class="sk c"></i></div>`;
   const winPop = on => `<div class="w-pop slide" style="--from:translateY(-.8em)">${appIcon('s-appicon')}<b>Installer Folva ?</b><p>L'app s'ouvrira dans sa propre fenêtre.</p><div class="s-btns"><span class="s-btn">Annuler</span><span class="s-btn fill"${T(on)}>Installer</span></div></div>`;
   const appWin = `<div class="w-appwin slide" style="--from:scale(.94)"><div class="w-bar">${appIcon('s-appicon')}<span>Folva</span></div><div class="w-page">${`<div class="s-logo">${logo('#17191c')}</div>`}<i class="sk a"></i><i class="sk b"></i></div></div>`;
@@ -91,7 +92,7 @@
     ],
     'ios-other': () => [
       step('Folva s\'installe depuis Safari. Ouvre l\'app Safari sur ton iPhone.', 'Copie d\'abord le lien avec le bouton ci-dessous.', 'un doigt touche l\'icône Safari sur l\'écran d\'accueil, et Safari s\'ouvre.', home().replace('class="s-app me"', 'class="s-app me" style="visibility:hidden"').replace('<i class="s-app" style="--c:#b8cfd9"></i>', `<i class="s-app" style="--c:#b8cfd9"${T(true)}></i>`), afterPage(iosSafari(false))),
-      step('Colle l\'adresse de Folva dans la barre de Safari, puis rouvre ce guide.', 'Le guide te montrera alors les gestes pour Safari.', 'un doigt touche la barre d\'adresse de Safari pour y coller le lien.', status + page + `<div class="s-url"${T(true)}>${I.lock}<span>renzvi</span></div>` + `<div class="s-tools">${ic('back')}${ic('fwd')}${ic('share')}${ic('book')}${ic('tabs')}</div>`, ''),
+      step('Colle l\'adresse de Folva dans la barre de Safari, puis rouvre ce guide.', 'Le guide te montrera alors les gestes pour Safari.', 'un doigt touche la barre d\'adresse de Safari pour y coller le lien.', status + page + `<div class="s-url"${T(true)}>${I.lock}<span>folva.app</span></div>` + `<div class="s-tools">${ic('back')}${ic('fwd')}${ic('share')}${ic('book')}${ic('tabs')}</div>`, ''),
     ],
     'inapp-ios': () => inAppSteps(),
     'inapp-android': () => inAppSteps(),
@@ -260,6 +261,7 @@
     deferred = e;
     if (dlg?.open) { key = flowKey(); steps = FLOWS[key](); at = 0; render(); }
   });
+  addEventListener('folva:invite-utilisee', () => { deferred = null; }); // déjà servie par dash/installer.js
   addEventListener('appinstalled', () => {
     deferred = null;
     hideButtons();
