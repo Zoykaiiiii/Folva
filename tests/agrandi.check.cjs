@@ -144,6 +144,22 @@ const { dispose } = require('./menu.cjs');
     await context.close();
   }
 
+  // Fluidité : au clic, la carte part de sa taille d'avant sans montrer son contenu étiré ; à la fin, rien ne traîne.
+  {
+    const { page, context } = await open({ width: 1440, height: 900 }, 'plein', 'fluide'), box = page.locator('.widget[data-widget=taches]');
+    for (const bouton of ['.zoom', '.zoom-back']) {
+      const r = await box.evaluate(async (w, b) => {
+        const avant = w.getBoundingClientRect().width, contenu = () => [...w.children].filter(c => c.checkVisibility()).map(c => +getComputedStyle(c).opacity);
+        w.querySelector(b).click();
+        const depart = w.getBoundingClientRect().width, cache = contenu();
+        await Promise.all([...w.getAnimations(), ...[...w.children].flatMap(c => c.getAnimations())].filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished));
+        return { saut: Math.abs(depart - avant), cache: Math.max(...cache), reste: w.classList.contains('settling') || getComputedStyle(w).transform !== 'none', visible: Math.max(...contenu()) };
+      }, bouton);
+      assert.ok(r.saut < 2 && r.cache === 0 && !r.reste && r.visible === 1, `${bouton} : ${JSON.stringify(r)}`);
+    }
+    await context.close();
+  }
+
   assert.deepEqual(errors, []);
   console.log('agrandi : tous les parcours passent');
   await browser.close();

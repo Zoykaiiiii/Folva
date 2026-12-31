@@ -49,11 +49,11 @@ const rangee = r => {
     // L'ouverture est animée : attend aussi que le panneau ne bouge plus.
     const zoome = async (id = 'objectif', oui = true) => {
       await page.waitForFunction(([i, o]) => document.querySelector(`[data-instance="${i}"]`).classList.contains('zoomed') === o, [id, oui]);
-      await page.waitForFunction(i => !document.querySelector(`[data-instance="${i}"]`).getAnimations().some(a => a.pending || a.playState === 'running'), id);
+      await page.waitForFunction(i => !document.querySelector(`[data-instance="${i}"]`).getAnimations().some(a => a.playState !== 'finished'), id); // « paused » : le mouvement attend que la page soit calme
     };
     // Enregistré : attend que la base simulée ait la valeur (l'app groupe ses enregistrements).
     const enBase = async (test, quoi, id = 'objectif') => { for (let i = 0; i < 60; i++) { if (test(db.rows[id])) return db.rows[id]; await page.waitForTimeout(100); } assert.fail(`${nom} : ${quoi} — ${JSON.stringify(db.rows[id])}`); };
-    const chiffre = (v, ou = '.obj-scene') => page.waitForFunction(([v, ou]) => document.querySelector(`[data-instance=objectif] ${ou} .obj-n>span`).textContent === v, [v, ou]);
+    const chiffre = (v, ou = '.obj-scene') => page.waitForFunction(([v, ou]) => document.querySelector(`[data-instance=objectif] ${ou} .obj-n>span`)?.textContent === v, [v, ou]);
     return { page, db, w, zoome, enBase, chiffre, fermer: () => ctx.close() };
   };
   const catalogue = async page => { await page.click('#open-add'); await page.waitForSelector('#add-dialog[open]'); return page.locator('#catalog'); };

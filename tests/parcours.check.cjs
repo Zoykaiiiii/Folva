@@ -34,7 +34,7 @@ const { start } = require('./demo.cjs');
     const noms = () => page.locator('#catalog .cat-item b').allTextContents();
     const savesBefore = db.saves;
     await page.locator('#cat-cats').getByRole('button', { name: 'Finance' }).click();
-    assert.deepEqual(await noms(), ['Reste à vivre', 'Mes dépenses', 'Mes abonnements']);
+    assert.deepEqual(await noms(), ['Reste à vivre', 'Mes dépenses', 'Dire une dépense', 'Mes abonnements', 'Jour par jour', 'Ma cagnotte', 'On se doit']);
     await page.fill('#cat-search', 'REVIS');
     assert.ok((await noms()).includes('Révisions du jour') && (await noms()).includes('Flashcards'), 'recherche sans accents ni majuscules, dans toutes les catégories');
     await page.fill('#cat-search', 'zzz');

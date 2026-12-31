@@ -1497,3 +1497,8 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 - « Your AI assistant » tremblait sur téléphone : quand la barre d'adresse se replie, certains navigateurs changent la hauteur de la fenêtre et la scène se refaisait à chaque pas. `ZviScene.tsx` fige sa hauteur dès qu'elle approche. Reproduit en simulation seulement, jamais sur un vrai iPhone.
 - Tableau anglais : « Chapitre 1 / 2 » était resté en français (`anglais-textes.js`), et « Marché » dans l'exemple du widget vocal de la galerie.
 - Vu, pas corrigé : dans les deux films, un cadre blanc passe vers 27,5 s quand la marée se réduit. Test : `tests/landing-anglais.check.cjs`.
+
+### Ouvrir et fermer un widget, plus fluide (31 déc. 2026, Claude)
+- Avant : à la fermeture, la petite carte s'affichait étirée sur tout l'écran, puis rétrécissait ; sur un appareil lent, le calcul de la page mangeait le début du mouvement.
+- `morphZoom` (dashboard.html) : la surface part de sa taille d'avant, le contenu se fond, le mouvement attend que la page soit calme (8 images au plus). Ne pas animer les coins ronds : jusqu'à 30 % d'images en retard à la fermeture, 0 à 2 % sans. Un test qui attend la fin d'une animation doit attendre « finished », pas seulement la fin de « running ».
+- Tests lents : le tableau charge supabase-js depuis jsdelivr ; réseau lent = fausses pannes « Timeout … waiting until load ».

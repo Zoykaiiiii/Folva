@@ -3851,7 +3851,7 @@ if (!sb) {
   // Continuité : une boîte qui change de place part visuellement de l'ancienne (transform seulement, rien n'est recréé).
   // Un nouveau changement interrompt proprement le précédent ; en mouvement réduit, la boîte est tout de suite à sa place.
   const flips = new WeakMap();
-  function morph(box, from, ms = 420) {
+  function morph(box, from, ms = 420, easing = 'cubic-bezier(.22,1,.36,1)') {
     flips.get(box)?.cancel();
     if (REDUCED_MOTION() || !from?.width) return null;
     const to = box.getBoundingClientRect();
@@ -3859,8 +3859,22 @@ if (!sb) {
     const a = box.animate([
       { transformOrigin: '0 0', transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})` },
       { transformOrigin: '0 0', transform: 'none' },
-    ], { duration: ms, easing: 'cubic-bezier(.22,1,.36,1)' });
+    ], { duration: ms, easing });
     flips.set(box, a);
+    return a;
+  }
+  // Vue agrandie : seule la surface de la carte grandit ou rétrécit (transform), son contenu se fond, jamais étiré à la vue. Ne pas animer les coins : la carte serait repeinte à chaque image (mesuré).
+  // Le premier affichage après le clic est lourd (toute la page est recalculée) : le mouvement ne part qu'une fois la page calme.
+  function morphZoom(box, from, ms) {
+    const a = morph(box, from, ms, 'cubic-bezier(.32,.72,0,1)');
+    if (!a) return null;
+    const suite = [a];
+    for (const c of box.children) suite.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { offset: .6 }, {}], { duration: ms, easing: 'linear' }));
+    for (const s of suite) s.pause();
+    let reste = 8, avant = 0; // au plus 8 images d'attente : un appareil lent part quand même
+    const partir = t => { if (a.playState !== 'paused') return; if (reste-- && (!avant || t - avant > 24)) { avant = t; requestAnimationFrame(partir); } else for (const s of suite) s.play(); };
+    requestAnimationFrame(partir);
+    a.finished.catch(() => { for (const s of suite) s.cancel(); });
     return a;
   }
   // Ouvrir et fermer un widget, depuis sa place : réutilisé par toutes les présentations.
@@ -3898,10 +3912,10 @@ if (!sb) {
     if (zoomed) {
       veil.hidden = false;
       veil.style.pointerEvents = '';
-      if (!prev && !REDUCED_MOTION()) veilFade = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' });
+      if (!prev && !REDUCED_MOTION()) veilFade = veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 460, easing: 'ease' });
     } else if (prev && !REDUCED_MOTION()) {
       veil.style.pointerEvents = 'none'; // pendant le fondu, le voile ne prend plus les clics
-      veilFade = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' });
+      veilFade = veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease', fill: 'forwards' });
       veilFade.finished.then(() => { if (!zoomed) veil.hidden = true; veil.style.pointerEvents = ''; veilFade?.cancel(); veilFade = null; }, () => { veil.style.pointerEvents = ''; });
     } else veil.hidden = true;
     document.documentElement.classList.toggle('zoom-lock', !!zoomed);
@@ -3912,7 +3926,7 @@ if (!sb) {
     for (const [box, rect] of from) {
       // Celui qui se referme reste au-dessus des autres le temps de rejoindre sa place.
       if (box !== zoomed?.box) box.classList.add('settling');
-      const a = morph(box, rect, box === zoomed?.box ? 380 : 300);
+      const a = morphZoom(box, rect, box === zoomed?.box ? 460 : 400);
       if (a) a.finished.catch(() => {}).finally(() => { if (flips.get(box) === a) box.classList.remove('settling'); });
       else box.classList.remove('settling');
     }
