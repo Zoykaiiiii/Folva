@@ -157,7 +157,7 @@ body{isolation:isolate;font:400 16px/1.5 var(--sans);letter-spacing:-.008em;colo
 /* iOS affiche des indicateurs blancs avec black-translucent, même sur une photo claire. */
 @supports (-webkit-touch-callout:none){
   @media (display-mode:standalone){
-    #wall::after{content:"";position:absolute;inset:0 0 auto;height:calc(env(safe-area-inset-top) * 1.25);background:linear-gradient(rgba(0,0,0,.58) 80%,transparent);pointer-events:none}
+    #wall::after{content:"";position:absolute;inset:0 0 auto;height:calc(env(safe-area-inset-top) * 1.25);background:linear-gradient(rgba(0,0,0,.26),transparent);pointer-events:none}
   }
 }
 /* Sur une photo (même noire), le verre garde 4,5:1 avec le gris secondaire et 3:1 avec l'accent, vérifié par tests/personnalisation.check.cjs. */
