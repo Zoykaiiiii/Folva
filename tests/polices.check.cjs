@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom, closeCustom } = require('./menu.cjs');
 
 const SYS = '/usr/share/fonts';

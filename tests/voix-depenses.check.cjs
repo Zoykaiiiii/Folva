@@ -3,7 +3,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/voix-depenses.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const SHOTS = process.env.SHOTS;
 if (SHOTS) require('node:fs').mkdirSync(SHOTS, { recursive: true });
 const FAUX = () => {

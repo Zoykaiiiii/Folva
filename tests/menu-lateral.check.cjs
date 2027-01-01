@@ -4,7 +4,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/menu-lateral.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, showMenu } = require('./menu.cjs');
 
 (async () => {
@@ -232,7 +232,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     assert.equal(await page.textContent('#settings-title'), 'Personnaliser');
     assert.deepEqual(await page.locator('#settings .set-group > h3').allTextContents(), ["Fond d'écran", 'Apparence', 'Typographie', 'Intégrations', 'Disposition', 'Espace actuel']);
     assert.equal(await page.getByRole('button', { name: 'Ouvrir les réglages' }).count(), 0, 'plus de détour');
-    assert.equal(await page.locator('#wall-slot [aria-pressed=true]').getAttribute('data-wall'), 'brume', 'le fond actuel est marqué');
+    assert.equal(await page.locator('#wall-slot .tile[aria-pressed=true]').getAttribute('data-wall'), 'brume', 'le fond actuel est marqué');
     assert.equal(await page.textContent('#page-current'), 'Study');
     await page.waitForTimeout(400);
     await shot(page, 'personnaliser');

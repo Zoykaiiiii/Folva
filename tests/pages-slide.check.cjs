@@ -1,7 +1,7 @@
 // NODE_PATH=~/pw/node_modules [VIDEO=/tmp/videos] node tests/pages-slide.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const server = await start(), browser = await chromium.launch();

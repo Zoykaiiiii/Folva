@@ -92,7 +92,7 @@
 @font-face{font-family:"Geologica";src:url(fonts/geologica-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <script>
 // Apparence choisie dans les Réglages, lue avant l'affichage pour éviter un flash clair en mode sombre. La version du compte la remplace au chargement.
-try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'fini', 'modele']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = l[k]; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent|glass-blur|boost|poli-alpha|poli-flou)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
+try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'modele']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = l[k]; if (/^(classique|verre-poli-v1|noir-mat-m4|illustratif)$/.test(l.modele)) document.documentElement.dataset.modele = 'glass'; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
 </script>
 <style>
 /* Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
@@ -147,13 +147,13 @@ body{isolation:isolate;font:400 16px/1.5 var(--sans);letter-spacing:-.008em;colo
 .fv-fige{position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden}
 .fv-fige *{animation:none!important;transition:none!important}
 #wall{position:fixed;inset:0;z-index:-1;background:var(--ground);overflow:hidden}
-#wall i{position:absolute;inset:0;overflow:hidden;background:var(--img) center/cover no-repeat;opacity:0;transition:opacity .7s ease}
+#wall i{position:absolute;inset:0;overflow:hidden;background:var(--img) var(--pos,center)/cover no-repeat;opacity:0;transition:opacity .7s ease}
 /* Fond dézoomé : la photo plus petite (::after, nette), posée sur une copie floue d'elle-même qui remplit les bords (::before).
    La couche elle-même n'a plus d'image : sinon la copie floue se peindrait par-dessus. */
 #wall i.recul{background:none}
 #wall i.recul::before,#wall i.recul::after{content:"";position:absolute;background:var(--img) center/cover no-repeat}
 #wall i.recul::before{inset:-48px;filter:blur(32px) brightness(.9)}
-#wall i.recul::after{inset:0;background-size:var(--size)}
+#wall i.recul::after{inset:0;background-size:var(--size);background-position:var(--pos,center)}
 #wall i.on{opacity:1}
 #wall video,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 /* iOS affiche des indicateurs blancs avec black-translucent, même sur une photo claire. */
@@ -347,39 +347,6 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
   body.has-wall .hello{margin:12px 0;padding:14px 18px}
 }
 body.has-wall :is(.hello,.custom) #saved:not(:empty),body.has-wall #saved.bad{background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
-/* Verre poli : le fond est filtré par la coque, les surfaces de lecture n'ajoutent qu'une teinte. */
-:root{
-  --poli-rgb:250 251 253; --poli-default:.78; --poli-edge:rgb(255 255 255 / .58);
-  --poli-shine:inset 0 1px 0 rgb(255 255 255 / .92),0 6px 20px rgb(16 23 36 / .12);
-  --poli-slate:#3b4551; --poli-line:rgb(27 42 57 / .25);
-  --poli-surface:rgb(var(--poli-rgb) / max(var(--poli-min,.68),var(--poli-alpha,var(--poli-default))));
-  --poli-filter:blur(var(--poli-flou,12px)) saturate(1.12);
-  --poli-inset:rgb(var(--poli-rgb) / .48); --poli-read:rgb(var(--poli-rgb) / .68);
-}
-:root[data-theme=dark]{
-  --poli-rgb:20 22 27; --poli-default:.72; --poli-edge:rgb(215 229 247 / .24);
-  --poli-shine:inset 0 1px 0 rgb(238 247 255 / .24),0 7px 24px rgb(0 0 0 / .28);
-  --poli-slate:#dce1e9; --poli-line:rgb(231 239 250 / .37);
-}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root{--poli-min:.96;--poli-filter:none}
-}
-@media (prefers-reduced-transparency:reduce){
-  :root{--poli-min:.96;--poli-filter:none}
-}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open,.etude-sheet,[data-widget=cahier],[data-widget=etude])),
-.fini-apercu[data-fini=poli] .fini-carte{
-  --glass:var(--poli-surface); --glass-blur:var(--poli-filter); --glass-edge:var(--poli-edge); --glass-shine:var(--poli-shine);
-  --slate:var(--poli-slate); --edge:var(--poli-line); --field:var(--poli-read); --field-hover:rgb(var(--poli-rgb) / .94);
-}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) #bonjour-banner{position:relative;isolation:isolate}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) #bonjour-banner::before{
-  content:"";position:absolute;z-index:-1;inset:-8px -12px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);
-  background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine);pointer-events:none
-}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet) .notes{background:var(--poli-read)}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #saved{font-size:12px;color:var(--slate)}
 #saved.bad{color:var(--error)}
 .msg{color:var(--error)}
@@ -545,6 +512,12 @@ input[type=range]:disabled{opacity:.5;cursor:default}
 .is-key{position:absolute;inset:0;width:100%;padding:0;border:0;border-radius:10px;background:none;cursor:inherit;outline:none}
 .is-key:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
 @media (prefers-reduced-motion:reduce){.is-thumb{transition:none}}
+.ecrans{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 14px}
+.ecran-apercu{align-self:center;height:150px;aspect-ratio:16/10;border:4px solid var(--ink);border-radius:12px;background:var(--ground) center/cover no-repeat}
+.ecran-apercu.tel{height:200px;aspect-ratio:9/19.5;border-radius:20px}
+.ecrans [hidden]{display:none}
+.ecrans .islider{align-self:stretch;max-width:420px}
+.settings .ecrans .choices{align-self:flex-start}
 .wall-zoom{margin-top:16px;max-width:420px}
 .wall-zoom p{margin-top:6px;font-size:12px;color:var(--slate)}
 .screen-tools #saved{order:2}
@@ -888,11 +861,13 @@ dialog.settings::backdrop{background:transparent}
 .entree-apercu [data-style]+[data-style]{animation:entree-alterne 6s ease-in-out infinite}
 @keyframes entree-alterne{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.entree-apercu [data-style]+[data-style]{animation:none;clip-path:inset(0 0 0 50%)}}
-.fini-apercu video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .fini-carte{position:relative;display:grid;gap:3px;width:min(86%,120px);padding:8px 9px;border-radius:9px;font-size:11px;line-height:1.2;color:var(--ink)}
 .fini-carte strong{font:600 17px/1.15 var(--display);color:var(--accent)}
-.fini-reglages{margin-top:14px}
-#fini-reset{margin-top:10px}
+#look-modele{grid-template-columns:repeat(3,minmax(0,1fr))}
+#look-modele .theme-btn{min-width:0}
+#look-modele .theme-name{overflow-wrap:anywhere;min-height:2.5em;line-height:1.2}
+#look-modele .theme-name::after{flex:none}
+#look-modele strong{color:inherit}
 .settings .swatches{margin:-4px 0 0 -10px}
 /* Polices : chaque choix s'écrit dans sa propre police. */
 .fonts{position:relative;display:flex;gap:16px;margin:-2px;padding:2px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -1012,10 +987,10 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
 <link rel="stylesheet" href="dash/focus-history.css">
-<link rel="stylesheet" href="dash/modeles.css">
-<link rel="stylesheet" href="dash/illustratif.css">
+<link rel="stylesheet" href="dash/face.css">
 <link rel="stylesheet" href="dash/themes.css">
 <link rel="stylesheet" href="dash/objectif.css">
+<link rel="stylesheet" href="dash/banniere.css">
 <link rel="stylesheet" href="dash/classic.css">
 <link rel="stylesheet" href="dash/funnel.css">
 <link rel="stylesheet" href="dash/motion.css">
@@ -1115,7 +1090,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
     </div>
     <div class="acct-offre" id="acct-offre" data-plan="gratuit">
       <p class="acct-offre-nom"><span class="visually-hidden">Abonnement : </span><span id="plan-nom">Gratuit</span></p>
-      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 42 widgets, tous les modes et l’IA sur tes cours.</p>
+      <p class="acct-offre-info" id="plan-info">Passe à Pro pour les 43 widgets, tous les modes et l’IA sur tes cours.</p>
       <button class="acct-cta" id="plan-plans" type="button"><span id="plan-cta">Passer à Pro</span><small id="plan-prix"></small></button>
     </div>
     <div class="acct-list" id="acct-list">
@@ -1157,7 +1132,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
     <section class="set-group" aria-labelledby="g-look">
       <h3 id="g-look">Apparence</h3>
       <section class="set-sec" aria-labelledby="set-modele">
-        <h4 id="set-modele">Finition des widgets</h4>
+        <h4 id="set-modele">Thème</h4>
         <div class="themes" id="look-modele" role="group" aria-labelledby="set-modele"></div>
       </section>
       <section class="set-sec" aria-labelledby="set-theme">
@@ -1180,14 +1155,6 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
         <h4 id="set-ouverture">Transitions de Folva</h4>
         <p class="desc set-lead">À l’ouverture, et quand tu changes de mode.</p>
         <div class="themes" id="look-entree" role="group" aria-labelledby="set-ouverture"></div>
-      </section>
-      <section class="set-sec" aria-labelledby="set-verre">
-        <h4 id="set-verre">Réglages du verre</h4>
-        <div class="fini-reglages">
-          <div class="set-slider"><label for="look-flou">Flou</label><output id="flou-val" for="look-flou"></output><input type="range" id="look-flou" min="0" max="40" step="1"></div>
-          <div class="set-slider"><label for="look-opacite">Opacité</label><output id="opacite-val" for="look-opacite"></output><input type="range" id="look-opacite" min="0" max="100" step="5"></div>
-          <button class="link" id="fini-reset" type="button" hidden>Rétablir les valeurs par défaut</button>
-        </div>
       </section>
       <div class="set-foot">
         <button class="link" id="look-reset" type="button">Revenir à l'apparence d'origine</button>
@@ -1347,6 +1314,7 @@ html[data-modes=un] :is(#open-modes,#bar-mode,#page-max,.pour-modes){display:non
 <script src="dash/classic.js"></script>
 <script src="dash/themes.js"></script>
 <script src="dash/objectif.js"></script>
+<script src="dash/banniere.js"></script>
 <script src="dash/mer.js"></script>
 <script src="dash/offres.js"></script>
 <script src="dash/funnel-langue.js"></script>
@@ -1392,6 +1360,21 @@ const BREAKS = [
   { id: 'etirer', name: "S'étirer", seconds: 60, text: 'Lève les bras, étire-toi doucement vers le haut, puis de chaque côté. Arrête-toi si ça fait mal.' },
   { id: 'marcher', name: 'Marcher un peu', seconds: 180, text: 'Lève-toi et marche, même dans la pièce. Reviens quand le temps est écoulé.' },
 ];
+// Réduit une photo (et retire ses données de position en la redessinant) jusqu'à tenir sous la taille permise.
+async function reduirePhoto(source, side, max) {
+  const bitmap = await createImageBitmap(source);
+  try {
+    for (const quality of [.8, .65, .5]) {
+      const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (blob && blob.size <= max) return blob;
+      side = Math.round(side * .8);
+    }
+  } finally { bitmap.close(); }
+  return null;
+}
 const INSP_MAX = 6, INSP_SIDE = 1000, INSP_BYTES = 500 * 1024, INSP_CAPTION = 60;
 const MAX_BOOK_TITLE = 100, MAX_PAGES = 5000, MAX_QUOTE = 300, MAX_QUOTES = 10, MAX_FINISHED = 30;
 const MAX_COUNTDOWNS = 5, MAX_COUNTDOWN_TITLE = 60, MAX_LINKS = 12, MAX_LINK_LABEL = 40;
@@ -1494,15 +1477,10 @@ const LOOK = {
   coins: [['nets', 'Nets'], ['doux', 'Doux'], ['ronds', 'Ronds']],
   densite: [['compacte', 'Serré'], ['normale', 'Normal'], ['aeree', 'Aéré']],
   entree: [['alterne', 'Les deux'], ['pixels', 'Pixels'], ['fondu', 'Fondu']], // lu au chargement par dash/vague.js
-  modele: [['classique', 'Classique'], ['verre-poli-v1', 'Verre poli'], ['noir-mat-m4', 'Noir mat']],
-  fini: [['classique', 'Classique'], ['poli', 'Verre poli']],
+  modele: [], // les thèmes de dash/themes.js
 };
-// flou : null = réglage d'origine (24 px, 12 px sur téléphone), sinon 0 à 40 px. opacite : 0 (givré, le plus transparent encore lisible) à 100 (plein).
-const POLI_DEFAULT = { poliFlou: 12, poliOpacite: null };
-const POLI_OPACITY_MIN = 68;
-const LOOK_DEFAULT = { modele: 'classique', theme: 'light', titre: 'defaut', texte: 'systeme', coins: 'doux', densite: 'normale', entree: 'alterne', fini: 'classique', flou: null, opacite: 0, ...POLI_DEFAULT, fond: 100 };
+const LOOK_DEFAULT = { modele: 'glass', theme: 'light', titre: 'defaut', texte: 'systeme', coins: 'doux', densite: 'normale', entree: 'alterne', fond: 100 };
 const FOND_MIN = 40; // zoom du fond d'écran, en % de la taille qui couvre l'écran
-const FLOU_MAX = 40, BOOST_MAX = .26;
 const SIZES = [{ id: 's', name: 'Petit' }, { id: 'm', name: 'Moyen' }, { id: 'l', name: 'Grand' }];
 const WIDGET_MODELS = {
   taches: [['liste', 'Liste'], ['echeances', 'Échéances'], ['rapide', 'Vue rapide']],
@@ -1527,7 +1505,7 @@ const WALLPAPERS = [
   { id: 'dune', name: 'Dune', file: 'sossusvlei-dune-namib-desert-namibia-luca-galuzzi.jpg', title: 'Sossusvlei Dune Namib Desert Namibia', by: 'Luca Galuzzi', license: 'CC BY-SA 2.5', url: 'https://creativecommons.org/licenses/by-sa/2.5' },
 ];
 // Photo personnelle : réduite et réenregistrée dans le navigateur avant l'envoi, ce qui retire aussi ses données GPS.
-const MAX_SOURCE_BYTES = 30 * 1048576, MAX_UPLOAD_BYTES = 3 * 1048576, MAX_PHOTO_SIDE = 2560;
+const MAX_SOURCE_BYTES = 30 * 1048576, MAX_UPLOAD_BYTES = 3 * 1048576, MAX_PHOTO_SIDE = 3840, MAX_PHOTO_SIDE_TEL = 2560;
 // Vidéo de fond (Pro) : envoyée telle quelle, avec la limite de taille imposée par Storage.
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
@@ -3066,22 +3044,6 @@ const WIDGETS = [
       file.setAttribute('aria-label', 'Choisir une photo');
       const add = button('ghost', 'Ajouter une photo', () => { note.hidden = true; file.click(); });
 
-      // Réduit la photo (et retire ses données de position en la redessinant) jusqu'à tenir sous la taille permise.
-      async function shrink(source) {
-        const bitmap = await createImageBitmap(source);
-        let side = INSP_SIDE;
-        try {
-          for (const quality of [.8, .65, .5]) {
-            const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
-            const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
-            canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-            if (blob && blob.size <= INSP_BYTES) return blob;
-            side = Math.round(side * .8);
-          }
-        } finally { bitmap.close(); }
-        return null;
-      }
       async function show(item, img) {
         if (urls.has(item.slot)) { img.src = urls.get(item.slot); return; }
         const { data: blob, error } = await sb.storage.from(BUCKET).download(pathOf(item.slot));
@@ -3145,7 +3107,7 @@ const WIDGETS = [
         add.disabled = true;
         add.textContent = 'Envoi…';
         try {
-          const blob = await shrink(chosen);
+          const blob = await reduirePhoto(chosen, INSP_SIDE, INSP_BYTES);
           if (!blob) throw new Error('image trop lourde');
           const slot = [1, 2, 3, 4, 5, 6].find(n => !items.some(i => i.slot === n));
           const { error } = await sb.storage.from(BUCKET).upload(pathOf(slot), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
@@ -3176,9 +3138,7 @@ const LABO = (() => {
     return localStorage.getItem('renzvi:labo') === '1';
   } catch { return false; }
 })();
-// Modèle Illustratif (verre sombre, widgets dessinés façon Apple) : labo seulement, jusqu'à validation de Damien.
-LOOK.modele.push(['illustratif', 'Illustratif']);
-// Thèmes Pixel, Glow et Minimal Dark (dash/themes.js) : labo aussi, jusqu'à ce que tous les widgets aient leur face.
+// Les sept thèmes (dash/themes.js). Les anciennes finitions et le modèle Illustratif sont supprimés (Damien, 1er janv. 2027).
 LOOK.modele.push(...window.FOLVA_THEMES);
 // Labo Chill : un drapeau à part (?chill=1, ?chill=0 pour sortir), pour tester Chill sans montrer les widgets Study en préparation.
 // Ce n'est pas une sécurité : les données restent protégées par la base. Les widgets Chill du labo ne sont dans aucun mode ni premier lancement.
@@ -3238,6 +3198,7 @@ WIDGETS.push(
 );
 // Chargé d'avance, pas à la demande : sa carte dessinée doit exister dès la pose pour garder sa petite taille (vues/pages.js).
 WIDGETS.push({ id: 'objectif', cat: 'Quotidien', title: 'Objectif de l’année', desc: 'Un nombre à atteindre, un pixel allumé chaque jour où tu avances.', render: ctx => objectifWidget(ctx) });
+WIDGETS.push({ id: 'banniere', cat: 'Déco', title: 'Bannière', desc: 'Une belle image et tes mots, pour un tableau qui te ressemble.', render: ctx => banniereWidget(ctx) });
 // Widgets payants (Pro et Worker) : visibles par tous dans le catalogue, avec un cadenas.
 // En Gratuit, il reste les widgets simples (Damien, 24 déc. 2026) : Bonjour, Heure, Tâches, Notes, Minuteur, Compte à rebours,
 // Marée de focus, Cours et Flashcards, plus le Guide qui explique ces deux-là.
@@ -3255,7 +3216,7 @@ const PAGES_OFFRE = { gratuit: 1, pro: 4, worker: 12 };
 const OBJECTIFS_MAX = 3;
 const PLANS = {
   gratuit: { nom: 'Gratuit', prix: 0, tag: 'Pour prendre le pli.', inclus: ['9 widgets de base : minuteur, tâches, notes, compte à rebours…', '1 mode et 1 page de widgets, autant qu’il en tient', `${CAHIER_LIMITS.gratuit} chapitre de cours, ${CAHIER.pdfPages.gratuit} pages au plus`, '3 cartes faites par l’IA, une seule fois', 'Flashcards et Marée de focus', 'Thèmes et fonds d’écran'] },
-  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 42 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} chapitres de cours, ${CAHIER.pdfPages.pro} pages chacun`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
+  pro: { nom: 'Pro', prix: 799, lancement: 'Prix de lancement · 9,99 € / mois à partir du 1er mars 2027', tag: 'Dépose ton cours, révise ce soir.', inclus: ['Tout Gratuit', 'Les 43 widgets, Chill et Quotidien compris', `Jusqu’à ${MAX_SCREEN_PAGES} modes, à changer d’un geste`, `Jusqu’à ${PAGES_OFFRE.pro} pages de widgets par mode`, `${OBJECTIFS_MAX} objectifs de l’année`, `Jusqu’à ${CAHIER_LIMITS.pro} chapitres de cours, ${CAHIER.pdfPages.pro} pages chacun`, 'L’IA sur tes cours : 200 crédits par mois', '10 messages à Zvi pour essayer', 'Révisions du jour, Quiz et Schémas', 'Tes propres polices', 'Ton fond d’écran en vidéo'] },
   worker: { nom: 'Worker', prix: 1499, lancement: 'Prix de lancement · 19,99 € / mois à partir du 1er mars 2027. Abonné avant : 14,99 € à vie.', tag: 'Demande à Zvi, il range ton tableau.', inclus: ['Tout Pro', 'Cours illimités', '800 crédits IA par mois, 4 fois plus que Pro', 'Zvi, l’assistant de ton tableau : 1 crédit par message', `Jusqu’à ${PAGES_OFFRE.worker} pages de widgets par mode`, 'Chapitres jusqu’à 300 pages', 'Intégrations : Notion, Google Agenda, Outlook, Google Drive'] },
 };
 let planActuel = 'gratuit';
@@ -3282,7 +3243,7 @@ const modeUnique = () => planConnu && !debloque();
 let zviEssai = false;
 const zviPermis = () => planActuel === 'worker' || planActuel === 'pro' && zviEssai;
 // Heure ne persiste aucun contenu. Pour les autres, les clés sont autorisées dans widget_state.
-const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure', 'objectif']);
+const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure', 'objectif', 'banniere']);
 const WIDGET_SLOTS = 12;
 const widgetType = id => id.split('--')[0];
 const definitionOf = id => {
@@ -3321,7 +3282,7 @@ if (!sb) {
   // shortcut: si deux appareils sont ouverts en même temps, le dernier qui enregistre un widget écrase l'autre ; à revoir si des utilisateurs s'en plaignent.
   const pending = new Map();
   const mounted = new Map();
-  let userId, saveTimer, saving = null, loaded = false, stored = {}, photoUrl = null, videoUrl = null;
+  let userId, saveTimer, saving = null, loaded = false, stored = {}, videoUrl = null;
   let ecritureZvi = null;
   let notesZvi = false;
   let videoXL = false;
@@ -3360,7 +3321,9 @@ if (!sb) {
     if (final) saveScreen();
   }
   const layout = window.renzviLayout({ get: layoutGet, set: layoutSet, flip: (change, skip) => flip(change, skip), board: () => $('board'), say: text => { $('custom-live').textContent = text; } });
-  const photoPath = () => `${userId}/fond.jpg`;
+  // Les photos de fond personnelles : une pour tous les écrans (ou l'ordinateur), une pour le téléphone.
+  const PHOTOS = { perso: 'fond.jpg', 'perso-tel': 'fond-telephone.jpg' }, photos = {};
+  const photoPath = id => `${userId}/${PHOTOS[id]}`;
   const videoPath = () => `${userId}/fond`;
   const videoBucket = () => sb.storage.from(videoXL ? 'fonds-video-xl' : 'fonds-video');
 
@@ -4514,16 +4477,11 @@ if (!sb) {
   // Copie sur l'appareil, relue avant l'affichage au prochain chargement (pas de flash clair en mode sombre).
   // Police affichée : celle de l'aperçu en cours s'il y en a un, sinon celle enregistrée.
   const shownLook = () => fontPreview ? { ...screen.look, ...fontPreview.look } : screen.look;
-  const legacyPolish = () => screen.look.modele === 'classique' && screen.look.fini === 'poli';
   const lookVars = (look = shownLook()) => {
     const [, , display, weight] = fontChoice('titre', look.titre);
     return {
       '--display': display, '--display-weight': String(weight), '--sans': fontChoice('texte', look.texte)[2],
       '--accent': accentColor(accentNow()), '--on-accent': screen.look.theme === 'dark' ? '#141414' : '#ffffff',
-      '--glass-blur': screen.look.flou == null ? null : screen.look.flou ? `blur(${screen.look.flou}px) saturate(1.6)` : 'none',
-      '--boost': String(Math.round(screen.look.opacite / 100 * BOOST_MAX * 1000) / 1000),
-      '--poli-flou': `${look.poliFlou}px`,
-      '--poli-alpha': look.poliOpacite == null ? null : String(look.poliOpacite / 100),
     };
   };
   function rememberLook() {
@@ -4534,27 +4492,7 @@ if (!sb) {
     for (const key of Object.keys(LOOK)) root.dataset[key] = screen.look[key];
     for (const [name, value] of Object.entries(lookVars())) value == null ? root.style.removeProperty(name) : root.style.setProperty(name, value);
     applyAccent();
-    $('set-verre').closest('section').hidden = screen.look.modele !== 'classique';
-    // L'ancien Verre poli garde ses réglages jusqu'au prochain choix de finition.
-    const polished = legacyPolish();
-    const finish = polished ? 'verre-poli-v1' : screen.look.modele;
-    for (const b of $('look-modele').children) b.setAttribute('aria-pressed', b.dataset.value === finish);
-    // Dans un des 3 thèmes, le panneau ne montre plus qu'eux : le titre devient « Thème ».
-    $('set-modele').textContent = (window.FOLVA_THEMES || []).some(([id]) => id === finish) ? 'Thème' : 'Finition des widgets';
-    $('fini-poli').dataset.fini = polished ? 'poli' : 'classique';
-    $('fini-poli').firstElementChild.dataset.apercuModele = polished ? 'classique' : 'verre-poli-v1';
-    const flou = polished ? screen.look.poliFlou : screen.look.flou ?? (matchMedia('(max-width:760px)').matches ? 12 : 24);
-    const opacite = polished ? screen.look.poliOpacite ?? (screen.look.theme === 'dark' ? 72 : 78) : screen.look.opacite;
-    const opacitySlider = $('look-opacite');
-    $('look-flou').value = flou;
-    $('flou-val').textContent = flou ? `${flou} px` : 'Aucun';
-    opacitySlider.min = polished ? POLI_OPACITY_MIN : 0;
-    opacitySlider.step = polished ? 1 : 5;
-    opacitySlider.value = opacite;
-    fillRange($('look-flou'));
-    fillRange(opacitySlider);
-    $('opacite-val').textContent = !polished && opacite === 0 ? 'Givré' : !polished && opacite === 100 ? 'Plein' : `${opacite} %`;
-    $('fini-reset').hidden = !polished;
+    for (const b of $('look-modele').children) b.setAttribute('aria-pressed', b.dataset.value === screen.look.modele);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--ground').trim();
     for (const b of $('themes').children) b.setAttribute('aria-pressed', b.dataset.value === screen.look.theme);
     const shown = shownLook();
@@ -4610,8 +4548,8 @@ if (!sb) {
   }
   function setLook(key, value) {
     endFontPreview();
-    if ((key === 'modele' && legacyPolish() ? 'verre-poli-v1' : screen.look[key]) === value) return;
-    screen.look = { ...screen.look, [key]: value, ...(key === 'modele' && { fini: 'classique' }) };
+    if (screen.look[key] === value) return;
+    screen.look = { ...screen.look, [key]: value };
     applyLook();
     if (key === 'modele') placeBonjour();
     // Les widgets dessinés changent de taille minimale : la disposition se recalcule (canvas au premier passage).
@@ -4918,7 +4856,6 @@ if (!sb) {
       const b = button('theme-btn', '', () => setLook('modele', id));
       b.dataset.value = id;
       const preview = el('span', 'fini-apercu');
-      if (id === 'verre-poli-v1') preview.id = 'fini-poli';
       preview.setAttribute('aria-hidden', 'true');
       const card = el('span', 'fini-carte glass', 'Temps de focus');
       card.dataset.apercuModele = id;
@@ -4930,20 +4867,6 @@ if (!sb) {
     for (const b of $('themes').children) b.onclick = () => setLook('theme', b.dataset.value);
     for (const key of ['titre', 'texte']) drawFonts(key);
     drawMyFontTools();
-    // Curseurs : l'écran suit en direct, l'enregistrement part quand on lâche.
-    for (const [key, poliKey] of [['flou', 'poliFlou'], ['opacite', 'poliOpacite']]) {
-      const input = $(`look-${key}`);
-      input.oninput = () => {
-        screen.look[legacyPolish() ? poliKey : key] = input.valueAsNumber;
-        applyLook();
-      };
-      input.onchange = () => saveScreen();
-    }
-    $('fini-reset').onclick = () => {
-      Object.assign(screen.look, POLI_DEFAULT);
-      applyLook();
-      saveScreen();
-    };
     // Ouverture de Folva : la vraie vague en miniature dans chaque choix ; « Les deux » passe de l'une à l'autre.
     $('look-entree').replaceChildren(...LOOK.entree.map(([id, name]) => {
       const b = button('theme-btn', '', () => setLook('entree', id)), apercu = el('span', 'entree-apercu');
@@ -4981,7 +4904,6 @@ if (!sb) {
       if (document.body.classList.contains('customizing')) setCustomizing(false);
       $('wall-slot').replaceChildren(wallpaperPicker());
       $('settings').showModal();
-      syncFiniVideo();
       const palette = window.folvaVague.fond();
       vaguesEntree = [...$('look-entree').querySelectorAll('[data-style]')].map(vue => {
         const [toile, nom] = vue.children;
@@ -4996,7 +4918,7 @@ if (!sb) {
     // Un clic à côté du panneau le ferme : seul le fond invisible du dialogue reçoit ce clic.
     $('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
     // Retour au même endroit : le bouton Personnaliser, ou celui qui ouvre le menu s'il est replié.
-    $('settings').onclose = () => { vaguesEntree.forEach(arreter => arreter()); vaguesEntree = []; syncFiniVideo(); endFontPreview(); if (!document.body.classList.contains('customizing')) (($('open-custom').checkVisibility?.() ?? true) ? $('open-custom') : $('bar-toggle')).focus(); };
+    $('settings').onclose = () => { vaguesEntree.forEach(arreter => arreter()); vaguesEntree = []; endFontPreview(); if (!document.body.classList.contains('customizing')) (($('open-custom').checkVisibility?.() ?? true) ? $('open-custom') : $('bar-toggle')).focus(); };
     applyLook();
   }
   function drawSwatches() {
@@ -5480,10 +5402,10 @@ if (!sb) {
   // Labo Chill : « Mes ambiances » lit et change le fond de la page affichée, comme le sélecteur de fond.
   document.addEventListener('renzvi:fond', e => {
     const want = e.detail?.set;
-    const known = id => id === 'blanc' || WALLPAPERS.some(w => w.id === id) || (id === 'perso' && !!photoUrl) || (id === 'video' && !!videoUrl);
+    const known = id => id === 'blanc' || WALLPAPERS.some(w => w.id === id) || (!!PHOTOS[id] && photoInUse(id)) || (id === 'video' && !!videoUrl);
     if (want != null) { e.detail.ok = known(want); if (e.detail.ok && want !== wallNow()) chooseWallpaper(want); }
     e.detail.current = wallNow();
-    e.detail.choices = [{ id: 'blanc', name: 'Blanc' }, ...WALLPAPERS.map(w => ({ id: w.id, name: w.name })), ...(photoUrl ? [{ id: 'perso', name: 'Ta photo' }] : []), ...(videoUrl ? [{ id: 'video', name: 'Ta vidéo' }] : [])];
+    e.detail.choices = [{ id: 'blanc', name: 'Blanc' }, ...WALLPAPERS.map(w => ({ id: w.id, name: w.name })), ...Object.keys(PHOTOS).filter(photoInUse).map(id => ({ id, name: 'Ta photo' })), ...(videoUrl ? [{ id: 'video', name: 'Ta vidéo' }] : [])];
   });
   // Labo Chill : une création (dessin, coloriage) rejoint le tableau d'inspiration, dans le même stockage privé et la même limite de 6 images.
   document.addEventListener('renzvi:inspiration', e => {
@@ -6036,13 +5958,13 @@ if (!sb) {
         remove: askDeletePage,
         canCreate: () => !modeUnique() && screen.pages.length < MAX_SCREEN_PAGES,
         create: ({ name, icon, accent, sameWall }) => {
-          const page = { id: crypto.randomUUID(), name: name.slice(0, MAX_PAGE_NAME), icon, ...(accent && { accent }), wall: sameWall ? wallNow() : 'blanc' };
+          const page = { id: crypto.randomUUID(), name: name.slice(0, MAX_PAGE_NAME), icon, ...(accent && { accent }), wall: sameWall ? wallPc() : 'blanc', ...(sameWall && wallTel() && { wallTel: wallTel() }) };
           changeWalls(() => { screen.pages = [...screen.pages, page]; });
           saveScreen();
           return page;
         },
         accents: () => ['blanc', 'vert', 'bleu', 'prune', 'terre', 'ambre', 'rose', 'sauge', 'encre'].map(id => ({ id, name: ACCENTS.find(a => a.id === id).name, hex: pastille(id) })),
-        wallName: () => { const w = wallNow(); return w === 'blanc' ? 'blanc' : w === 'perso' ? 'ta photo' : w === 'video' ? 'ta vidéo' : (WALLPAPERS.find(x => x.id === w)?.name ?? w).toLowerCase(); },
+        wallName: () => { const w = wallNow(); return w === 'blanc' ? 'blanc' : PHOTOS[w] ? 'ta photo' : w === 'video' ? 'ta vidéo' : (WALLPAPERS.find(x => x.id === w)?.name ?? w).toLowerCase(); },
         // En mode Disposer, l'appui long laisse la main au glisser et aux poignées de taille.
         blocked: () => !!lock?.isLocked() || !!zoomed || document.documentElement.classList.contains('zoom-lock') || $('screen').hidden || document.body.classList.contains('dragging') || document.body.classList.contains('customizing') || document.body.classList.contains('pages-editing') || !!document.querySelector('dialog[open]'),
         say: (text, announceOnly = false) => { $(announceOnly ? 'custom-live' : 'page-note').textContent = text; },
@@ -6139,7 +6061,7 @@ if (!sb) {
     return [li];
   }
   // Le catalogue : une galerie de vrais widgets en réduction, des catégories et une recherche. Un toucher pose, un autre retire.
-  const CATEGORIES = ['Finance', 'Study', 'Quotidien', 'Chill', 'En préparation'];
+  const CATEGORIES = ['Déco', 'Finance', 'Study', 'Quotidien', 'Chill', 'En préparation'];
   const categoryOf = w => w.cat ?? (MODES.find(m => m.widgets.includes(w.id))?.name ?? (w.labo === 'chill' ? 'Chill' : ['quiz', 'schemas'].includes(w.id) ? 'Study' : 'Quotidien'));
   const plain = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // Des exemples pour l'aperçu, quand un widget vide ne montre rien. Jamais enregistrés : l'aperçu n'a pas de sauvegarde.
@@ -6188,7 +6110,7 @@ if (!sb) {
     minuteur: 'pomodoro timer chrono concentration', vol: 'concentration focus vague', semaine: 'statistiques stats', taches: 'todo to-do a faire liste',
     cartes: 'reviser revision memoriser anki study', revisions: 'reviser study', quiz: 'reviser examen exam', cahier: 'reviser fiche notes study',
     ambiance: 'musique son bruit music sound', playlist: 'musique spotify music', compte: 'examen date exam deadline', agenda: 'calendrier rendez-vous calendar',
-    habitudes: 'routine sport', notes: 'ecrire memo', lecture: 'livre book', objectif: 'but annee goal', heure: 'horloge clock', reste: 'budget', depenses: 'budget', abos: 'budget',
+    habitudes: 'routine sport', notes: 'ecrire memo', lecture: 'livre book', objectif: 'but annee goal', banniere: 'image photo deco theme citation fond banner picture quote aesthetic', heure: 'horloge clock', reste: 'budget', depenses: 'budget', abos: 'budget',
     voix: 'budget micro vocal dictee voice mic', jours: 'budget calendrier mois calendar', cagnotte: 'epargne economies but voyage savings goal', dettes: 'dette rembourser amis partage debt split friends',
   };
   const pageName = id => screen.pages.find(p => p.id === id).name;
@@ -6243,8 +6165,8 @@ if (!sb) {
     mots.append(el('b', '', w.title), ou);
     item.append(mots, rond);
     li.append(vueCarte, item);
-    // Tâches et Objectif se posent plusieurs fois sur la même page.
-    const encore = ['taches', 'objectif'].includes(w.id) && button('cat-encore', w.id === 'objectif' ? 'Ajouter un objectif' : 'Ajouter un exemplaire', () => { poserWidget(w, user); if (encore.hidden) item.focus(); });
+    // Tâches, Objectif et Bannière se posent plusieurs fois sur la même page.
+    const encore = ['taches', 'objectif', 'banniere'].includes(w.id) && button('cat-encore', { objectif: 'Ajouter un objectif', banniere: 'Ajouter une bannière' }[w.id] ?? 'Ajouter un exemplaire', () => { poserWidget(w, user); if (encore.hidden) item.focus(); });
     if (encore) li.append(encore);
     const t = { w, li, item, maj() {
       const ici = iciDe(w), ailleurs = ailleursDe(w), ferme = !ici && !ailleurs && w !== BONJOUR && verrouille(w.id);
@@ -6347,9 +6269,14 @@ if (!sb) {
   }
 
   const pageNow = () => screen.pages.find(p => p.id === currentPage);
-  const wallNow = () => pageNow()?.wall ?? screen.wallpaper;
-  const photoInUse = () => [screen.wallpaper, ...screen.pages.map(p => p.wall)].includes('perso');
-  const videoInUse = () => [screen.wallpaper, ...screen.pages.map(p => p.wall)].includes('video');
+  // Un fond par écran : c'est la forme de l'écran qui décide, pas l'appareil. wallTel absent = pareil partout.
+  const EN_HAUTEUR = matchMedia('(orientation:portrait)');
+  const wallPc = () => pageNow()?.wall ?? screen.wallpaper;
+  const wallTel = () => pageNow()?.wall ? pageNow().wallTel : screen.wallpaperTel;
+  const wallNow = () => (EN_HAUTEUR.matches && wallTel()) || wallPc();
+  const wallsInUse = () => [screen.wallpaper, screen.wallpaperTel, ...screen.pages.flatMap(p => [p.wall, p.wallTel])];
+  const photoInUse = id => wallsInUse().includes(id);
+  const videoInUse = () => wallsInUse().includes('video');
   // Une vidéo de fond tourne en boucle, sans son ; à l'arrêt sur sa première image si on a réduit les animations.
   function wallVideo(src) {
     const v = Object.assign(el('video'), { src, muted: true, loop: true, playsInline: true, preload: 'auto' });
@@ -6357,29 +6284,19 @@ if (!sb) {
     if (!REDUCED_MOTION()) v.play().catch(() => {});
     return v;
   }
-  function syncFiniVideo() {
-    const preview = $('fini-poli');
-    if (!preview) return;
-    const video = preview.querySelector('video');
-    const src = $('settings').open && wallNow() === 'video' ? videoUrl : null;
-    if (video?.src === src) return;
-    video?.pause();
-    video?.remove();
-    if (src) preview.prepend(wallVideo(src));
-  }
   document.addEventListener('visibilitychange', () => {
-    for (const v of document.querySelectorAll('#wall video,#fini-poli video')) document.hidden || REDUCED_MOTION() ? v.pause() : v.play().catch(() => {});
+    for (const v of document.querySelectorAll('#wall video')) document.hidden || REDUCED_MOTION() ? v.pause() : v.play().catch(() => {});
   });
   let wallUrl = null;
   function applyWallpaper() {
     const wall = wallNow();
+    if (PHOTOS[wall] && !photos[wall]) loadPhoto(wall);
     const library = WALLPAPERS.find(w => w.id === wall);
     const video = wall === 'video' && videoUrl;
-    const url = library ? `url(assets/${library.file})` : wall === 'perso' && photoUrl ? `url(${photoUrl})` : video ? `video:${videoUrl}` : null;
+    const url = library ? `url(assets/${library.file})` : photos[wall] ? `url(${photos[wall]})` : video ? `video:${videoUrl}` : null;
     // shortcut: --wall (aperçus du catalogue) reste vide pour une vidéo, l'aperçu montre le fond uni ; à revoir si on veut une image de la vidéo.
     if (url && !video) document.documentElement.style.setProperty('--wall', url);
     else document.documentElement.style.removeProperty('--wall');
-    syncFiniVideo();
     document.body.classList.toggle('has-wall', !!url);
     // La nouvelle photo apparaît en fondu par-dessus l'ancienne, retirée ensuite.
     if (url !== wallUrl) {
@@ -6390,7 +6307,8 @@ if (!sb) {
         if (video) layer.append(wallVideo(videoUrl));
         else {
           layer.style.setProperty('--img', url);
-          layer.dataset.src = library ? `assets/${library.file}` : photoUrl;
+          layer.dataset.src = library ? `assets/${library.file}` : photos[wall];
+          layer.dataset.photo = library ? '' : 'oui';
         }
         $('wall').append(layer);
         sizeWall();
@@ -6408,9 +6326,10 @@ if (!sb) {
   }
   // Zoom du fond : sous 100 %, la photo est affichée plus petite que l'écran (moins agrandie, donc moins floue),
   // et une copie floue d'elle-même remplit les bords. Il faut ses vraies dimensions, lues une fois par image.
+  const cadreDe = tel => screen.look[tel ? 'cadreTel' : 'cadre'] ?? 50;
   const wallSizes = new Map();
   function sizeWall() {
-    const zoom = screen.look.fond ?? 100;
+    const zoom = screen.look.fond ?? 100, cadre = cadreDe(EN_HAUTEUR.matches);
     for (const layer of $('wall').children) {
       const src = layer.dataset.src, dims = wallSizes.get(src);
       if (zoom < 100 && src && !dims) {
@@ -6422,15 +6341,26 @@ if (!sb) {
       const s = dims ? Math.max(innerWidth / dims[0], innerHeight / dims[1]) * zoom / 100 : 0;
       layer.style.setProperty('--size', zoom < 100 && dims ? `${Math.round(dims[0] * s)}px ${Math.round(dims[1] * s)}px` : 'cover');
       layer.classList.toggle('recul', zoom < 100 && !!dims);
+      // Le cadrage ne joue que dans le sens où la photo dépasse de l'écran.
+      const pos = layer.dataset.photo ? cadre : 50, [x, y] = s ? [dims[0] * s > innerWidth, dims[1] * s > innerHeight] : [true, true];
+      layer.dataset.cadre = pos;
+      layer.style.setProperty('--pos', `${x ? pos : 50}% ${y ? pos : 50}%`);
     }
   }
-  addEventListener('resize', () => { if ((screen.look.fond ?? 100) < 100) sizeWall(); });
+  addEventListener('resize', sizeWall);
+  EN_HAUTEUR.addEventListener('change', () => { applyWallpaper(); sizeWall(); });
 
-  async function loadPhoto() {
-    const { data, error } = await sb.storage.from('fonds').download(photoPath());
-    if (error) return showSaved("Ta photo de fond n'a pas pu se charger.", true);
-    photoUrl = URL.createObjectURL(data);
-    applyWallpaper();
+  // Chargée seulement quand elle s'affiche : un téléphone ne télécharge pas la photo de l'ordinateur.
+  const photosDemandees = new Map();
+  function loadPhoto(id) {
+    if (!photosDemandees.has(id)) photosDemandees.set(id, (async () => {
+      const { data, error } = await sb.storage.from('fonds').download(photoPath(id));
+      if (photos[id] || !photoInUse(id)) return; // remplacée ou retirée entre-temps
+      if (error) return showSaved("Ta photo de fond n'a pas pu se charger.", true);
+      photos[id] = URL.createObjectURL(data);
+      applyWallpaper();
+    })());
+    return photosDemandees.get(id);
   }
   async function loadVideo() {
     let { data, error } = await videoBucket().download(videoPath());
@@ -6441,11 +6371,11 @@ if (!sb) {
   }
   // On ne garde pas une photo ou une vidéo personnelle dont plus aucune page ne se sert.
   function changeWalls(change) {
-    const had = photoInUse(), hadVideo = videoInUse();
+    const had = Object.keys(PHOTOS).filter(photoInUse), hadVideo = videoInUse();
     change();
-    if (had && !photoInUse()) {
-      sb.storage.from('fonds').remove([photoPath()]);
-      photoUrl = null;
+    for (const id of had) if (!photoInUse(id)) {
+      sb.storage.from('fonds').remove([photoPath(id)]);
+      delete photos[id];
     }
     if (hadVideo && !videoInUse()) {
       sb.storage.from('fonds-video').remove([videoPath()]);
@@ -6454,23 +6384,19 @@ if (!sb) {
     }
     applyWallpaper();
   }
-  function chooseWallpaper(id) {
-    // shortcut: une seule photo personnelle par compte, la remplacer la change sur toutes les pages qui l'utilisent ; à revoir si on demande une photo par page.
+  // tel : le fond du téléphone seul. Sans précision, on change celui qu'on a sous les yeux.
+  function chooseWallpaper(id, tel = EN_HAUTEUR.matches && !!wallTel()) {
+    poserFonds(tel ? wallPc() : id, tel ? id : wallTel());
+  }
+  function poserFonds(pc, tel) {
+    // shortcut: une photo personnelle par écran et par compte, la remplacer la change sur toutes les pages qui l'utilisent ; à revoir si on demande une photo par page.
     changeWalls(() => {
       // Avec plusieurs pages, le fond appartient à la page affichée.
-      if (screen.pages.length > 1 || pageNow()?.wall) screen.pages = screen.pages.map(p => p.id === currentPage ? { ...p, wall: id } : p);
-      else screen.wallpaper = id;
+      if (screen.pages.length > 1 || pageNow()?.wall) screen.pages = screen.pages.map(p => p.id === currentPage ? { ...p, wall: pc, wallTel: tel } : p);
+      else Object.assign(screen, { wallpaper: pc, wallpaperTel: tel });
     });
     aideStep('wall');
     saveScreen();
-  }
-  async function shrinkPhoto(file) {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
   }
   function wallpaperPicker() {
     const box = el('div');
@@ -6481,13 +6407,31 @@ if (!sb) {
     file.setAttribute('aria-label', 'Ta photo de fond');
     const videoFile = Object.assign(el('input'), { type: 'file', accept: VIDEO_TYPES.join(','), hidden: true });
     videoFile.setAttribute('aria-label', 'Ta vidéo de fond');
+    // Pareil partout, ou un fond pour l'ordinateur et un pour le téléphone.
+    let tel = !!wallTel() && EN_HAUTEUR.matches;
+    const choix = (nom, liste) => {
+      const g = el('div', 'choices');
+      g.setAttribute('role', 'group');
+      g.ariaLabel = nom;
+      g.append(...liste.map(([texte, faire]) => button('', texte, () => { note.textContent = ''; faire(); mark(); })));
+      return g;
+    };
+    const partage = choix('Fond selon l’écran', [
+      ['Pareil partout', () => { tel = false; if (wallTel()) poserFonds(wallPc()); }],
+      ['Un par écran', () => { if (!wallTel()) { tel = EN_HAUTEUR.matches; poserFonds(wallPc(), wallPc()); } }],
+    ]);
+    const lequel = choix('Écran à régler', [['Ordinateur', () => { tel = false; }], ['Téléphone', () => { tel = true; }]]);
+    const apercu = el('div', 'ecran-apercu');
+    apercu.ariaHidden = 'true';
+    const ecrans = el('div', 'ecrans');
+    ecrans.append(partage, lequel, apercu);
     const options = [{ id: 'blanc', name: 'Blanc' }, ...WALLPAPERS, { id: 'perso', name: 'Ta photo' }, { id: 'video', name: 'Ta vidéo' }];
     const entries = options.map(o => {
       const tile = button('tile', '', () => {
         note.textContent = '';
         if (o.id === 'perso') return file.click();
         if (o.id === 'video') { if (!verrou('Ton fond d’écran en vidéo')) videoFile.click(); return; }
-        chooseWallpaper(o.id);
+        chooseWallpaper(o.id, tel);
         mark();
       });
       tile.append(el('span', '', o.name));
@@ -6505,36 +6449,63 @@ if (!sb) {
       onInput: v => { screen.look = { ...screen.look, fond: v }; sizeWall(); },
       onCommit: () => saveScreen(),
     });
+    let cadrage;
+    const poserCadrage = () => {
+      const cle = tel ? 'cadreTel' : 'cadre', neuf = inlineSlider({
+        label: 'Cadrage', min: 0, max: 100, step: 1, value: cadreDe(tel), format: v => `${v} %`,
+        onInput: v => { screen.look = { ...screen.look, [cle]: v }; sizeWall(); montrer(); },
+        onCommit: () => saveScreen(),
+      });
+      cadrage?.el.replaceWith(neuf.el);
+      cadrage = neuf;
+    };
+    // L'écran choisi en petit : on règle le téléphone depuis l'ordinateur, et l'inverse.
+    function montrer() {
+      const wall = tel ? wallTel() : wallPc(), file = WALLPAPERS.find(w => w.id === wall)?.file, src = file ? `assets/${file}` : photos[wall];
+      apercu.classList.toggle('tel', tel);
+      apercu.style.backgroundImage = src ? `url(${src})` : '';
+      const c = PHOTOS[wall] ? cadreDe(tel) : 50;
+      apercu.style.backgroundPosition = `${c}% ${c}%`;
+    }
+    poserCadrage();
+    ecrans.append(cadrage.el);
     const zoomBox = el('div', 'wall-zoom');
     zoomBox.append(zoom.el, el('p', '', "Sous 100 %, la photo est moins agrandie : plus nette, avec des bords flous."));
     function mark() {
-      for (const t of entries) t.setAttribute('aria-pressed', t.dataset.wall === wallNow());
-      photoTile.style.backgroundImage = photoUrl ? `url(${photoUrl})` : '';
+      const split = !!wallTel(), wall = tel ? wallTel() : wallPc(), photo = tel && wall !== 'perso' ? 'perso-tel' : 'perso';
+      [!split, split].forEach((on, i) => partage.children[i].setAttribute('aria-pressed', on));
+      [!tel, tel].forEach((on, i) => lequel.children[i].setAttribute('aria-pressed', on));
+      lequel.hidden = apercu.hidden = !split;
+      for (const t of entries) t.setAttribute('aria-pressed', t.dataset.wall === wall || (t === photoTile && !!PHOTOS[wall]));
+      videoTile.hidden = videoHint.hidden = tel; // une seule vidéo par compte : elle se change côté ordinateur
+      photoTile.style.backgroundImage = photos[photo] ? `url(${photos[photo]})` : '';
+      if (PHOTOS[wall] && !photos[wall]) loadPhoto(wall).then(() => { if (photos[wall]) mark(); });
+      poserCadrage();
+      cadrage.el.hidden = !PHOTOS[wall]; // les fonds de Folva sont des motifs : rien à cadrer
+      montrer();
       // L'aperçu de la vidéo : sa première image, immobile.
       const shown = videoTile.querySelector('video');
       if (shown && shown.src !== videoUrl) shown.remove();
       if (videoUrl && !videoTile.querySelector('video')) videoTile.prepend(Object.assign(el('video'), { src: videoUrl, muted: true, preload: 'metadata', ariaHidden: 'true' }));
       // shortcut: le zoom du fond ne s'applique pas à une vidéo (toujours plein écran) ; à faire si on le demande.
-      zoom.disable(wallNow() === 'blanc' || wallNow() === 'video');
+      zoom.disable(wall === 'blanc' || wall === 'video');
     }
     file.onchange = async () => {
       const chosen = file.files[0];
       file.value = '';
       if (!chosen) return;
       note.textContent = '';
-      if (chosen.size > MAX_SOURCE_BYTES) { note.textContent = "Cette image est trop lourde (30 Mo maximum)."; return; }
+      const pour = tel, id = pour ? 'perso-tel' : 'perso'; // l'onglet peut changer pendant l'envoi
       photoTile.disabled = true;
       photoTile.firstChild.textContent = 'Envoi…';
-      try {
-        const blob = await shrinkPhoto(chosen);
-        if (!blob || blob.size > MAX_UPLOAD_BYTES) throw new Error('image trop lourde');
-        const { error } = await sb.storage.from('fonds').upload(photoPath(), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
-        if (error) note.textContent = "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie.";
-        else {
-          photoUrl = URL.createObjectURL(blob);
-          chooseWallpaper('perso');
-        }
-      } catch { note.textContent = "Cette image n'a pas pu être lue. Essaie une photo JPEG ou PNG."; }
+      const { message } = await envoyerPhotoFond(chosen, id);
+      if (message) note.textContent = message;
+      else {
+        // Une nouvelle photo repart bien centrée.
+        screen.look = { ...screen.look, [pour ? 'cadreTel' : 'cadre']: 50, ...(!pour && !photoInUse('perso-tel') && { cadreTel: 50 }) };
+        chooseWallpaper(id, pour);
+        sizeWall();
+      }
       photoTile.disabled = false;
       photoTile.firstChild.textContent = 'Ta photo';
       mark();
@@ -6579,7 +6550,7 @@ if (!sb) {
       mark();
     };
     mark();
-    box.append(tiles, videoHint, zoomBox, file, videoFile, note);
+    box.append(ecrans, tiles, videoHint, zoomBox, file, videoFile, note);
     return box;
   }
 
@@ -6717,16 +6688,16 @@ if (!sb) {
       try { arreter = w.render(ctx) ?? null; sansDessin = window.folvaThemeFace?.(type, ctx, ctx.face); } catch (e) { arreter = null; console.error(type, e); }
     }, retirer() { sansDessin?.(); arreter?.(); box.remove(); } };
   }
-  async function envoyerPhotoFond(fichier) {
+  async function envoyerPhotoFond(fichier, id = 'perso') {
     if (fichier.size > MAX_SOURCE_BYTES) return { message: 'Cette image est trop lourde (30 Mo maximum).' };
     let blob;
-    try { blob = await shrinkPhoto(fichier); } catch { return { message: "Cette image n'a pas pu être lue. Essaie une photo JPEG ou PNG." }; }
-    if (!blob || blob.size > MAX_UPLOAD_BYTES) return { message: 'Cette image est trop lourde.' };
-    const { error } = await sb.storage.from('fonds').upload(photoPath(), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
+    try { blob = await reduirePhoto(fichier, id === 'perso' ? MAX_PHOTO_SIDE : MAX_PHOTO_SIDE_TEL, MAX_UPLOAD_BYTES); } catch { return { message: "Cette image n'a pas pu être lue. Essaie une photo JPEG ou PNG." }; }
+    if (!blob) return { message: 'Cette image est trop lourde.' };
+    const { error } = await sb.storage.from('fonds').upload(photoPath(id), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '0' });
     if (error) return { message: "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie." };
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = URL.createObjectURL(blob);
-    return { url: photoUrl };
+    if (photos[id]) URL.revokeObjectURL(photos[id]);
+    photos[id] = URL.createObjectURL(blob);
+    return { url: photos[id] };
   }
   // « Réinitialiser le tableau » : la page se recharge et le funnel repart. Rien n'est enregistré avant sa fin :
   // fermer ou recharger en route rend le tableau d'avant.
@@ -6735,7 +6706,7 @@ if (!sb) {
   function viderTableau() {
     // where est gardé : un widget remis plus tard retrouve son contenu. Ceux des modes créés reviennent à Study.
     const gardes = new Set(MODES.map(m => m.id));
-    Object.assign(screen, { widgets: [], pages: [FIRST_PAGE], sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], bonjour: true, accent: DEFAULT_ACCENT,
+    Object.assign(screen, { widgets: [], pages: [FIRST_PAGE], wallpaperTel: undefined, sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], bonjour: true, accent: DEFAULT_ACCENT,
       where: Object.fromEntries(Object.entries(screen.where).map(([id, p]) => [id, gardes.has(p) ? p : MODES[0].id])), vues: { v: VUES_VERSION, page: {}, places: {} } });
     currentPage = FIRST_PAGE.id;
   }
@@ -6762,14 +6733,14 @@ if (!sb) {
       apercu: rep => Object.entries(dispoDe(rep)).map(([type, [c, r, w, h]]) => ({ type, c, r, w, h })),
       carte: (type, rep, t) => carteApercu(user, type, id => donneesDepart(id, rep, t)),
       // Le style se voit tout de suite sur les vraies cartes ; il n'est enregistré qu'à la fin.
-      style({ modele, theme }) { screen.look = { ...screen.look, modele, fini: 'classique', ...(theme && { theme }) }; applyLook(); },
+      style({ modele, theme }) { screen.look = { ...screen.look, modele, ...(theme && { theme }) }; applyLook(); },
       preparer(rep, t = x => x) {
         const study = MODES[0], depart = study.widgets, permis = new Set([...depart, 'heure']);
         const dispo = dispoDe(rep);
         screen.bonjour = 'bonjour' in dispo;
         study.widgets = Object.keys(dispo).filter(type => permis.has(type));
-        if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, fini: 'classique', ...(rep.theme && { theme: rep.theme }) };
-        if (rep.fond === 'perso' ? !!photoUrl : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
+        if (window.FOLVA_THEMES?.some(([id]) => id === rep.modele)) screen.look = { ...screen.look, modele: rep.modele, ...(rep.theme && { theme: rep.theme }) };
+        if (rep.fond === 'perso' ? !!photos.perso : rep.fond === 'blanc' || WALLPAPERS.some(w => w.id === rep.fond)) screen.wallpaper = rep.fond;
         if (rep.role) screen.profil = cleanProfil({ role: rep.role, buts: rep.buts, source: rep.source });
         screen.widgets = [];
         try { installModes(); } finally { study.widgets = depart; }
@@ -6832,12 +6803,11 @@ if (!sb) {
     if (!(saved.accentV !== 2 && saved.accent === 'vert') && (ACCENTS.some(a => a.id === saved.accent) || HEX.test(saved.accent))) screen.accent = saved.accent;
     screen.polices = cleanFonts(saved.polices);
     screen.look = Object.fromEntries(Object.entries(LOOK).map(([k, list]) => [k, list.some(o => o[0] === saved.look?.[k]) || ['titre', 'texte'].includes(k) && savedFont(saved.look?.[k]) ? saved.look[k] : LOOK_DEFAULT[k]]));
+    // Les anciennes finitions n'existent plus : Noir mat devient Minimal Dark, Classique et Verre poli prennent le thème de départ.
+    if (saved.look?.modele === 'noir-mat-m4') Object.assign(screen.look, { modele: 'minimal', theme: 'dark' });
     const whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-    screen.look.flou = whole(saved.look?.flou, FLOU_MAX) ? saved.look.flou : null;
-    screen.look.opacite = whole(saved.look?.opacite, 100) ? saved.look.opacite : 0;
-    screen.look.poliFlou = whole(saved.look?.poliFlou, FLOU_MAX) ? saved.look.poliFlou : POLI_DEFAULT.poliFlou;
-    screen.look.poliOpacite = whole(saved.look?.poliOpacite, 100) && saved.look.poliOpacite >= POLI_OPACITY_MIN ? saved.look.poliOpacite : POLI_DEFAULT.poliOpacite;
     screen.look.fond = whole(saved.look?.fond, 100) && saved.look.fond >= FOND_MIN ? saved.look.fond : 100;
+    for (const cle of ['cadre', 'cadreTel']) screen.look[cle] = whole(saved.look?.[cle], 100) ? saved.look[cle] : 50;
     screen.sizes = Object.fromEntries(Object.entries(saved.sizes ?? {}).filter(([id, size]) => known(id) && SIZES.some(s => s.id === size)));
     screen.widgetModels = Object.fromEntries(Object.entries(saved.widgetModels ?? {}).filter(([id, model]) =>
       known(id) && WIDGET_MODELS[widgetType(id)]?.some(([choice]) => choice === model)));
@@ -6848,9 +6818,9 @@ if (!sb) {
     screen.favoris = [...new Set(listOf(saved.favoris))].filter(known).slice(0, FAV_MAX);
     // Une configuration abîmée ne doit pas empêcher d'ouvrir l'écran : on ne garde que ce qui est valide.
     const pages = listOf(saved.pages).filter(p => typeof p?.id === 'string' && p.id && p.id.length <= 64 && typeof p.name === 'string' && p.name.trim());
-    const validWall = id => id === 'perso' || id === 'video' || id === 'blanc' || WALLPAPERS.some(w => w.id === id);
+    const validWall = id => Object.hasOwn(PHOTOS, id) || id === 'video' || id === 'blanc' || WALLPAPERS.some(w => w.id === id);
     const validAccent = a => ACCENTS.some(x => x.id === a) || HEX.test(a);
-    if (pages.length) screen.pages = [...new Map(pages.map(p => [p.id, { id: p.id, name: p.name.trim().slice(0, MAX_PAGE_NAME), ...(validWall(p.wall) && { wall: p.wall }), ...(MODE_ICONS.includes(p.icon) && { icon: p.icon }), ...(validAccent(p.accent) && { accent: p.accent }) }])).values()].slice(0, MAX_SCREEN_PAGES);
+    if (pages.length) screen.pages = [...new Map(pages.map(p => [p.id, { id: p.id, name: p.name.trim().slice(0, MAX_PAGE_NAME), ...(validWall(p.wall) && { wall: p.wall, ...(validWall(p.wallTel) && { wallTel: p.wallTel }) }), ...(MODE_ICONS.includes(p.icon) && { icon: p.icon }), ...(validAccent(p.accent) && { accent: p.accent }) }])).values()].slice(0, MAX_SCREEN_PAGES);
     screen.where = Object.fromEntries(Object.entries(saved.where ?? {}).filter(([id, page]) => known(id) && screen.pages.some(p => p.id === page)));
     screen.vues = cleanVues(saved.vues, known);
     screen.profil = cleanProfil(saved.profil);
@@ -6865,8 +6835,8 @@ if (!sb) {
     drawSwatches();
     drawSettings();
     if (validWall(saved.wallpaper)) screen.wallpaper = saved.wallpaper;
+    if (validWall(saved.wallpaperTel)) screen.wallpaperTel = saved.wallpaperTel;
     applyWallpaper();
-    if (photoInUse()) loadPhoto();
     if (videoInUse()) loadVideo();
     // Nouveau compte : le funnel (dash/funnel.js) ; l'ancien parcours fond → modes reste en secours.
     if (screen.done && window.folvaFunnel && aRefaire()) { oublierTableau(); viderTableau(); lancerFunnel(user); }
@@ -6954,7 +6924,7 @@ if (!sb) {
     $('plan-prix').textContent = PLANS.pro.prix ? `${(PLANS.pro.prix / 100).toLocaleString(folvaLocale, { style: 'currency', currency: 'EUR' })} / mois` : '';
     clearTimeout(planDeadline);
     if (plan.id === 'gratuit') {
-      $('plan-info').textContent = 'Passe à Pro pour les 42 widgets, tous les modes et l’IA sur tes cours.';
+      $('plan-info').textContent = 'Passe à Pro pour les 43 widgets, tous les modes et l’IA sur tes cours.';
       return plan.id;
     }
     // Pas de prix ici : l'abonné peut payer à l'année, ou garder un ancien prix.

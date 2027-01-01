@@ -3,7 +3,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/maree.check.cjs   (WEBKIT=1 : iPhone ; SANS_CANVAS=1 : sans dessin ; SHOTS=dossier)
 const assert = require('node:assert/strict');
 const { chromium, webkit, devices } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const MINUTES = 15;
 
 (async () => {

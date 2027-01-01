@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
+  res.end(require('./brut.cjs').servir(file));
 });
 // supabase-js envoie un Blob en multipart : on garde seulement le fichier, comme le vrai stockage.
 function filePart(req) {

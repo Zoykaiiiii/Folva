@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const STYLES = ['glass', 'minimal', 'pixel', 'glow', 'nuit', 'trait', 'masse'];
 const FAUX = () => {
   window.__starts = 0;

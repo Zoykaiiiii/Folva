@@ -2,7 +2,7 @@
 // NODE_PATH=~/pw/node_modules node tests/accent-reinit.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const SHOTS = process.argv[2];
 
 (async () => {

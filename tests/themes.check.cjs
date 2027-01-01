@@ -2,7 +2,7 @@
 // NODE_PATH=~/pw/node_modules node tests/themes.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { goMode } = require('./menu.cjs');
 
 const SHOTS = process.argv[2];

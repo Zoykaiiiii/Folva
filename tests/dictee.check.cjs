@@ -5,7 +5,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/dictee.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 // La fausse reconnaissance : window.__sr est la dernière créée ; __dire(finals, provisoire) simule ce qu'elle entend.
 const FAUX = () => {

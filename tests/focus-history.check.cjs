@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const server = await start();

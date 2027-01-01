@@ -6,7 +6,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/pages.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { choisirVue } = require('./menu.cjs');
 
 (async () => {
@@ -314,8 +314,8 @@ const { choisirVue } = require('./menu.cjs');
     const w = await page.locator(W('cahier')).boundingBox();
     assert.ok(Math.abs(w.width - g.W) < 3, 'toute la largeur');
     await until(() => dbOf('p3').rows.ecran?.vues?.places?.pages?.study, 'places enregistrées');
-    // Les mêmes pages que sur l'ordinateur (les points représentent les pages du mode), widgets empilés dans chacune.
-    assert.equal(await page.locator('.pg-dot').count(), places('p3').n, 'mêmes pages que sur l’ordinateur');
+    // Une page de l'ordinateur peut prendre plusieurs écrans (tests/telephone-pages.check.cjs) ; ce découpage n'est pas enregistré.
+    assert.ok(await page.locator('.pg-dot').count() >= places('p3').n, 'au moins un écran par page de l’ordinateur');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'rien ne déborde');
     const head = await page.locator(`${W('cahier')} .head h2`).boundingBox();
     await longPress(page, head.x + 4, head.y + 4);

@@ -3,7 +3,7 @@
 // tous les thèmes, téléphone, mouvement réduit. Lancement : NODE_PATH=~/pw/node_modules node tests/objectif.check.cjs [groupe…]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const jour = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
 const but = (cle, N, n, plus = {}) => ({ v: 1, cle, N, n, debut: jour(-100), jours: [3, 20, 41, 42, 60, 77, 98].slice(0, Math.min(n, 7)), peu: [], ...plus });
@@ -216,7 +216,7 @@ const rangee = r => {
     },
     // Chaque thème : la carte remplace le contenu, rien ne se chevauche, la vue ouverte tient dans le panneau.
     async themes() {
-      for (const [modele, theme] of [['pixel'], ['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light'], ['classique', 'light'], ['illustratif', 'dark']]) {
+      for (const [modele, theme] of [['pixel'], ['glow'], ['minimal'], ['glass', 'dark'], ['glass', 'light']]) {
         const nom = `${modele}${theme ?? ''}`;
         const { page, w, zoome, fermer } = await ouvrir(nom, { objectif: [LIVRES, 0, 0, 4, 3], 'objectif--2': [COURSES, 4, 0, 2, 3], 'objectif--3': [SUCRE, 6, 0, 2, 3], 'objectif--4': [null, 8, 0, 4, 3], 'objectif--5': [FINI, 0, 3, 4, 3], 'objectif--6': [FINI, 4, 3, 2, 3], 'objectif--7': [null, 6, 3, 2, 3], 'objectif--8': [but('euros', 1000, 430), 8, 3, 4, 6] }, { look: { modele, theme } });
         await page.waitForTimeout(500);

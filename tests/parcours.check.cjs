@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { showMenu, custom, closeCustom, dispose, openMe, goMode, modeNow, wheelShut, options } = require('./menu.cjs');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const srv = await start();

@@ -2,12 +2,12 @@
 // NODE_PATH=~/pw/node_modules node tests/tailles-widgets.check.cjs [dossier-captures]      Plus court : STYLE=glass   En anglais : LANGUE=en
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const SHOTS = process.argv[2];
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=reste,depenses : seulement ceux-là
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif', 'banniere'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=reste,depenses : seulement ceux-là
 // Tailles réelles d'une carte, du petit portable (rangées de 32 px) au grand écran : carrés, larges, hautes, géantes.
 const TAILLES = [[112, 128], [171, 128], [171, 195], [171, 400], [265, 128], [265, 270], [358, 128], [358, 195], [358, 400], [545, 128], [545, 270], [730, 195], [730, 560], [1110, 270]].filter((_, i) => !process.env.LOT || i % 7 === Number(process.env.LOT)); // LOT=0 à 6 : deux tailles à la fois
 const PLANCHES = [[171, 128], [265, 128], [358, 128], [358, 270], [358, 400]];

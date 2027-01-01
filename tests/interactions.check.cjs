@@ -4,7 +4,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/interactions.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu } = require('./menu.cjs');
 
 (async () => {

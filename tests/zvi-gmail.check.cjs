@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { chromium } = require('playwright');
 const { traiter } = require('../supabase/functions/ia/logique.ts');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 test('Zvi consulte Gmail sur demande confirmée, avec la lecture autorisée', async () => {
   const srv = await start();

@@ -6,7 +6,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/agrandi.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { dispose } = require('./menu.cjs');
 
 (async () => {

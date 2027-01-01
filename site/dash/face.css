@@ -1,0 +1,3 @@
+/* Face d'un widget : ce que montre la carte fermée. Cachée par défaut, chaque widget qui en a une l'affiche dans sa propre feuille. */
+.widget > .face {display:none}
+.face button {font:inherit;color:inherit;cursor:pointer}

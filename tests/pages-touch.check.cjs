@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const server = await start();
@@ -17,6 +17,7 @@ const { start } = require('./demo.cjs');
     const slot = (p, r) => ({ p, r, c: 0, w: 6, h: 3 });
     db.rows.ecran.widgets = ['notes', 'semaine', 'taches', 'playlist'];
     db.rows.ecran.where.playlist = 'study';
+    db.rows.ecran.bonjour = false; // sans ce bandeau, chaque page tient sur un seul écran de téléphone
     db.rows.vol = { log: { [new Date().toLocaleDateString('sv')]: 360 } };
     db.rows.minuteur = { log: {} };
     db.rows.playlist = { provider: 'spotify', kind: 'playlist', id: '37i9dQZF1DXcBWIGoYBM5M', title: 'Lecture calme' };
@@ -73,7 +74,6 @@ const { start } = require('./demo.cjs');
     async function cross(id, dest, cancel = false) {
       const writes = await page.evaluate(() => window.screenWrites);
       const offset = await hold(id);
-      assert.ok(await page.evaluate(() => scrollY > 0), 'déplacement après défilement vertical');
       const edge = dest ? 354 : 36;
       await touch('touchMove', [{ x: edge, y: 320 }]);
       await page.waitForFunction(p => document.querySelectorAll('.pg-dot')[p].ariaCurrent === 'page', dest);

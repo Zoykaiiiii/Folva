@@ -205,7 +205,7 @@ const planner = {
     const context = await browser.newContext({locale:'fr-FR',viewport:{width:1440,height:900},reducedMotion:'reduce',timezoneId:'America/Toronto',serviceWorkers:'block'});
     const page = await context.newPage();
     let fixerDate = true;
-    const html=readFileSync(require.resolve('../site/dashboard.html'),'utf8').replace(/const SUPABASE_URL = '[^']+';/,'const SUPABASE_URL = '+JSON.stringify(api.origin)+';').replace(/const SUPABASE_KEY = '[^']+';/,'const SUPABASE_KEY = '+JSON.stringify(anon)+';');
+    const html=require('./brut.cjs').servir(require.resolve('../site/dashboard.html')).replace(/const SUPABASE_URL = '[^']+';/,'const SUPABASE_URL = '+JSON.stringify(api.origin)+';').replace(/const SUPABASE_KEY = '[^']+';/,'const SUPABASE_KEY = '+JSON.stringify(anon)+';');
     // Les ressources de l'app et les vraies routes Supabase partagent une origine de boucle locale.
     await page.route(api.origin+'/**', async r => {
       const url=new URL(r.request().url());

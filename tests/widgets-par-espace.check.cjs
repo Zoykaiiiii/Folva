@@ -1,7 +1,7 @@
 // NODE_PATH=~/pw/node_modules node tests/widgets-par-espace.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { goMode, showMenu } = require('./menu.cjs');
 
 (async () => {

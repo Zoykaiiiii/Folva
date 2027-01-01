@@ -3,7 +3,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/integrations-worker.check.cjs [dossier de captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom } = require('./menu.cjs');
 
 (async () => {

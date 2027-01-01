@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { custom, goMode } = require('./menu.cjs');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const srv = await start();
@@ -32,7 +32,7 @@ const { start } = require('./demo.cjs');
     assert.equal(await wallSize(page), 'cover', 'la photo couvre l\'écran comme avant');
     await shot(page, 'zoom-100');
     // Glisser vers la gauche : la valeur suit pendant le geste, puis se pose sur un cran.
-    const track = await page.locator('.islider').boundingBox();
+    const track = await page.locator('.wall-zoom .islider').boundingBox();
     await page.mouse.move(track.x + track.width - 14, track.y + 20);
     await page.mouse.down();
     await page.mouse.move(track.x + track.width * .35, track.y + 20, { steps: 12 });

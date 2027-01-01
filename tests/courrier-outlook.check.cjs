@@ -3,7 +3,7 @@
 // NODE_PATH=~/pw/node_modules node tests/courrier-outlook.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64').toString('base64');
 const lien = id => `https://outlook.office.com/mail/inbox/id/${id}`;

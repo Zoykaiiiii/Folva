@@ -3,7 +3,7 @@
 // Usage : NODE_PATH=~/pw/node_modules node tests/pixel-mode.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { goMode, modeNow } = require('./menu.cjs');
 const OUT = process.argv[2];
 

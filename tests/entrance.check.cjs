@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   // Un serveur d'essai par étape : le minuteur lancé dans l'une ne doit pas se retrouver dans la suivante.

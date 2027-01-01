@@ -42,25 +42,27 @@ const FICHES = Object.fromEntries([
 ].map(f => [f.id, { url: 'https://www.notion.so', couverture: null, icone: null, ...f }]));
 const STUDY = ['cahier', 'revisions', 'cartes', 'vol', 'minuteur', 'taches', 'semaine', 'notes', 'compte'];
 const CHILL = ['respiration', 'ambiance', 'lecture', 'playlist', 'pause', 'inspiration'];
+// Le produit actuel : un thème dessiné, sombre, sur un fond peint. Jamais l'ancien style ni une photo (Damien).
+const STYLE = { look: { modele: 'glass', theme: 'dark' } };
 const PROFILS = {
   plein: () => ({
     ...contenu(),
     ecran: {
-      wallpaper: 'blanc', done: true, accent: 'vert', sizes: {},
-      pages: [{ id: 'study', name: 'Study', wall: 'brume' }, { id: 'chill', name: 'Chill', wall: 'lac' }],
+      ...STYLE, wallpaper: 'lagune', done: true, accent: 'vert', sizes: {},
+      pages: [{ id: 'study', name: 'Study', wall: 'lagune' }, { id: 'chill', name: 'Chill', wall: 'aube' }],
       widgets: [...STUDY, ...CHILL],
       where: Object.fromEntries([...STUDY.map(id => [id, 'study']), ...CHILL.map(id => [id, 'chill'])]),
     },
   }),
-  simple: () => ({ ...contenu(), ecran: { wallpaper: 'blanc', done: true, widgets: ['taches', 'minuteur', 'notes', 'heure', 'habitudes', 'compte'] } }),
-  vide: () => ({ ...contenu(), ecran: { wallpaper: 'blanc', done: true, widgets: [] } }),
+  simple: () => ({ ...contenu(), ecran: { ...STYLE, wallpaper: 'lagune', done: true, widgets: ['taches', 'minuteur', 'notes', 'heure', 'habitudes', 'compte'] } }),
+  vide: () => ({ ...contenu(), ecran: { ...STYLE, wallpaper: 'lagune', done: true, widgets: [] } }),
   // Présentations (labo ?vues=1) : les cinq widgets témoins sur Study, une page Chill restée en grille.
   vues: () => ({
     ...contenu(),
     playlist: { provider: 'spotify', kind: 'playlist', id: '37i9dQZF1DXcBWIGoYBM5M', title: 'Lecture calme' },
     ecran: {
-      wallpaper: 'blanc', done: true, accent: 'vert', sizes: { cahier: 'l', heure: 's' },
-      pages: [{ id: 'study', name: 'Study', wall: 'brume' }, { id: 'chill', name: 'Chill', wall: 'lac' }],
+      ...STYLE, wallpaper: 'lagune', done: true, accent: 'vert', sizes: { cahier: 'l', heure: 's' },
+      pages: [{ id: 'study', name: 'Study', wall: 'lagune' }, { id: 'chill', name: 'Chill', wall: 'aube' }],
       widgets: ['heure', 'taches', 'minuteur', 'playlist', 'cahier', 'respiration', 'notes'],
       where: { heure: 'study', taches: 'study', minuteur: 'study', playlist: 'study', cahier: 'study', respiration: 'chill', notes: 'chill' },
     },
@@ -116,12 +118,20 @@ function LOCKIN(jours) {
   };
 }
 
-function start(port = 0, { mockGmail, gmailSession } = {}) {
+function start(port = 0, { mockGmail, gmailSession, brut } = {}) {
   const bacs = new Map(); // sub -> { rows, files, saves, panne }
   const bac = sub => {
     if (!bacs.has(sub)) {
       const profil = PROFILS[sub.split('-')[1]] ?? PROFILS.plein;
-      bacs.set(sub, { rows: profil(), files: new Map(), saves: 0, panne: false,
+      const rows = profil();
+      // tests/brut.cjs : sans thème, et avec les fonds pour lesquels ces tests ont été écrits.
+      if (brut && rows.ecran?.look === STYLE.look) {
+        const avant = { lagune: 'brume', aube: 'lac' };
+        delete rows.ecran.look;
+        rows.ecran.wallpaper = 'blanc';
+        rows.ecran.pages = rows.ecran.pages?.map(p => ({ ...p, wall: avant[p.wall] ?? p.wall }));
+      }
+      bacs.set(sub, { rows, files: new Map(), saves: 0, panne: false,
         // Comptes d'exemple en Pro (tous les widgets, tous les modes) ; le Gratuit se demande avec abonnement = null.
         abonnement: profil === PROFILS.nouveau ? null : { plan: 'pro', statut: 'actif', fin: null } });
     }
@@ -267,7 +277,7 @@ function start(port = 0, { mockGmail, gmailSession } = {}) {
         const html = fs.readFileSync(file, 'utf8');
         if (!html.includes(REAL_URL)) throw new Error('SUPABASE_URL introuvable dans dashboard.html : le serveur de démo doit être mis à jour');
         res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' });
-        const dashboard = html.replace(REAL_URL, 'const SUPABASE_URL = location.origin;').replace('<head>', `<head>${SESSION}`);
+        const dashboard = (brut ? brut(html) : html).replace(REAL_URL, 'const SUPABASE_URL = location.origin;').replace('<head>', `<head>${SESSION}`);
         // Vente ouverte seulement avec ?whop-test, quel que soit le réglage du site : les deux états restent testés.
         return res.end(dashboard.replace(/const WHOP_ON = (?:true|false);/, `const WHOP_ON = ${url.searchParams.has('whop-test')};`));
       }

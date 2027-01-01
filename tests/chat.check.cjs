@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { build } = require('../prototype/node_modules/esbuild');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { dispose, choisirVue } = require('./menu.cjs');
 
 (async () => {

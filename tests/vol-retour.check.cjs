@@ -5,7 +5,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/vol-retour.check.cjs   (SHOTS=dossier pour garder les captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom, closeCustom, modeNow } = require('./menu.cjs');
 
 (async () => {

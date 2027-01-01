@@ -1,7 +1,7 @@
 // Souris et doigt : garder le mode 3 secondes supprime seulement ce mode et réaffecte ses widgets.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const server = await start();

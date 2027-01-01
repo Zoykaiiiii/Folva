@@ -2,7 +2,7 @@
 // NODE_PATH=~/pw/node_modules SHOTS=/mnt/data node tests/dashboard-mobile.check.cjs
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const engine = process.env.WEBKIT ? webkit : chromium;
 const screens = [
@@ -108,7 +108,7 @@ async function fits(card, selectors) {
         await fits(vol, ['.maree-boite', '.vol-time', '.vol-go']);
         await fits(focus, ['.week-total', '.focus-history-open']);
         await vol.scrollIntoViewIfNeeded();
-        assert.ok(await page.evaluate(() => scrollY > 0 && document.querySelector('#board').scrollTop === 0));
+        assert.equal(await page.evaluate(() => document.querySelector('#board').scrollTop), 0);
       }
       assert.equal(await focus.locator('.week-total').textContent(), '1 h 10 min');
       await focus.locator('.focus-history-open').click();
@@ -156,7 +156,7 @@ async function fits(card, selectors) {
         }
         // De la page à la matière, à l'étagère, puis au tableau.
         for (let i = 0; i < 5 && await page.locator('.cahier-open').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
-        await page.locator('.pg-dot').nth(1).tap();
+        await page.locator('.pg-dot').last().tap();
         const notes = page.locator('[data-widget=notes] textarea');
         await notes.fill('Une note');
         await notes.selectText();

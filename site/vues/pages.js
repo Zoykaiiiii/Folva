@@ -11,12 +11,13 @@
 // déplace pas dans la page ; seules des propriétés de style changent, toutes retirées par leave().
 // Places enregistrées : { n: nombre de pages, t: noms (vide = « Page N »), d: { id: { p, c, r, w, h } } }
 // (page, colonne, rangée, largeur et hauteur en cases). Une page vide créée exprès reste jusqu'à ce qu'on la supprime.
-// Sur téléphone (< 728 px), chaque page garde ses widgets, empilés sur toute la largeur ; la page défile en hauteur si besoin.
+// Sur téléphone (< 728 px), rien ne défile en hauteur (Damien, 1er janv. 2027) : une page trop haute est montrée sur plusieurs écrans qu'on fait
+// glisser. Ce découpage n'est jamais enregistré : « page » est l'écran affiché, pageDe() dit de quelle page enregistrée il vient.
 window.vuePages = function vuePages(ctx) {
   const { board } = ctx;
   // Grille fine (Damien, 19 déc. 2026) : 12 rangées, pour mélanger petits et grands widgets comme un vrai dashboard.
   // Les places enregistrées avant (6 rangées, sans « g: 2 ») sont converties en doublant rangée et hauteur.
-  const COLS = 12, ROWS = 12, PHONE_COLS = 4, NARROW = 728, PRESS_MS = 500, MOVE_PX = 8, MIN_CELL_H = 32, DOTS_MAX = 9;
+  const COLS = 12, ROWS = 12, PHONE_COLS = 4, NARROW = 728, PRESS_MS = 500, MOVE_PX = 8, MIN_CELL_H = 32, DOTS_MAX = 9, CARTE_MIN = 128;
   const EDGE_PX = 44, DWELL_MS = 650, MAX_PAGES = 12, MAX_NAME = 24;
   // Plus de nombre maximal de widgets par page (Damien, 19 déc. 2026) : seule la place compte.
   // Pages permises par l'offre (Gratuit : 2 par mode, Damien 12 déc.) ; jamais moins que celles qui existent déjà.
@@ -24,9 +25,9 @@ window.vuePages = function vuePages(ctx) {
   // Taille minimale utile de chaque widget, en cases (colonnes, rangées), sur la grille de l'ordinateur.
   // Study garde le sélecteur et le bouton visibles même avec une police agrandie à la largeur minimale.
   const MIN = { heure: [3, 2], minuteur: [4, 6], cartes: [4, 6], cahier: [4, 6], vol: [4, 6], semaine: [4, 4], habitudes: [4, 4], ambiance: [4, 6], lecture: [4, 6], inspiration: [4, 6], respiration: [3, 6], playlist: [4, 4], quiz: [4, 6], schemas: [4, 6], repas: [4, 6] };
-  // Un widget dessiné (face des modèles Illustratif, Pixel, Glow, Minimal Dark) tient en petit carré : 2 colonnes sur 3 rangées.
-  const DESSINES = ['illustratif', 'pixel', 'glow', 'minimal', 'glass', 'nuit', 'trait', 'masse'];
-  const dessine = id => DESSINES.includes(document.documentElement.dataset.modele) && (ctx.box(id)?.dataset.verrou != null || !!ctx.box(id)?.querySelector(document.documentElement.dataset.modele === 'illustratif' ? ':scope > .face' : ':scope > .t-face:not([hidden])'));
+  // Un widget dessiné (face des thèmes Pixel, Glow, Minimal Dark) tient en petit carré : 2 colonnes sur 3 rangées.
+  const DESSINES = ['pixel', 'glow', 'minimal', 'glass', 'nuit', 'trait', 'masse'];
+  const dessine = id => DESSINES.includes(document.documentElement.dataset.modele) && (ctx.box(id)?.dataset.verrou != null || !!ctx.box(id)?.querySelector(':scope > .t-face:not([hidden])'));
   // Taille de départ d'un widget qui n'a pas encore de place, selon son préréglage (en cases de la grille fine).
   const PRESET = { s: [4, 4], m: [4, 6], l: [8, 6] };
   // Widget dessiné : petit carré, large ou grand, comme les widgets d'un téléphone.
@@ -63,6 +64,7 @@ window.vuePages = function vuePages(ctx) {
 
   let state = clean(ctx.places());
   let page = (() => { try { return Number(localStorage.getItem(memoKey)) || 0; } catch { return 0; } })();
+  let lay = null; // ce qui est affiché : { n: écrans, d: places, rows, of: page enregistrée de chaque écran }
   let editing = false, press = null, gesture = null, m = null, shownN = 1, temp = -1;
   const touched = new Set(), snaps = [], cells = [], empties = [];
   const viewport = board.parentElement;
@@ -81,6 +83,9 @@ window.vuePages = function vuePages(ctx) {
     const t = Array.from({ length: n }, (_, i) => typeof raw?.t?.[i] === 'string' ? raw.t[i].trim().slice(0, MAX_NAME) : '');
     return { n, t, d, ...(/^dessin2?$/.test(raw?.k) && { k: raw.k }) };
   }
+  const pageDe = e => lay?.of[e] ?? Math.min(e, state.n - 1);
+  const ecranDe = p => narrow() ? phoneLayout().of.indexOf(p) : p;
+  const nomEcran = e => state.t[pageDe(e)] || `Page ${e + 1}`;
   const name = p => state.t[p] || `Page ${p + 1}`;
   const overlaps = (a, b) => a.p === b.p && a.c < b.c + b.w && b.c < a.c + a.w && a.r < b.r + b.h && b.r < a.r + a.h;
   const inside = q => q.p >= 0 && q.c >= 0 && q.r >= 0 && q.c + q.w <= COLS && q.r + q.h <= ROWS;
@@ -130,7 +135,7 @@ window.vuePages = function vuePages(ctx) {
       // Un widget dessiné qui revient prend sa place du canvas si elle est libre.
       const q = state.k && dessine(id) && CANVAS[typeOf(id)], spot = q && { p: 0, c: q[0], r: q[1], w: q[2], h: q[3] };
       if (spot && fits(d, id, spot)) d[id] = spot;
-      else { const [w, h] = startSize(id); d[id] = firstFree(d, id, w, h, state.d[id] ? 0 : page); }
+      else { const [w, h] = startSize(id); d[id] = firstFree(d, id, w, h, state.d[id] ? 0 : pageDe(page)); }
       arrived.push(id); changed = true;
     }
     state = { n: state.n, t: state.t, d, ...(state.k && { k: state.k }) };
@@ -139,36 +144,49 @@ window.vuePages = function vuePages(ctx) {
   }
   const save = () => { const { n, t, d, k } = state; ctx.save(structuredClone({ g: 2, ...(k && { k }), n: temp >= 0 ? n - 1 : n, t: temp >= 0 ? t.slice(0, -1) : t, d })); };
 
-  // Téléphone : chaque page garde ses widgets, dans l'ordre de l'ordinateur, sur toute la largeur. Les petites cartes dessinées
-  // (3 colonnes ou moins sur l'ordinateur) se rangent deux par deux ; une petite qui reste seule prend toute la largeur (Damien, 27 déc. 2026).
-  function phoneLayout() {
-    const d = {};
-    let rows = ROWS;
+  // Hauteur disponible sous l'en-tête, avec la place des points en dessous (et de la barre de l'iPhone, que « bottom » compte déjà).
+  function hauteur() {
+    const top = board.getBoundingClientRect().top + scrollY;
+    return innerHeight - top - 64 - (narrow() ? Math.max(0, (parseFloat(getComputedStyle(dots).bottom) || 10) - 10) : 0);
+  }
+  // Cartes l'une au-dessus de l'autre sur un écran de téléphone : deux à quatre selon sa hauteur, trois rangées chacune.
+  const phoneRows = () => 3 * clamp(Math.floor((hauteur() + gapOf()) / (CARTE_MIN + gapOf())), 2, 4);
+  // Téléphone : les widgets d'une page, dans l'ordre de l'ordinateur, rangés sur autant d'écrans qu'il faut. Les petites cartes dessinées
+  // (3 colonnes ou moins sur l'ordinateur) vont deux par deux ; une petite qui reste seule prend toute la largeur (Damien, 27 déc. 2026).
+  // Une carte qui ne tient plus va sur l'écran suivant ; les suivantes, plus petites, bouchent le trou.
+  function phoneLayout(places = state.d, rows = phoneRows()) {
+    const d = {}, of = [];
     for (let p = 0; p < state.n; p++) {
-      const order = ctx.ids().filter(id => state.d[id]?.p === p).sort((a, b) => state.d[a].r - state.d[b].r || state.d[a].c - state.d[b].c);
-      let r = 0, seule = null;
+      const order = ctx.ids().filter(id => places[id]?.p === p).sort((a, b) => places[a].r - places[b].r || places[a].c - places[b].c);
+      const first = of.push(p) - 1, pris = [0];
+      const poser = (h, ...ids) => {
+        let e = pris.findIndex(r => r + h <= rows);
+        if (e < 0) { e = pris.push(0) - 1; of.push(p); }
+        ids.forEach((id, i) => { d[id] = { p: first + e, c: 2 * i, r: pris[e], w: PHONE_COLS / ids.length, h }; });
+        pris[e] += h;
+      };
+      const dessinees = new Set(order.filter(dessine)), basse = id => dessinees.has(id) && places[id].h <= 5;
+      const petites = new Set(order.filter(id => basse(id) && places[id].w <= 3));
+      // Une petite sans voisine : Temps de focus, lisible aussi en petit, se met à côté d'elle.
+      const focus = petites.size % 2 && order.find(id => basse(id) && !petites.has(id) && typeOf(id) === 'semaine');
+      if (focus) petites.add(focus);
+      let seule = null;
       for (const id of order) {
-        const q = state.d[id], carte = dessine(id);
-        if (carte && q.w <= 3 && q.h <= 5) {
-          if (seule) { d[id] = { ...seule, c: 2 }; seule = null; continue; }
-          d[id] = seule = { p, c: 0, r, w: 2, h: 3 };
-        } else d[id] = { p, c: 0, r, w: PHONE_COLS, h: carte ? (q.h <= 5 ? 3 : 6) : clamp(q.h, 4, ROWS) };
-        r += d[id].h;
+        if (!petites.has(id)) poser(dessinees.has(id) ? (basse(id) ? 3 : 6) : clamp(places[id].h, 4, rows), id);
+        else if (seule) { poser(3, seule, id); seule = null; }
+        else seule = id;
       }
-      if (seule) seule.w = PHONE_COLS;
-      rows = Math.max(rows, r);
+      if (seule) poser(3, seule);
     }
-    return { n: state.n, d, rows };
+    return { n: of.length, d, rows, of };
   }
 
   function measure(rows) {
     const gap = gapOf(), cols = narrow() ? PHONE_COLS : COLS;
     const grid = viewport.parentElement.getBoundingClientRect(), width = document.documentElement.clientWidth;
     const left = grid.left, right = width - grid.right, W = grid.width;
-    const top = board.getBoundingClientRect().top + scrollY;
-    // La page tient dans l'écran, sous l'en-tête, avec la place des points en dessous.
-    const fit = Math.max(ROWS * MIN_CELL_H + (ROWS - 1) * gap, innerHeight - top - 64);
-    const ch = (fit - (ROWS - 1) * gap) / ROWS;
+    const fit = Math.max(rows * MIN_CELL_H + (rows - 1) * gap, hauteur());
+    const ch = (fit - (rows - 1) * gap) / rows;
     const cw = Math.floor((W - (cols - 1) * gap) / cols * 64) / 64;
     return { gap, cols, W, left, right, width, H: rows * ch + (rows - 1) * gap, cw, ch };
   }
@@ -186,15 +204,17 @@ window.vuePages = function vuePages(ctx) {
     const { top, height } = board.getBoundingClientRect();
     return new DOMRect(viewport.getBoundingClientRect().left + m.left, top, m.W, height);
   };
-  const onPageIds = (p, lay = state) => ctx.ids().filter(id => lay.d[id]?.p === p);
+  const onPageIds = (p, d = state.d) => ctx.ids().filter(id => d[id]?.p === p);
   const pageNodes = p => [
-    ...onPageIds(p).map(ctx.box),
+    ...onPageIds(p, lay.d).map(ctx.box),
     ...[...empties, ...cells].filter(box => Math.floor((parseInt(box.style.gridColumnStart) - 1) / (2 * m.cols)) === p),
   ].filter(box => !box.matches('.lifted,.zoomed'));
   function paint() {
     stopSlide();
-    const lay = narrow() ? phoneLayout() : { ...state, rows: ROWS };
+    const avant = pageDe(page), cols = m?.cols;
+    lay = narrow() ? phoneLayout() : { ...state, rows: ROWS, of: state.t.map((_, p) => p) };
     m = measure(lay.rows);
+    if (cols && cols !== m.cols) page = lay.of.indexOf(avant); // téléphone tourné : on reste sur la même page du mode
     shownN = lay.n;
     page = clamp(page, 0, lay.n - 1);
     board.dataset.vue = 'pages';
@@ -295,9 +315,10 @@ window.vuePages = function vuePages(ctx) {
       group.append(prev, where, next);
     } else {
       for (let p = 0; p < shownN; p++) {
-        const b = node('button', `pg-dot${p === temp ? ' temp' : ''}`);
+        const b = node('button', `pg-dot${lay.of[p] === temp ? ' temp' : ''}`);
         b.type = 'button';
-        b.ariaLabel = state.t[p] ? `Aller à la page ${p + 1} : ${state.t[p]}` : `Aller à la page ${p + 1}`;
+        const nom = state.t[lay.of[p]];
+        b.ariaLabel = nom ? `Aller à la page ${p + 1} : ${nom}` : `Aller à la page ${p + 1}`;
         b.append(node('i', ''));
         b.onclick = () => selectPage(p);
         group.append(b);
@@ -314,11 +335,11 @@ window.vuePages = function vuePages(ctx) {
   }
   function markDots() {
     // Modèle Illustratif (labo) : la pastille dit toujours le nom de la page, même sans nom choisi.
-    label.textContent = state.t[page] || (document.documentElement.dataset.modele === 'illustratif' ? name(page) : '');
+    label.textContent = state.t[pageDe(page)] || '';
     label.hidden = !label.textContent;
     const where = dots.querySelector('.pg-where');
     if (where) {
-      where.textContent = `${name(page)} · ${page + 1} sur ${shownN}`;
+      where.textContent = `${nomEcran(page)} · ${page + 1} sur ${shownN}`;
       const [prev, next] = dots.querySelectorAll('.pg-step');
       prev.disabled = page === 0;
       next.disabled = page === shownN - 1;
@@ -340,7 +361,7 @@ window.vuePages = function vuePages(ctx) {
   viewport.addEventListener('scroll', () => {
     cancelPress();
     const p = nearest();
-    if (p !== page) { page = p; remember(); markDots(); ctx.say(`${name(page)}, ${page + 1} sur ${shownN}`); }
+    if (p !== page) { page = p; remember(); markDots(); ctx.say(`${nomEcran(page)}, ${page + 1} sur ${shownN}`); }
     if (!('onscrollend' in window)) { clearTimeout(rest); rest = setTimeout(align, 160); }
   }, { signal, passive: true });
   // Au repos, la page est pile dans le cadre. L'aimantation du navigateur le fait d'habitude, mais un geste interrompu
@@ -379,8 +400,8 @@ window.vuePages = function vuePages(ctx) {
     state.t.push('');
     paint();
     save();
-    goTo(state.n - 1);
-    ctx.say(`${name(state.n - 1)} ajoutée. Elle est vide pour l'instant.`);
+    goTo(shownN - 1);
+    ctx.say(`${nomEcran(shownN - 1)} ajoutée. Elle est vide pour l'instant.`);
     return state.n - 1;
   }
   function renamePage(p, text) {
@@ -402,10 +423,10 @@ window.vuePages = function vuePages(ctx) {
     for (const id of moving) { const q = state.d[id]; d[id] = firstFree(d, id, q.w, q.h, target); if (d[id].p !== target) spilled.push(id); }
     state.d = d;
     fitPages();
-    page = target;
+    page = ecranDe(target);
     paint();
     save();
-    goTo(target);
+    goTo(page);
     return { moved: moving.length, target, spilled: spilled.length };
   }
   function reveal(id, options) {
@@ -512,6 +533,7 @@ window.vuePages = function vuePages(ctx) {
   function commit(id, q, verb) {
     state.d[id] = q;
     fitPages();
+    if (narrow()) page = phoneLayout().d[id].p;
     paint();
     if (editing) for (const i of ctx.ids()) handles(i, true);
     save();
@@ -532,7 +554,6 @@ window.vuePages = function vuePages(ctx) {
     if (keep) return;
     state.n--;
     state.t.length = state.n;
-    if (page >= state.n) page = state.n - 1;
     paint();
   }
 
@@ -544,6 +565,21 @@ window.vuePages = function vuePages(ctx) {
     const start = box.getBoundingClientRect(), origin = gridRect();
     let moved = false, edgeLocked = false, q = from, ok = true, lastX = x0, lastY = y0, dwell = null, side = '', armX = 0;
     try { board.setPointerCapture(pointerId); } catch { return; }
+    // Téléphone : ce que donnerait chaque place libre de la page, une seule fois par ordre de cartes différent.
+    let essais = { page: -1, list: [] };
+    const placesVisibles = () => {
+      const p = pageDe(page), others = onPageIds(p).filter(o => o !== id), vus = new Set(), list = [];
+      const essayer = place => {
+        const ordre = others.filter(o => state.d[o].r < place.r || state.d[o].r === place.r && state.d[o].c < place.c).join();
+        if (vus.has(ordre) || !fits(state.d, id, place)) return;
+        vus.add(ordre);
+        const vu = phoneLayout({ ...state.d, [id]: place }, lay.rows).d[id];
+        if (vu.p === page) list.push({ place, vu });
+      };
+      if (from.p === p) essayer(from);
+      for (let r = 0; r <= ROWS - from.h; r++) for (let c = 0; c <= COLS - from.w; c++) essayer({ ...from, p, c, r });
+      return list;
+    };
     // La case visée : celle où tombe le coin haut-gauche du widget, sur la page affichée (pas sur le défilement en cours).
     const aim = () => {
       const origin = gridRect();
@@ -554,31 +590,17 @@ window.vuePages = function vuePages(ctx) {
         return;
       }
       if (narrow()) {
-        // Le téléphone empile les cartes dans l'ordre (rangée, colonne) de la grille sauvegardée.
-        const others = onPageIds(page).filter(other => other !== id)
-          .sort((a, b) => state.d[a].r - state.d[b].r || state.d[a].c - state.d[b].c);
-        const index = others.filter(other => {
-          const rect = ctx.box(other).getBoundingClientRect();
-          return lastY > rect.top + rect.height / 2;
-        }).length;
-        let best = null, distance = Infinity, row = 0;
-        for (let r = 0; r <= ROWS - from.h; r++) for (let c = 0; c <= COLS - from.w; c++) {
-          const candidate = { ...from, p: page, c, r };
-          if (!fits(state.d, id, candidate)) continue;
-          const before = others.filter(other => {
-            const pos = state.d[other];
-            return pos.r < r || pos.r === r && pos.c < c;
-          });
-          const delta = Math.abs(before.length - index);
-          if (delta < distance || delta === distance && page === from.p && c === from.c && r === from.r) {
-            best = candidate;
-            distance = delta;
-            row = before.reduce((n, other) => n + Math.max(2, state.d[other].h), 0);
-          }
+        // Parmi les places libres de la page enregistrée, celle qui amène la carte au plus près du doigt sur cet écran.
+        if (essais.page !== page) essais = { page, list: placesVisibles() };
+        let proche = Infinity, but = null;
+        for (const essai of essais.list) {
+          const { c, r, w, h } = essai.vu;
+          const d = Math.hypot(lastX - origin.left - (c + w / 2) * (m.cw + m.gap), lastY - origin.top - (r + h / 2) * (m.ch + m.gap));
+          if (d < proche) { proche = d; but = essai; }
         }
-        ok = !!best;
-        q = best ?? from;
-        showDrop({ p: page, c: 0, r: row, w: PHONE_COLS, h: Math.max(2, from.h) }, ok);
+        ok = !!but;
+        q = but?.place ?? { ...from, p: -1 };
+        if (but) showDrop(but.vu, true); else drop.hidden = true;
         return;
       }
       const c = Math.round((start.left + lastX - x0 - origin.left) / (m.cw + m.gap));
@@ -604,13 +626,13 @@ window.vuePages = function vuePages(ctx) {
       side = want;
       armX = lastX;
       const edge = edges[want === 'left' ? 0 : 1];
-      edge.firstChild.textContent = want === 'left' ? name(page - 1) : page + 1 < state.n ? name(page + 1) : temp >= 0 || state.n >= plafond() ? 'Dernière page' : 'Nouvelle page';
+      edge.firstChild.textContent = want === 'left' ? nomEcran(page - 1) : page + 1 < shownN ? nomEcran(page + 1) : temp >= 0 || state.n >= plafond() ? 'Dernière page' : 'Nouvelle page';
       edge.classList.add('on');
       dwell = setTimeout(() => {
         dwell = null;
         if (want === 'left') goTo(page - 1);
-        else if (page + 1 < state.n) goTo(page + 1);
-        else if (openTemp()) goTo(state.n - 1);
+        else if (page + 1 < shownN) goTo(page + 1);
+        else if (openTemp()) goTo(shownN - 1);
         q = { ...q, p: -1 };
         aim();
         markValidity();
@@ -861,7 +883,7 @@ window.vuePages = function vuePages(ctx) {
     if (editing) for (const id of ctx.ids()) handles(id, true);
     if (changed) save();
     // Un widget qu'on vient d'ajouter se montre, même si sa page était pleine et qu'il est allé sur la suivante.
-    if (arrived.length === 1 && state.d[arrived[0]].p !== page && ctx.ids().length > 1) { reveal(arrived[0]); ctx.say(`${ctx.title(arrived[0])} est sur ${name(state.d[arrived[0]].p)}.`); }
+    if (arrived.length === 1 && lay.d[arrived[0]].p !== page && ctx.ids().length > 1) { reveal(arrived[0]); ctx.say(`${ctx.title(arrived[0])} est sur ${name(state.d[arrived[0]].p)}.`); }
   }
 
   function leave() {
@@ -900,7 +922,7 @@ window.vuePages = function vuePages(ctx) {
     if (gesture || temp >= 0) return { ok: false, message: 'Termine le déplacement en cours.' };
     const q = state.d[id] ?? origine;
     const [w, h] = q ? [q.w, q.h] : startSize(id);
-    const p = args.page != null ? args.page - 1 : state.d[id]?.p ?? page;
+    const p = args.page != null ? args.page - 1 : state.d[id]?.p ?? pageDe(page);
     if (!Number.isInteger(p) || p < 0 || p >= state.n) return { ok: false, message: 'Cette page est introuvable dans ce mode.' };
     const [mw, mh] = minOf(id);
     const place = { p, c: args.colonne != null ? args.colonne - 1 : q?.c ?? 0, r: args.ligne != null ? args.ligne - 1 : q?.r ?? 0, w: args.largeur ?? w, h: args.hauteur ?? h };
@@ -919,8 +941,8 @@ window.vuePages = function vuePages(ctx) {
     place: id => state.d[id] ? { ...state.d[id] } : null,
     // Pour le panneau Personnaliser : les pages du mode, celle affichée, et leur gestion.
     pages: () => Array.from({ length: state.n - (temp >= 0 ? 1 : 0) }, (_, p) => ({ name: name(p), custom: !!state.t[p], count: onPageIds(p).length })),
-    current: () => page,
+    current: () => pageDe(page),
     destination: p => destination(p),
-    add: addPage, rename: renamePage, remove: removePage, goTo: selectPage, max: MAX_PAGES,
+    add: addPage, rename: renamePage, remove: removePage, goTo: p => selectPage(ecranDe(p)), max: MAX_PAGES,
   };
 };

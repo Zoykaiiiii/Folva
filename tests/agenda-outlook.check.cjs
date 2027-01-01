@@ -3,7 +3,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/agenda-outlook.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
 

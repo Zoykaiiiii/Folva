@@ -3,7 +3,7 @@
 // Plus court : STYLE=pixel PARTIE=cartes (ou dictee, grandes, petites).
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const SHOTS = process.argv[2];
 const jour = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };

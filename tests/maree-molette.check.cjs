@@ -2,14 +2,14 @@
 // NODE_PATH=~/pw/node_modules node tests/maree-molette.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const SHOTS = process.argv[2];
 
 (async () => {
   const srv = await start(), browser = await chromium.launch(), erreurs = [];
   const essayer = async (modele, viewport) => {
     const nom = `molette${modele}${viewport.width}`, bac = srv.bac('plein', nom);
-    bac.rows.ecran.look = { ...bac.rows.ecran.look, modele, fini: 'classique' };
+    bac.rows.ecran.look = { ...bac.rows.ecran.look, modele };
     const context = await browser.newContext({ viewport, hasTouch: true }), page = await context.newPage();
     page.on('pageerror', e => erreurs.push(`${nom} : ${e.message}`));
     await page.addInitScript(() => localStorage.setItem('renzvi:language', 'fr'));

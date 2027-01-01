@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
+  res.end(require('./brut.cjs').servir(file));
 });
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 const preflight = route => route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
@@ -536,24 +536,7 @@ async function photo(browser, kind) {
     assert.equal(l.radius, '30px');
     assert.match(await page.evaluate(() => getComputedStyle(document.body).fontFamily), /^Inter/);
     await saved(page, 'Enregistré');
-    assert.deepEqual(db.rows.ecran.look, { modele: 'classique', theme: 'dark', titre: 'gloock', texte: 'inter', coins: 'ronds', densite: 'normale', fini: 'classique', flou: null, opacite: 0, poliFlou: 12, poliOpacite: null, fond: 100 });
-    // Verre : le flou et l'opacité suivent les curseurs et s'enregistrent ; jamais plus transparent que l'origine.
-    const slide = (id, v) => page.locator(id).evaluate((n, v) => { n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); }, v);
-    const widgetGlass = () => page.evaluate(() => { const c = getComputedStyle(document.querySelector('#board .widget')); return [c.backdropFilter, c.backgroundColor]; });
-    const [, before] = await widgetGlass();
-    await slide('#look-flou', 6);
-    assert.equal((await widgetGlass())[0], 'blur(6px) saturate(1.6)');
-    assert.equal(await page.textContent('#flou-val'), '6 px');
-    await slide('#look-flou', 0);
-    assert.equal((await widgetGlass())[0], 'none');
-    await slide('#look-opacite', 100);
-    const after = (await widgetGlass())[1];
-    assert.notEqual(after, before);
-    assert.equal(await page.textContent('#opacite-val'), 'Plein');
-    await saved(page, 'Enregistré');
-    assert.equal(db.rows.ecran.look.flou, 0);
-    assert.equal(db.rows.ecran.look.opacite, 100);
-    assert.equal(await page.locator('#look-opacite').getAttribute('min'), '0');
+    assert.deepEqual(db.rows.ecran.look, { modele: 'nu', theme: 'dark', titre: 'gloock', texte: 'inter', coins: 'ronds', densite: 'normale', entree: 'alterne', fond: 100, cadre: 50, cadreTel: 50 });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#settings', { state: 'hidden' });
     // Rechargé : le sombre est posé avant le chargement du compte (pas de flash clair).

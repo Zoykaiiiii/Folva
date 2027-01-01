@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const RPC = 'https://xjkmztfsyyccveaeyzov.supabase.co/rest/v1/rpc/parcours_noter';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 

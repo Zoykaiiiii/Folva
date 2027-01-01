@@ -2,7 +2,7 @@
 // NODE_PATH=~/pw/node_modules node tests/offre-gratuite.check.cjs [dossier de captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const GRATUITS = ['cahier', 'cartes', 'compte', 'guide', 'heure', 'minuteur', 'notes', 'taches', 'vol'];
 
 (async () => {

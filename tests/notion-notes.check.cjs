@@ -3,7 +3,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/notion-notes.check.cjs   (CAPTURE=dossier pour garder des captures)
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const seg = (x, plus = {}) => ({ x, ...plus });
 const PAGE = {
@@ -164,7 +164,7 @@ const SOUS = { id: 'sp', nom: 'Pour Enzo', url: 'https://www.notion.so/sp', icon
     // la carte fermée montre une fiche, son titre se lit en entier, et aucun widget ne bouge pour lui faire de la place.
     const places = { notes: { p: 0, c: 0, r: 0, w: 2, h: 3 }, minuteur: { p: 0, c: 0, r: 3, w: 2, h: 9 }, taches: { p: 0, c: 2, r: 0, w: 10, h: 12 } };
     await page.setViewportSize({ width: 1280, height: 720 });
-    for (const modele of ['glass', 'pixel', 'glow', 'minimal', 'illustratif']) for (panne of [false, true]) {
+    for (const modele of ['glass', 'pixel', 'glow', 'minimal']) for (panne of [false, true]) {
       const nom = `notesplace${modele}${panne}`, cas = `${modele}${panne ? ', Notion en panne' : ''}`, bac = srv.bac('plein', nom), { rows } = bac, ids = Object.keys(places);
       bac.abonnement = null;
       rows.notes = { text: 'Code wifi : 4G7', pages: [{ p: 'p1', nom: 'Fiche projet' }] };

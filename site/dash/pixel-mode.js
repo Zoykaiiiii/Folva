@@ -54,18 +54,18 @@
     const src = couche?.dataset.src, img = pretes.get(src);
     if (!img) return;
     // La photo, déjà mise à la taille de l'écran une fois pour toutes : la redimensionner coûte jusqu'à 150 ms.
-    const cle = `${src}|${W}x${H}`;
+    const cadre = couche.dataset.cadre ?? 50, cle = `${src}|${W}x${H}|${cadre}`;
     if (!ajustees.has(cle)) {
       const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
-      couvrir(c.getContext('2d'), img, img.naturalWidth, img.naturalHeight, W, H);
+      couvrir(c.getContext('2d'), img, img.naturalWidth, img.naturalHeight, W, H, cadre / 100);
       ajustees.set(cle, c);
     }
     x.drawImage(ajustees.get(cle), 0, 0);
   }
   const ajustees = new Map();
-  function couvrir(x, img, w, h, W, H) {
+  function couvrir(x, img, w, h, W, H, cadre = .5) {
     const s = Math.max(W / w, H / h);
-    x.drawImage(img, (W - w * s) / 2, (H - h * s) / 2, w * s, h * s);
+    x.drawImage(img, (W - w * s) * cadre, (H - h * s) * cadre, w * s, h * s);
   }
 
   // Le contenu (#app) : fonds de couleur des blocs (arrondis), textes, canvas et images, dans l'ordre du document.

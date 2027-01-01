@@ -1,7 +1,7 @@
 // Barre du document, défilement natif et accès à Zvi. NODE_PATH=~/pw/node_modules node tests/scrollbar.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const server = await start();

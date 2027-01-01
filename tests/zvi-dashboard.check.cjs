@@ -1,7 +1,7 @@
 // Parcours du répondant Worker jusqu'aux vrais widgets. Seuls le plan IA et les reçus RPC sont simulés.
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const srv = await start();

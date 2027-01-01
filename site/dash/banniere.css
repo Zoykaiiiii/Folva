@@ -1,0 +1,45 @@
+/* Bannière (dash/banniere.js) : l'image occupe toute la carte, dans tous les styles. Ouverte : aperçu et réglages. */
+:root .widget.glass[data-widget=banniere]:not(.zoomed){padding:0}
+:root .widget.glass[data-widget=banniere]:not(.zoomed)>.body{display:none}
+:root .widget.glass[data-widget=banniere]:not(.zoomed)>.head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root .widget.glass[data-widget=banniere]>.t-face.face{position:absolute;inset:0;display:block;margin:0;padding:0;overflow:hidden;border-radius:inherit;cursor:pointer}
+:root .widget.glass[data-widget=banniere].zoomed>.t-face.face{display:none}
+/* Derrière le cadenas du Gratuit, la carte ordinaire. */
+:root .widget.glass[data-widget=banniere][data-verrou]:not(.zoomed){padding:16px}
+:root .widget.glass[data-widget=banniere][data-verrou]:not(.zoomed)>.body{display:flex}
+:root .widget.glass[data-widget=banniere][data-verrou]:not(.zoomed)>.head{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+.board:not([data-vue=pages])>.widget[data-widget=banniere]:not(.zoomed){align-self:stretch;min-height:196px}
+
+.ban-toile{position:absolute;inset:0;overflow:hidden;border-radius:inherit;background:#1b1b1e;container-type:size}
+.ban-toile img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.ban-toile img:not([src]){visibility:hidden}
+/* Le voile sombre du bas garde les mots lisibles sur une image claire. */
+.ban-toile:not(.sans-mots,.papier)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 38%,rgb(0 0 0/.5))}
+.ban-toile>.ban-mots{position:absolute;z-index:1;inset:auto 0 0;margin:0;padding:clamp(12px,6cqmin,28px);color:#fff;white-space:pre-line;font-size:clamp(17px,min(13cqi,26cqb)*var(--t,1),76px); /* la taille suit la carte */
+  overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 1px 16px rgb(0 0 0/.35);pointer-events:none}
+.ban-toile>.ban-mots[hidden]{display:none}
+.ban-toile.papier>.ban-mots{inset:0;display:flex;align-items:center;padding:clamp(14px,9cqmin,56px);text-shadow:none;font-size:clamp(16px,min(11cqi,20cqb)*var(--t,1),44px)}
+.ban-toile.papier>.ban-mots[hidden]{display:none}
+
+:root .board .widget.zoomed[data-widget=banniere]>.body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:36px;width:min(100%,1160px);align-items:start}
+.ban-vue{position:sticky;top:0;display:grid;place-items:center;height:min(64cqb,600px)}
+.ban-vue>.ban-toile{position:relative;inset:auto;border-radius:24px;aspect-ratio:var(--forme,2);width:min(100%,calc(min(64cqb,600px)*var(--forme,2)))}
+.ban-reglages{display:flex;flex-direction:column;gap:22px;min-width:0;padding-bottom:8px}
+.ban-groupe{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ban-titre{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.ban-images{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ban-images button{padding:3px;border:2px solid transparent;border-radius:14px;background:none;cursor:pointer}
+.ban-images button[aria-pressed=true]{border-color:var(--ink)}
+.ban-images img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px}
+.ban-lettres{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ban-lettres button{height:48px;padding:0;border:0;border-radius:14px;background:var(--tint);color:var(--ink);font-size:24px;cursor:pointer}
+.ban-lettres button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.ban-groupe>textarea{width:100%;height:96px;box-sizing:border-box;resize:none;padding:11px 16px;border:1px solid var(--edge);border-radius:14px;background:var(--field);color:var(--ink);font:400 16px/24px var(--sans)}
+.ban-groupe>input[type=range]{width:100%}
+.ban-photo{min-height:48px;justify-content:center}
+.ban-retirer{align-self:flex-start;min-height:44px}
+@media (max-width:900px){
+  :root .board .widget.zoomed[data-widget=banniere]>.body{display:flex;flex-direction:column;align-items:stretch;gap:24px}
+  .ban-vue{position:static;height:auto;flex:none}
+  .ban-vue>.ban-toile{width:min(100%,calc(38vh*var(--forme,2)))}
+}

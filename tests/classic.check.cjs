@@ -8,7 +8,7 @@ const { start } = require('./demo.cjs');
 const SHOTS = process.argv[2], env = (n, d) => (process.env[n] ? process.env[n].split(',') : d);
 const IDS = ['minuteur', 'compte', 'vol', 'cahier', 'semaine', 'taches', 'revisions', 'cartes', 'habitudes', 'notes', 'quiz', 'raccourcis', 'heure', 'guide', 'schemas',
   'respiration', 'ambiance', 'playlist', 'lecture', 'pause', 'jardin', 'inspiration', 'cinq', 'fenetre', 'puzzle',
-  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=voix,jours : seulement ceux-là
+  'aujourdhui', 'agenda', 'courses', 'reste', 'depenses', 'abos', 'voix', 'jours', 'cagnotte', 'dettes', 'repas', 'dictee', 'ambiances', 'dessin', 'coloriage', 'tangram', 'objectif', 'banniere'].filter(id => !process.env.WIDGETS || process.env.WIDGETS.split(',').includes(id)); // WIDGETS=voix,jours : seulement ceux-là
 const TAILLES = env('TAILLE', ['112x128', '171x128', '165x165', '171x195', '171x400', '249x180', '265x128', '265x270', '330x190', '358x128', '358x195', '358x400', '545x128', '545x270', '730x195', '730x560', '1110x270', '1200x800']).map(t => t.split('x').map(Number));
 const STYLES = env('STYLE', ['nuit', 'trait', 'masse']), THEMES = env('THEME', ['dark', 'light']), ETATS = env('ETAT', ['plein', 'vide']).filter(e => e !== 'non');
 

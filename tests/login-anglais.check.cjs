@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const FRANCAIS = /[éèêàùçô]|\b(le|la|les|des|une|avec|pour|ton|tes|ta|dans|sur|ou|par|mot|adresse|valider|renvoyer|connexion|toujours)\b/i;
 const TIKTOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 musical_ly_32 BytedanceWebview';

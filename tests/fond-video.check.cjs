@@ -6,7 +6,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/fond-video.check.cjs
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { custom, closeCustom } = require('./menu.cjs');
 
 (async () => {
@@ -112,7 +112,7 @@ const { custom, closeCustom } = require('./menu.cjs');
       assert.equal(usesVideo('pro'), true, 'le choix est enregistré');
       assert.equal(await tile(page).getAttribute('aria-pressed'), 'true');
       assert.equal(await tile(page).locator('video').count(), 1, 'aperçu dans la tuile');
-      assert.equal(await page.locator('#wall-slot .islider').evaluate(n => n.classList.contains('off')), true, 'zoom du fond désactivé');
+      assert.equal(await page.locator('#wall-slot .wall-zoom .islider').evaluate(n => n.classList.contains('off')), true, 'zoom du fond désactivé');
       if (process.env.SHOTS) { await closeCustom(page); await page.screenshot({ path: `${process.env.SHOTS}/fond-video.png` }); await custom(page); }
 
       // Onglet caché : la vidéo s'arrête ; revenu : elle repart.

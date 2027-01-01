@@ -1,6 +1,6 @@
 // Notes, pages Notion pleines d'images : tout part en même temps, rien n'est retéléchargé, aucune adresse périmée n'est demandée.
 // NODE_PATH=~/pw/node_modules node tests/notion-images.check.cjs   (CAPTURE=dossier pour garder des captures)
-const assert = require('node:assert/strict'), { chromium } = require('playwright'), { start } = require('./demo.cjs');
+const assert = require('node:assert/strict'), { chromium } = require('playwright'), { start } = require('./brut.cjs');
 const HOTE = 'https://prod-files-secure.s3.us-west-2.amazonaws.com', N = 12;
 const svg = i => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><rect width="1200" height="600" fill="hsl(${i * 30} 60% 55%)"/><text x="60" y="330" font-size="120" fill="#fff">Image ${i}</text></svg>`;
 let signature = 0, age = 0; // age : minutes depuis la signature

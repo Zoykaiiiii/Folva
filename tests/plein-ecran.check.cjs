@@ -2,7 +2,7 @@
 // Il faut la landing lancée : npm --prefix prototype run dev -- -p 3210. Lancement : NODE_PATH=~/pw/node_modules node tests/plein-ecran.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const HAUT = 47, SHOTS = process.argv[2], L = process.env.LANDING || 'http://localhost:3210';
 (async () => {
   const srv = await start(), br = await chromium.launch();

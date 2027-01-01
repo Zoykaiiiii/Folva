@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { mkdirSync } = require('node:fs');
 const test = require('node:test');
 const { chromium, webkit } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const clientId = 'flowzvi-test.apps.googleusercontent.com';
 const email = 'une-adresse-tres-longue-pour-la-beta@example.fr';
@@ -47,7 +47,7 @@ test('Mail est réservé à Worker et indique la configuration manquante', async
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const url = `${demo.url}/dashboard.html?mailoutlook=0&profil=simple&bac=courriervide`;
     const bac = demo.bac('simple', 'courriervide');
-    bac.rows.ecran.look = { theme: 'light', fini: 'poli', poliFlou: 16, titre: 'fraunces', texte: 'inter', coins: 'nets' };
+    bac.rows.ecran.look = { theme: 'light', titre: 'fraunces', texte: 'inter', coins: 'nets' };
     const actualiserPlan = async (plan, nom) => {
       bac.abonnement = { plan, statut: 'actif' };
       await page.locator('#menu').evaluate(menu => menu.dispatchEvent(new ToggleEvent('toggle', { newState: 'open' })));
@@ -78,13 +78,11 @@ test('Mail est réservé à Worker et indique la configuration manquante', async
       color: getComputedStyle(el).color,
       bodyColor: getComputedStyle(document.body).color,
       radius: getComputedStyle(el).borderRadius,
-      filter: getComputedStyle(el).backdropFilter,
       titleFont: getComputedStyle(el.querySelector('h1')).fontFamily,
       textFont: getComputedStyle(el.querySelector('p')).fontFamily,
     }));
     assert.equal(style.color, style.bodyColor);
     assert.equal(style.radius, '8px');
-    assert.match(style.filter, /^blur\(16px\)/);
     assert.match(style.titleFont, /^Fraunces/);
     assert.match(style.textFont, /^Inter/);
     assert.ok(await close.evaluate(el => document.activeElement === el));
@@ -176,7 +174,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
   });
   const remoteImage = useWebKit ? `${demo.url}/dash/google-g.png?mail-image` : 'https://example.org/pixel.png';
   demo.bac('simple', 'courrier').abonnement = { plan: 'worker', statut: 'actif' };
-  demo.bac('simple', 'courrier').rows.ecran.look = { theme: 'dark', fini: 'classique' };
+  demo.bac('simple', 'courrier').rows.ecran.look = { theme: 'dark' };
   const browser = await (useWebKit ? webkit : chromium).launch();
   const out = process.env.COURRIER_SCREENSHOTS;
   if (out) mkdirSync(out, { recursive: true });

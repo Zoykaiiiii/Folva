@@ -58,7 +58,7 @@
     'Pour prendre le pli.': 'To get into the habit.', '9 widgets de base': '9 core widgets', '1 chapitre de cours, 10 pages au plus': '1 class chapter, up to 10 pages',
     '3 cartes écrites par l’IA': '3 flashcards written by AI', '1 mode, 1 page de widgets': '1 mode, 1 widget page',
     'Dépose ton cours, révise ce soir.': 'Drop in your class, study tonight.', 'L’IA fait tes cartes, quiz et résumés': 'AI makes your flashcards, quizzes and summaries',
-    'Les 42 widgets, Chill compris': 'All 42 widgets, Chill included', 'Ton objectif de l’année, pixel par pixel': 'Your yearly goal, pixel by pixel',
+    'Les 43 widgets, Chill compris': 'All 43 widgets, Chill included', 'Ton objectif de l’année, pixel par pixel': 'Your yearly goal, pixel by pixel',
     '5 chapitres, 6 modes, 4 pages par mode': '5 chapters, 6 modes, 4 pages per mode', '9,99 € / mois à partir du 1er mars 2027.': '€9.99 / month from March 1, 2027.',
     'Zvi s’occupe de ton tableau.': 'Zvi takes care of your board.', 'Demande à Zvi, il agit pour toi': 'Ask Zvi, he does it for you', 'Autant de cours que tu veux': 'As many classes as you want',
     '4 fois plus d’IA que Pro': '4 times more AI than Pro', 'Chapitres jusqu’à 300 pages': 'Chapters up to 300 pages', 'Avant le 1er mars 2027 : ton prix à vie.': 'Before March 1, 2027: your price for life.',

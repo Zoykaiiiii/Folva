@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const { showMenu, custom, closeCustom, dispose } = require('./menu.cjs');
 
 test('Les modèles de widget survivent aux finitions et au rechargement', async t => {
@@ -27,7 +27,7 @@ test('Les modèles de widget survivent aux finitions et au rechargement', async 
   await page.goto(url);
   const card = id => page.locator(`#board [data-instance="${id}"]`);
   const tasks = card('taches'), copy = card('taches--2'), focus = card('semaine'), timer = card('minuteur');
-  const finishGroup = page.getByRole('group', { name: 'Finition des widgets', exact: true });
+  const finishGroup = page.locator('#look-modele');
   const form = widget => widget.locator('form.add');
   const input = widget => form(widget).locator('input');
   const labels = widget => widget.locator('.row label').allTextContents();
@@ -47,12 +47,14 @@ test('Les modèles de widget survivent aux finitions et au rechargement', async 
     await chooseModel(widget, label);
     await options.click();
   };
-  const finishes = ['Noir mat', 'Verre poli', 'Classique'];
+  const finishes = ['Pixel', 'Glow', 'Classic']; // on passe par chaque thème, puis on revient au contenu brut (tests/brut.cjs)
   const chooseFinish = async name => {
     await custom(page);
-    const choice = finishGroup.getByRole('button', { name, exact: true });
-    await choice.click();
-    assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+    for (const nom of [name, 'Nu']) {
+      const choice = finishGroup.locator('button', { has: page.getByText(nom, { exact: true }) });
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+    }
     await closeCustom(page);
     await hideMenu();
   };
@@ -120,10 +122,10 @@ test('Les modèles de widget survivent aux finitions et au rechargement', async 
     assert.ok(await timerNode.evaluate(node => node.isConnected));
     assert.ok(await draft.evaluate(node => node.isConnected && node.value === 'Brouillon du premier exemplaire'));
     assert.ok(await timer.getByRole('button', { name: 'Pause', exact: true }).isVisible());
-    if (process.env.SHOTS && finish === 'Noir mat') await board().screenshot({ path: process.env.SHOTS + '/widgets-noir-1440.png' });
+    if (process.env.SHOTS && finish === 'Classic') await board().screenshot({ path: process.env.SHOTS + '/widgets-1440.png' });
   }
 
-  await chooseFinish('Noir mat');
+  await chooseFinish('Classic');
   await copy.getByRole('checkbox', { name: 'Rendre le dossier' }).check();
   assert.equal(await tasks.getByRole('checkbox', { name: 'Préparer l’oral' }).isChecked(), false);
   assert.equal(await tasks.getByRole('link', { name: /Ouvrir la conversation Gmail/ }).count(), 1);
@@ -144,8 +146,15 @@ test('Les modèles de widget survivent aux finitions et au rechargement', async 
   await timer.getByRole('button', { name: 'Reprendre', exact: true }).waitFor();
   await focus.getByRole('button', { name: 'Ouvrir l’historique' }).click();
   await page.getByRole('dialog', { name: 'Historique du focus' }).getByRole('button', { name: 'Fermer' }).click();
+  // La largeur se juge sur un vrai thème, pas sur le contenu brut.
+  await custom(page);
+  await finishGroup.locator('button', { has: page.getByText('Classic', { exact: true }) }).click();
+  await closeCustom(page);
   await page.setViewportSize({ width: 320, height: 640 });
   assert.ok(await board().evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  await custom(page);
+  await finishGroup.locator('button', { has: page.getByText('Nu', { exact: true }) }).click();
+  await closeCustom(page);
   if (process.env.SHOTS) await board().screenshot({ path: process.env.SHOTS + '/widgets-noir-320.png' });
   await page.goto(url + '&pages=1');
   await page.locator('#board[data-vue=pages]').waitFor();

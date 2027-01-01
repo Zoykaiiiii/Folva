@@ -1,6 +1,6 @@
 // Proposer l'app sur téléphone (site/dash/installer.js) : landing, fin du funnel, étapes comptées, jamais dans l'app installée. Appareils SIMULÉS.
 // Lancement (landing construite et servie sur :3210) : NODE_PATH=~/pw/node_modules node --test tests/installer.check.cjs   (PHOTOS=dossier pour les captures)
-const assert = require('node:assert/strict'), { test } = require('node:test'), { chromium } = require('playwright'), { start } = require('./demo.cjs');
+const assert = require('node:assert/strict'), { test } = require('node:test'), { chromium } = require('playwright'), { start } = require('./brut.cjs');
 const LP = process.env.URL_LP || 'http://localhost:3210';
 const IOS = v => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${v} Mobile/15E148 Safari/604.1`;
 const UA = {

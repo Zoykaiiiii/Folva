@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 const FRANCAIS = /[éèêàùçô]|\b(le|la|les|des|une|avec|pour|ton|tes|ta|tu|mon|mes|dans|sur|ou|par|et|cours|autre|mois|gratuit|heure|vol|passer|projet|musique)\b/i;
 const ETUDIANT = [['A student'], ['Ace my exams', 'Focus', 'Get organized', 'Unwind'], 'examen', ['Pixel'], ['Lagoon'], ['Choose for me'], ['A friend']];

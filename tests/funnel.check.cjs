@@ -4,7 +4,7 @@
 // Lancement : NODE_PATH=~/pw/node_modules node tests/funnel.check.cjs [dossier-captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 
 (async () => {
   const srv = await start();
@@ -360,7 +360,7 @@ const { start } = require('./demo.cjs');
     const plans = await page.evaluate(() => Object.fromEntries(Object.entries(PLANS).map(([id, p]) => [id, p.inclus.join(' | ')])));
     for (const [id, base, ecrit] of [
       ['gratuit', '1 chapitre de cours, 10 pages', '1 chapitre de cours, 10 pages'], ['gratuit', '1 page de widgets', '1 page de widgets'], ['gratuit', '3 cartes', '3 cartes écrites par l’IA'], ['gratuit', '9 widgets de base', '9 widgets de base'], ['gratuit', '1 mode', '1 mode'],
-      ['pro', '5 chapitres de cours, 60 pages', '5 chapitres'], ['pro', '42 widgets', '42 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
+      ['pro', '5 chapitres de cours, 60 pages', '5 chapitres'], ['pro', '43 widgets', '43 widgets'], ['pro', '4 pages de widgets', '4 pages par mode'], ['pro', '6 modes', '6 modes'],
       ['worker', 'Cours illimités', 'Autant de cours que tu veux'], ['worker', '4 fois plus que Pro', '4 fois plus d’IA que Pro'], ['worker', '300 pages', 'Chapitres jusqu’à 300 pages'],
     ]) { assert.ok(plans[id].includes(base), base); assert.ok(textes[id].includes(ecrit), ecrit); }
     assert.ok(!textes.pro.includes('Zvi'), 'Pro n’annonce pas Zvi');

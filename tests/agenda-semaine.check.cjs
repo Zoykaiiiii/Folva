@@ -3,7 +3,7 @@
 // NODE_PATH=~/pw/node_modules node tests/agenda-semaine.check.cjs [dossier de captures]
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { start } = require('./demo.cjs');
+const { start } = require('./brut.cjs');
 const ev = (id, t, d, h1, h2, plus) => ({ id, t, d, h1, h2, ...plus });
 const EVENTS = [
   ev('a', 'Droit des contrats', '2026-12-22', '09:00', '10:30'), ev('b', 'Dentiste', '2026-12-22', '14:30', '15:00'), ev('c', 'Yoga', '2026-12-23', '18:30', '19:30'),
