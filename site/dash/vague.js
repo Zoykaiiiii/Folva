@@ -168,8 +168,8 @@
     for (let i = 0; i < rgba.length; i += 4) {
       const [r, v, b] = [rgba[i], rgba[i + 1], rgba[i + 2]], M = Math.max(r, v, b), d = M - Math.min(r, v, b);
       total++;
-      if (d < 28) { gris++; continue; }
-      const h = M === r ? ((v - b) / d + 6) % 6 : M === v ? (b - r) / d + 2 : (r - v) / d + 4, q = bacs[Math.floor(h / 6 * CASES) % CASES], p = d / 255;
+      if (d < 14) { gris++; continue; }
+      const h = M === r ? ((v - b) / d + 6) % 6 : M === v ? (b - r) / d + 2 : (r - v) / d + 4, q = bacs[Math.floor(h / 6 * CASES) % CASES], p = Math.sqrt(d / 255); // la place compte plus que l'éclat : un fond vert pâle taché d'orange reste vert
       q[0] += p; q[1] += r * p; q[2] += v * p; q[3] += b * p;
     }
     // Une teinte compte avec ses voisines : un bleu ne perd pas parce qu'il tombe entre deux cases.
@@ -177,9 +177,9 @@
     const ordre = bacs.map((_, i) => i).sort((a, b) => force(b) - force(a)), un = ordre[0];
     if (gris > total * .93) return [...PALETTES[5].slice(0, 6), PALETTES[5][5]]; // fond blanc, noir ou gris : la vague reste en gris
     const loin = i => Math.min((i - un + CASES) % CASES, (un - i + CASES) % CASES), deux = ordre.find(i => loin(i) > 3 && force(i) > force(un) * .08) ?? un;
-    // La même teinte, à la clarté voulue, assez vive pour une vague.
+    // La même teinte, à la clarté voulue, aussi vive ou aussi douce que dans le fond.
     const ton = (i, clair) => {
-      const c = [1, 2, 3].map(k => bacs[(i + CASES - 1) % CASES][k] + bacs[i][k] + bacs[(i + 1) % CASES][k]), M = Math.max(...c), m = Math.min(...c), S = (1 - Math.abs(2 * clair - 1)) * Math.min(.85, Math.max(.5, (M - m) / (M + m) * 1.25));
+      const c = [1, 2, 3].map(k => bacs[(i + CASES - 1) % CASES][k] + bacs[i][k] + bacs[(i + 1) % CASES][k]), M = Math.max(...c), m = Math.min(...c), l = (M + m) / 255 / force(i), S = (1 - Math.abs(2 * clair - 1)) * Math.min(.85, Math.max(.25, (M - m) / 255 / force(i) / (1 - Math.abs(l - 1)) * 1.25));
       return c.map(x => Math.round(255 * (clair + S * ((x - m) / (M - m || 1) - .5))));
     };
     return [...[.09, .19, .32, .46, .64, .84].map(k => ton(un, k)), ton(deux, .6)];

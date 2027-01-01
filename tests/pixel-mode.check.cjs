@@ -11,10 +11,11 @@ const OUT = process.argv[2];
   const srv = await start();
   const browser = await chromium.launch();
   const errors = [];
-  const ouvre = async (bac, options = {}, entree = 'pixels') => {
+  // bac : lettres et chiffres seulement, comme le garde la session de démo.
+  const ouvre = async (bac, options = {}, entree = 'pixels', chill = 'lagune') => {
     const e = srv.bac('plein', bac).rows.ecran;
     e.look = { modele: 'minimal', theme: 'dark', entree };
-    e.pages = e.pages.map(p => ({ ...p, wall: p.name === 'Study' ? 'aube' : 'lagune' }));
+    e.pages = e.pages.map(p => ({ ...p, wall: p.name === 'Study' ? 'aube' : chill }));
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options })).newPage();
     page.on('pageerror', err => errors.push(err.message));
     page.on('console', m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
@@ -51,7 +52,7 @@ const OUT = process.argv[2];
     }
     // L'autre style, « Fondu » : une vague floue passe sur l'écran, sans rien laisser derrière elle.
     {
-      const page = await ouvre('px-fondu', {}, 'fondu');
+      const page = await ouvre('pxfondu', {}, 'fondu');
       await goMode(page, 'Chill', { attendre: false });
       assert.equal(await modeNow(page), 'Chill', 'le mode change tout de suite');
       await page.waitForFunction(() => document.querySelector('canvas.fv-pixels')?.width < 200, null, { timeout: 2000 }); // petite toile agrandie
@@ -62,8 +63,33 @@ const OUT = process.argv[2];
       assert.equal(await page.evaluate(() => /fv-pixels-on|en-mouvement/.test(document.body.className)), false);
       await page.context().close();
     }
+    // Un fond vidéo : la vague attend sa première image et prend ses couleurs (du vert), jamais une palette au hasard.
     {
-      const page = await ouvre('px-reduit', { reducedMotion: 'reduce' });
+      const maker = await browser.newPage();
+      const webm = Buffer.from(await maker.evaluate(async () => {
+        const c = Object.assign(document.createElement('canvas'), { width: 160, height: 90 }), g = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(20), { mimeType: 'video/webm' }), parts = [];
+        rec.ondataavailable = e => parts.push(e.data);
+        let i = 0;
+        const tick = setInterval(() => { g.fillStyle = `hsl(130,60%,${40 + i++ % 5}%)`; g.fillRect(0, 0, 160, 90); }, 50);
+        rec.start(); await new Promise(r => setTimeout(r, 1000));
+        await new Promise(r => { rec.onstop = r; rec.stop(); });
+        clearInterval(tick);
+        return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+      }));
+      await maker.close();
+      const b = srv.bac('plein', 'pxvideo');
+      b.abonnement = { plan: 'pro', statut: 'actif', fin: null };
+      b.files.set('fonds-video/demo-plein-pxvideo/fond', { type: 'video/webm', data: webm });
+      const page = await ouvre('pxvideo', {}, 'fondu', 'video');
+      await page.evaluate(() => { window.lues = []; const lire = folvaVague.teinte; folvaVague.teinte = p => { lues.push(p); return lire(p); }; });
+      await goMode(page, 'Chill', { attendre: false });
+      await page.waitForFunction(() => lues.length, null, { timeout: 9000 });
+      const vive = await page.evaluate(() => lues[0][3]);
+      assert.ok(vive && vive[1] > vive[0] + 50 && vive[1] > vive[2] + 30, `vague verte sur la vidéo verte (${vive})`);
+      await page.context().close();
+    }
+    {
+      const page = await ouvre('pxreduit', { reducedMotion: 'reduce' });
       await goMode(page, 'Chill');
       assert.equal(await modeNow(page), 'Chill');
       assert.equal(await page.locator('canvas.fv-pixels').count(), 0, 'pas de pixels si moins d’animations');

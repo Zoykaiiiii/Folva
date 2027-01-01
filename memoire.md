@@ -1514,3 +1514,5 @@ Damien a abandonné le vol (« on sent pas les coups ») et choisi « La marée 
 ### Transitions au choix et poissons qui parlent (31 déc. 2026, Claude ; en ligne le 1er janv. 2027)
 - Personnaliser > « Transitions de Folva » : Les deux (par défaut, en alternance), Pixels ou Fondu (`look.entree`). Vaut pour la connexion, l'ouverture et le changement de mode, aux couleurs du fond d'écran (`dash/vague.js`, `dash/pixel-mode.js`).
 - Marée de focus, en grand : un poisson de plus en plus gros vient parler toutes les trois minutes et peut citer les tâches et objectifs posés sur le tableau (`dash/maree.js`, `folvaPoissons` dans dashboard.html).
+- Changement de mode en « Fondu » (1er janv. 2027) : la vague surgit du bas, couvre tout, puis redescend (version 1 « tout doux » choisie par Damien). L'ouverture et les pixels ne changent pas. Autres essais : `maquette/rideau/`.
+- Couleur de la vague (1er janv. 2027) : elle suit la teinte qui occupe le plus de place dans le fond, aussi vive ou douce que lui ; un fond vidéo attend sa première image. Arrivée animée des widgets : essayée en maquette, abandonnée par Damien.

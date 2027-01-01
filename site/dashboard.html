@@ -170,6 +170,8 @@ button,textarea,input,select{font:inherit;letter-spacing:inherit;color:inherit}
 button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Un champ collé au bord de sa carte : contour à l'intérieur, sinon la zone défilante le coupe. Prioritaire : chaque thème redonne son propre décalage. */
+.widget .body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select):focus-visible{outline-offset:-2px!important}
 
 /* 12 x 77 + 11 x 16 = 1100 : la barre et toutes les largeurs de widgets tombent sur ces colonnes. */
 .col{width:min(1100px,100% - 32px);margin-inline:auto}

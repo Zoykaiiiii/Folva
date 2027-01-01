@@ -69,9 +69,10 @@ const { start } = require('./demo.cjs');
     // Ensuite, les couleurs du fond d'écran : un fond bleu et jaune donne du bleu et un accent jaune, un fond gris reste gris.
     const teintes = await couleurs.evaluate(() => {
       const image = (...c) => Uint8ClampedArray.from({ length: 4000 }, (_, i) => [...c[Math.floor(i / 4) % c.length], 255][i % 4]), v = window.folvaVague;
-      return [v.couleurs(image([20, 60, 160], [30, 90, 200], [240, 180, 40])), v.couleurs(image([250, 250, 250], [90, 90, 92]))];
+      return [v.couleurs(image([20, 60, 160], [30, 90, 200], [240, 180, 40])), v.couleurs(image([250, 250, 250], [90, 90, 92])), v.couleurs(image([170, 196, 184], [165, 192, 180], [172, 198, 186], [226, 92, 48]))];
     });
-    const [bleu, gris] = teintes;
+    const [bleu, gris, pale] = teintes;
+    assert.ok(pale[3][1] > pale[3][0] + 20, `un fond vert pâle taché d'orange reste vert ${JSON.stringify(pale)}`);
     assert.ok(bleu.length === 7 && bleu[3][2] > bleu[3][0] + 60 && bleu[6][0] > bleu[6][2] + 60, JSON.stringify(bleu));
     assert.ok(gris.every(c => Math.max(...c) - Math.min(...c) < 12), JSON.stringify(gris));
     // Pixels et fondu alternent ; le choix fait dans Personnaliser (gardé dans renzvi:look) gagne ; la connexion suit la même règle.
